@@ -1252,6 +1252,12 @@ Test : `formats_en_option_test.dart`.
   le texte supprimé ou déplacé est écarté sans le dire.
 - **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
   Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
+- **Graphiques, équations et autres objets incorporés** d'un `.odt` : non lus, avec
+  l'avertissement `ignored_parts` quand ils portent du texte (P2-1331).
+- **Espaces codées** d'un `.odt` (`text:s`) : rendues par **une** espace, là où il n'y en a pas
+  déjà. L'alignement fait d'espaces répétées n'est pas reproduit.
+- **Image entre deux mots** d'un `.odt`, sans espace : les deux mots sortent collés, et un nom
+  peut rester en clair.
 - **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
   du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
@@ -1373,8 +1379,8 @@ tableaux et notes du présentateur.
   Relisez l'aperçu avant l'envoi.
 - **Non lus, signalés** : diapositives, formes et cases masquées (comptées),
   commentaires, texte des masques et dispositions, pieds de page déclarés d'un
-  `.odp`, texte de remplacement des images, graphiques, SmartArt, objets
-  incorporés ; les images ont leur avertissement.
+  `.odp`, texte de remplacement des images, graphiques, SmartArt, équations,
+  objets incorporés ; les images ont leur avertissement.
 - **Refusés** : mot de passe, XML douteux, archive trop dense, présentation
   sans texte faite d'images ou d'objets ; `.ppt`, `.pptm`, `.ppsx`, `.potx`.
 - **Non vérifié** : aucun fichier écrit par Microsoft PowerPoint n'a été
