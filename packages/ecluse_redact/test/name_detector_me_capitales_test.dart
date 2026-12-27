@@ -55,6 +55,8 @@ void main() {
       'VEUILLEZ ME TRANSMETTRE LE DOSSIER.',
       'IL FINIT PAR ME RAPPELER.',
       'LE COURRIER DE ME PRÉVENIR.',
+      'IL FINIT PAR ME DIRE.',
+      'IL FINIT PAR ME FOURNIR LES PIÈCES.',
     ];
     for (final texte in textes) {
       test(texte, () async => expect(await masque(texte), texte));

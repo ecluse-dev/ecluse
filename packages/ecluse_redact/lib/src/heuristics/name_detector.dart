@@ -575,6 +575,9 @@ final class NameDetector implements EntityDetector {
     'reste', 'faut', 'manque', 'suffit', 'revient', 'tient', 'rend', 'voit',
     'doit', 'veut', 'peut', 'va', 'vient', 'dira', 'fera', 'le', 'la', 'les',
     'l', 'en', 'y',
+    // Infinitifs : « IL FINIT PAR ME DIRE ».
+    'dire', 'faire', 'communiquer', 'adresser', 'fournir', 'indiquer',
+    'preciser',
   };
 
   /// Vrai si le « ME » de [m] est « Maître ». [apresUnMaitre] : la position qui
