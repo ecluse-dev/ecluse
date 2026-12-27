@@ -1,0 +1,154 @@
+// P2-1323 : usage : dart --packages=.dart_tool/package_config.json <ce fichier>
+//   <aveugles.json> <candidats.json> <travail.jsonl> <temoin.jsonl>
+// Sortie : des comptes seulement.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/french_first_names.dart';
+import 'package:ecluse_redact/src/heuristics/mot_courant.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
+
+const patronymes = ['Quorvaux', 'Zelgof', 'Brissolet'];
+
+Map<String, List<String>> lis(String f) => {
+      for (final e in (jsonDecode(File(f).readAsStringSync()) as Map).entries)
+        e.key as String: (e.value as List).cast<String>()
+    };
+
+String plie(String s) => normName(s).toLowerCase();
+
+Future<void> main(List<String> args) async {
+  final aveugles = lis(args[0]);
+  final candidats = lis(args[1]);
+  final asset = fileAssets(assetsDir: 'packages/ecluse_reference/assets');
+  final brut = gzip.decode(await asset('first_names_effectifs.tsv.gz'));
+  final insee = FirstNameFrequencies(asset);
+  await insee.load();
+  final connus = <String>{
+    for (final l in candidats.values)
+      for (final p in l) normName(p)
+  };
+  final ajouts = [
+    for (final n in connus)
+      // « Lê » plié vaut l'article : « Le Service » devenait un nom.
+      if (insee.effectif(n) < 20 && plie(n) != 'le') n
+  ]..sort();
+  final augmente = FirstNameFrequencies((cle) async => Uint8List.fromList(
+      gzip.encode([
+        ...brut,
+        ...utf8.encode([for (final n in ajouts) '$n\t1000\n'].join())
+      ])));
+  await augmente.load();
+
+  final voies = <String, PrenomsInsee?>{
+    'main (seuil 20)': null,
+    'seuil 10': PrenomsInsee(insee, seuil: 10),
+    'seuil 5': PrenomsInsee(insee, seuil: 5),
+    'liste ajoutée': PrenomsInsee(augmente),
+    'liste + seuil 5': PrenomsInsee(augmente, seuil: 5),
+  };
+
+  stdout.writeln('== prénoms aveugles selon les listes (sur 60)');
+  for (final e in aveugles.entries) {
+    var ecrite = 0, i20 = 0, i5 = 0, cand = 0, aucune = 0;
+    for (final p in e.value) {
+      final n = normName(p);
+      final a = frenchFirstNames.contains(plie(p));
+      final b = insee.effectif(n) >= 20;
+      final c = insee.effectif(n) >= 5;
+      final d = connus.contains(n);
+      if (a) ecrite++;
+      if (!a && b) i20++;
+      if (!a && !b && c) i5++;
+      if (!a && !c && d) cand++;
+      if (!a && !c && !d) aucune++;
+    }
+    stdout.writeln('${e.key}\tliste écrite $ecrite\tInsee>=20 $i20\t'
+        'Insee 5-19 $i5\tcandidats $cand\taucune $aucune');
+  }
+
+  for (final voie in voies.entries) {
+    stdout.writeln('== ${voie.key} : textes avec une lettre du nom en clair, '
+        'sur 180 ; [prénom seul, Prénom Nom, NOM Prénom] sur 60');
+    var total = 0;
+    for (final e in aveugles.entries) {
+      final clair = [0, 0, 0];
+      for (var i = 0; i < e.value.length; i++) {
+        final p = e.value[i];
+        final nom = patronymes[i % patronymes.length];
+        final cas = [
+          ('Nous avons vu ', p, ' ce matin.'),
+          ('Le compte rendu de ', '$p $nom', ' est prêt.'),
+          ('Sont inscrits : ', '${nom.toUpperCase()} $p', ', salle 2.'),
+        ];
+        for (var k = 0; k < 3; k++) {
+          final (avant, mention, apres) = cas[k];
+          final r = await Ecluse.redact('$avant$mention$apres',
+              prenomsInsee: voie.value);
+          final couvert = List.filled(mention.length, false);
+          for (final x in r.entities) {
+            for (var j = x.start; j < x.end; j++) {
+              final q = j - avant.length;
+              if (q >= 0 && q < couvert.length) couvert[q] = true;
+            }
+          }
+          for (var j = 0; j < mention.length; j++) {
+            if (!couvert[j] && mention[j] != ' ') {
+              clair[k]++;
+              break;
+            }
+          }
+        }
+      }
+      final somme = clair[0] + clair[1] + clair[2];
+      total += somme;
+      stdout.writeln('${e.key}\t$somme\t$clair');
+    }
+    stdout.writeln('total\t$total / 1440');
+    for (final corpus in args.skip(2)) {
+      var mots = 0, textes = 0, i = 0;
+      final sortie = File('$corpus.${voies.keys.toList().indexOf(voie.key)}')
+          .openWrite();
+      for (final l in File(corpus).readAsLinesSync()) {
+        if (l.trim().isEmpty) continue;
+        final d = jsonDecode(l) as Map<String, dynamic>;
+        final r = await Ecluse.redact(d['text'] as String,
+            prenomsInsee: voie.value);
+        sortie.writeln(jsonEncode({
+          'id': d['id'],
+          'entities': [
+            for (final x in r.entities) [x.type.name, x.start, x.end]
+          ]
+        }));
+        textes++;
+        mots += r.entities.length;
+        i++;
+      }
+      await sortie.close();
+      stdout.writeln('${corpus.split('/').last} : $mots entités sur $i textes '
+          '($textes lus)');
+    }
+  }
+
+  var communs = 0, communs5 = 0;
+  for (final n in ajouts) {
+    if (estMotCourant(plie(n))) communs++;
+  }
+  var bas = 0;
+  for (final l in const LineSplitter().convert(utf8.decode(brut))) {
+    if (l.startsWith('#') || l.isEmpty) continue;
+    final c = l.split('\t');
+    final e = int.parse(c[1]);
+    if (e >= 5 && e < 20) {
+      bas++;
+      if (estMotCourant(plie(c[0]))) communs5++;
+    }
+  }
+  stdout.writeln('liste ajoutée : ${ajouts.length} prénoms, '
+      'dont $communs mots courants ; poids gzip '
+      '${gzip.encode(utf8.encode(ajouts.join('\n'))).length} octets');
+  stdout.writeln('Insee 5 à 19 : $bas prénoms, dont $communs5 mots courants ; '
+      'poids ajouté à la table intégrée (gzip) à mesurer par le texte');
+}

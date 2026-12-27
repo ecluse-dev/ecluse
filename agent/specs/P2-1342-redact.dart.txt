@@ -1,0 +1,23 @@
+// run.dart : Ecluse.redact sur chaque ligne {"text"} (chemin mesuré)
+import 'dart:convert';
+import 'dart:io';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main(List<String> a) async {
+  for (final l in File(a[0]).readAsLinesSync()) {
+    final o = jsonDecode(l) as Map<String, dynamic>;
+    final t = o['text'] as String;
+    final r = await Ecluse.redact(t);
+    final couvert = List.filled(t.length, 0);
+    for (final e in r.entities) {
+      for (var i = e.start; i < e.end; i++) {
+        couvert[i] = 1;
+      }
+    }
+    print(jsonEncode({
+      'm': r.maskedText,
+      'c': couvert.join(),
+      'r': Ecluse.restore(r.maskedText, r.mapping) == t,
+    }));
+  }
+}

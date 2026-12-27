@@ -1,0 +1,21 @@
+import gzip,json,unicodedata
+R='packages/ecluse_reference/assets/'
+def plat(s): return ''.join(c for c in unicodedata.normalize('NFD',s) if unicodedata.category(c)!='Mn').upper()
+def lit(f):
+    d={}
+    for l in gzip.open(R+f,'rt',encoding='utf-8'):
+        if not l.startswith('#'):
+            n,c=l.rstrip('\n').split('\t')[:2]; k=plat(n); d[k]=d.get(k,0)+int(c)
+    return d
+noms=lit('patronymes_effectifs.tsv.gz'); pre=lit('first_names_effectifs.tsv.gz')
+MOTS='''DECT TEL TÉL TÉLÉPHONE PORTABLE FIXE FAX MOB MOBILE GSM STANDARD LIGNE DIRECT DIRECTE POSTE MAIL COURRIEL BOÎTE ASTREINTE PERMANENCE SECRÉTARIAT
+AGENT GÉRANT JURISTE SAGE-FEMME AIDE-SOIGNANTE ADJOINTE ASSISTANT ASSISTANTE ANIMATRICE AVOCAT AVOCATE CADRE CHEF CLERC CONDUCTEUR COORDINATEUR COORDONNATEUR DIRECTEUR DIRECTRICE ERGOTHÉRAPEUTE EXPERT-COMPTABLE GESTIONNAIRE INFIRMIER KINÉSITHÉRAPEUTE MANDATAIRE MAÎTRE MONITEUR MÉDECIN ORTHOPHONISTE PHARMACIEN PRATICIEN PSYCHOLOGUE RESPONSABLE SECRÉTAIRE TITULAIRE TRÉSORIÈRE BÉNÉVOLE ASSOCIÉ DÉLÉGUÉE DIÉTÉTICIENNE DPO'''.split()
+FORMES=['Paul QUORVALEC\n{}\n06 39 98 00 01','Julie\n{}\n06 39 98 00 01','Julie {} 4521','JULIE\n{}\n06 39 98 00 01','Julie {} de service','Julie Quorvalec {}','JULIE {}']
+docs=[]
+for m in MOTS:
+    for i,f in enumerate(FORMES):
+        for c,v in (('cap',m),('min',m.capitalize())):
+            pass
+            docs.append(dict(m=m,f=i,c=c,v=v,t=f.format(v)))
+json.dump(docs,open('d1347.json','w'),ensure_ascii=False)
+json.dump({m:(noms.get(plat(m),0),pre.get(plat(m),0)) for m in MOTS},open('i1347.json','w'),ensure_ascii=False)

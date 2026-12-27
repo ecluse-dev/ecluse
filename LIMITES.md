@@ -1264,8 +1264,11 @@ Test : `formats_en_option_test.dart`.
   l'avertissement `ignored_parts` quand ils portent du texte (P2-1331).
 - **Espaces codées** d'un `.odt` (`text:s`) : rendues par **une** espace, là où il n'y en a pas
   déjà. L'alignement fait d'espaces répétées n'est pas reproduit.
-- **Image entre deux mots** d'un `.odt`, sans espace : les deux mots sortent collés, et un nom
-  peut rester en clair.
+- **Image ou forme entre deux mots** d'un `.docx` ou d'un `.odt`, sans espace : une espace est
+  ajoutée devant un mot à majuscule, ou un nombre qui suit une lettre. Sinon les deux mots sortent
+  collés (deux mots en minuscules, ou en capitales quand le second n'est pas suivi d'une minuscule),
+  pour ne pas couper un nom ou un numéro autour d'une image ancrée au milieu : un nom peut alors
+  rester en clair.
 - **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
   du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
@@ -7017,3 +7020,18 @@ capitales avec un prénom absent des listes, un prénom et un nom éloignés l'u
 (« dzannier@ »), un nom en plusieurs mots (« Le Goff »). Sur 400 signatures inventées à prénoms tirés au hasard dans le fichier de
 l'Insee : 178 noms de famille en clair avant, 93 après (`agent/specs/P2-1326.md`). **Masqué à tort** : une adresse de service dont
 l'une des parties est un prénom et manque à la liste des mots de service (« Claire Fontaine » avec `claire.fontaine@`).
+
+**Signature en capitales sans courriel (P2-1346, F2).** Une ligne seule « PRÉNOM NOM » ou « MAÎTRE PRÉNOM NOM », ou « NOM » au-dessus
+d'un prénom, est masquée quand elle ouvre un bloc et qu'un téléphone ou une adresse suit dans les quatre lignes. **Restent en
+clair** : un prénom absent des listes sans « MAÎTRE » ni ligne de fonction sous le nom ; le même en tête
+de document, où rien ne le distingue d'un titre (« TABLEAU NUTRITION ») ; un nom qui est aussi un mot courant dans la
+forme « NOM⏎Prénom » ; « PRÉNOM NOM » sous une autre ligne non close (un nom de service) ; les noms en trois mots. Sur 400 blocs
+inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee : 246 noms de famille en clair avant, 3 après.
+**Masqué à tort** : une raison sociale de deux mots en capitales qui commence par un prénom, ou faite de deux mots absents des
+listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
+(le moteur en masquait déjà 428).
+
+**Reprise du nom prouvé (P2-1348).** Un nom prouvé par « prénom.nom@ » est aussi masqué là où le même texte le reprend avec sa
+majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
+une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
+en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.

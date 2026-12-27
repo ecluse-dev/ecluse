@@ -3289,9 +3289,196 @@ final class NameDetector implements EntityDetector {
         ? rendues
         : ([...rendues, ...initiales]..sort((a, b) => a.start - b.start));
     final prouves = _nomsProuvesParCourriel(text, lues);
-    if (prouves.isEmpty) return lues;
-    return [...lues, ...prouves]..sort((a, b) => a.start - b.start);
+    final avecProuves = prouves.isEmpty
+        ? lues
+        : ([...lues, ...prouves]..sort((a, b) => a.start - b.start));
+    final signes = _nomsDeSignatureEnCapitales(text, avecProuves);
+    if (signes.isEmpty) return avecProuves;
+    return [...avecProuves, ...signes]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-1346 (F2 de P2-1326) : la ligne de nom d'une signature sans courriel à
+  /// son nom, au-dessus d'un téléphone ou d'une adresse. Trois formes, chacune
+  /// seule sur sa ligne : « NOM⏎Prénom », « PRÉNOM NOM » et « MAÎTRE PRÉNOM
+  /// NOM » en capitales. Le prénom doit être reconnu et la ligne doit ouvrir
+  /// un bloc (début, ligne vide, « -- » ou fin de phrase) : sans cela un titre
+  /// de rubrique passerait pour un nom. Lecture ajoutée après les autres : elle
+  /// ne retire ni ne déplace rien.
+  static List<DetectedEntity> _nomsDeSignatureEnCapitales(
+      String text, List<DetectedEntity> lus) {
+    if (!text.contains('\n')) return const [];
+    final lignes = _ligne.allMatches(text).toList();
+    final noms = <(int, int)>[];
+    final premierTexte = text.indexOf(RegExp(r'\S'));
+    final ouvertures = <int>[];
+    for (var i = 0; i < lignes.length; i++) {
+      final brute = lignes[i].group(0)!;
+      final ligne = brute.trim();
+      if (ligne.isEmpty || ligne.length > 60) continue;
+      final avant = i == 0 ? '' : lignes[i - 1].group(0)!.trim();
+      if (avant.isNotEmpty && !_finDeBloc.hasMatch(avant)) continue;
+      final debut = lignes[i].start + brute.indexOf(ligne);
+
+      final entiere = _prenomNomEnCapitales.firstMatch(ligne);
+      if (entiere != null) {
+        final maitre = entiere.group(1) != null;
+        final prenom = entiere.group(2)!;
+        final nom = entiere.group(3)!;
+        if (!_patronymeDeSignature(nom)) continue;
+        if (_prenomDeSignature(prenom)) {
+          // Sans « MAÎTRE », deux mots du vocabulaire font une enseigne.
+          if (!maitre &&
+              estMotCourant(nom.toLowerCase()) &&
+              !_looksLikeKnownFirstName(_plat(prenom))) {
+            continue;
+          }
+        } else if (
+            // « COMPTE RENDU », « TABLEAU NUTRITION » : le titre d'un document
+            // l'ouvre, une signature suit un texte.
+            (!maitre &&
+                    (motsDeDocument.contains(_plat(prenom)) ||
+                        debut == premierTexte)) ||
+                !_motInconnu(prenom) ||
+                !_motInconnu(nom) ||
+                (!maitre && !_fonctionDessous(lignes, i))) {
+          continue;
+        }
+        final finPrenom = debut + ligne.lastIndexOf(nom);
+        final debutPrenom = debut + ligne.indexOf(prenom, maitre ? 6 : 0);
+        noms
+          ..add((debutPrenom, debutPrenom + prenom.length))
+          ..add((finPrenom, finPrenom + nom.length));
+        ouvertures.add(i);
+        continue;
+      }
+
+      if (i + 1 >= lignes.length || !_motEnCapitales.hasMatch(ligne)) continue;
+      final dessous = lignes[i + 1].group(0)!;
+      final prenom = dessous.trim();
+      if (!_motSeul.hasMatch(prenom) ||
+          !_patronymeDeSignature(ligne) ||
+          estMotCourant(ligne.toLowerCase()) ||
+          motsDeDocument.contains(_plat(ligne)) ||
+          !(_prenomDeSignature(prenom) ||
+              (_motInconnu(ligne) &&
+                  _motInconnu(prenom) &&
+                  _fonctionDessous(lignes, i + 1)))) {
+        continue;
+      }
+      final debutPrenom = lignes[i + 1].start + dessous.indexOf(prenom);
+      noms
+        ..add((debut, debut + ligne.length))
+        ..add((debutPrenom, debutPrenom + prenom.length));
+      ouvertures.add(i + 1);
+    }
+    if (noms.isEmpty) return const [];
+
+    // Un téléphone ou une adresse dans les quatre lignes qui suivent, sans
+    // ligne vide entre elles : c'est ce qui fait de la ligne une signature.
+    final coordonnees = [
+      for (final e in const TelephoneDetector().detect(text)) e.start,
+      for (final e in const AdresseDetector().detect(text)) e.start,
+      for (final m in _codePostalEtVille.allMatches(text)) m.start,
+    ]..sort();
+    // Les noms viennent dans l'ordre du texte : un seul passage sur les
+    // coordonnées et sur les entités déjà lues, triées elles aussi.
+    var coordonnee = 0;
+    bool signe(int ligne) {
+      final debut = lignes[ligne].end;
+      var fin = debut;
+      for (var j = ligne + 1; j < lignes.length && j <= ligne + 4; j++) {
+        if (lignes[j].group(0)!.trim().isEmpty) break;
+        fin = lignes[j].end;
+      }
+      while (
+          coordonnee < coordonnees.length && coordonnees[coordonnee] < debut) {
+        coordonnee++;
+      }
+      return coordonnee < coordonnees.length && coordonnees[coordonnee] < fin;
+    }
+
+    var suivante = 0;
+    var finPrise = 0;
+    bool libre(int debut, int fin) {
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        finPrise = max(finPrise, lus[suivante].end);
+        suivante++;
+      }
+      return debut >= finPrise &&
+          (suivante == lus.length || lus[suivante].start >= fin);
+    }
+
+    return [
+      for (var k = 0; k < noms.length; k++)
+        if (signe(ouvertures[k ~/ 2]) && libre(noms[k].$1, noms[k].$2))
+          DetectedEntity(
+            type: EntityType.nom,
+            start: noms[k].$1,
+            end: noms[k].$2,
+            value: text.substring(noms[k].$1, noms[k].$2),
+            confidence: 0.5,
+          ),
+    ];
+  }
+
+  static bool _prenomDeSignature(String mot) {
+    final plat = _plat(mot);
+    return plat.length > 2 &&
+        !_jamaisPrenom.contains(plat) &&
+        !_partiesDeService.contains(plat) &&
+        !estMotCourant(mot.toLowerCase()) &&
+        _estPrenomDeCellule(plat);
+  }
+
+  static bool _patronymeDeSignature(String mot) {
+    final plat = _plat(mot);
+    return !_partiesDeService.contains(plat) &&
+        !_jamaisPrenom.contains(plat) &&
+        !_motDEnseigne.hasMatch(mot);
+  }
+
+  /// Un prénom absent des listes n'est accepté que si ni l'un ni l'autre mot
+  /// n'est un mot courant, une grande commune ou un mot de structure : sinon
+  /// « PLEIN CIEL » passerait pour un nom.
+  static bool _motInconnu(String mot) {
+    final plat = _plat(mot);
+    return plat.length > 2 &&
+        !estMotCourant(mot.toLowerCase()) &&
+        !communesGrandes.contains(plat) &&
+        _patronymeDeSignature(mot);
+  }
+
+  /// Une ligne de texte sans chiffre sous le nom : la fonction du signataire.
+  /// Un en-tête d'entreprise enchaîne directement sur l'adresse.
+  static bool _fonctionDessous(List<RegExpMatch> lignes, int i) {
+    if (i + 1 >= lignes.length) return false;
+    final suite = lignes[i + 1].group(0)!.trim();
+    return suite.isNotEmpty && !_chiffre.hasMatch(suite);
+  }
+
+  static final RegExp _chiffre = RegExp(r'\d');
+
+  static final RegExp _ligne = RegExp(r'[^\r\n]*(?:\r?\n|$)');
+
+  static final RegExp _finDeBloc = RegExp(r'(?:^--|[.,!:])$');
+
+  static final RegExp _prenomNomEnCapitales = RegExp(
+      r"^(MA[ÎI]TRE[ \t\u00A0]+)?(\p{Lu}[\p{Lu}'’-]+)[ \t\u00A0]+"
+      r"(\p{Lu}[\p{Lu}'’-]+)$",
+      unicode: true);
+
+  static final RegExp _motEnCapitales =
+      RegExp(r"^\p{Lu}[\p{Lu}'’-]{2,}$", unicode: true);
+
+  static final RegExp _motSeul = RegExp(r"^\p{Lu}[\p{L}'’-]+$", unicode: true);
+
+  static final RegExp _motDEnseigne = RegExp(
+      '^(?:${[...etablissementKeywords, ..._motsStructure].join('|')}'
+      '|SARL|SAS|SASU|EURL|SCI|SCM|SCP|SELARL|SELAS|GAEC|EARL|ETS)\$',
+      caseSensitive: false);
+
+  static final RegExp _codePostalEtVille =
+      RegExp(r'(?<!\d)\d{5}[ \t\u00A0]+\p{Lu}[\p{L}-]+', unicode: true);
 
   /// P2-1330 (F1 de P2-1326) : dans une signature, « a.b@… » écrit le nom que
   /// la ligne du dessus porte (« ZAVRILLEC, Ouandrine »). Les deux parties de
@@ -3372,6 +3559,26 @@ final class NameDetector implements EntityDetector {
       }
     }
 
+    // P2-1348 : le nom ainsi prouvé, repris ailleurs avec sa majuscule
+    // (« Merci à Zavrillec. »), désigne la même personne. Un mot courant reste
+    // lisible : « la claire fontaine » ne se masque pas parce qu'une Claire
+    // signe.
+    final reprises = {
+      for (var i = 0; i < mots.length; i++)
+        if (prouves[i]) plats[i],
+    };
+    for (var i = 0; i < mots.length; i++) {
+      if (prouves[i] || !reprises.contains(plats[i])) continue;
+      final mot = mots[i].group(0)!.toLowerCase();
+      if (!estMotCourant(mot) && !_jamaisPrenom.contains(plats[i])) {
+        prouves[i] = true;
+      }
+    }
+
+    // Les reprises viennent avant la signature comme après : le passage sur les
+    // places prises reprend au début.
+    suivante = 0;
+    finPrise = 0;
     return [
       for (var i = 0; i < mots.length; i++)
         if (prouves[i] && libre(mots[i].start, mots[i].end))
@@ -5091,7 +5298,6 @@ final class NameDetector implements EntityDetector {
     'reçu', 'pris', 'perdu', 'déclaré', 'présenté', 'accepté', 'confirmé',
   };
 
-  static final RegExp _chiffre = RegExp(r'[0-9]');
   static final RegExp _lettreNom = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ]');
 
   static String _sansOe(String texte) => texte.replaceAllMapped(
