@@ -1594,7 +1594,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1526 | code | « Bonne journée », « Bon courage » : les souhaits lisibles (décision 360) | - | à faire |
 | P2-1527 | code | Numérotation décalée par défaut dans la bibliothèque (décision 360) | P2-636 | à faire |
 | P2-1528 | code | Fuite : patronyme derrière « affaire », « succession », « divorce », sans casser « c/ » (décision 360) | - | à faire |
-| P2-1529 | spec | Un patronyme seul : le signaler plutôt que le masquer (décision 360) | - | à faire |
+| P2-1529 | spec | Un patronyme seul : le signaler plutôt que le masquer (décision 360) | - | PR ouverte |
 | P2-1530 | mesure | Dossier : le nom seul vient avant sa présentation (décision 360) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
