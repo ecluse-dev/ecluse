@@ -91,6 +91,18 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Fonction derrière une tabulation (P2-1322)** : « M. X⇥Infirmière » laisse la fonction lisible pour une liste fermée de
   fonctions absentes des fichiers de l'Insee. « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef »,
   « Cuisinier », « Veilleur » et « Jardinier » sont aussi des noms et restent masqués avec le nom.
+
+- **Liste derrière un libellé précédé d'autres mots (P2-1429)** : « Élus
+  présents : F. Zelgof, S. Quorvaux ». Masqué : trois mots au plus devant
+  « présents », « excusés », « absents », « participants » ou « destinataires »,
+  en tête de ligne, deux-points, puis des « initiale, nom » séparés par une
+  virgule, un point-virgule ou « et », parenthèses admises entre deux. **Restent
+  en clair** : ce libellé au milieu d'une ligne, sans deux-points, la liste
+  renvoyée à la ligne, les noms après un autre séparateur, une liste qui
+  commence par autre chose qu'une initiale (« L’EHPAD, J. Zelgof »), et un texte écrit
+  en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
+  une initiale suivie d'un mot à majuscule dans une telle liste (« Germes
+  présents : C. Difficile »).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
