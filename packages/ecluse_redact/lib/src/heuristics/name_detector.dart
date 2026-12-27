@@ -3485,13 +3485,22 @@ final class NameDetector implements EntityDetector {
     final avecInconnus = inconnus.isEmpty
         ? avecSeuls
         : ([...avecSeuls, ...inconnus]..sort((a, b) => a.start - b.start));
-    final maitres = _nomsDeMaitre(text, avecInconnus);
-    final avecMaitres = maitres.isEmpty
+    final collees = _initialesColleesAuNom(text, avecInconnus);
+    final avecCollees = collees.isEmpty
         ? avecInconnus
-        : ([...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start));
+        : ([...avecInconnus, ...collees]..sort((a, b) => a.start - b.start));
+    final maitres = _nomsDeMaitre(text, avecCollees);
+    final avecMaitres = maitres.isEmpty
+        ? avecCollees
+        : ([...avecCollees, ...maitres]..sort((a, b) => a.start - b.start));
     final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
-    if (troisiemes.isEmpty) return avecMaitres;
-    return [...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start);
+    final tout = troisiemes.isEmpty
+        ? avecMaitres
+        : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+    return [
+      for (final e in tout)
+        if (!_etiquetteRefSousUnePartie(text, e)) e,
+    ];
   }
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
@@ -3599,13 +3608,40 @@ final class NameDetector implements EntityDetector {
               'venir partir demain hier moins stable aggravation amelioration '
               'normal correct difficile opposant confus anxieux deambule '
               'somnolent debout assis autonome dependant marche fauteuil '
-              'deambulateur canne barrieres')
+              'deambulateur canne barrieres '
+              // P2-1421 : relevés sur 150 mots écrits sans relire la liste ;
+              // aucun n'est aux fichiers de l'Insee.
+              'teletravail rire soif constipe errance objectif rendezvous '
+              'soutien neuroleptique cauchemar humide continent pastille '
+              'picotement mouchoir')
           .split(' ')
           .toSet();
 
   static final RegExp _troisMotsEnCapitales = RegExp(
       r"^(\p{Lu}[\p{Lu}'’-]+)[ \t\u00A0]+(\p{Lu}[\p{Lu}'’-]+)[ \t\u00A0]+"
       r"(\p{Lu}[\p{Lu}'’-]+)$",
+      unicode: true);
+
+  /// P2-1375 : « Réf. » au début de la ligne qui suit « c/ Nom » est
+  /// l'étiquette du numéro de dossier, pas un nom, bien que « REF » soit au
+  /// fichier des prénoms (accord du mainteneur, décision 337). Exigés tous
+  /// ensemble : l'accent et le point, le début de ligne, un chiffre juste
+  /// après, et « c/ Nom » à la fin de la ligne précédente. Tout le reste
+  /// (« Ref. », « RÉF. », « Réf » sans point, ailleurs) est inchangé.
+  static bool _etiquetteRefSousUnePartie(String text, DetectedEntity e) {
+    if (e.type != EntityType.nom || e.value != 'Réf') return false;
+    if (_numeroApresRef.matchAsPrefix(text, e.end) == null) return false;
+    var i = e.start - 1;
+    if (i < 0 || text[i] != '\n') return false;
+    if (i > 0 && text[i - 1] == '\r') i--;
+    final debut = i == 0 ? 0 : text.lastIndexOf('\n', i - 1) + 1;
+    return _finContrePartie.hasMatch(text.substring(debut, i));
+  }
+
+  static final RegExp _numeroApresRef = RegExp('\\.$_h*[0-9]');
+
+  static final RegExp _finContrePartie = RegExp(
+      '(?<![\\p{L}\\p{N}_])[cC]/$_h*(?:(?:Me|Dr)$_h+)?$_partie$_h*\$',
       unicode: true);
 
   /// Un mot à capitale initiale, puis un NOM en capitales (particules et second
@@ -3806,6 +3842,60 @@ final class NameDetector implements EntityDetector {
     return ajouts;
   }
 
+  /// P2-1436 (fiche 2 de P2-1387) : « SZorbel » seul sur sa ligne, initiale
+  /// collée au nom. Deux capitales ne prouvent rien (« EBay », « DMax ») : le
+  /// nom doit reparaître dans le texte derrière un mot à la même initiale, ou
+  /// dans une adresse « s.zorbel@ » ou « szorbel@ ». Lecture ajoutée après les
+  /// autres : elle ne retire ni ne déplace rien.
+  static List<DetectedEntity> _initialesColleesAuNom(
+      String text, List<DetectedEntity> lus) {
+    final candidats = _ligneInitialeCollee.allMatches(text).toList();
+    if (candidats.isEmpty) return const [];
+    final preuves = <String>{
+      for (final m in _motPuisMot.allMatches(text))
+        if (!estMotCourant(m.group(1)!.toLowerCase()))
+          '${_plat(m.group(1)![0])}${_plat(m.group(2)!)}',
+      for (final e in const EmailDetector().detect(text))
+        _plat(e.value.split('@').first).replaceAll('.', ''),
+    };
+    final ajouts = <DetectedEntity>[];
+    // Les candidats viennent dans l'ordre du texte : un seul passage sur `lus`.
+    var lu = 0;
+    var finPrise = 0;
+    for (final m in candidats) {
+      final mot = m.group(1)!;
+      final debut = m.start + m.group(0)!.indexOf(mot);
+      while (lu < lus.length && lus[lu].start <= debut) {
+        finPrise = max(finPrise, lus[lu].end);
+        lu++;
+      }
+      if (debut < finPrise ||
+          (lu < lus.length && lus[lu].start < debut + mot.length) ||
+          !preuves.contains(_plat(mot))) {
+        continue;
+      }
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: debut + mot.length,
+        value: mot,
+        confidence: 0.5,
+      ));
+    }
+    return ajouts;
+  }
+
+  static final RegExp _ligneInitialeCollee = RegExp(
+      r"^[ \t]*(\p{Lu}\p{Lu}\p{Ll}+(?:['’-]\p{Lu}\p{Ll}+)*)[ \t\r]*$",
+      multiLine: true,
+      unicode: true);
+
+  /// Deux mots à majuscule côte à côte, les paires qui se chevauchent comprises.
+  static final RegExp _motPuisMot = RegExp(
+      r"(?<![\p{L}'’-])(?=(\p{Lu}[\p{L}'’-]+)[ \t\u00A0]+"
+      r"(\p{Lu}[\p{L}'’-]+))",
+      unicode: true);
+
   static bool _enCapitales(String mot) => mot == mot.toUpperCase();
 
   static const String _particulesDeNom =
@@ -3841,6 +3931,34 @@ final class NameDetector implements EntityDetector {
     final noms = <(int, int)>[];
     final premierTexte = text.indexOf(RegExp(r'\S'));
     final ouvertures = <int>[];
+    // Les lignes viennent dans l'ordre du texte : un seul passage sur `lus`.
+    var lu = 0;
+    bool dejaLu(int debut, int longueur) {
+      while (lu < lus.length && lus[lu].end <= debut) {
+        lu++;
+      }
+      return lu < lus.length &&
+          lus[lu].type == EntityType.nom &&
+          lus[lu].start <= debut &&
+          lus[lu].end >= debut + longueur;
+    }
+
+    final telephones = <int>{
+      for (final e in const TelephoneDetector().detect(text)) e.start,
+    }.toList()
+      ..sort();
+    var telephone = 0;
+    bool telephoneDessous(int ligne) {
+      if (ligne + 1 >= lignes.length) return false;
+      final dessous = lignes[ligne + 1];
+      while (telephone < telephones.length &&
+          telephones[telephone] < dessous.start) {
+        telephone++;
+      }
+      return telephone < telephones.length &&
+          telephones[telephone] < dessous.end;
+    }
+
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
       final ligne = brute.trim();
@@ -3882,23 +4000,50 @@ final class NameDetector implements EntityDetector {
         continue;
       }
 
-      if (i + 1 >= lignes.length || !_motEnCapitales.hasMatch(ligne)) continue;
+      if (i + 1 >= lignes.length) continue;
       final dessous = lignes[i + 1].group(0)!;
-      final prenom = dessous.trim();
-      if (!_motSeul.hasMatch(prenom) ||
-          !_patronymeDeSignature(ligne) ||
-          estMotCourant(ligne.toLowerCase()) ||
-          motsDeDocument.contains(_plat(ligne)) ||
-          !(_prenomDeSignature(prenom) ||
-              (_motInconnu(ligne) &&
-                  _motInconnu(prenom) &&
-                  _fonctionDessous(lignes, i + 1)))) {
+      final suivante = dessous.trim();
+      final debutSuivante = lignes[i + 1].start + dessous.indexOf(suivante);
+      // « NOM⏎Prénom », ou « Prénom⏎NOM » (P2-1437).
+      final nomDessus =
+          _motEnCapitales.hasMatch(ligne) && _motSeul.hasMatch(suivante);
+      if (!nomDessus &&
+          !(_motEnCapitales.hasMatch(suivante) &&
+              _motSeul.hasMatch(ligne) &&
+              !_enCapitales(ligne))) {
         continue;
       }
-      final debutPrenom = lignes[i + 1].start + dessous.indexOf(prenom);
+      final nom = nomDessus ? ligne : suivante;
+      final prenom = nomDessus ? suivante : ligne;
+      if (!_patronymeDeSignature(nom) ||
+          estMotCourant(nom.toLowerCase()) ||
+          motsDeDocument.contains(_plat(nom))) {
+        continue;
+      }
+      // Lecture d'avant P2-1437, inchangée : prénom reconnu, ou les deux mots
+      // inconnus au-dessus d'une fonction.
+      var admis = nomDessus &&
+          (_prenomDeSignature(prenom) ||
+              (_motInconnu(nom) &&
+                  _motInconnu(prenom) &&
+                  _fonctionDessous(lignes, i + 1)));
+      // P2-1437 : un prénom hors des listes restait en clair près de son nom.
+      // Il suffit qu'il ne soit ni courant ni de service quand le nom est déjà
+      // masqué ; sinon il faut un téléphone aussitôt après : un en-tête
+      // d'entreprise enchaîne sur l'adresse.
+      admis = admis ||
+          (!_enCapitales(prenom) &&
+              !motsDeDocument.contains(_plat(prenom)) &&
+              _motInconnu(prenom) &&
+              !_estMotDeService(prenom) &&
+              (dejaLu(nomDessus ? debut : debutSuivante, nom.length) ||
+                  (_motInconnu(nom) &&
+                      !_estMotDeService(nom) &&
+                      telephoneDessous(i + 1))));
+      if (!admis) continue;
       noms
         ..add((debut, debut + ligne.length))
-        ..add((debutPrenom, debutPrenom + prenom.length));
+        ..add((debutSuivante, debutSuivante + suivante.length));
       ouvertures.add(i + 1);
     }
     if (noms.isEmpty) return const [];
@@ -3906,7 +4051,7 @@ final class NameDetector implements EntityDetector {
     // Un téléphone ou une adresse dans les quatre lignes qui suivent, sans
     // ligne vide entre elles : c'est ce qui fait de la ligne une signature.
     final coordonnees = [
-      for (final e in const TelephoneDetector().detect(text)) e.start,
+      ...telephones,
       for (final e in const AdresseDetector().detect(text)) e.start,
       for (final m in _codePostalEtVille.allMatches(text)) m.start,
     ]..sort();
@@ -3950,6 +4095,26 @@ final class NameDetector implements EntityDetector {
           ),
     ];
   }
+
+  /// « Nord » ou « Orientation » près d'un mot en capitales ne sont pas des
+  /// prénoms, même absents du vocabulaire (P2-1437).
+  static bool _estMotDeService(String mot) {
+    final plat = _plat(mot);
+    return _partiesDeService.contains(plat) ||
+        _estOrdinaire(plat) ||
+        _estMotOrdinaire(plat) ||
+        // « Réservations » : un pluriel dont le singulier est courant.
+        (plat.endsWith('s') &&
+            !_motInconnu(mot.substring(0, mot.length - 1))) ||
+        _motsDeVitrine.contains(plat);
+  }
+
+  /// Absents du vocabulaire courant, et jamais une signature au-dessus d'un
+  /// numéro. Lus par la seule règle P2-1437 : rien d'autre ne change.
+  static const Set<String> _motsDeVitrine = {
+    'nord', 'sud', 'est', 'ouest', 'reservation', 'reservations', 'menu', //
+    'menus', 'horaires', 'boutique', 'drive', 'billetterie', 'livraisons',
+  };
 
   static bool _prenomDeSignature(String mot) {
     final plat = _plat(mot);
@@ -7636,6 +7801,11 @@ final class NameDetector implements EntityDetector {
             w.replaceFirst(RegExp(r"^[DdLl]['’]"), ''),
       ];
       if (noyau.isEmpty) continue;
+      // P2-1381 : « RPPS : 1-00-00-00-00-08 », dont les trois premiers groupes
+      // ont la forme d'une date, faisait du sigle un nom. Seul « RPPS » seul
+      // est écarté : à côté d'un autre mot, particule comprise (« Ben RPPS »),
+      // l'ensemble garde sa lecture.
+      if (mots.every((w) => w.toUpperCase() == 'RPPS')) continue;
       // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
       // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
       // était lu « nom » : 49 documents du corpus « identifiant suivi »).

@@ -39,8 +39,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [Tableurs en option](#tableurs-en-option-xlsx-et-ods-p2-810-p2-816-p2-817).
 - **En-têtes, pieds de page et commentaires** de `.docx` et `.odt` activés, et **notes** d'un
   `.docx` : non lus, signalés par `ignored_parts`. Les notes d'un `.odt` sont lues avec le
-  corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté
-  sans avertissement. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
+  corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté,
+  et signalé par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
 - **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi. Une date de naissance dictée en toutes lettres aussi (0 / 60) : voir « Date de naissance dictée en toutes lettres » dans [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
 
@@ -102,7 +102,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   commence par autre chose qu'une initiale (« L’EHPAD, J. Zelgof »), et un texte écrit
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
-  absents : T. Fièvre ») ; « Germes », « Bactéries » et « Souches » en tête de ligne sont écartés.
+  absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
@@ -598,6 +598,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
   de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
+- **Passeport écrit par groupes** (P2-1408). Masqué : deux chiffres, deux
+  lettres, cinq chiffres, collés, ou séparés par deux blancs ou deux traits
+  d'union (un seul séparateur, ou deux différents : forme générale, comme avant),
+  derrière « passeport », « passport » ou un autre libellé de pièce. **La forme
+  est supposée.** **Restent en clair** : la même forme sans étiquette, écrite
+  avec des points entre les trois parties, ou groupée autrement. **Masqué à
+  tort** : derrière ces libellés, « nombre à deux chiffres, mot de deux lettres,
+  nombre à cinq chiffres » (« 12 ou 13000 », « 25 BP 10000 ») ; derrière
+  « carte » ou « CB », des nombres pointés en groupes de quatre
+  (« carte 2023.2024.2025.2026 »).
 - **Titre et carte de séjour** (P2-1409). Masqués (`[PIECE_IDENTITE_n]`) : un
   numéro de six signes au moins derrière « titre de séjour » ou « carte de
   séjour ». **Le format est supposé** (dix chiffres, ou deux lettres et sept
@@ -610,7 +620,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
   (avertissement « à vérifier ») ; la date d'expiration et le cryptogramme qui
   suivent une carte masquée, à 90 caractères au plus. **Restent en clair** : un
-  numéro coupé par une fin de ligne, écrit avec des points ou des barres, ou
+  numéro coupé par une fin de ligne, écrit avec des barres, avec des points
+  ailleurs que collé à son étiquette (P2-1408 : « carte », « CB », « Visa »… puis
+  au besoin « n° », « : », « est le »), ou
   dicté ; un réseau non listé ; un numéro à clé fausse sans libellé ; un
   numéro sans libellé précédé d'un autre nombre et d'un blanc (pris pour la
   fin d'une suite) ; quatorze chiffres collés commençant par 3 qui ont la
@@ -1324,8 +1336,9 @@ Test : `formats_en_option_test.dart`.
   établissement ou une date de naissance placés au début d'une note peuvent rester en clair.
 - **Avertissement** (`ignored_parts`) : levé pour les en-têtes, pieds de page et notes non lus qui
   portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
-  (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
-  le texte supprimé ou déplacé est écarté sans le dire.
+  (même fait de seules insertions). Pour un `.docx`, il est levé quand du texte **supprimé** ou
+  **déplacé** du corps a été écarté (P2-1442), mais pas pour de seules insertions, ni pour une
+  suppression de mise en forme, de tabulation ou de blancs.
 - **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
   Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
 - **Graphiques, équations et autres objets incorporés** d'un `.odt` : non lus, avec
@@ -7156,6 +7169,13 @@ inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee :
 listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
 (le moteur en masquait déjà 428).
 
+**Prénom hors des listes près d'un nom (P2-1437).** « NOM⏎Prénom » ou « Prénom⏎NOM » en signature : le prénom est masqué quand le
+nom l'est déjà ; les deux le sont quand un téléphone suit aussitôt. Sur `Ecluse.redact`, 200 blocs inventés « NOM⏎Prénom » : 39 pas
+entièrement masqués avant, 7 après. **Restent en clair** : les deux mots inconnus au-dessus d'une adresse seule ; un prénom ou un nom
+qui est aussi un mot courant, un mot de service ou une grande commune ; « Prénom⏎NOM » dont le prénom est tout en capitales.
+**Masqué à tort** (restaurable) : deux mots inconnus, l'un en capitales, sur deux lignes juste au-dessus d'un téléphone (une enseigne
+de fantaisie).
+
 **Troisième mot d'un nom en capitales (P2-1376).** Sur une ligne faite de trois mots en capitales dont les deux premiers
 sont déjà masqués, le troisième l'est aussi. **Restent en clair** : un troisième mot de trois lettres ou moins, fini par « É »
 (« ANDRÉ »), ou présent dans les listes de mots courants, de métiers ou de mentions (500 patronymes de l'Insee tirés au
@@ -7167,6 +7187,10 @@ ces listes écrit après un nom (« PAUL MARTIN CARDIOLOGIE ») ; sur 58 mots ch
 majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
 une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
 en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
+
+**Initiale collée au nom (P2-1436).** « SZorbel » seul sur sa ligne est masqué quand le texte écrit aussi un mot à la même
+initiale suivi de ce nom (« Sophie Zorbel »), ou une adresse « s.zorbel@ » ou « szorbel@ ». **Reste en clair** hors des règles
+plus anciennes : sans l'une de ces deux preuves, ou avec d'autres mots sur la même ligne.
 
 ### Nom à particule ou « Prénom NOM » seul sur sa ligne (P2-1361, décision 336)
 
@@ -7202,9 +7226,21 @@ lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 
 **Coût** : « E. Coli » placé sous un tel en-tête serait masqué (sous « Germe » ou « Molécule », il reste lisible).
 **Pas couvert** : un en-tête hors de la liste, un nom sans initiale sous ces en-têtes, deux personnes dans une cellule.
 
+## Troisième mot d'une ligne en capitales (P2-1421, partiel)
+
+Quinze mots de transmission absents des fichiers de l'Insee restent lisibles derrière les deux noms. « REFUS », « DECES »,
+« SOMMEIL », « BAIN » ou « SALON » y sont portés comme patronymes : ils restent masqués. Sur 152 mots écrits sans relire
+la liste, 26 sont dans ces fichiers (17 %) : la cible de 5 % n'est pas atteignable par une liste.
 ## « J. Nom » avec son métier, et « Appelant : » (P2-1400)
 
 « J. Nom » seul sur sa ligne est masqué quand un métier d'une liste fermée le suit, et derrière « Appelant : »,
 « Appelante : » ou « Rédigé par : ». **Restent en clair** : au milieu d'une phrase (« Bonne journée. J. Nom »), derrière un
 tiret sans métier (« — J. Nom »), suivi d'un métier absent de la liste, et un patronyme qui est aussi un mot courant ou
 une grande commune. **Masqué à tort** : un sigle inconnu des listes, précédé d'une initiale et suivi d'un métier.
+
+### « Réf. » sous « c/ Nom » (P2-1375, décision 337)
+
+« REF » est au fichier des prénoms de l'Insee : « Réf. » au début d'une ligne était masqué comme un nom. Il reste lisible
+dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
+immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
+point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
