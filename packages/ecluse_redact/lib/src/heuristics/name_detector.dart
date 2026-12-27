@@ -3421,12 +3421,65 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
+  List<DetectedEntity> _lisNoms(String text) => _retireMotsDePoste(
       text,
-      _ajouteNomsComposes(
+      _retireMetiersSeuls(
           text,
-          _retireMotsElides(
-              text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)))));
+          _ajouteNomsComposes(
+              text,
+              _retireMotsElides(
+                  text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))))));
+
+  /// P2-1330 (F3 de P2-1326) : mots de poste et de téléphonie d'une signature,
+  /// lus comme le patronyme du prénom d'au-dessus. Liste fermée de mots absents
+  /// du fichier INSEE des patronymes, chacun avec ce qui doit le suivre : « DECT »
+  /// un numéro, « AGENT » son complément.
+  static final RegExp _motDePoste = RegExp(
+    r'(?<![\wÀ-ÿ])(?:'
+    r'[Dd](?:ECT|ect)(?=[ \t\u00A0\u202F]*(?::[ \t\u00A0\u202F]*)?\d)|'
+    r'(?:AGENTE?|Agente?)(?=[ \t\u00A0\u202F]+(?:(?:DE|De|de)[ \t]|[Dd][\x27’]|'
+    r'(?:ADMINISTRATI|[Aa]dministrati|TECHNIQUE|[Tt]echnique))))',
+  );
+
+  static final RegExp _civiliteDevantPoste = RegExp(
+      r'(?:M\.|Mme|Mlle|Monsieur|Madame|Dr|MME|MONSIEUR|MADAME)[ \t\u00A0\u202F]*$');
+
+  /// Coupe d'un nom le mot de poste qui le finit ; l'entité faite du mot seul
+  /// sort. Derrière une civilité, le mot reste un nom.
+  List<DetectedEntity> _retireMotsDePoste(
+    String text,
+    List<DetectedEntity> lus,
+  ) {
+    final postes = {
+      for (final m in _motDePoste.allMatches(text))
+        if (!knownSurnames
+                .any((n) => n.toLowerCase() == m.group(0)!.toLowerCase()) &&
+            !_civiliteDevantPoste
+                .hasMatch(text.substring(max(0, m.start - 12), m.start)))
+          m.end: m.start,
+    };
+    if (postes.isEmpty) return lus;
+    final resultat = <DetectedEntity>[];
+    for (final e in lus) {
+      final debut = e.type == EntityType.nom ? postes[e.end] : null;
+      if (debut == null || debut < e.start) {
+        resultat.add(e);
+        continue;
+      }
+      final reste = text.substring(e.start, debut).trimRight();
+      if (reste.isEmpty) continue;
+      resultat.add(DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: e.start + reste.length,
+        value: reste,
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+    return resultat;
+  }
 
   /// P2-1133 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
   /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par

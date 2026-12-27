@@ -6638,6 +6638,12 @@ relecture) avant tout envoi, surtout pour des noms de ces origines.
 tête de nom (« Mme Ưng », « Mme Ơn » sont restés en clair dans un essai isolé, sans mesure) ; les textes réels (règle 1 : aucun
 texte réel).
 
+**Mots de poste d'une signature (P2-1330, F3).** « DECT » devant un numéro et « AGENT » (ou « Agente ») devant son complément (« D'ACCUEIL »,
+« DE SERVICE », « administratif ») ne sont plus lus comme le patronyme du prénom d'au-dessus. Ni « DECT » ni « AGENT » ne sont au fichier
+INSEE des patronymes. **Restent masqués à tort** : « GÉRANT » (au fichier INSEE, 58 naissances : le rendre lisible demande l'accord du
+mainteneur), « DECT » sur la même ligne que le prénom (« Julie DECT 4521 »), « DECT » sans numéro, « MAÎTRE », « Juriste », « Sage-femme ».
+**Devient lisible** : un patronyme hors INSEE écrit « Agent » ou « Dect » sans civilité devant ce même contexte.
+
 ### Texte dicté : ce que la mesure P2-768 chiffre (P2-770, décision 194)
 
 **Chemin mesuré : `Ecluse.redact(texte)` sans option**, c'est-à-dire ce que reçoit le LLM (`packages/ecluse_redact/bin/run_redact_bench.dart
