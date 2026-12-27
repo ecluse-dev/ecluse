@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1546, P2-1545, P2-1547, P2-1536, P2-1548, P2-1498, P2-1411
-NOTE DU PILOTE (décision 363) : P2-1529 et P2-1530 sont fusionnées. **P2-1546 d’abord** : ce que l’utilisateur a désigné ne doit pas repartir. P2-1545 reprend P2-1526 avec le bon fichier.
+LOT : P2-1553, P2-1555, P2-1552, P2-1411
+NOTE DU PILOTE (décision 365) : P2-1546, P2-1547 et P2-1548 passent à la décision 366. #2175 (P2-1545) et #2177 (P2-1536) attendent leur sonde. #2170 (P2-1498) attend le mainteneur : ne la reprends pas.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1506, P2-1538, P2-1550
-NOTE DU PILOTE (décision 363) : P2-1505 est fusionnée : P2-1506 est prenable.
+LOT : P2-1550, P2-1554, P2-1551, P2-1556
+NOTE DU PILOTE (décision 365) : P2-1538 est fusionnée. #2171 (P2-1506) passe à la décision 366, le pilote y applique ton correctif de `redact_service.dart` : ne la reprends pas.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
