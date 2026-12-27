@@ -1,0 +1,306 @@
+// Mesure P2-1353 : écritures d'un RPPS. Aucune correction.
+// Chemin mesuré : `Ecluse.redact(texte)` (ce que reçoit le LLM), sans option ni
+// dossier, puis `Ecluse.restore`. Numéros fabriqués (clé de Luhn calculée),
+// graine 1353. La sortie ne contient que des comptes.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1353-mesure.dart.txt /tmp/p2-1353.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1353.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const n = 200;
+
+int luhnSomme(String d) {
+  var s = 0;
+  var dbl = false;
+  for (var i = d.length - 1; i >= 0; i--) {
+    var v = d.codeUnitAt(i) - 48;
+    if (dbl) {
+      v *= 2;
+      if (v > 9) v -= 9;
+    }
+    s += v;
+    dbl = !dbl;
+  }
+  return s % 10;
+}
+
+/// 11 chiffres ; [valide] : clé juste, sinon clé fausse. Premier chiffre 1 ou 8
+/// (forme usuelle des identifiants professionnels), ou quelconque.
+String numero(Random r, bool valide) {
+  final base = '${r.nextBool() ? '1' : '8'}'
+      '${List.generate(9, (_) => r.nextInt(10)).join()}';
+  final justes = [
+    for (var k = 0; k < 10; k++)
+      if (luhnSomme('$base$k') == 0) k,
+  ];
+  var cle = justes.single;
+  if (!valide) cle = (cle + 1 + r.nextInt(9)) % 10;
+  return '$base$cle';
+}
+
+String blocs(String d, List<int> tailles, String sep) {
+  final out = <String>[];
+  var i = 0;
+  for (final t in tailles) {
+    out.add(d.substring(i, i + t));
+    i += t;
+  }
+  return out.join(sep);
+}
+
+const groupements = <String, List<int>>{
+  'collé': [11],
+  '1-2-2-2-2-2': [1, 2, 2, 2, 2, 2],
+  '2-2-2-2-2-1': [2, 2, 2, 2, 2, 1],
+  '3-3-3-2': [3, 3, 3, 2],
+  '2-3-3-3': [2, 3, 3, 3],
+  '4-4-3': [4, 4, 3],
+  '3-4-4': [3, 4, 4],
+  '5-5-1': [5, 5, 1],
+};
+
+const separateurs = <String, String>{
+  'espace': ' ',
+  'insécable U+00A0': '\u00A0',
+  'fine insécable U+202F': '\u202F',
+  'espace doublée': '  ',
+  'tiret': '-',
+  'point': '.',
+  'hors fiche : tiret insécable U+2011': '\u2011',
+  'hors fiche : demi-cadratin': '\u2013',
+  'hors fiche : barre oblique': '/',
+};
+
+final contextes = <String, String Function(String)>{
+  'phrase sans libellé': (x) => 'Merci de reporter $x sur la feuille.',
+  '« RPPS »': (x) => 'RPPS $x',
+  '« N° RPPS : »': (x) => 'N° RPPS : $x',
+  '« ADELI/RPPS : »': (x) => 'ADELI/RPPS : $x',
+  'tableau à barres': (x) => '| Poste | RPPS |\n|---|---|\n| Infirmier | $x |',
+  'tableau à tabulations': (x) => 'Poste\tRPPS\nInfirmier\t$x',
+  'tableau à points-virgules': (x) => 'Poste;RPPS\nInfirmier;$x',
+};
+
+class Compte {
+  int masque = 0, malType = 0, partie = 0, clair = 0, restauration = 0;
+  final types = <String, int>{};
+}
+
+/// Classe ce que devient le numéro `texte[debut, debut+long)` dans le texte
+/// envoyé : on regarde les seuls chiffres.
+Future<void> mesure(Compte c, String texte, String ecrit) async {
+  final debut = texte.indexOf(ecrit);
+  final r = await Ecluse.redact(texte);
+  var total = 0, couverts = 0;
+  final types = <String>{};
+  for (var i = debut; i < debut + ecrit.length; i++) {
+    final u = texte.codeUnitAt(i);
+    if (u < 48 || u > 57) continue;
+    total++;
+    for (final e in r.entities) {
+      if (e.start <= i && i < e.end) {
+        couverts++;
+        types.add(e.type.name);
+        break;
+      }
+    }
+  }
+  if (couverts == 0) {
+    c.clair++;
+  } else if (couverts < total) {
+    c.partie++;
+  } else if (types.length == 1 && types.single == 'rpps') {
+    c.masque++;
+  } else {
+    c.malType++;
+  }
+  for (final t in types) {
+    c.types[t] = (c.types[t] ?? 0) + 1;
+  }
+  if (Ecluse.restore(r.maskedText, r.mapping) != texte) c.restauration++;
+}
+
+void ligne(String forme, Compte c) => print('| $forme | ${c.masque} | '
+    '${c.malType} | ${c.partie} | ${c.clair} | '
+    '${c.types.entries.map((e) => '${e.key} ${e.value}').join(', ')} | '
+    '${c.restauration} |');
+
+void entete(String titre) {
+  print('\n## $titre\n');
+  print('| Forme | Masqué rpps | Mal typé | En partie | En clair | '
+      'Types posés (documents) | Restauration fausse |');
+  print('|---|---:|---:|---:|---:|---|---:|');
+}
+
+Future<void> passe(bool valide) async {
+  final r = Random(1353);
+  final numeros = List.generate(n, (_) => numero(r, valide));
+  final nom = valide ? 'clé juste' : 'TÉMOINS clé fausse';
+
+  entete('$nom — groupement × séparateur, contexte « phrase sans libellé »');
+  for (final g in groupements.entries) {
+    for (final s in separateurs.entries) {
+      final c = Compte();
+      for (final d in numeros) {
+        final x = blocs(d, g.value, s.value);
+        await mesure(c, contextes.values.first(x), x);
+      }
+      ligne(g.key == 'collé' ? 'collé' : '${g.key}, ${s.key}', c);
+      if (g.key == 'collé') break;
+    }
+  }
+
+  entete('$nom — contexte × groupement (séparateur espace, puis tiret)');
+  for (final k in contextes.entries) {
+    for (final g in ['collé', '1-2-2-2-2-2', '3-3-3-2', '4-4-3']) {
+      for (final sep in g == 'collé' ? [' '] : [' ', '-']) {
+        final c = Compte();
+        for (final d in numeros) {
+          final x = blocs(d, groupements[g]!, sep);
+          await mesure(c, k.value(x), x);
+        }
+        ligne('${k.key}, $g${sep == '-' ? ' à tirets' : ''}', c);
+      }
+    }
+  }
+
+  entete('$nom — coupé en fin de ligne (libellé « RPPS : »)');
+  const coupures = <String, String>{
+    'saut de ligne': '\n',
+    'saut de ligne Windows': '\r\n',
+    'espace puis saut': ' \n',
+    'saut puis retrait': '\n    ',
+    'trait d’union puis saut': '-\n',
+  };
+  for (final s in coupures.entries) {
+    for (final p in [1, 3, 5, 6, 8, 10]) {
+      final c = Compte();
+      for (final d in numeros) {
+        final x = '${d.substring(0, p)}${s.value}${d.substring(p)}';
+        await mesure(c, 'RPPS : $x', x);
+      }
+      ligne('${s.key} après $p chiffres', c);
+    }
+    final c = Compte();
+    for (final d in numeros) {
+      final x = '${d.substring(0, 1)} ${d.substring(1, 3)} ${d.substring(3, 5)}'
+          '${s.value}${d.substring(5, 7)} ${d.substring(7, 9)} ${d.substring(9)}';
+      await mesure(c, 'RPPS : $x', x);
+    }
+    ligne('${s.key}, numéro espacé 1-2-2 ⏎ 2-2-2', c);
+  }
+}
+
+
+/// Voisinage et restes d'extraction : [ecrire] rend (texte, portion à suivre).
+Future<void> passeVoisins(bool valide) async {
+  final r = Random(1353);
+  final numeros = List.generate(n, (_) => numero(r, valide));
+  entete('${valide ? 'clé juste' : 'TÉMOINS clé fausse'} — voisinage et restes d’extraction');
+  String espace(String d) => blocs(d, const [1, 2, 2, 2, 2, 2], ' ');
+  final cas = <String, (String, String) Function(String)>{
+    'précédé d’une date': (d) => ('Le 12/03/2026 ${espace(d)} a signé.', espace(d)),
+    'suivi d’une date': (d) => ('Vu ${espace(d)} 12/03/2026.', espace(d)),
+    'suivi d’un nombre': (d) => ('Vu ${espace(d)} 24 fois.', espace(d)),
+    'précédé d’un nombre, collé': (d) => ('Poste 4512 $d', d),
+    'suivi d’un nombre, collé': (d) => ('Vu $d 2026.', d),
+    'deux colonnes RPPS (tabulation)': (d) => ('$d\t${numero(Random(int.parse(d.substring(5))), true)}', d),
+    'entre parenthèses': (d) => ('Dr (${espace(d)}).', espace(d)),
+    'tabulation entre les groupes': (d) {
+      final x = blocs(d, const [1, 2, 2, 2, 2, 2], '\t');
+      return ('Vu $x.', x);
+    },
+    'séparateurs mêlés (espace, point, tiret)': (d) {
+      final x = '${d[0]} ${d.substring(1, 3)}.${d.substring(3, 6)}-${d.substring(6, 9)} ${d.substring(9)}';
+      return ('Vu $x.', x);
+    },
+    '« - » entouré d’espaces': (d) {
+      final x = blocs(d, const [3, 3, 3, 2], ' - ');
+      return ('Vu $x.', x);
+    },
+    'trait d’union conditionnel U+00AD': (d) {
+      final x = '${d.substring(0, 5)}\u00AD${d.substring(5)}';
+      return ('Vu $x.', x);
+    },
+    'espace sans chasse U+200B': (d) {
+      final x = '${d.substring(0, 5)}\u200B${d.substring(5)}';
+      return ('Vu $x.', x);
+    },
+    'ligne vide au milieu': (d) {
+      final x = '${d.substring(0, 5)}\n\n${d.substring(5)}';
+      return ('RPPS : $x', x);
+    },
+    'barre verticale au milieu (cellule coupée)': (d) {
+      final x = '${d.substring(0, 5)} | ${d.substring(5)}';
+      return ('RPPS : $x', x);
+    },
+    'barre oblique, libellé « RPPS : »': (d) {
+      final x = blocs(d, const [1, 2, 2, 2, 2, 2], '/');
+      return ('RPPS : $x', x);
+    },
+  };
+  for (final e in cas.entries) {
+    final c = Compte();
+    for (final d in numeros) {
+      final (texte, ecrit) = e.value(d);
+      await mesure(c, texte, ecrit);
+    }
+    ligne(e.key, c);
+  }
+  // Libellé en tête de colonne seulement : la clé fausse (saisie erronée)
+  // n'est alors portée par aucun libellé voisin.
+  for (final t in <String, String Function(String)>{
+    'colonne « RPPS », numéro collé': (x) => '| Poste | RPPS |\n|---|---|\n| A | $x |',
+    'colonne « N° RPPS » (CSV)': (x) => 'Poste;N° RPPS\nA;$x',
+  }.entries) {
+    final c = Compte();
+    for (final d in numeros) {
+      await mesure(c, t.value(d), d);
+    }
+    ligne(t.key, c);
+  }
+}
+
+
+/// Libellé × séparateur (clé juste puis fausse), et mot « RPPS » ou « ADELI »
+/// lui-même masqué.
+Future<void> passeLibelles(bool valide) async {
+  final r = Random(1353);
+  final numeros = List.generate(n, (_) => numero(r, valide));
+  print('\n## ${valide ? 'clé juste' : 'clé fausse (saisie erronée)'} — libellé × séparateur (1-2-2-2-2-2)\n');
+  print('| Forme | Numéro en clair ou en partie | Libellé masqué à tort |');
+  print('|---|---:|---:|');
+  for (final lib in ['RPPS ', 'RPPS : ', 'N° RPPS : ', 'ADELI/RPPS : ']) {
+    for (final s in separateurs.entries) {
+      var fuite = 0, libelle = 0;
+      for (final d in numeros) {
+        final x = blocs(d, const [1, 2, 2, 2, 2, 2], s.value);
+        final texte = '$lib$x';
+        final res = await Ecluse.redact(texte);
+        for (var i = lib.length; i < texte.length; i++) {
+          final u = texte.codeUnitAt(i);
+          if (u >= 48 && u <= 57 &&
+              !res.entities.any((e) => e.start <= i && i < e.end)) {
+            fuite++;
+            break;
+          }
+        }
+        final mot = texte.indexOf('RPPS');
+        if (res.entities.any((e) => e.start < mot + 4 && mot < e.end)) libelle++;
+      }
+      print('| « ${lib.trim()} », ${s.key} | $fuite | $libelle |');
+    }
+  }
+}
+
+Future<void> main() async {
+  await passe(true);
+  await passe(false);
+  await passeVoisins(true);
+  await passeVoisins(false);
+  await passeLibelles(true);
+  await passeLibelles(false);
+}

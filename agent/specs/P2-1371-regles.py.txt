@@ -1,0 +1,22 @@
+import json, sys, collections
+S=sys.argv[1]
+def load(n):
+    return {d['id']: d for d in map(json.loads, open(f'{S}/{n}.jsonl'))}
+def origines(f): return {d['id']:d for d in map(json.loads,open(f'{S}/{f}'))}
+plomb=('ecluse:','name_detector:3274','name_detector:7515','nom_minuscules_detector:1594','tete_de_nom')
+def regles(org): return {o.split('<')[0] for o in org if not o.startswith(plomb)}
+n,on=load('travail_neuf_3'),origines('o_n.jsonl')
+tot=collections.Counter(); seule=collections.Counter(); pos=collections.Counter(); total=0; masq=0
+for i,d in n.items():
+    for a,b in d['personnes']:
+        mots=[(s,e,regles(o)) for s,e,o in on[i]['mots'] if a<e and s<b]
+        import re
+        for k,(s,e,r) in enumerate(mots):
+            masq+=1
+            for x in r: tot[x]+=1
+            if len(r)==1:
+                x=next(iter(r)); seule[x]+=1
+                if x=='name_detector:8237':
+                    pos['seul mot lu' if len(mots)==1 else ('premier' if k==0 else 'suivant')]+=1
+            if not r: tot['aucune']+=1
+print('mots de noms masqués',masq); print('couvre',dict(tot)); print('seule',dict(seule)); print('8237 seule par position',dict(pos))
