@@ -7371,3 +7371,9 @@ des cent mots de tête est **fermée** (P2-1476) : un autre mot en minuscules en
 Zorbavel ») laisse toujours le nom en clair, comme une civilité en minuscules (« mme appelle Zorbavel »), « Me », et un
 nom à la ligne suivante. Un nom qui est aussi un mot courant de l'application reste en clair. **Masqué à tort** : un mot à
 majuscule qui ne nomme personne derrière cette forme (« Mme envoie Doliprane »).
+
+**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
+texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
+clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
+document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
+d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
