@@ -7663,6 +7663,10 @@ final class NameDetector implements EntityDetector {
             w.replaceFirst(RegExp(r"^[DdLl]['’]"), ''),
       ];
       if (noyau.isEmpty) continue;
+      // P2-1381 : « RPPS : 1-00-00-00-00-08 », dont les trois premiers groupes
+      // ont la forme d'une date, faisait du sigle un nom. Seul « RPPS » seul
+      // est écarté : à côté d'un autre mot, ce mot garde sa lecture.
+      if (noyau.every((w) => w.toUpperCase() == 'RPPS')) continue;
       // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
       // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
       // était lu « nom » : 49 documents du corpus « identifiant suivi »).
