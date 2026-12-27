@@ -135,4 +135,19 @@ void main() {
     }
     expect(await masque('CHEZ ME UNE ROUGEUR'), 'CHEZ ME UNE ROUGEUR');
   });
+
+  test('une étiquette derrière le nom n’est pas prise avec lui', () async {
+    for (final mot in ['IBAN', 'SIRET', 'RPPS', 'NIR', 'QUAI', 'NÉ LE']) {
+      final sortie = await masque('PAR ME QUORVAUX $mot');
+      expect(sortie, endsWith(' $mot'));
+      expect(sortie, isNot(contains('QUORVAUX')));
+    }
+  });
+
+  test('un champ vide n’est ni masqué ni appris', () async {
+    for (final mot in ['NÉANT', 'INCONNU', 'NC', 'XXX', 'OUI', 'NON']) {
+      final texte = 'AVOCAT : ME $mot\nTRAITEMENT : $mot.';
+      expect(await masque(texte), texte);
+    }
+  });
 }

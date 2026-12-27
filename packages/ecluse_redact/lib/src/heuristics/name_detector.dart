@@ -635,7 +635,9 @@ final class NameDetector implements EntityDetector {
     'preciser',
     // « avec Me Demain » n'est pas un notaire.
     'demain', 'hier', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
-    'samedi', 'dimanche',
+    'samedi', 'dimanche', 'voici', 'revoila',
+    // Champ vide (« Avocat : ME NÉANT ») : appris, il serait masqué partout.
+    'neant', 'inconnu', 'nc', 'xxx', 'oui', 'non',
   };
 
   /// Second mot qui n'est pas la suite du nom : étiquette ou mot d'usage.
@@ -644,7 +646,11 @@ final class NameDetector implements EntityDetector {
     'samedi', 'dimanche', 'janvier', 'fevrier', 'mars', 'avril', 'juin',
     'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre',
     'depuis', 'tel', 'fax', 'merci', 'cedex', 'signe', 'present', 'ville',
-    'me', 'madame', 'scp', 'selarl', 'tribunal', 'rg', 'cs', 'bp', 'tj', 'cph',
+    'me', 'madame', 'scp', 'selarl', 'selas', 'aarpi', 'huissier', //
+    'tribunal', 'pour', 'rg', 'cs', 'bp', 'tj', 'cph',
+    // Étiquette d'une donnée ou d'une adresse (sonde de #1960).
+    'siret', 'rpps', 'nir', 'iban', 'finess', 'mail', 'ne', 'bat', 'quai',
+    'bd', 'av', 'zac', 'zi', 'hlm', 'ld', 'res', 'fbg', 'imm',
   };
 
   /// Vrai si le « ME » de [m] est « Maître ». [apresUnMaitre] : la position qui
