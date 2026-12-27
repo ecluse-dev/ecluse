@@ -1446,7 +1446,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1378 | code | Sur-masquage : « l’ESAT trois semaines », l’établissement avale la durée (décision 337) | - | à faire |
 | P2-1379 | code | Fuite : RPPS à clé fausse derrière son libellé, blancs insécables ou doublés (décision 337) | - | à faire |
 | P2-1380 | code | Fuite : RPPS à clé fausse sous une colonne « RPPS » (décision 337) | P2-1379 | à faire |
-| P2-1381 | code | Sur-masquage : « RPPS : » pris pour un nom devant un numéro à tirets ou à points (décision 337) | - | à faire |
+| P2-1381 | code | Sur-masquage : « RPPS : » pris pour un nom devant un numéro à tirets ou à points (décision 337) | - | PR ouverte |
 | P2-1382 | code | Fuite : prénom seul en minuscules, déjà masqué dans le même `Dossier` (décision 337) | - | à faire |
 | P2-1383 | mesure | « Ajoute Julie Zorbavel », « Pour Julie, » : quels mots de tête sont avalés, et lesquels sont des noms (décision 337) | - | à faire |
 | P2-1384 | code | Heures (masquage étendu) : « toutes les 4 à 6 heures » reste lisible (décision 337) | - | à faire |
