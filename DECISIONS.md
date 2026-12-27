@@ -3491,3 +3491,10 @@ restent révisables par le mainteneur.
     5. **Export AIPD** (P2-1370) : des phrases périmées ou trop rassurantes, corrigées par P2-1393.
     6. **Un nom seul derrière « Dossier suivi par : »** (P2-1364) est signalé, pas masqué (P2-1403).
     7. **P2-1374** attend un fichier fourni par le mainteneur : Wikidata est injoignable depuis les sessions. **P2-1324** est mise de côté après sa sonde (reprise en P2-1401).
+
+340. **27 décembre, 9 h (décision du pilote, révisable par le mainteneur).** Sans code : six mesures, onze fiches.
+    1. **Texte hostile** (P2-1369) : « 12 rue » suivi de 2 000 espaces bloque la lecture 53 secondes. P2-1405 passe en tête du lot de l’agent C.
+    2. **Le coût de P2-1344 était sous-estimé** : la décision 338 l’avait essayé sur 42 mots ; sur 483 (P2-1388), un mot ordinaire sur deux devant des capitales est pris pour un prénom inconnu. P2-1404 passe en tête du lot de l’agent B.
+    3. **Couverture élargie** (P2-1351) : 42 % des 2 200 numéros inventés de cartes, comptes et pièces d’identité restent en clair, dans des formes choisies pour être variées. P2-1407 à P2-1409.
+    4. **Voies de fuite hors du texte** (P2-1368) : 122 essayées, aucune ne laisse sortir un nom.
+    5. **Deux PR fermées après leur sonde** : #1956 (P2-1341, abandonnée : c’est la seconde tentative) et #2006 (P2-1384, reprise en P2-1413). P2-1378 est reprise en P2-1412, avec le bon fichier.
