@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show Random, max, min;
+import 'dart:math' show Random, max;
 
 import 'package:ecluse_audit/ecluse_audit.dart'
     show AuditChain, FormesAudit, JournalAudit;

@@ -71,4 +71,11 @@ void main() {
     await _masque('`a b` ' * 3000);
     expect(chrono.elapsed, lessThan(const Duration(seconds: 30)));
   });
+
+  test('beaucoup de mots de passe en code : coût borné', () async {
+    final chrono = Stopwatch()..start();
+    final masque = await _masque('Mot de passe : `Qz cd`\n' * 1500);
+    expect(masque, isNot(contains('Qz')));
+    expect(chrono.elapsed, lessThan(const Duration(seconds: 60)));
+  });
 }

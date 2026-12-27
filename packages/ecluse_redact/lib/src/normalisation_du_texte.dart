@@ -411,31 +411,39 @@ Future<List<DetectedEntity>> _secretsEnCode(String text) async {
 }
 
 /// [entites] et [secrets] réunis : un secret absorbe ce qu'il recouvre, sur
-/// l'étendue des deux. Rien de masqué ne cesse de l'être.
+/// l'étendue des deux. Rien de masqué ne cesse de l'être. Un tri, puis un seul
+/// passage : des milliers de secrets ne coûtent pas leur carré.
 List<DetectedEntity> _avecSecretsEnCode(
     String text, List<DetectedEntity> entites, List<DetectedEntity> secrets) {
-  var sortie = entites;
-  for (final s in secrets) {
-    var debut = s.start;
-    var fin = s.end;
-    final reste = <DetectedEntity>[];
-    for (final e in sortie) {
-      if (e.end <= s.start || e.start >= s.end) {
-        reste.add(e);
-      } else {
-        debut = min(debut, e.start);
-        fin = max(fin, e.end);
-      }
+  if (secrets.isEmpty) return entites;
+  final tous = [
+    for (final e in entites) (e, false),
+    for (final s in secrets) (s, true),
+  ]..sort((a, b) => a.$1.start.compareTo(b.$1.start));
+  final sortie = <DetectedEntity>[];
+  var i = 0;
+  while (i < tous.length) {
+    var fin = tous[i].$1.end;
+    var j = i + 1;
+    while (j < tous.length && tous[j].$1.start < fin) {
+      fin = max(fin, tous[j].$1.end);
+      j++;
     }
-    sortie = reste
-      ..add(DetectedEntity(
-        type: s.type,
+    final grappe = tous.sublist(i, j);
+    final secret = grappe.where((e) => e.$2).firstOrNull?.$1;
+    if (secret == null) {
+      sortie.addAll(grappe.map((e) => e.$1));
+    } else {
+      final debut = tous[i].$1.start;
+      sortie.add(DetectedEntity(
+        type: secret.type,
         value: text.substring(debut, fin),
         start: debut,
         end: fin,
-        confidence: s.confidence,
-      ))
-      ..sort((a, b) => a.start.compareTo(b.start));
+        confidence: secret.confidence,
+      ));
+    }
+    i = j;
   }
   return sortie;
 }
