@@ -124,6 +124,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Patronyme derrière « affaire », « succession », « divorce »** (P2-1451) : le mot à majuscule qui suit sur la même
+  ligne est masqué, avec un second s'il en vient un. Restent en clair : « dossier », « tutelle », « audience » et les
+  autres mots de dossier, « affaire de Nom », « Affaire : Nom », le pluriel « affaires », un nom à la ligne suivante, et
+  un nom qui est aussi un mot courant ou une épithète de dossier. À l'inverse, une épithète absente de la liste est
+  masquée à tort (« Affaire Nouvelle », « Divorce Conventionnel », « Succession Notaire ») : 9 sur 101 adjectifs
+  (20 avant l'ajout des mots de ce jeu à la liste) et 28 sur 106 noms communs de dossier, sur des mots inventés.
 - **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).

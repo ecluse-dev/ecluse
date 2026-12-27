@@ -3555,6 +3555,7 @@ final class NameDetector implements EntityDetector {
     final bas = mot.toLowerCase();
     final plat = _foldAccents(bas);
     return mot.length > 1 &&
+        _estNomDePersonne(mot) &&
         !epithetesDeDossier.contains(plat) &&
         !estMotCourant(bas, aussiEs: true) &&
         !estMotCourant(plat, aussiEs: true) &&
@@ -3579,121 +3580,53 @@ final class NameDetector implements EntityDetector {
   /// Adjectifs et participes qui qualifient un dossier (« Affaire Classée »).
   /// Sans accent ; aucun n'est un nom de l'Insee (test) : ceux qui le sont
   /// (« Grave », « Unique », « Nouvelle »…) restent masqués.
-  static const Set<String> epithetesDeDossier = {
-    'abandonnee',
-    'active',
-    'administrative',
-    'ancienne',
-    'annexe',
-    'annulee',
-    'arbitrale',
-    'archivee',
-    'assignee',
-    'attente',
-    'autre',
-    'bloquee',
-    'cassation',
-    'civile',
-    'classee',
-    'cloturee',
-    'commerciale',
-    'complexe',
-    'conclue',
-    'confidentielle',
-    'conflictuelle',
-    'conjugale',
-    'connexe',
-    'consecutive',
-    'conservee',
-    'contentieuse',
-    'contentieux',
-    'contestee',
-    'contradictoire',
-    'correctionnelle',
-    'courante',
-    'criminelle',
-    'definitive',
-    'delicate',
-    'deposee',
-    'derniere',
-    'difficile',
-    'directe',
-    'disjointe',
-    'enregistree',
-    'enrolee',
-    'entiere',
-    'envisagee',
-    'examinee',
-    'exceptionnelle',
-    'execution',
-    'faute',
-    'fiscale',
-    'fonciere',
-    'houleuse',
-    'immobiliere',
-    'importante',
-    'impossible',
-    'inactive',
-    'inconnue',
-    'initiale',
-    'instruite',
-    'interne',
-    'internationale',
-    'irrecevable',
-    'jointe',
-    'judiciaire',
-    'jugee',
-    'juridique',
-    'legitime',
-    'liquidee',
-    'litigieuse',
-    'majeure',
-    'mineure',
-    'non',
-    'partagee',
-    'partielle',
-    'patrimoniale',
-    'penale',
-    'pendante',
-    'perdue',
-    'plaidee',
-    'pliee',
-    'precedente',
-    'premiere',
-    'prescrite',
-    'principale',
-    'prioritaire',
-    'privee',
-    'prononcee',
-    'provisoire',
-    'publique',
-    'radiee',
-    'recente',
-    'recevable',
-    'refusee',
-    'reglee',
-    'rejetee',
-    'renvoyee',
-    'reouverte',
-    'reportee',
-    'reservee',
-    'resolue',
-    'retiree',
-    'sensible',
-    'simple',
-    'sociale',
-    'suivante',
-    'suivie',
-    'suspendue',
-    'terminee',
-    'testamentaire',
-    'traitee',
-    'transmise',
-    'urgente',
-    'vacante',
-    'validee',
-    'volontaire',
-  };
+  static final Set<String> epithetesDeDossier =
+      ('acceleree achevee confuse couteuse embrouillee enlisee finalisee homologuee inachevee lucrative mediatisee negociee relancee rentable retardee rouverte signee suspecte tendue abandonnee active administrative affligeante alimentaire '
+              'amoureuse analogue ancienne annexe annulee anonyme anticipee '
+              'arbitrale archivee artisanale assignee associative attente '
+              'atypique autre banale bancaire beneficiaire bloquee bouclee '
+              'breve brutale cantonale cassation celebre civile classee '
+              'cloturee collective commerciale communale communautaire '
+              'complexe compliquee conclue confidentielle confiee '
+              'conflictuelle conjugale connexe consecutive consensuelle '
+              'consenti consentie conservee contentieuse contentieux contestee '
+              'contradictoire correctionnelle courante criminelle critique '
+              'cruciale cuisante curieuse decidee declaree deficitaire '
+              'definitive delicate demandee departementale deplorable deposee '
+              'derangeante derniere deroutante difficile directe '
+              'disciplinaire discrete disjointe documentee douloureuse '
+              'douteuse dramatique ecartee echue ecrite electorale elucidee '
+              'embarrassante emouvante enorme enregistree enrolee entiere '
+              'envisagee epineuse etouffee etrange etrangere europeenne '
+              'evidente examinee exceptionnelle execution explosive exposee '
+              'fameuse familiale faute fictive financee financiere fiscale '
+              'fonciere fragile frauduleuse geriatrique hospitaliere houleuse '
+              'identique illegale imminente immobiliere importante impossible '
+              'imprevue inactive inattendue incomplete inconnue indivise '
+              'industrielle inedite initiale initiee injuste inquietante '
+              'insoluble instruite interminable internationale interne '
+              'intestat irrecevable jointe judiciaire jugee juridique juteuse '
+              'lamentable lancee legitime limitee liquidee litigieuse locale '
+              'majeure majoritaire maritime mediatique medicale mineure '
+              'minoritaire miserable mysterieuse negligee non notariale '
+              'notariee notoire obscure officielle partagee partielle '
+              'patrimoniale pedagogique penale pendante penible penitentiaire '
+              'perdue personnelle pieuse plaidee pliee politique ponctuelle '
+              'possible precaire precedente premiere prescrite pressante '
+              'prevue principale prioritaire privee probable problematique '
+              'professionnelle prolongee prononcee provisoire prudhomale '
+              'psychiatrique publique radiee rapide rare recente recevable '
+              'recurrente refusee regionale reglee reglementaire rejetee '
+              'renoncee renvoyee reouverte reportee repoussee repudiee '
+              'reservee resolue retentissante retiree revelee ridicule rurale '
+              'scandaleuse scolaire sensationnelle sensible serieuse '
+              'similaire simple singuliere sociale sombre sordide soudaine '
+              'suivante suivie surveillee suspendue tardive tenebreuse '
+              'terminee testamentaire tragique traitee transfrontaliere '
+              'transmise transmissible triste urgente usuelle vacante validee '
+              'veritable virtuelle volontaire')
+          .split(' ')
+          .toSet();
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
   /// deux premiers mots sont déjà masqués, laissait le troisième en clair. Le
