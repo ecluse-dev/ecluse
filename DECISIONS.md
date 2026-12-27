@@ -3467,3 +3467,27 @@ restent révisables par le mainteneur.
     5. **P2-1340 est reportée** : l’arrêt de l’agent était juste, 116 listes ordinaires sur 200 auraient été masquées.
     6. Mesures et specs versées : P2-1342 (ressources humaines), P2-1343 (Excel), P2-1347 (mots de poste), P2-1349 (PDF de courrier), P2-1323 (prénoms d’autres langues, trois questions au mainteneur).
     7. Les PR qui rendent un mot lisible attendent leur sonde : P2-1318, P2-1324, P2-1334, P2-1335, P2-1341, et P2-1338, qui lève un refus.
+
+337. **27 décembre, 7 h (décision du pilote, révisable par le mainteneur).** Sans code : réponses du mainteneur, mesures, files refaites.
+    1. **Réponses du mainteneur (27 décembre)**. Restent masqués : « Avocat » sous « Me Nom » ; « GÉRANT » dans une signature ; « Salle » et « Place » devant un prénom et un nom, pour l’instant ; « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef », « Cuisinier », « Veilleur » et « Jardinier » derrière une tabulation.
+    2. **« Réf. » : accordé**, avec son accent et son point, au début de la ligne qui suit « c/ Nom », si un numéro vient juste après, bien que « REF » soit au fichier des prénoms (P2-1375).
+    3. **Prénoms d’autres langues : accord pour une mesure** sur une liste tirée de Wikidata (CC0), P2-1374. Rien dans `packages/` avant son résultat.
+    4. **Trois PR fermées après leur sonde** : #1915 (P2-1294, abandonnée), #1934 (P2-1318, reprise en P2-1385), #1953 (P2-1330 F3, reprise en P2-1386). P2-1213 est abandonnée : la règle dont elle dépend l’est.
+    5. Mesures versées : P2-1353 (RPPS), P2-1354 (`etat.sh` : aucun écart sans explication), P2-1355 (heures), P2-1357 (conversation), P2-1371 (les 16 mots), P2-1372 (noms en trois mots). P2-1350 : le résumé de `LIMITES.md` suit de nouveau le corps du fichier.
+    6. **P2-1353 montre une fuite** : un RPPS à clé fausse, derrière son libellé, reste en clair quand ses blancs sont insécables ou doublés. P2-1379 passe en tête du lot de l’agent E.
+
+338. **27 décembre, 7 h 15 (décision du pilote, révisable par le mainteneur).** Cinq fuites fermées, un sur-masquage levé.
+    1. **P2-1344** : « Soanig DURAND », prénom inconnu devant un nom en capitales, est masqué. **Coût** : un mot ordinaire absent du vocabulaire, devant une marque en capitales, l’est aussi (« Imprimante LEXMARK ») ; 36 couples sur 588 dans l’essai du pilote, tous dus à trois mots. Mesure en P2-1388.
+    2. **P2-1345** : « AVOCAT ME NOM » en capitales est masqué ; les étiquettes et les champs vides restent lisibles après la correction demandée par la sonde. « ME » pronom devant un verbe rare peut encore être pris pour « Maître ».
+    3. **P2-1356** : les en-têtes anglais d’une colonne de personnes sont lus. **P2-1361** : un nom à particule seul sur sa ligne est masqué quand une naissance ou des coordonnées le prouvent.
+    4. **P2-1360** : les initiales d’une personne nommée sont masquées. Corrigé par le pilote après la sonde : « Mme Rousseau Mme Hamel » ne fait plus une personne « R.H. ». Un sigle qui a les lettres d’une personne nommée reste masqué, coût accepté.
+    5. **P2-1334** : « A MAL DORMI » est lisible devant un participe absent des fichiers de l’Insee (accord du mainteneur). La sonde ne trouve aucun nom démasqué ; les homonymes repris dans un dossier se comportent comme sur `main` après « MME PORTE. ».
+
+339. **27 décembre, 7 h 35 (décision du pilote, révisable par le mainteneur).** Sans code : sept mesures et specs, quinze fiches.
+    1. **Démo** (P2-1366, P2-1367, P2-1373) : 0 nom en clair sur 591. Trois défauts d’usage deviennent des fiches : plus de 999 personnes (P2-1389), la consigne absente de l’aperçu (P2-1390), les refus qui ne disent pas quoi faire (P2-1396).
+    2. **Fuite trouvée** : une date de naissance sous un en-tête coupé sur deux lignes, 200 sur 200 en clair (P2-1391). La correction du téléphone qui avale la date voisine (P2-1392) vient après.
+    3. **Cinquième corpus à l’aveugle** (P2-1358) : 37 mots de noms en clair sur 539 (6,9 %), 14 mots ordinaires masqués à tort sur 3 704 (0,4 %). Il ne sert à régler aucune règle.
+    4. **Longs textes** (P2-1352) : P2-1223 a doublé le temps de la prose. P2-1394 le corrige, P2-1395 empêche que cela repasse inaperçu.
+    5. **Export AIPD** (P2-1370) : des phrases périmées ou trop rassurantes, corrigées par P2-1393.
+    6. **Un nom seul derrière « Dossier suivi par : »** (P2-1364) est signalé, pas masqué (P2-1403).
+    7. **P2-1374** attend un fichier fourni par le mainteneur : Wikidata est injoignable depuis les sessions. **P2-1324** est mise de côté après sa sonde (reprise en P2-1401).
