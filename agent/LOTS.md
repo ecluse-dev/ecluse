@@ -21,7 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1518, P2-1519, P2-1520, P2-1521, P2-1522
-NOTE DU PILOTE (décision 359) : P2-1509 est fusionnée. #2126, #2127, #2128 et #2136 passent à la décision 360 : ne les reprends pas. #2116 (P2-1479) attend sa sonde.
+NOTE DU PILOTE (décision 360) : P2-1480, P2-1481, P2-1482 et P2-1508 sont fusionnées : P2-1522 est prenable. #2116 attend sa sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1495, P2-1499, P2-1498, P2-1500, P2-1411, P2-1470
-NOTE DU PILOTE (décision 359) : #2141 (P2-1497) et #2111 (P2-1477) passent à la décision 360. #2034 (P2-1401) est abandonnée après sa sonde ; #2074 et #2096 attendent la leur.
+LOT : P2-1526, P2-1529, P2-1498, P2-1530, P2-1411
+NOTE DU PILOTE (décision 360) : P2-1497, P2-1477, P2-1499 et P2-1500 sont fusionnées, P2-1470 abandonnée comme tu le conseilles. #2143, #2096 et #2074 attendent leur sonde. **P2-1526** : cinq suites accordées par le mainteneur, pas une de plus.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1448, P2-1496, P2-1515, P2-1510, P2-1525, P2-1450
-NOTE DU PILOTE (décision 359) : #2134 (P2-1451) passe à la décision 360. **#2135 (P2-1448) : la CI est rouge**, l’en-tête d’un tableau d’une ligne « IDE » change (quatre tests, à respecter), et « ALLARD⏎Solène » est maintenant masqué (cinquième test : son attente peut suivre, elle masque davantage) ; corrige sur sa branche. P2-1449 est reprise en P2-1515.
+LOT : P2-1528, P2-1448, P2-1496, P2-1515, P2-1510, P2-1525, P2-1450
+NOTE DU PILOTE (décision 360) : #2134 (P2-1451) est fermée : la sonde trouve un troisième nom démasqué devant « c/ ». P2-1528 la reprend. #2135 (P2-1448) reste ouverte : si sa CI est verte, passe à la suite.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
 NOTE DU PILOTE (décision 328) : P2-1189 est fusionnée depuis ta branche. Ouvre la PR de P2-1294 : elle démasque, il lui faut une sonde.
