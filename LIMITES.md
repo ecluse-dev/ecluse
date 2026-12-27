@@ -7323,3 +7323,11 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+### Noms d'objets versés au vocabulaire courant (P2-1495)
+
+Des noms d'objets (bureau, entretien, bâtiment, véhicules, cuisine, musique, jeux) sont lisibles devant une marque :
+« Imprimante LEXMARK ». **Contrepartie** : un patronyme écrit seul en capitales derrière un de ces mots (« Imprimante
+DURAND », au sens « l'imprimante de M. Durand ») reste en clair ; le moteur ne peut pas trancher sur la phrase. **Restent
+masqués à tort** : les noms communs qui désignent aussi une personne, un document, un acte de droit, un soin, un effet
+personnel ou un commerce, retirés par prudence, et les mots de l'Insee.
