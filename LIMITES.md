@@ -3647,8 +3647,8 @@ résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non trait�
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
 
-**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation
-seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
+**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. Hors des listes prouvées par
+l’alignement (P2-1511, plus bas), l’espace devient une tabulation seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
 grand blanc à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule
 vide garde sa tabulation. Sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant
 P2-1260, 0 après. **Restent en clair** : colonnes centrées ou alignées à droite, tableau d’une seule rangée, rangée dont
@@ -7372,8 +7372,12 @@ Zorbavel ») laisse toujours le nom en clair, comme une civilité en minuscules 
 nom à la ligne suivante. Un nom qui est aussi un mot courant de l'application reste en clair. **Masqué à tort** : un mot à
 majuscule qui ne nomme personne derrière cette forme (« Mme envoie Doliprane »).
 
-**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
-texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
-clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
-document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
-d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
+**Liste à tabulations exportée en PDF (P2-1493, P2-1511).** La valeur commence à un taquet, souvent à moins d'une
+hauteur de texte du nom. Depuis P2-1511 la colonne se prouve aussi par **l'alignement** : au moins trois lignes d'une même
+liste reprennent à la même abscisse, derrière des blancs inégaux dont un d'au moins 0,7 hauteur, avec au plus quatre
+valeurs par ligne. Sur 40 documents inventés « Nom, tabulation, Heures », 224 noms sur 240 étaient en clair, 0 après
+(216 puis 0 à une autre graine). Sur 120 documents d'autres formes (une à dix rangées, deux ou trois colonnes, valeurs en
+mots) : **68 noms restent en clair** (315 avant), tous dans des documents qui portent `colonnes_douteuses`. **Ne sont pas
+prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rangée aux espaces doublées, une ligne de plus
+de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
+PDF produit par Word n'a été essayé.
