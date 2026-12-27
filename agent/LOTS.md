@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1435, P2-1437, P2-1436, P2-1446
-NOTE DU PILOTE (décision 345) : P2-1387 et P2-1414 sont fusionnées. P2-1377, P2-1386 et P2-1421 attendent leur sonde ; P2-1400 passe à la prochaine décision avec code.
+LOT : P2-1466, P2-1467, P2-1471, P2-1468
+NOTE DU PILOTE (décision 352) : quatre tâches livrées en une session. #2071 est fermée : ta mesure sur un jeu neuf était la bonne, et ta piste étroite devient P2-1466. Finis les contrôles de #2076 et #2078.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1432, P2-1431, P2-1411, P2-1447, P2-1457, P2-1464
-NOTE DU PILOTE (décision 349) : P2-1427 est fusionnée ; la fiche P2-1432 est complétée par elle.
+LOT : P2-1411, P2-1469, P2-1464, P2-1470
+NOTE DU PILOTE (décision 352) : P2-1457 est fusionnée ; ton arrêt sur P2-1447 était juste, ta proposition devient P2-1469. Finis les contrôles de #2075.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -81,8 +81,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1438, P2-1444, P2-1463, P2-1439, P2-1443
-NOTE DU PILOTE (décision 349) : P2-1397 et P2-1398 sont sur `main` : P2-1438 peut partir.
+LOT : P2-1473, P2-1463, P2-1472, P2-1439, P2-1443
+NOTE DU PILOTE (décision 352) : #2068 passe à la prochaine décision avec code. #2077 : le chemin demandé par le pilote était mauvais, P2-1473 reprend ton texte.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
 NOTE DU PILOTE (décision 329) : P2-1302 et P2-1303 sont fusionnées : deux mesures très utiles.
