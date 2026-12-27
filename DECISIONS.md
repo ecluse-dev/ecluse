@@ -3436,3 +3436,12 @@ restent révisables par le mainteneur.
     2. **Mots que le mainteneur accepte de voir redevenir lisibles**, dans ces cas précis, même s’ils sont aussi des noms de famille : « A MAL » devant un verbe dans un texte en capitales (P2-1334 ; « VENU » et les mots du même genre restent masqués) ; « toi » et « moi » derrière « pr » en minuscules (P2-1335) ; « veux » et « peux » derrière un prénom (P2-1336) ; « Voyez », « Voir », « Bilan », « Dossier » et « Copie » devant un prénom et un nom (P2-1324) ; « Poste », « Grade » et « Salaire » dans la colonne des libellés d’une fiche (P2-1318, #1934).
     3. **Aucune n’est fusionnée sans une sonde sans défaut bloquant.** Tout autre mot présent aux fichiers de l’Insee demande un nouvel accord.
     4. **La première sonde prend maintenant les PR des six agents**, la plus ancienne d’abord.
+
+333. **27 décembre, 1 h 45 (décision du pilote, révisable par le mainteneur).** P2-1311 (#1925), P2-1296 (#1940), P2-1327 (#1944), P2-1328 (#1945), P2-1331 (#1947), P2-1325 (#1943), P2-1329 (#1942), P2-1332 (#1948) et P2-1333 (#1946).
+    1. **« L’arrêt maladie de Julie Quorvaux »** et **« AYANT POUR AVOCAT ME QUORVAUX »** : les deux fuites du quatrième corpus sont fermées. « maladie de Crohn » et « IL ME DIT » restent lisibles.
+    2. **Tableaux** : « NOM_PAT », « PRE_PAT » et les en-têtes coupés entre guillemets sont lus, même avec une seule ligne.
+    3. **« Tél. 03 … » sous un établissement et « Cc : »** redeviennent lisibles ; sonde de #1925 : rien de bloquant.
+    4. **`.odt` et `.pptx`** : graphiques et équations signalés ; deux mots ne sont plus collés.
+    5. **La démo rejouée sur soixante documents** : 0 nom en clair sur 464 ; 9 refus, dont 8 sur de la prose à virgules prise pour un tableau (P2-1338). Un téléphone à espaces doublées part en clair (P2-1337).
+    6. **P2-1157 est abandonnée** : la sonde de #1775 montre qu’un patronyme comme « MAISON » partait en clair à la pièce suivante.
+    7. **Contrôle du pilote** (graine 333) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur : voir la PR. Garde de couverture : résultat dans la PR, lu avant la fusion.
