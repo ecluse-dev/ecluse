@@ -3596,7 +3596,12 @@ final class NameDetector implements EntityDetector {
               'venir partir demain hier moins stable aggravation amelioration '
               'normal correct difficile opposant confus anxieux deambule '
               'somnolent debout assis autonome dependant marche fauteuil '
-              'deambulateur canne barrieres')
+              'deambulateur canne barrieres '
+              // P2-1421 : relevés sur 150 mots écrits sans relire la liste ;
+              // aucun n'est aux fichiers de l'Insee.
+              'teletravail rire soif constipe errance objectif rendezvous '
+              'soutien neuroleptique cauchemar humide continent pastille '
+              'picotement mouchoir')
           .split(' ')
           .toSet();
 
