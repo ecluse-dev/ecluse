@@ -7032,3 +7032,16 @@ listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseign
 majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
 une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
 en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
+
+### Initiales d'une personne (P2-1360, décision 336)
+
+« O.L.G. = salariée » n'est masqué que si les lettres sont, dans l'ordre, les initiales d'un nom
+d'au moins deux mots déjà lu dans le texte ou dans le dossier (« NOM Prénom » est aussi lu à
+l'endroit). Mesure sur `Ecluse.redact`, 200 textes synthétiques : 472 jeux d'initiales sur 487 en
+clair avant, 5 après.
+
+- Restent en clair : des initiales sans point (« OLG ») ou d'une seule lettre, de quatre lettres ou
+  plus (« O.V.D.B. »), et celles d'une personne que rien ne nomme ou nommée par son seul nom de
+  famille (« M. Durand »).
+- Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
+  CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).

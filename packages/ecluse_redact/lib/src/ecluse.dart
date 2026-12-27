@@ -24,6 +24,7 @@ import 'heuristics/identifiant_detector.dart';
 import 'heuristics/homonymes_patronymes.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
+import 'heuristics/initiales_de_personne.dart';
 import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
@@ -529,9 +530,57 @@ abstract final class Ecluse {
     ];
   }
 
-  /// Lecture de [_detecterSansMinuscules], puis les noms déjà masqués repris
-  /// écrits tout en minuscules (P2-1279), en dernier et additifs.
+  /// Lecture de [_detecterAvecReprises], puis les initiales des personnes
+  /// nommées dans le texte ou le dossier (P2-1360), en tout dernier et
+  /// additives : elles ne sont pas apprises comme des patronymes.
   static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final entites = await _detecterAvecReprises(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (detectors != null) return entites;
+    final initiales =
+        initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
+    final complet =
+        _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
+    if (identical(complet, entites)) return entites;
+    final avant = {...entites};
+    for (final ajout in complet) {
+      if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+    }
+    return complet;
+  }
+
+  /// Noms entiers déjà lus : ceux du dossier, et ceux du texte, deux noms
+  /// que seul un blanc sépare n'en faisant qu'un.
+  static Iterable<String> _ecrituresDeNoms(
+      _Etat etat, String text, List<DetectedEntity> entites) sync* {
+    for (final identite in etat.nomIdentities) {
+      yield* identite.surfaces.keys;
+    }
+    DetectedEntity? precedent;
+    for (final e in entites) {
+      if (e.type != EntityType.nom) continue;
+      yield e.value;
+      if (precedent != null &&
+          _blancDeLigne.hasMatch(text.substring(precedent.end, e.start))) {
+        yield '${precedent.value} ${e.value}';
+      }
+      precedent = e;
+    }
+  }
+
+  static final RegExp _blancDeLigne = RegExp(r'^[ \t\u00A0\u202F]+$');
+
+  /// Lecture de [_detecterSansMinuscules], puis les noms déjà masqués repris
+  /// écrits tout en minuscules (P2-1279), additifs.
+  static Future<List<DetectedEntity>> _detecterAvecReprises(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
