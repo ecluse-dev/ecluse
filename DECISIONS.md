@@ -3653,3 +3653,9 @@ restent révisables par le mainteneur.
     5. **Signaler un patronyme seul** (P2-1529) : 43 % des textes sans personne seraient signalés au seuil le plus haut. Question posée au mainteneur ; rien n’est codé.
     6. **P2-1502 est abandonnée** : la sonde trouve 198 cas où un nom ou une voie collé à « ed25519 » repart en clair, pour un gain qui ne touche que des clés techniques.
     7. **P2-1526 est reprise en P2-1545** : le fichier en cause n’était pas prévu, erreur du pilote.
+
+364. **27 décembre, 23 h (décision du pilote, révisable par le mainteneur).** La liste à tabulations en PDF fermée, les RPPS mal recopiés, les mots de passe en code.
+    1. **P2-1511** : une liste « Nom, tabulation, Heures » exportée en PDF garde ses colonnes. Rejoué par le pilote sur quarante documents à graine neuve : 216 noms sur 240 en clair avant, 0 après. **Elle ne change rien aux trente plannings de P2-1523** (rejoués aussi : 75 dates de naissance sur 75, 150 matricules sur 445 et 23 noms sur 895 toujours en clair). Un planning PDF ne se montre donc toujours pas ; P2-1533 est la suite.
+    2. **RPPS** (P2-1518, P2-1519) : à clé fausse, masqué quand le libellé est à la ligne précédente, collé, ou le numéro entre parenthèses ; écrit avec des barres, masqué derrière un libellé.
+    3. **P2-1517** : un mot de passe entre accents inverses qui porte un blanc est masqué en entier.
+    4. **P2-1516** : une réponse JSON que la restauration rend invalide est signalée, dans la démo et le sas, sans aucune valeur.

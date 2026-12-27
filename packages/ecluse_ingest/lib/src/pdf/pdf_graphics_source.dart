@@ -4189,6 +4189,23 @@ const double _ecartDeJustification = 0.2;
 /// Blanc, en hauteurs de fragment, qu'aucune justification courante n'atteint.
 const double _ecartSurementColonne = 3.0;
 
+/// Liste à tabulations (P2-1511) : blanc, en hauteurs de fragment, qu'au moins
+/// une rangée de la colonne doit atteindre. Il dépasse deux espaces ordinaires.
+const double _ecartDeTabulation = 0.7;
+
+/// Différence, en points, au-delà de laquelle les blancs d'une colonne sont
+/// inégaux : après un préfixe répété (« - », « Mme »), ils sont égaux.
+const double _inegaliteDeTabulation = 1.0;
+
+/// Lignes qu'il faut, en-tête comprise, pour prouver une colonne par le seul
+/// alignement.
+const int _rangeesAlignees = 3;
+
+/// Valeurs au plus sur une rangée prouvée par le seul alignement. Une ligne
+/// justifiée, écrite mot à mot, en a bien davantage : des mots s'y alignent
+/// par hasard, derrière des blancs étirés.
+const int _valeursAlignees = 4;
+
 /// Colonnes comptées au plus par ligne pour les cellules vides : borne le
 /// coût d'une ligne faite de milliers de fragments.
 const int _colonnesMax = 64;
@@ -4202,11 +4219,143 @@ const double _interligneDeCellule = 1.6;
 
 final _debutEnMinuscule = RegExp(r'\p{Ll}', unicode: true);
 
+final _lettreFinale = RegExp(r'\p{L}$', unicode: true);
+final _chiffreInitial = RegExp(r'\d');
+final _minusculeFinale = RegExp(r'\p{Ll}$', unicode: true);
+final _majusculeInitiale = RegExp(r'\p{Lu}', unicode: true);
+
 final _finDeMot = RegExp(r'\S+$');
 final _debutDeMot = RegExp(r'\S+');
 final _debutDeCourriel = RegExp(r'^[a-z0-9]+[._-][a-z0-9._-]*$');
 final _suiteDeCourriel = RegExp(r'^[a-z0-9._@-]+$');
 final _courrielEntier = RegExp(r'^[^@\s]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}$');
+
+/// Espace entre deux fragments d'une ligne : bord droit du premier, bord
+/// gauche du second.
+typedef _Espace = ({
+  int ligne,
+  int position,
+  double bord,
+  double gauche,
+  double hauteur,
+  // Aucune espace dans le texte : un chiffre suit une lettre, ou une majuscule
+  // une minuscule, d'un autre fragment que la tabulation a amené contre le nom.
+  bool colle,
+});
+
+/// Espaces de [espaces] qui sont des tabulations (P2-1511) : au moins
+/// [_rangeesAlignees] lignes voisines reprennent à la même abscisse, derrière
+/// des blancs inégaux dont un au moins est net. Un tri, puis un seul passage :
+/// le coût reste borné sur une page très longue.
+///
+/// Un nom plus long pousse sa valeur au taquet suivant : une ligne collée à la
+/// liste, à la même marge, dont la valeur est à ce taquet ou plus loin, la
+/// rejoint si un grand blanc ou une ligne proche le confirme.
+List<_Espace> _tabulationsAlignees(
+    List<_Espace> espaces, List<(int, double)?> premiers) {
+  final triees = [...espaces]..sort((a, b) => a.bord.compareTo(b.bord));
+  final preuves = <_Espace>[];
+  // Pour chaque ligne, le nombre de rangées possibles qui la précèdent.
+  final portent = {for (final e in espaces) e.ligne};
+  final rangs = List.filled(premiers.length + 1, 0);
+  for (var l = 0; l < premiers.length; l++) {
+    rangs[l + 1] = rangs[l] + (portent.contains(l) ? 1 : 0);
+  }
+  var debut = 0;
+  for (var i = 1; i <= triees.length; i++) {
+    // Deux dixièmes de point au plus entre les extrêmes d'une même colonne.
+    if (i < triees.length && triees[i].bord - triees[debut].bord <= 0.2) {
+      continue;
+    }
+    final colonne = triees.sublist(debut, i)
+      ..sort((a, b) => a.ligne.compareTo(b.ligne));
+    debut = i;
+    var tete = 0;
+    for (var j = 1; j <= colonne.length; j++) {
+      // Entre deux taquets qui se relaient, la liste continue tant que les
+      // lignes intermédiaires sont elles aussi des rangées.
+      if (j < colonne.length &&
+          (colonne[j].ligne - colonne[j - 1].ligne <= _voisinage ||
+              rangs[colonne[j].ligne] - rangs[colonne[j - 1].ligne] ==
+                  colonne[j].ligne - colonne[j - 1].ligne)) {
+        continue;
+      }
+      final rangees = colonne.sublist(tete, j);
+      tete = j;
+      var petit = double.infinity;
+      var grand = 0.0;
+      var net = false;
+      final lignes = <int>{};
+      for (final e in rangees) {
+        final blanc = e.bord - e.gauche;
+        petit = min(petit, blanc);
+        grand = max(grand, blanc);
+        net = net || blanc >= _ecartDeTabulation * e.hauteur;
+        lignes.add(e.ligne);
+      }
+      if (lignes.length >= _rangeesAlignees &&
+          net &&
+          grand - petit > _inegaliteDeTabulation) {
+        preuves.addAll(rangees);
+      }
+    }
+  }
+  if (preuves.isEmpty) return preuves;
+
+  final parLigne = <int, List<_Espace>>{};
+  for (final e in espaces) {
+    (parLigne[e.ligne] ??= []).add(e);
+  }
+  // Par ligne de la liste : la marge gauche et le nombre de valeurs.
+  final liste = <int, (double, int)>{};
+  for (final e in preuves) {
+    final premier = premiers[e.ligne];
+    if (premier != null) {
+      liste[e.ligne] = (premier.$2, parLigne[e.ligne]!.length);
+    }
+  }
+  // Descente puis montée : chaque ligne tient sa marge de la ligne de la liste
+  // qu'elle touche.
+  final depart = liste.keys.toList()..sort();
+  for (final (sens, lignes) in [(1, depart), (-1, depart.reversed)]) {
+    for (final origine in lignes) {
+      final (marge, valeurs) = liste[origine]!;
+      for (var l = origine + sens;
+          l >= 0 && l < premiers.length && !liste.containsKey(l);
+          l += sens) {
+        final premier = premiers[l];
+        final suite = parLigne[l];
+        // Une ligne de prose écrite mot à mot en a davantage.
+        if (premier == null ||
+            suite == null ||
+            (premier.$2 - marge).abs() > 1 ||
+            suite.length > valeurs) {
+          break;
+        }
+        liste[l] = (marge, valeurs);
+      }
+    }
+  }
+  // Collée au nom, la valeur n'est séparée qu'à un taquet que la liste montre
+  // ailleurs derrière une espace.
+  final taquets = {
+    for (final l in liste.keys)
+      for (final e in parLigne[l]!.take(_colonnesMax))
+        if (!e.colle) (e.bord * 10).round(),
+  };
+  bool auTaquet(_Espace e) {
+    final x = (e.bord * 10).round();
+    return taquets.contains(x) ||
+        taquets.contains(x - 1) ||
+        taquets.contains(x + 1);
+  }
+
+  return [
+    for (final l in liste.keys)
+      for (final e in parLigne[l]!)
+        if (!e.colle || auTaquet(e)) e,
+  ];
+}
 
 /// Le saut de ligne juste avant [debut] coupe-t-il une adresse de courriel ?
 /// Les lignes de [suites] déjà recollées font partie du mot.
@@ -4247,6 +4396,10 @@ bool _courrielCoupe(
 /// voisines, reçoit sa tabulation. Sans elle, la rangée a une colonne de moins
 /// que l'en-tête et l'envoi est refusé.
 ///
+/// Une tabulation d'un traitement de texte laisse parfois moins d'une hauteur
+/// de blanc (P2-1511) : la colonne est alors prouvée par l'alignement seul,
+/// voir [_tabulationsAlignees].
+///
 /// Colonnes centrées ou alignées à droite, rangée unique : rien ne confirme la
 /// frontière, le blanc reste une espace et les noms peuvent rester lisibles.
 /// `frontiereDouteuse` le signale (P2-1271) : un grand blanc d'une ligne non
@@ -4268,6 +4421,10 @@ bool _courrielCoupe(
   // Lignes qui portent un grand blanc, et un blanc très large.
   final espacees = <int>{};
   final larges = <int>{};
+  // Toute espace entre deux fragments disjoints (P2-1511).
+  final espaces = <_Espace>[];
+  // Lignes qui portent aussi plusieurs espaces de suite, écrites par l'auteur.
+  final doublees = <int>{};
   PdfExtractedRun? avant;
   var lu = 0;
   for (final run in page.runs) {
@@ -4293,12 +4450,41 @@ bool _courrielCoupe(
     if (avant != null &&
         debut == avant.startIndex + avant.text.length + 1 &&
         text.codeUnitAt(debut - 1) == 0x20 &&
-        blanc > _ecartDeColonne * hauteur) {
-      lignes.last.add((debut - 1, run.bounds.left, avant.bounds.right));
-      espacees.add(lignes.length - 1);
-      if (blanc > _ecartSurementColonne * hauteur) {
-        larges.add(lignes.length - 1);
+        blanc > _blancVisible) {
+      if (debut > 1 && text.codeUnitAt(debut - 2) == 0x20) {
+        doublees.add(lignes.length - 1);
       }
+      espaces.add((
+        ligne: lignes.length - 1,
+        position: debut - 1,
+        bord: run.bounds.left,
+        gauche: avant.bounds.right,
+        hauteur: hauteur,
+        colle: false,
+      ));
+      if (blanc > _ecartDeColonne * hauteur) {
+        lignes.last.add((debut - 1, run.bounds.left, avant.bounds.right));
+        espacees.add(lignes.length - 1);
+        if (blanc > _ecartSurementColonne * hauteur) {
+          larges.add(lignes.length - 1);
+        }
+      }
+    }
+    if (avant != null &&
+        debut > 0 &&
+        debut == avant.startIndex + avant.text.length &&
+        (_lettreFinale.hasMatch(avant.text) &&
+                _chiffreInitial.matchAsPrefix(run.text) != null ||
+            _minusculeFinale.hasMatch(avant.text) &&
+                _majusculeInitiale.matchAsPrefix(run.text) != null)) {
+      espaces.add((
+        ligne: lignes.length - 1,
+        position: debut,
+        bord: run.bounds.left,
+        gauche: avant.bounds.right,
+        hauteur: hauteur,
+        colle: true,
+      ));
     }
     if (premiers.last == null) {
       premiers.last = (debut, run.bounds.left);
@@ -4320,6 +4506,34 @@ bool _courrielCoupe(
       lignes[l] = const [];
     }
   }
+  // Les blancs étroits d'une colonne prouvée par l'alignement rejoignent les
+  // grands (P2-1511). Une ligne aux blancs égaux reste de la justification.
+  final completees = <int>{};
+  // Acquis sans la voisine au même bord que la règle des grands blancs exige.
+  final alignes = <int>{};
+  // Positions sans espace à remplacer : la tabulation s'ajoute.
+  final collees = <int>{};
+  final parLigne = List.filled(lignes.length, 0);
+  for (final e in espaces) {
+    parLigne[e.ligne]++;
+  }
+  final candidats = [
+    for (final e in espaces)
+      if (parLigne[e.ligne] <= _valeursAlignees && !doublees.contains(e.ligne))
+        e,
+  ];
+  for (final e in _tabulationsAlignees(candidats, premiers)) {
+    final (petit, grand, n) = blancs[e.ligne];
+    if (n > 1 && grand - petit <= _ecartDeJustification) continue;
+    alignes.add(e.position);
+    if (e.bord - e.gauche > _ecartDeColonne * e.hauteur) continue;
+    lignes[e.ligne].add((e.position, e.bord, e.gauche));
+    completees.add(e.ligne);
+    if (e.colle) collees.add(e.position);
+  }
+  for (final l in completees) {
+    lignes[l].sort((a, b) => a.$1.compareTo(b.$1));
+  }
   // Bords d'une ligne au dixième de point : les cellules d'une colonne alignée
   // à gauche commencent à la même abscisse, les mots d'un texte justifié
   // rarement. La recherche ne dépend pas du nombre de blancs d'une ligne.
@@ -4334,6 +4548,10 @@ bool _courrielCoupe(
       List.generate(lignes.length, (_) => <(int, double, double)>[]);
   for (var l = 0; l < lignes.length; l++) {
     for (final blanc in lignes[l]) {
+      if (alignes.contains(blanc.$1)) {
+        retenus[l].add(blanc);
+        continue;
+      }
       final x = (blanc.$2 * 10).round();
       for (var v = max(0, l - _voisinage);
           v <= min(lignes.length - 1, l + _voisinage);
@@ -4474,7 +4692,7 @@ bool _courrielCoupe(
       sortie
         ..write(text.substring(copie, position))
         ..write('\t' * (1 + sautees(l, gauche, bord)));
-      copie = position + 1;
+      copie = collees.contains(position) ? position : position + 1;
     }
     sortie
       ..write(text.substring(copie, fins[l]))
