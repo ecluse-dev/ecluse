@@ -1137,6 +1137,16 @@ signalé : il est hors lot depuis P2-155. Un âge seul n'identifie pas une
 personne ; il compte dans un faisceau d'indices, que mesure le rapport de
 ré-identification (§ 7), pas la détection.
 
+### RIB sans IBAN (P2-1407)
+
+Un RIB français écrit seul (banque 5, guichet 5, compte 11, clé 2) est masqué quand sa clé est juste :
+collé, à blancs ou à tirets (mesure synthétique : 160 à 180 sur 200 en clair avant, 0 après). Restent en
+clair : un RIB à clé fausse ou mal recopié (aucun avertissement), un autre découpage (groupes de quatre,
+points, barres, chiffres répartis sur plusieurs lignes ou cellules séparées par des barres). La clé ne
+discrimine qu'à un sur 97 : une référence de 23 chiffres de la même forme est masquée à tort dans
+environ 1 cas sur 97.
+
+
 ## 3. Lieux et quasi-identifiants
 
 Une adresse postale complète (numéro + type de voie + code postal + commune)
