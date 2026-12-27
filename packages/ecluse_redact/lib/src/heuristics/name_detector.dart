@@ -338,6 +338,37 @@ final class NameDetector implements EntityDetector {
     return _devantEponyme.hasMatch(fenetre);
   }
 
+  /// Particule en minuscules puis capitale : « Julie de Fabre », « Julie
+  /// d'Orval », « Julie van der Zelgof ».
+  static final RegExp _suiteAParticule = RegExp(
+    r'[ \t\u00A0\u202F]+(?:(?:de|du|des|van|von|del|della|di|da|ben|el)'
+    r'(?:[ \t\u00A0\u202F]+(?:la|der|den))?[ \t\u00A0\u202F]+|'
+    r"d['’])"
+    r'(?=[A-ZÀ-Þ])',
+  );
+
+  /// Un prénom connu suivi d'un nom est une personne, même derrière « maladie
+  /// de » (P2-1327) : « l'arrêt maladie de Julie Quorvaux » laissait le
+  /// patronyme en clair. Un éponyme d'un seul mot (« Crohn », « Charcot-Marie »)
+  /// n'est suivi d'aucun nom et reste lisible.
+  static bool _suiviDUnNom(String text, Match prenom) {
+    if (_gillesDeLaTourette.matchAsPrefix(text, prenom.start) != null) {
+      return false;
+    }
+    if (_suiteAParticule.matchAsPrefix(text, prenom.end) != null) return true;
+    final suite = _matchNextCapitalizedWord(text, prenom.end);
+    // « maladie de Marie Actuellement » : un mot ordinaire n'est pas un nom.
+    return suite != null &&
+        !estMotCourant(_foldAccents(
+            suite.group(0)!.split(_blancDansNom).last.toLowerCase()));
+  }
+
+  /// Le seul éponyme courant écrit « Prénom de Nom ».
+  static final RegExp _gillesDeLaTourette = RegExp(
+    r'gilles\s+de\s+la\s+tourette(?![\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
   /// Une ou plusieurs initiales de prénom avant un patronyme (P2-75) : « A. »,
   /// « J.-P. », « A. B. ». Après une civilité, elles font partie du nom : sans
   /// elles, « Dr A. Faure » masquait l'initiale et laissait « Faure ».
@@ -3251,9 +3282,182 @@ final class NameDetector implements EntityDetector {
         ),
     ];
     final initiales = _initialesEnCapitales(text, neuves);
-    if (initiales.isEmpty) return neuves;
-    return [...neuves, ...initiales]..sort((a, b) => a.start - b.start);
+    final lues = initiales.isEmpty
+        ? neuves
+        : ([...neuves, ...initiales]..sort((a, b) => a.start - b.start));
+    final prouves = _nomsProuvesParCourriel(text, lues);
+    if (prouves.isEmpty) return lues;
+    return [...lues, ...prouves]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-1330 (F1 de P2-1326) : dans une signature, « a.b@… » écrit le nom que
+  /// la ligne du dessus porte (« ZAVRILLEC, Ouandrine »). Les deux parties de
+  /// l'adresse doivent se retrouver côte à côte, chacune à majuscule : une
+  /// seule, ou deux mots éloignés, ne prouvent rien (« Contact » … « Mairie »).
+  /// Aucune ne doit être un mot de service, pour que « accueil.secretariat@ »
+  /// ne masque pas « Accueil Secrétariat », et il faut un prénom reconnu ou la
+  /// casse « Prénom NOM » : sans cela « Carte Grise » passerait pour un nom.
+  /// Lecture
+  /// ajoutée après les autres : elle ne retire ni ne déplace rien.
+  static List<DetectedEntity> _nomsProuvesParCourriel(
+      String text, List<DetectedEntity> lus) {
+    if (!text.contains('@')) return const [];
+    final courriels = const EmailDetector().detect(text);
+    final paires = <String, Set<String>>{};
+    for (final courriel in courriels) {
+      final adresse = courriel.value;
+      final arobase = adresse.indexOf('@');
+      if (arobase < 0) continue;
+      final parties = adresse
+          .substring(0, arobase)
+          .split(RegExp(r'[._]'))
+          .map((p) => _plat(p.replaceAll(RegExp(r'\d+$'), '')))
+          .toList();
+      if (parties.length != 2) continue;
+      final [a, b] = parties;
+      if (a.length < 2 || b.length < 2 || a == b) continue;
+      if (_partiesDeService.contains(a) || _partiesDeService.contains(b)) {
+        continue;
+      }
+      (paires[a] ??= {}).add(b);
+      (paires[b] ??= {}).add(a);
+    }
+    if (paires.isEmpty) return const [];
+
+    // « J. ZAVRILLEC » : l'initiale de l'une devant l'autre suffit.
+    final initiales = <String, Set<String>>{
+      for (final e in paires.entries) e.key: {for (final v in e.value) v[0]},
+    };
+
+    // Les places prises, fusionnées et triées : un seul passage sur elles.
+    final pris = [
+      for (final e in [...lus, ...courriels]) (e.start, e.end)
+    ]..sort((a, b) => a.$1 - b.$1);
+    var suivante = 0;
+    var finPrise = 0;
+    bool libre(int debut, int fin) {
+      while (suivante < pris.length && pris[suivante].$1 <= debut) {
+        finPrise = max(finPrise, pris[suivante].$2);
+        suivante++;
+      }
+      return debut >= finPrise &&
+          (suivante == pris.length || pris[suivante].$1 >= fin);
+    }
+
+    final mots = _motAMajuscule.allMatches(text).toList();
+    final plats = [for (final m in mots) _plat(m.group(0)!)];
+    final prouves = List<bool>.filled(mots.length, false);
+    for (var i = 0; i < mots.length; i++) {
+      if (i + 1 < mots.length &&
+          (paires[plats[i]]?.contains(plats[i + 1]) ?? false) &&
+          _entreDeuxParties
+              .hasMatch(text.substring(mots[i].end, mots[i + 1].start)) &&
+          (_estPrenomDeCellule(plats[i]) ||
+              _estPrenomDeCellule(plats[i + 1]) ||
+              _prenomPuisNomEnCapitales(
+                  mots[i].group(0)!, mots[i + 1].group(0)!))) {
+        prouves[i] = prouves[i + 1] = true;
+      }
+      final devant = initiales[plats[i]];
+      if (devant == null) continue;
+      final initiale = _initialeDevant
+          .firstMatch(text.substring(max(0, mots[i].start - 5), mots[i].start));
+      if (initiale != null &&
+          devant.contains(_plat(initiale.group(1)!)) &&
+          paires[plats[i]]!.any(_estPrenomDeCellule)) {
+        prouves[i] = true;
+      }
+    }
+
+    return [
+      for (var i = 0; i < mots.length; i++)
+        if (prouves[i] && libre(mots[i].start, mots[i].end))
+          DetectedEntity(
+            type: EntityType.nom,
+            start: mots[i].start,
+            end: mots[i].end,
+            value: mots[i].group(0)!,
+            confidence: 0.5,
+          ),
+    ];
+  }
+
+  static String _plat(String mot) => _foldAccents(mot.toLowerCase());
+
+  /// « Dorlan ZANNIER » ou « ZANNIER, Dorlan » : un mot en capitales à côté
+  /// d'un mot à simple majuscule. Un nom de service s'écrit d'une seule casse.
+  ///
+  /// Le mot à simple majuscule tient la place du prénom : un mot courant
+  /// (« Carte SCOLAIRE », « La BRESSE », « Octobre ROSE ») n'en est pas un.
+  static bool _prenomPuisNomEnCapitales(String a, String b) {
+    final aEnCapitales = a == a.toUpperCase();
+    if (aEnCapitales == (b == b.toUpperCase())) return false;
+    final prenom = _plat(aEnCapitales ? b : a);
+    return prenom.length > 2 &&
+        !_jamaisPrenom.contains(prenom) &&
+        !estMotCourant(prenom) &&
+        !estMotCourant((aEnCapitales ? b : a).toLowerCase());
+  }
+
+  /// Mots absents du vocabulaire courant parce qu'ils sont aussi des noms de
+  /// famille, mais qui ne sont pas des prénoms (sonde de #1950).
+  static final Set<String> _jamaisPrenom =
+      ('les aux des petite petites petits grande grandes carte cartes marches '
+              'loisirs bourse bourses semaine mois journee fete fetes taxe '
+              'taxes eaux aire aires ruban val vals mont ile janvier fevrier '
+              'mars avril mai juin juillet aout septembre octobre novembre '
+              'decembre lundi mardi mercredi jeudi vendredi samedi dimanche')
+          .split(' ')
+          .toSet();
+
+  static final RegExp _motAMajuscule = RegExp(
+    r'(?<![\p{L}\p{M}\p{N}_@])\p{Lu}[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*'
+    r'(?![\p{L}\p{M}\p{N}_@])',
+    unicode: true,
+  );
+
+  /// Entre le prénom et le nom : des blancs, une virgule ou un seul saut de
+  /// ligne.
+  static final RegExp _entreDeuxParties =
+      RegExp(r'^(?:[ \t\u00A0\u202F]*,[ \t\u00A0\u202F]*|'
+          r'[ \t\u00A0\u202F]*\r?\n[ \t]*|[ \t\u00A0\u202F]+)$');
+
+  static final RegExp _initialeDevant = RegExp(
+      r'(?:^|[^\p{L}\p{N}])(\p{Lu})\.[ \t\u00A0\u202F]*$',
+      unicode: true);
+
+  /// Parties d'adresses de service, sans accents. Une adresse qui en porte une
+  /// ne prouve aucun nom.
+  static final Set<
+      String> _partiesDeService = ('accueil achat achats adjoint admin administration admission '
+          'admissions agence agent aide alerte allocations amicale '
+          'animation annuaire appel archives artisanale assistance '
+          'assistant association astreinte atelier avis banque '
+          'bibliotheque billetterie bloc boite boutique bureau cabinet caf '
+          'cadre caisse camping cantine centrale centre chambre chef chu '
+          'cimetiere cite clinique club collectif college comite '
+          'commercial commune communication compta comptabilite cpam '
+          'conciergerie conseil contact coordination cour courrier creche '
+          'crise croix cse dg dgs domaine dir direction do drh dsi ecole ehpad '
+          'entreprise epicerie equipe equipes espace etablissement etat '
+          'etude etudes facturation federation finance foot formation '
+          'foyer france garderie gestion gite greffe groupe guichet '
+          'gymnase habitat hopital hotel hotline ide infirmerie info '
+          'informatique infos inscription institut intendance internat jardin '
+          'juridique laboratoire lettre librairie livraison logistique login '
+          'lycee mail mailing maintenance mairie maison marche mdph medecin '
+          'mediatheque mediation medical mission musee ne nom news newsletter '
+          'no noreply not office paie parking paroisse patient patients '
+          'permanence pharmacie piscine planning point pole police '
+          'portail poste prenom presidence president qualite ramassage reception '
+          'recrutement referent regie relais reply residence responsable '
+          'ressources restaurant restos rh salle sante scolarite sec '
+          'secretariat securite service services siege social soins '
+          'solidarite sport standard station suivi support syndicat '
+          'technique tennis theatre tourisme transport travail union '
+          'unite urgences urssaf usagers vente ventes vie village ville web zone')
+      .split(' ')
+      .toSet();
 
   /// P2-1198 : « J. X » et « X P. » en capitales partaient en clair. Le mot et
   /// une lettre suivie d'un point ne prouvent rien (« VITAMINE D. », « A. ORDRE
@@ -5905,6 +6109,9 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _blancsDeNom = RegExp('$_h+');
 
+  static final RegExp _etiquetteCopie =
+      RegExp('(?:Cc|CC|Cci|CCI|Bcc|BCC)$_h*:');
+
   /// Règle additive de P2-1261 : un prénom finit sa ligne, le patronyme ouvre
   /// la suivante (« Vu Josiane⏎Fontaine »), et partait en clair.
   ///
@@ -5955,6 +6162,8 @@ final class NameDetector implements EntityDetector {
       if (rang < noms.length && noms[rang].start < fin) continue;
       final mot = m[2]!;
       if (dernier != null && dernier.end > debut) continue;
+      // P2-1311 : « Cc : » est une étiquette d'en-tête, jamais un patronyme.
+      if (_etiquetteCopie.matchAsPrefix(text, debut) != null) continue;
       if (!_peutOuvrirLaLigne(text, mot, fin - mot.length)) continue;
       ajouts.add(DetectedEntity(
         type: EntityType.nom,
@@ -8143,10 +8352,12 @@ final class NameDetector implements EntityDetector {
       if (_isExcludedAcronym(word)) continue;
       if (!_looksLikeKnownFirstName(word)) continue;
       // Statut (« Marié »), toponyme (« Saint-Denis ») ou éponyme médical
-      // (« maladie de Charcot-Marie-Tooth ») : pas un prénom (P2-77).
+      // (« maladie de Charcot-Marie-Tooth ») : pas un prénom (P2-77), sauf suivi
+      // d'un nom (P2-1327).
       if (_estStatut(word) ||
           _estToponymeSaint(word) ||
-          _precedeParEponyme(text, match.start)) {
+          (_precedeParEponyme(text, match.start) &&
+              !_suiviDUnNom(text, match))) {
         continue;
       }
       if (claimed.overlaps(match.start, match.end)) continue;

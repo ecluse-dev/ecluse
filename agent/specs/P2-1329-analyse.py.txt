@@ -1,0 +1,63 @@
+import json,re,sys,glob,collections,subprocess
+exec(open(sys.argv[1]+'/gen.py').read().split("r=random.Random")[0])
+d=json.load(open(sys.argv[1]+'/in.json')); o=json.load(open(sys.argv[1]+'/out.json'))
+# C : mots ordinaires du dépôt qui sont AUSSI des noms (filtre du générateur, inversé)
+bas=collections.Counter(); haut=collections.Counter(); fich=collections.defaultdict(set)
+files=subprocess.check_output(['git','-C',R,'ls-files','*.md','packages/*/lib/*.dart','bench/*.py']).decode().split('\n')
+for f in files:
+    if not f or f.endswith('vocabulaire_courant.dart'): continue
+    for m in re.finditer(r"(?<![\w'’./_-])[^\W\d_]{4,}(?![\w_./-])",open(R+f,encoding='utf-8').read()):
+        w=m[0]
+        if w.islower(): bas[plie(w)]+=1; fich[plie(w)].add(f)
+        elif w[0].isupper(): haut[plie(w.lower())]+=1
+amb={w for w in bas if len(fich[w])>=3 and haut[w]<bas[w] and w in noms}
+def liste(f,nom):
+    s=open(R+'packages/ecluse_redact/lib/src/heuristics/'+f,encoding='utf-8').read()
+    i=s.index(nom); j=s.index('};',i); return set(re.findall(r"'([^']+)'",s[i:j]))
+integ=liste('homonymes_patronymes.dart','motsHomonymesDePatronymes =')|liste('mots_neutres.dart','const Set<String> motsNeutres')
+integ={plie(x.lower()) for x in integ}
+lieu={'unite','pole','residence','batiment'}
+U='A-ZÀ-ÖØ-ÞŒ'
+RX=re.compile(rf"(?<![\w'’-])([{U}][a-zà-öø-ÿœ]+(?:-[{U}][a-zà-öø-ÿœ]+)?)[ \u00a0]+([{U}]{{2,}}(?:-[{U}]+)*)(?![\w'’-])")
+def k(w): return plie(w).lower()
+def base(a,b): return k(a) not in vocab and k(b) not in vocab
+regles={'main':lambda a,b:False,
+ 'R3':base,
+ 'R5 (avec le fichier des noms)':lambda a,b:base(a,b) and k(a) not in noms and k(a) not in lieu,
+ 'A (R3 + 4 lieux)':lambda a,b:base(a,b) and k(a) not in lieu,
+ 'B (A + listes intégrées)':lambda a,b:base(a,b) and k(a) not in lieu|integ,
+ 'C (A + mots du dépôt qui sont aussi des noms)':lambda a,b:base(a,b) and k(a) not in lieu|amb}
+def clair(t,masked,p,n,rg):
+    hit=any(rg(m[1],m[2]) and m[1]==p for m in RX.finditer(t))
+    if hit: return False
+    return p in masked and True or n in masked
+def masque_de_plus(t,masked,rg):
+    return '[' not in masked and any(rg(m[1],m[2]) for m in RX.finditer(t))
+prose=[]
+for f in files:
+    if f.endswith('.md'): prose+=open(R+f,encoding='utf-8').read().split('\n')
+print('listes : amb',len(amb),'integ',len(integ),'noms',len(noms))
+for n,rg in regles.items():
+    cl=sum(clair(c['t'],m,c['p'],c['n'],rg) for c,m in zip(d['pers'],o['pers']))
+    cli=sum(clair(c['t'],m,c['p'],c['n'],rg) for c,m in zip(d['pers'],o['pers']) if c['inv'])
+    deja=sum('[' in m for m in o['tem']); plus=sum(masque_de_plus(c['t'],m,rg) for c,m in zip(d['tem'],o['tem']))
+    occ=[m for l in prose for m in RX.finditer(l) if rg(m[1],m[2])]
+    print(f'{n} | {cl} | {cli} | {deja+plus} (+{plus}) | {len(occ)}')
+ex=collections.Counter(m[1] for l in prose for m in RX.finditer(l) if regles['C (A + mots du dépôt qui sont aussi des noms)'](m[1],m[2]))
+print(len(ex), ex.most_common(25))
+tet={m[1] for c in d['tem'] for m in RX.finditer(c['t'])}
+for n in ['R5 (avec le fichier des noms)','B (A + listes intégrées)']:
+    h=collections.Counter(m[1] for c,mm in zip(d['tem'],o['tem']) if '[' not in mm for m in RX.finditer(c['t']) if regles[n](m[1],m[2])); print(n,len(h),sorted(h))
+h={m[2] for c in d['tem'] for m in RX.finditer(c['t'])}; print('CAPS vocab', sorted(x for x in h if k(x) in vocab))
+inv="Orbis Medigest Planipro Clinisys Ennov Osiris Hestia Titan Cortexa Sillage".split()
+print('--- split')
+for n,rg in regles.items():
+    a=b=na=nb=0; h=set()
+    for c,mm in zip(d['tem'],o['tem']):
+        ms=list(RX.finditer(c['t'])); est=any(m[1] in inv for m in ms)
+        if est: nb+=1
+        else: na+=1
+        if '[' not in mm and any(rg(m[1],m[2]) for m in ms):
+            if est: b+=1
+            else: a+=1; h|={m[1] for m in ms}
+    print(n,a,'/',na,b,'/',nb,sorted(h))

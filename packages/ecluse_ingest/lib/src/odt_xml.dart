@@ -21,6 +21,10 @@
 ///   contient l'a déjà fait, l'émettre aussi doublerait la ligne vide.
 /// - `<text:tab/>` : tabulation -> `\t`.
 /// - `<text:line-break/>` : saut de ligne -> `\n`.
+/// - `<text:s/>` (espace codée, P2-1331) : **une** espace, et seulement s'il n'y
+///   a pas déjà un blanc avant. Sans elle, « SignatureMme X » part en clair.
+///   `text:c` n'est pas suivi : LibreOffice écrit une espace ordinaire avant
+///   `text:s`, et des espaces doublées coupent un téléphone, qui part en clair.
 ///
 /// - Paragraphe ou tableau ouvert à l'intérieur d'un paragraphe (zone de
 ///   texte, forme, note) : séparé de ce qui précède (P2-1315), sinon un nom
@@ -84,13 +88,18 @@ String extractOdtPlainText(String contentXml,
   // Paragraphes et titres ouverts : au-delà de zéro, un nouveau paragraphe est
   // celui d'une zone de texte, d'une forme ou d'une note (P2-1315).
   var paragraphes = 0;
+  // Le texte produit finit par un blanc (ou le paragraphe commence) : un
+  // `text:s` n'a alors rien à séparer.
+  var blancAvant = true;
 
   for (final match in balisesXml(contentXml)) {
     if (captureDepth > 0 && nonLuDepth == 0) {
       final brut = contentXml.substring(cursor, match.start);
       verifieLongueur(brut,
           maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
-      (celluleDepth > 0 ? cellule : buffer).write(_decodeXmlEntities(brut));
+      final lu = _decodeXmlEntities(brut);
+      (celluleDepth > 0 ? cellule : buffer).write(lu);
+      if (lu.isNotEmpty) blancAvant = lu[lu.length - 1].trim().isEmpty;
     }
 
     final tag = match.group(0)!;
@@ -109,6 +118,8 @@ String extractOdtPlainText(String contentXml,
     }
     final saut = celluleDepth > 0 ? ' ' : '\n';
     if (_paragraphEndTags.contains(name)) {
+      // Début ou fin de paragraphe : une fin de ligne précède la suite.
+      blancAvant = true;
       if (_isClosingTag(tag)) {
         if (paragraphes > 0) paragraphes--;
       } else {
@@ -176,8 +187,13 @@ String extractOdtPlainText(String contentXml,
       if (_isStandaloneTag(tag, 'text:tab')) {
         (celluleDepth > 0 ? cellule : buffer)
             .write(celluleDepth > 0 ? ' ' : '\t');
+        blancAvant = true;
       } else if (_isStandaloneTag(tag, 'text:line-break')) {
         (celluleDepth > 0 ? cellule : buffer).write(saut);
+        blancAvant = true;
+      } else if (name == 'text:s' && !_isClosingTag(tag) && !blancAvant) {
+        (celluleDepth > 0 ? cellule : buffer).write(' ');
+        blancAvant = true;
       }
     }
 
