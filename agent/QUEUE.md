@@ -1576,15 +1576,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-1508 | code | Fuite : signature en minuscules après « Cordialement, » (décision 357) | - | fusionnée |
 | P2-1509 | mesure | RPPS : toutes les écritures d’un numéro (décision 357) | - | fusionnée |
 | P2-1510 | mesure | Cartes, comptes, pièces, adresses réseau : la couverture d’ensemble, remesurée (décision 357) | - | à faire |
-| P2-1511 | code | Fuite, PRIORITAIRE : une liste à tabulations exportée en PDF laisse les noms en clair (décision 359) | - | PR ouverte |
+| P2-1511 | code | Fuite, PRIORITAIRE : une liste à tabulations exportée en PDF laisse les noms en clair (décision 359) | - | fusionnée |
 | P2-1512 | spec | PDF exporté avec un émoji : refus `type3_ressource_citee` (décision 359) | - | fusionnée |
 | P2-1513 | code | Une courte liste écrite de prénoms d’autres langues (décision 359) | - | à faire |
 | P2-1514 | code | Score : « né en 1944 » compte comme un âge (décision 359) | - | à faire |
 | P2-1515 | code | Vocabulaire courant : quatorze mots écrits à la main, dans un fichier à part (décision 359) | - | à faire |
-| P2-1516 | code | Restauration : signaler un JSON devenu invalide, fichiers élargis (décision 359) | - | PR ouverte |
-| P2-1517 | code | Fuite : un mot de passe entre accents inverses qui porte un blanc (décision 359) | P2-1503 | PR ouverte |
-| P2-1518 | code | RPPS à clé fausse : libellé à la ligne précédente, collé, ou numéro entre parenthèses (décision 359) | - | PR ouverte |
-| P2-1519 | code | RPPS écrit avec des barres, derrière un libellé (décision 359) | P2-1518 | PR ouverte |
+| P2-1516 | code | Restauration : signaler un JSON devenu invalide, fichiers élargis (décision 359) | - | fusionnée |
+| P2-1517 | code | Fuite : un mot de passe entre accents inverses qui porte un blanc (décision 359) | P2-1503 | fusionnée |
+| P2-1518 | code | RPPS à clé fausse : libellé à la ligne précédente, collé, ou numéro entre parenthèses (décision 359) | - | fusionnée |
+| P2-1519 | code | RPPS écrit avec des barres, derrière un libellé (décision 359) | P2-1518 | fusionnée |
 | P2-1520 | mesure | NIR : toutes les écritures d’un numéro (décision 359) | - | fusionnée |
 | P2-1521 | mesure | FINESS, SIRET et SIREN, ADELI : toutes les écritures (décision 359) | - | fusionnée |
 | P2-1522 | mesure | Signatures : la même mesure à graine neuve, après P2-1480 à P2-1482 et P2-1508 (décision 359) | P2-1508 | fusionnée |
