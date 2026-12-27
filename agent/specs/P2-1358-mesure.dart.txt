@@ -1,0 +1,107 @@
+// Mesure P2-1358 : cinquième corpus à l'aveugle. Aucune correction. Chemin
+// mesuré : `Ecluse.redact(texte)` (ce que reçoit le LLM), texte seul, sans
+// dossier ni option. Le corpus marque chaque nom ou prénom par {{…}}.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1358-mesure.dart.txt /tmp/p2-1358.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1358.dart \
+//     agent/specs/P2-1358-corpus.jsonl.txt [--detail]
+// La sortie ne contient que des comptes ; `--detail` ajoute les extraits du
+// corpus inventé, pour la lecture des causes.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+final _mot = RegExp(r'\p{L}+', unicode: true);
+const particules = {'de', 'du', 'des', 'la', 'le', 'd', 'l', 'von', 'van'};
+const titres = {
+  'm', 'mme', 'mlle', 'monsieur', 'madame', 'dr', 'me', 'pr', 'maître', //
+  'docteur', 'mr', 'mmes', 'mrs',
+};
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  // type -> [docs, docs avec fuite, noms en clair, noms, à tort, ordinaires,
+  //          docs avec masquage à tort]
+  final par = <String, List<int>>{};
+  final aTort = <String, int>{};
+  var restauration = 0;
+  for (final ligne in File(args.first).readAsLinesSync()) {
+    final d = jsonDecode(ligne) as Map<String, dynamic>;
+    final brut = d['texte'] as String;
+    final noms = <(int, int)>[];
+    final sb = StringBuffer();
+    var i = 0;
+    for (final m in RegExp(r'\{\{(.*?)\}\}', dotAll: true).allMatches(brut)) {
+      sb.write(brut.substring(i, m.start));
+      final debut = sb.length;
+      sb.write(m[1]);
+      noms.add((debut, sb.length));
+      i = m.end;
+    }
+    sb.write(brut.substring(i));
+    final texte = sb.toString();
+    final r = await Ecluse.redact(texte);
+    if (Ecluse.restore(r.maskedText, r.mapping) != texte) restauration++;
+    final c = par.putIfAbsent(d['type'] as String, () => List.filled(7, 0));
+    c[0]++;
+    var fuite = false, tort = false;
+    for (final w in _mot.allMatches(texte)) {
+      final mot = w[0]!;
+      final dansNom = noms.any((n) => n.$1 <= w.start && w.end <= n.$2);
+      var couverts = 0;
+      var parNom = false;
+      for (var k = w.start; k < w.end; k++) {
+        for (final e in r.entities) {
+          if (e.start <= k && k < e.end) {
+            couverts++;
+            if (e.type.name == 'nom') parNom = true;
+            break;
+          }
+        }
+      }
+      String extrait() {
+        final a = w.start - 30 < 0 ? 0 : w.start - 30;
+        final b = w.end + 20 > texte.length ? texte.length : w.end + 20;
+        return texte.substring(a, b).replaceAll('\n', '⏎');
+      }
+
+      if (dansNom) {
+        if (mot.length < 2 || particules.contains(mot.toLowerCase())) continue;
+        c[3]++;
+        if (couverts < w.end - w.start) {
+          c[2]++;
+          fuite = true;
+          if (detail) print('FUITE ${d['id']} $mot | ${extrait()}');
+        }
+      } else {
+        if (titres.contains(mot.toLowerCase())) continue;
+        c[5]++;
+        if (parNom) {
+          c[4]++;
+          tort = true;
+          aTort.update(mot, (v) => v + 1, ifAbsent: () => 1);
+          if (detail) print('TORT ${d['id']} $mot | ${extrait()}');
+        }
+      }
+    }
+    if (fuite) c[1]++;
+    if (tort) c[6]++;
+  }
+  print('| Type | Documents | Mots de noms en clair | Documents avec un nom en '
+      'clair | Mots ordinaires masqués à tort | Documents touchés |');
+  print('|---|---:|---:|---:|---:|---:|');
+  final total = List.filled(7, 0);
+  String pc(int a, int b) => '$a / $b (${(100 * a / b).toStringAsFixed(1)} %)';
+  void ligne(String t, List<int> c) => print('| $t | ${c[0]} | ${pc(c[2], c[3])} '
+      '| ${c[1]} | ${pc(c[4], c[5])} | ${c[6]} |');
+  for (final e in par.entries) {
+    ligne(e.key, e.value);
+    for (var k = 0; k < 7; k++) {
+      total[k] += e.value[k];
+    }
+  }
+  ligne('**Total**', total);
+  print('\nRestaurations fausses : $restauration.');
+}
