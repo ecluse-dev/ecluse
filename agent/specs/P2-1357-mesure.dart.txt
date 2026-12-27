@@ -1,0 +1,239 @@
+// Mesure P2-1357 : conversation de dix tours, noms repris sous plusieurs
+// formes. Aucune correction. Trois chemins (chacun dit ce que recevrait le
+// LLM) : `SasStore.redact` (le sas de la démo, un `Dossier` par session depuis
+// P2-1313), `Ecluse.redact(dossier:)`, `Ecluse.redact` seul. Données
+// inventées, graine 1357, aucun réseau. La sortie ne contient que des comptes.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1357-mesure.dart.txt /tmp/p2-1357.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1357.dart
+import 'dart:math';
+
+import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const conversations = 100;
+const tours = 10;
+
+const prenoms = [
+  'Julie', 'Paul', 'Camille', 'Hugo', 'Sarah', 'Louis', 'Nadia', 'Marc', //
+  'Élodie', 'Karim', 'Sophie', 'Lucas', 'Claire', 'Yanis', 'Emma', 'Bruno',
+];
+
+/// Patronymes courants en France, dont des mots ordinaires.
+const courants = [
+  'Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', //
+  'Durand', 'Leroy', 'Moreau', 'Simon', 'Laurent', 'Lefebvre', 'Michel',
+  'Garcia', 'Roux', 'Fournier', 'Girard', 'Bonnet', 'Dupont', 'Lambert',
+  'Fontaine', 'Rousseau', 'Vincent', 'Muller', 'Blanc', 'Guerin', 'Boyer',
+  'Garnier', 'Chevalier', 'Francois', 'Legrand', 'Gauthier', 'Masson',
+  'Marchand', 'Duval', 'Denis', 'Noel', 'Lemaire', 'Picard',
+];
+
+const syllabes = [
+  'ba', 'vel', 'zor', 'qui', 'nau', 'dri', 'fas', 'gue', 'lom', 'tra', //
+  'vau', 'mer', 'sil', 'kor', 'pen', 'del', 'rou', 'chaz', 'bri', 'ost',
+];
+
+String invente(Random r) {
+  final s = List.generate(2 + r.nextInt(2), (_) => syllabes[r.nextInt(20)]);
+  final x = s.join();
+  return '${x[0].toUpperCase()}${x.substring(1)}';
+}
+
+final formes = <String, String Function(String, String)>{
+  'Prénom Nom': (p, n) => '$p $n',
+  'prénom nom (minuscules)': (p, n) => '$p $n'.toLowerCase(),
+  'PRÉNOM NOM (capitales)': (p, n) => '$p $n'.toUpperCase(),
+  'Nom seul': (p, n) => n,
+  'nom seul (minuscules)': (p, n) => n.toLowerCase(),
+  'NOM seul (capitales)': (p, n) => n.toUpperCase(),
+  'Prénom seul': (p, n) => p,
+  'prénom seul (minuscules)': (p, n) => p.toLowerCase(),
+};
+
+/// Phrases qui reprennent une personne ; aucun mot n'y est un nom.
+const reprises = [
+  'Peux-tu noter que {m} a mal dormi cette nuit ?',
+  '{m} refuse le traitement du matin.',
+  'La famille de {m} rappelle lundi.',
+  'Pour {m}, la marche se fait avec une canne.',
+  'Merci de relancer {m} avant vendredi.',
+  'Il faut voir avec {m} pour le transport.',
+  'Au repas, {m} a peu mangé.',
+  'Je reviens sur {m} : la tension reste haute.',
+  'Que dire à {m} au sujet de la sortie ?',
+  'Ajoute {m} à la liste de la réunion.',
+];
+
+/// Messages sans aucun nom.
+const sansNom = [
+  'Le petit déjeuner est servi tard, la salle reste libre.',
+  'Rédige un bilan court, avec un ton simple et clair.',
+  'Voyez aussi le dossier de soins et la fiche de transmission.',
+  'Le marchand passe mardi, le linge blanc est à trier.',
+  'Résume les points en trois lignes pour la prochaine réunion.',
+];
+
+class Message {
+  Message(this.texte, this.noms);
+  final String texte;
+
+  /// (forme de reprise, mot de nom écrit) ; forme « introduction » au premier.
+  final List<(String, String)> noms;
+}
+
+List<Message> conversation(Random r, String Function() patronyme) {
+  final gens = <(String, String)>[];
+  while (gens.length < 4) {
+    final p = prenoms[r.nextInt(prenoms.length)];
+    final n = patronyme();
+    if (gens.any((g) => g.$1 == p || g.$2 == n)) continue;
+    gens.add((p, n));
+  }
+  List<(String, String)> mots(String forme, String ecrit) =>
+      [for (final m in ecrit.split(' ')) (forme, m)];
+  Message intro(int a, int b) => Message(
+      'Je prépare la synthèse de Mme ${gens[a].$1} ${gens[a].$2} et de '
+      'M. ${gens[b].$1} ${gens[b].$2} pour la réunion.',
+      [
+        ...mots('introduction', '${gens[a].$1} ${gens[a].$2}'),
+        ...mots('introduction', '${gens[b].$1} ${gens[b].$2}'),
+      ]);
+  final out = <Message>[intro(0, 1)];
+  var connus = 2;
+  for (var t = 2; t <= tours; t++) {
+    if (t == 4) {
+      out.add(intro(2, 3));
+      connus = 4;
+      continue;
+    }
+    if (t == 6 || t == 9) {
+      out.add(Message(sansNom[r.nextInt(sansNom.length)], const []));
+      continue;
+    }
+    final phrases = <String>[];
+    final noms = <(String, String)>[];
+    for (var k = 0; k < 2; k++) {
+      final g = gens[r.nextInt(connus)];
+      final f = formes.keys.elementAt(r.nextInt(formes.length));
+      final ecrit = formes[f]!(g.$1, g.$2);
+      var phrase = reprises[r.nextInt(reprises.length)];
+      phrase = phrase.replaceFirst('{m}', ecrit);
+      phrases.add(phrase);
+      noms.addAll(mots(f, ecrit));
+    }
+    out.add(Message(phrases.join(' '), noms));
+  }
+  return out;
+}
+
+final _mot = RegExp(r'[\p{L}]+', unicode: true);
+final _jeton = RegExp(r'\[[A-Z]+_[0-9]+(?:\.[0-9]+)?\]');
+
+Map<String, int> sacDeMots(String t) {
+  final m = <String, int>{};
+  for (final x in _mot.allMatches(t)) {
+    m.update(x[0]!, (v) => v + 1, ifAbsent: () => 1);
+  }
+  return m;
+}
+
+class Compte {
+  final parTour = List.generate(tours, (_) => [0, 0, 0, 0]);
+  final parForme = <String, List<int>>{};
+  final ordinaires = <String, int>{};
+  int restauration = 0;
+}
+
+void compte(Compte c, int tour, Message m, String envoye) {
+  final dehors = sacDeMots(envoye.replaceAll(_jeton, ' '));
+  final dedans = sacDeMots(m.texte);
+  final motsDeNom = <String>{};
+  // Une écriture donnée d'un nom : occurrences restées lisibles.
+  final vus = <String, int>{};
+  for (final (forme, mot) in m.noms) {
+    motsDeNom.add(mot);
+    final deja = vus.update(mot, (v) => v + 1, ifAbsent: () => 1);
+    final clair = deja <= (dehors[mot] ?? 0) ? 1 : 0;
+    c.parTour[tour][0] += clair;
+    c.parTour[tour][1]++;
+    final f = c.parForme.putIfAbsent(forme, () => [0, 0]);
+    f[0] += clair;
+    f[1]++;
+  }
+  for (final e in dedans.entries) {
+    if (motsDeNom.contains(e.key) || e.key == 'Mme' || e.key == 'M') continue;
+    final perdus = e.value - (dehors[e.key] ?? 0);
+    c.parTour[tour][3] += e.value;
+    if (perdus > 0) {
+      c.parTour[tour][2] += perdus;
+      c.ordinaires.update(e.key, (v) => v + perdus, ifAbsent: () => perdus);
+    }
+  }
+}
+
+Future<void> serie(String titre, String Function(Random) patronyme) async {
+  final chemins = {
+    '`SasStore.redact` (sas)': Compte(),
+    '`Ecluse.redact` avec `Dossier`': Compte(),
+    '`Ecluse.redact` sans dossier': Compte(),
+  };
+  final r = Random(1357);
+  for (var i = 0; i < conversations; i++) {
+    final messages = conversation(r, () => patronyme(r));
+    final sas = SasStore();
+    final dossier = Dossier();
+    for (var t = 0; t < tours; t++) {
+      final m = messages[t];
+      final a = await sas.redact('s$i', m.texte);
+      final ca = chemins.values.elementAt(0);
+      compte(ca, t, m, a.text);
+      if (sas.sessionFor('s$i').restore(a.text).$1 != m.texte) ca.restauration++;
+      final b = await Ecluse.redact(m.texte, dossier: dossier);
+      final cb = chemins.values.elementAt(1);
+      compte(cb, t, m, b.maskedText);
+      if (dossier.restore(b.maskedText) != m.texte) cb.restauration++;
+      final s = await Ecluse.redact(m.texte);
+      final cc = chemins.values.elementAt(2);
+      compte(cc, t, m, s.maskedText);
+      if (Ecluse.restore(s.maskedText, s.mapping) != m.texte) cc.restauration++;
+    }
+    dossier.fermer();
+    sas.ferme('s$i');
+  }
+  String pc(int a, int b) =>
+      b == 0 ? '–' : '$a / $b (${(100 * a / b).toStringAsFixed(1)} %)';
+  print('\n## $titre\n');
+  for (final e in chemins.entries) {
+    final c = e.value;
+    print('\n### ${e.key}\n');
+    print('| Tour | Mots de noms en clair | Mots ordinaires masqués à tort |');
+    print('|---:|---:|---:|');
+    var a = 0, b = 0, x = 0, y = 0;
+    for (var t = 0; t < tours; t++) {
+      final l = c.parTour[t];
+      a += l[0];
+      b += l[1];
+      x += l[2];
+      y += l[3];
+      print('| ${t + 1} | ${pc(l[0], l[1])} | ${pc(l[2], l[3])} |');
+    }
+    print('| **Total** | **${pc(a, b)}** | **${pc(x, y)}** |');
+    print('\n| Forme de reprise | Mots de noms en clair |\n|---|---:|');
+    for (final f in ['introduction', ...formes.keys]) {
+      final l = c.parForme[f] ?? [0, 0];
+      print('| $f | ${pc(l[0], l[1])} |');
+    }
+    final tri = c.ordinaires.entries.toList()
+      ..sort((p, q) => q.value - p.value);
+    print('\nMots ordinaires les plus masqués : '
+        '${tri.take(12).map((e) => '« ${e.key} » ${e.value}').join(', ')}.');
+    print('Restaurations fausses : ${c.restauration}.');
+  }
+}
+
+Future<void> main() async {
+  await serie('Patronymes inventés (syllabes)', invente);
+  await serie('Patronymes courants', (r) => courants[r.nextInt(courants.length)]);
+}
