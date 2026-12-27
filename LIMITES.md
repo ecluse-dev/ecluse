@@ -7244,3 +7244,11 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+## « Cdlt » seul sur sa ligne (P2-1479)
+
+« Cdlt », « Cordlt », « Bav » et « Bcdt » ne sont plus lus comme un nom quand ils sont seuls sur leur ligne, virgule
+comprise. Sur la ligne d'un autre mot (« Cdlt, Julie », « Merci. Cdlt DURAND »), la lecture ne change pas : la formule
+y reste souvent masquée avec le nom. Coût : une personne qui s'appellerait « Bav » et signerait son nom seul sur une
+ligne (« Julie⏎Bav ») part désormais en clair, sauf derrière une civilité ou un « : » à la ligne précédente. « Cdlt. »
+et « Cdlt ! » gardent l'ancienne lecture.

@@ -4530,12 +4530,90 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
+  List<DetectedEntity> _lisNoms(String text) => _retireFormulesAbregees(
       text,
-      _ajouteNomsComposes(
+      _retireMetiersSeuls(
           text,
-          _retireMotsElides(
-              text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)))));
+          _ajouteNomsComposes(
+              text,
+              _retireMotsElides(
+                  text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))))));
+
+  /// P2-1479 : abréviations de politesse d'un courriel, absentes des fichiers
+  /// de prénoms et de patronymes. « CDT » n'y est pas : c'est aussi le grade de
+  /// commandant devant un nom.
+  static final RegExp _formuleAbregee = RegExp(
+      r'(?<![^ \t\n\r\u00A0\u202F>])(?:cdlt|cordlt|bav|bcdt)(?=,?'
+      r'[ \t\u00A0\u202F]*(?:[\n\r]|$))',
+      caseSensitive: false);
+
+  /// Ce qui peut précéder la formule sur sa ligne : des blancs et les chevrons
+  /// d'un courriel cité.
+  static final RegExp _debutDeLigneNu =
+      RegExp(r'(?:^|[\n\r])[ \t\u00A0\u202F>]*$');
+
+  /// Une civilité ou une étiquette restée à la ligne précédente annonce un
+  /// nom : « Mme⏎Bav », « Nom :⏎Bav ».
+  static final RegExp _annonceUnNom = RegExp(
+      r'(?::|(?<!\p{L})(?:M|MM|Mr|Mme|Mmes|Mlle|Monsieur|Madame|Mademoiselle|'
+      r'Dr|Docteur|Pr|Me|Ma[îi]tre)\.?)\s*$',
+      caseSensitive: false,
+      unicode: true);
+
+  /// La formule n'est reconnue que **seule sur sa ligne**, virgule comprise :
+  /// suivie ou précédée d'un mot (« Merci. Cdlt DURAND », « Bav Julien »),
+  /// elle garde la lecture ordinaire.
+  static bool _estUneFormuleSeule(String text, int debut) {
+    if (_formuleAbregee.matchAsPrefix(text, debut) == null) return false;
+    final avant = text.substring(max(0, debut - 40), debut);
+    return _debutDeLigneNu.hasMatch(avant) && !_annonceUnNom.hasMatch(avant);
+  }
+
+  static final RegExp _motSansBlanc = RegExp(r'[^ \t\n\r\u00A0\u202F,;:!]+');
+
+  /// Ôte d'un nom lu la formule seule sur sa ligne ; les mots qui l'entourent
+  /// restent masqués, chacun à sa place.
+  static List<DetectedEntity> _retireFormulesAbregees(
+      String text, List<DetectedEntity> lus) {
+    final sortie = <DetectedEntity>[];
+    for (final e in lus) {
+      if (e.type != EntityType.nom) {
+        sortie.add(e);
+        continue;
+      }
+      final restes = <({int debut, int fin})>[];
+      var retire = false;
+      int? debut;
+      var fin = e.start;
+      for (final m in _motSansBlanc.allMatches(e.value)) {
+        if (_estUneFormuleSeule(text, e.start + m.start)) {
+          retire = true;
+          if (debut != null) restes.add((debut: debut, fin: fin));
+          debut = null;
+        } else {
+          debut ??= e.start + m.start;
+          fin = e.start + m.end;
+        }
+      }
+      if (!retire) {
+        sortie.add(e);
+        continue;
+      }
+      if (debut != null) restes.add((debut: debut, fin: fin));
+      for (final r in restes) {
+        sortie.add(DetectedEntity(
+          type: e.type,
+          start: r.debut,
+          end: r.fin,
+          value: text.substring(r.debut, r.fin),
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        ));
+      }
+    }
+    return sortie;
+  }
 
   /// P2-1133 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
   /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par
