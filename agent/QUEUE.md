@@ -1538,7 +1538,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1470 | code | Vocabulaire courant : les mots français devant une marque (décision 352) | P2-1404 | à faire |
 | P2-1471 | mesure | Signatures : deux personnes, prénom et nom sur deux lignes, métier au bout, courriel seul (décision 352) | - | à faire |
 | P2-1472 | code | Démo : le même nombre d’éléments à l’aperçu et après l’envoi (décision 352) | - | à faire |
-| P2-1473 | doc | Un seul déroulé de démonstration (décision 352) | - | à faire |
+| P2-1473 | doc | Un seul déroulé de démonstration (décision 352) | - | PR ouverte |
 | P2-1474 | mesure | « Vesoul, 12/03/2016. » : une commune ou un sigle devant une date, lus comme un nom (décision 353) | - | à faire |
 | P2-1475 | mesure | Un nom seul, sans civilité ni prénom : ce qui part en clair (décision 353) | - | à faire |
 | P2-1476 | mesure | Les cent mots de tête derrière une civilité (décision 353) | - | à faire |

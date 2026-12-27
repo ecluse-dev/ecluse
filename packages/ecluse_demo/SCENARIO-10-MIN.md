@@ -1,76 +1,125 @@
-# Scénario de démonstration de 10 minutes (P2-834, décision 231)
+# Scénario de démonstration de 10 minutes (P2-834, P2-1473)
 
 Pour un rendez-vous avec une référente RGPD ou un décideur, devant un écran.
-Complète le parcours de 5 minutes de [DEROULE.md](DEROULE.md) et le script
-parlé du [README](README.md) : ce document ajoute les **fichiers déposés**
-(tableur, Word, PDF), les **refus**, et les **questions probables** avec l'endroit
-où se trouve la réponse. Il ne remplace ni l'un ni l'autre.
+**Un seul déroulé** : cinq moments sur un courrier inventé collé dans la page
+(coller, voir l'aperçu, corriger, envoyer, lire la réponse restaurée), puis un
+fichier, un refus, le risque et la trace. Complète le parcours de 5 minutes de
+[DEROULE.md](DEROULE.md) et le script parlé du [README](README.md).
 
-Tout ce qui suit a été rejoué sur `main` (commit `91a15207`) le 26 décembre 2026
-(P2-1221), **mode répétition**, dans Chromium piloté par script, à 1280 px de
-large. Données synthétiques seulement. Aucun nom de
+Le déroulé et les compléments ont été rejoués le 27 décembre 2026
+sur `main` (commit `3f17b3a3`), **mode répétition**, dans Chromium piloté par
+script, à 1280 points de large. Données synthétiques seulement. Aucun nom de
 prospect ni de structure : ne jamais en citer (au plus « entretien #N »).
 
-**Ce que ce scénario ne prouve pas** : il n'a **pas été chronométré à voix haute** (les
-durées sont des estimations, et les 10 minutes ne sont pas vérifiées) ; il n'a été joué qu'avec la réponse simulée, jamais
-avec un vrai modèle ; aucun fichier enregistré par Word ou Excel n'a été essayé
-(seulement LibreOffice et des générateurs de fichiers) ; les jetons changent d'un essai
-à l'autre ; aucun téléphone, aucun
-autre navigateur. À dire si on vous le demande.
+**Ce que ce scénario ne prouve pas** : il n'a **pas été chronométré à voix haute**
+(les durées sont des estimations) ; réponse simulée, jamais un vrai modèle ;
+aucun fichier enregistré par Word ou Excel (seulement LibreOffice et des
+générateurs de fichiers) ; les numéros des jetons changent d'un essai à
+l'autre ; aucun téléphone, aucun autre navigateur.
 
 ## 1. Avant de commencer (la veille, puis 5 minutes avant)
 
 1. La liste de vérification de [DEROULE.md](DEROULE.md) (§ « Liste de vérification »).
 2. Lancer en mode répétition si vous n'avez pas de clé :
-   `ECLUSE_DEMO_REPETITION=1 dart run bin/serve.dart` depuis `packages/ecluse_demo`.
+   `ECLUSE_DEMO_REPETITION=1 dart run bin/serve.dart` depuis `packages/ecluse_demo`,
+   puis ouvrir `http://127.0.0.1:8080` en navigation privée.
    La ligne de démarrage doit dire :
    « formats lus : texte, PDF ; en option, activés ici : Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods), présentations (.pptx, .odp) ».
 3. Page : « Référence chargée : prénoms INSEE, maladies rares, risque. » (sinon **ne
-   pas montrer**) et bandeau « MODE RÉPÉTITION — réponse simulée localement, ce n'est
-   pas une IA ».
-4. **Préparer les fichiers sur le bureau**, avant d'arriver :
+   pas montrer**), bandeau « MODE RÉPÉTITION — réponse simulée localement, ce n'est
+   pas une IA », case « Vérifier avant d'envoyer » décochée.
+4. **Mettre l'ordinateur et le navigateur en thème clair** : en thème sombre, le
+   compte des éléments protégés et le motif d'un refus sont presque illisibles
+   (mesure P2-1443).
+5. **Préparer les fichiers sur le bureau**, avant d'arriver :
 
 | Fichier | D'où il vient | Ce qu'il montre |
 |---|---|---|
-| `classeur_exemple.xlsx` et `classeur_exemple.ods` | versionnés dans `packages/ecluse_demo/exemples/` (générés par `tool/generer_classeur_exemple.dart`) | un tableau de deux personnes inventées ; une feuille masquée signalée ; un téléphone dont le zéro de tête est perdu |
-| `contrat.docx`, `contrat.pdf` | **à fabriquer** : charger « Contrat de travail » dans la page, copier le texte du champ dans LibreOffice Writer, « Enregistrer sous » `.docx`, puis « Exporter au format PDF » | le même document que l'exemple de la page, dans deux formats de bureau |
-| `photo.png` (n'importe quelle image inventée, ou un fichier vide renommé) | à fabriquer | le refus d'une image |
-
-Les fichiers Word et PDF ne sont **pas versionnés** : un fichier binaire sans sa
-source ne se relit pas. Essai du 24 décembre, fichiers convertis par LibreOffice en
-ligne de commande à partir du texte du « Contrat de travail » : le `.docx` donne
-**17 éléments protégés**, comme l'exemple de la page ; le `.pdf` en donne **18**, parce
-qu'une adresse coupée par la mise en page devient deux jetons (3 adresses au lieu de 2).
-Seul le PDF ajoute un avertissement (« métadonnées… ne sont pas lues ni masquées »).
-Refaites l'essai avec **vos** fichiers avant le rendez-vous.
+| `classeur_exemple.xlsx` (et `.ods` en complément) | versionnés dans `packages/ecluse_demo/exemples/` (générés par `tool/generer_classeur_exemple.dart`) | un tableau de deux personnes inventées ; une feuille masquée signalée ; un téléphone dont le zéro de tête est perdu |
+| `photo.png` (image inventée, ou fichier vide renommé) | à fabriquer | le refus d'une image |
+| `contrat.docx`, `contrat.pdf` (complément) | **à fabriquer** : charger « Contrat de travail », copier le texte dans LibreOffice Writer, enregistrer en `.docx`, exporter en PDF | le même document en deux formats de bureau |
 
 ## 2. Le déroulé
 
-Durées estimées. Les phrases en citation sont dites ; les *indications en italique*
-sont des gestes. Si vous êtes en retard, sautez dans l'ordre : le formulaire (8:15),
-puis le `.ods` (4:45), puis le `.docx` et le `.pdf` (5:00).
+Durées estimées. Si vous êtes en retard, sautez dans l'ordre : l'export (8:30),
+puis le risque (7:30), puis le tableur (5:45). **Gardez toujours** les cinq
+moments et le refus.
 
-| Min | Écran | Geste | Ce qu'on voit (vérifié) | Phrase clé |
+| Min | Écran | Geste | Ce qu'on voit (rejoué) | Phrase clé |
 |---|---|---|---|---|
-| 0:00 | Page vide | Montrer le bandeau et l'encart « Ce qu'Écluse ne fait pas » | quatre limites toujours visibles : fuite résiduelle, communes et lieux isolés, images, restauration non mesurée avec un vrai modèle | « Écluse réduit le risque, il ne l'annule pas. Je commence par ce qu'il ne fait pas, c'est écrit en haut de la page. » |
-| 1:00 | Zone de texte | Bouton « Charger : Contrat de travail », puis « Envoyer à l'IA » (« Vérifier avant d'envoyer » **décoché**) | 17 éléments protégés : 3 établissements, 2 adresses, 6 noms, 1 date de naissance, 1 NIR, 1 RPPS, 1 IBAN, 1 téléphone, 1 e-mail ; aucun avertissement ; « lieu « Nantes » » resté visible | « Pour l'utilisateur, un seul bouton. Le document est inventé. » |
-| 1:45 | Panneaux 1 à 4 | Lire « Ce qui part vers l'IA », puis le texte restauré | des jetons `[NOM_…]` à la place des valeurs ; panneau 3 titré « Réponse simulée » ; le texte restauré redonne les vraies valeurs | « L'IA ne reçoit que ceci. Les vraies valeurs reviennent ici, sur cette machine. La réponse est simulée : je ne la commente pas. » |
-| 2:30 | Aperçu | Cocher « Vérifier avant d'envoyer », « Vérifier, puis envoyer », décocher un **établissement** | 17 cases dont 3 grisées (NIR, RPPS, IBAN) ; « Attention : 1 détection refusée … restera en clair » ; bouton « Envoyer quand même (1 en clair) » ; après envoi, 16 éléments protégés. Puis **décocher « Vérifier avant d'envoyer »** | « Pour garder la main : on voit chaque passage. Décocher, c'est envoyer en clair, et la page le dit avant l'envoi. Un numéro de sécurité sociale ne se décoche pas. » |
-| 3:30 | Dépôt de fichier | « Parcourir… », `classeur_exemple.xlsx`, « Envoyer » | « Fichier chargé » ; **trois messages** sous la zone de dépôt (§ 3) ; 10 éléments protégés : 4 noms, 2 dates de naissance, 2 NIR, 2 téléphones ; « Feuille 1 » à la place du nom d'onglet | « Les tableurs sont lus, et la page vous dit ce qui n'a pas été lu. Ici, une feuille masquée. » |
-| 4:45 | Dépôt de fichier | `classeur_exemple.ods`, « Envoyer » | mêmes 10 éléments | « Même résultat dans LibreOffice. » (ne pas dire « Excel » : voir § 1) |
-| 5:00 | Dépôt de fichier | `contrat.docx`, « Envoyer », puis `contrat.pdf`, « Envoyer » | 17 éléments, puis 18 (voir § 1) ; pour le PDF : « Les métadonnées de ce PDF (auteur, titre…) ne sont pas lues ni masquées. » | « Même document, deux formats. Ce que le fichier cache dans ses métadonnées, Écluse ne le lit pas, et le dit. » |
-| 6:00 | Dépôt de fichier | `photo.png` | « Format « .png » non traité (formats gérés : …). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment. Le texte affiché est celui d'avant : il ne vient pas de ce fichier. » | « Une photo de document est refusée, pas lue à moitié. C'est une limite : je ne vous promets pas l'image. » |
-| 6:30 | Risque | Texte A (ci-dessous), « Envoyer » | 2 noms masqués ; âge « 78 ans » et lieu « Nantes » restés visibles ; « Pathologies restées visibles … « maladie de Parkinson » … « diabète » » ; « 4 généralisations possibles, non appliquées » | « Même sans nom, on peut reconnaître quelqu'un. Les pathologies courantes restent en clair : elles sont signalées, pas masquées. » |
-| 7:15 | Nom composé, code, cases | Texte B, cocher « Les dates écrites » et « Les communes », « Envoyer », puis **décocher les deux cases** | 5 éléments : 2 noms, 1 date, 1 commune, 1 secret ; les deux écritures du nom portent le même numéro (`[NOM_n]` et `[NOM_n.2]`) ; le code devient `[SECRET_n]` ; « ⚠ Un secret … a été masqué » et « ⚠ 1 jeton non restauré » ; « lieu « PIN » » resté visible | « Le nom composé est lu entier, et repris la seconde fois. Un code masqué n'est jamais remis dans la réponse : la page le signale. « PIN » affiché comme un lieu est une erreur : c'est aussi le nom d'une commune. » |
-| 8:15 | Rôle sans civilité | Texte C, « Envoyer » | « Aucun élément détecté. » ; **« Drouvier » reste en clair** ; « lieu « Besançon » » visible | « Et voici un raté : derrière « Tuteur », sans « Mme » ni « M. » et sans autre indice qu'il s'agit d'un formulaire, le nom part en clair. C'est pour cela qu'on relit. » |
-| 8:45 | Export | Cliquer « Dossier de preuve (zip …) » | téléchargement `ecluse-dossier-de-preuve-session-demo-simulee.zip` : `LISEZ-MOI.txt`, `rapport-dpo.html`, `export-aipd-imprimable.html`, `journal-audit.jsonl` | « Des comptes par type, pas les valeurs. De la matière première pour votre analyse d'impact, à relire : ni registre, ni attestation. » |
-| 9:30 | — | Rien à cliquer | — | « Voici ce que je n'ai pas essayé : un vrai modèle, vos documents, un fichier enregistré par Word. À vous de me dire sur quoi vous voulez qu'on mesure. » |
+| 0:00 | Page vide | Montrer le bandeau et l'encart « Ce qu'Écluse ne fait pas » | quatre limites : fuite résiduelle, communes et lieux isolés, images, restauration non mesurée avec un vrai modèle | « Écluse réduit le risque, il ne l'annule pas. Je commence par ce qu'il ne fait pas. » |
+| 0:45 | **1. Coller** | Coller le courrier (ci-dessous), remplacer la consigne, cocher « Vérifier avant d'envoyer » | le bouton devient « Vérifier, puis envoyer » | « Un courrier de suivi, entièrement inventé. » |
+| 1:45 | **2. Aperçu** | « Vérifier, puis envoyer » | « 8 éléments protégés : 4 noms, 1 adresse, 1 NIR, 1 téléphone, 1 email » ; « Risque de ré-identification : aucun indice repéré (ce n'est pas une garantie). » ; NIR grisé, « clé de contrôle valide : toujours masqué » ; « consigne : nom « Madame Quorvaux » (toujours masqué) » | « Rien n'est encore parti. Le surligné ne partira pas tel quel. Lisons ce qui n'est **pas** surligné. » |
+| 3:15 | **3. Corriger** | Montrer « Tassvaux » non surligné ; « Mot à masquer (au clavier) » : `Tassvaux`, puis « Masquer ce mot » | « ajout manuel : nom « Tassvaux » » avec « Retirer » ; « 9 éléments protégés : 5 noms… » | « Voilà un raté : un nom sans civilité ni prénom. C'est pour cela qu'on relit. » |
+| 4:15 | **4. Envoyer** | « Envoyer à l'IA avec ces choix » | « Ce qui part vers l'IA » : `[NOM_n]`, `[ADRESSE_n]`, `[NIR_n]`… et « Votre voisine [NOM_n] » ; compteur « 8 éléments protégés : 4 noms… » | « L'IA reçoit ce texte-là. Ce qui n'a été ni reconnu ni ajouté partirait tel quel. » |
+| 5:00 | **5. Réponse restaurée** | Lire « Réponse simulée » puis « Résultat final restauré » | des lignes « Le document mentionne [NOM_n]. », puis les mêmes avec les valeurs, dont « Tassvaux » | « Les vraies valeurs reviennent ici, sur cette machine. La réponse est simulée : je ne la commente pas. » |
+| 5:45 | Dépôt de fichier | **Décocher « Vérifier avant d'envoyer »**, remettre la consigne « Fais une synthèse claire de ce texte. », « Parcourir… », `classeur_exemple.xlsx`, « Envoyer » | « Fichier chargé » ; **trois messages** sous la zone de dépôt (§ 3) ; 10 éléments protégés : 4 noms, 2 dates de naissance, 2 NIR, 2 téléphones ; « Feuille 1 » à la place du nom d'onglet | « La page vous dit ce qui n'a pas été lu : ici, une feuille masquée. » |
+| 6:45 | **Refus** | « Parcourir… », `photo.png` | « Format « .png » non traité (formats gérés : …). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment. », et près du bouton « Le texte affiché est celui d'avant : il ne vient pas de ce fichier. » | « Une photo de document est refusée, pas lue à moitié. Je ne vous promets pas l'image. » |
+| 7:30 | Risque | Coller le texte A, « Envoyer » | 2 noms masqués ; « 78 ans » et « Nantes » restés visibles ; « Pathologies restées visibles … « maladie de Parkinson » … « diabète » » ; « 4 généralisations possibles, non appliquées » | « Même sans nom, on peut reconnaître quelqu'un. Les pathologies courantes restent en clair : elles sont signalées, pas masquées. » |
+| 8:30 | Export | « Dossier de preuve (zip …) » | `ecluse-dossier-de-preuve-session-demo-simulee.zip` : `LISEZ-MOI.txt`, `rapport-dpo.html`, `export-aipd-imprimable.html`, `journal-audit.jsonl` | « Des comptes par type, pas les valeurs. De la matière première pour votre analyse d'impact : ni registre, ni attestation. » |
+| 9:15 | — | Rien à cliquer | — | « Vous avez vu un raté et sa correction. À vous de me dire sur quels documents, inventés ou non identifiants, vous voulez qu'on mesure. » |
 
-**Texte A** (inventé, à coller) :
+**Courrier** (inventé, à coller) :
+
+```
+Madame Ouandrine Quorvaux
+12 rue Pasteur
+39100 Dole
+
+Objet : suivi à domicile
+
+Madame,
+
+Suite à votre appel, le Dr Bastien Zelgof passera chez vous mardi.
+Votre numéro de sécurité sociale 2 38 03 39 198 123 88 figure au dossier.
+Vous pouvez joindre le service au 06 39 98 41 27 ou à secretariat@example.org.
+Votre voisine Tassvaux garde un double des clés.
+
+Aurélie Brunet, infirmière coordinatrice
+```
+
+**Consigne** (à coller) :
+
+```
+Résume ce courrier pour Madame Quorvaux et prépare la réponse.
+```
+
+**Texte A** (inventé) :
 
 ```
 Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour une maladie de Parkinson et un diabète. Son médecin traitant est le Dr Paul Giraud.
 ```
+
+**« 9 » à l'aperçu, « 8 » après l'envoi** : ce n'est pas une perte. L'aperçu compte
+aussi le nom écrit dans la consigne ; le compteur d'après ne compte que le courrier.
+
+**Ce qui reste affiché d'un fichier précédent** : après le tableur ou un PDF,
+« Fichier chargé : … » et les avertissements du fichier restent sous la zone de dépôt
+pendant qu'on colle d'autres textes. Ils concernent le fichier d'avant.
+
+### Ce qu'il ne faut pas montrer
+
+- **Aucun vrai document**, même proposé par la personne en face ; aucune photo réelle.
+- **Aucun nom de prospect**, d'établissement ou de personne rencontrée.
+- **Pas de long texte avec « Vérifier avant d'envoyer »** : sur 48 000 caractères de
+  prose, l'aperçu a pris 4 minutes, contre 39 secondes sans lui (mesure P2-1439).
+- **Pas de tableau en PDF de plusieurs pages** : des dates de naissance y sont restées
+  en clair dès la deuxième page (mesure P2-1439).
+- Ne pas ouvrir d'onglet ni de terminal qui montre une clé ou un fichier `.env`.
+- Ne pas promettre que « Tassvaux » sera toujours manqué, ni toujours trouvé.
+
+### Compléments, s'il reste du temps ou si on demande (hors des 10 minutes)
+
+Chaque ligne a été rejouée.
+
+| Sujet | Geste | Ce qu'on voit |
+|---|---|---|
+| Un document plus fourni | « Charger : Contrat de travail », « Envoyer à l'IA » | 17 éléments : 3 établissements, 2 adresses, 6 noms, 1 date de naissance, 1 NIR, 1 RPPS, 1 IBAN, 1 téléphone, 1 e-mail ; « lieu « Nantes » » resté visible ; à l'aperçu, 17 cases dont 3 grisées |
+| LibreOffice | `classeur_exemple.ods`, « Envoyer » | les mêmes 10 éléments |
+| Word et PDF | `contrat.docx` puis `contrat.pdf` | 17 éléments, puis 18 (une adresse coupée par la mise en page devient deux jetons) ; pour le PDF : « Les métadonnées de ce PDF (auteur, titre…) ne sont pas lues ni masquées. » |
+| Nom composé, code, cases | texte B, cocher « Les dates écrites » et « Les communes », « Envoyer », puis **les décocher** | 5 éléments : 2 noms, 1 date, 1 commune, 1 secret ; les deux écritures du nom portent le même numéro ; « ⚠ Un secret … a été masqué » et « ⚠ 1 jeton non restauré » ; « lieu « PIN » » resté visible, une erreur (« Pin » est aussi une commune). Cases décochées : date et commune visibles, risque « non évaluable » |
+| Un autre raté | texte C, « Envoyer » | « Aucun élément détecté. » ; **« Drouvier » reste en clair** : derrière « Tuteur », sans « Mme » ni « M. » et sans autre indice de formulaire |
+| Un refus sur un texte | coller les trois lignes du texte D, « Envoyer » | « Envoi refusé : un tableau de noms n'a pas pu être lu sans ambiguïté, rien n'a été envoyé. », puis quoi corriger ; les panneaux d'avant restent affichés |
 
 **Texte B** (inventé) :
 
@@ -85,14 +134,13 @@ Ville : Besançon
 Tuteur : Drouvier
 ```
 
-**Ce qui reste affiché d'un fichier précédent.** Après 6:00, pour les textes A, B et C,
-« Fichier chargé : contrat.pdf » et l'avertissement sur les métadonnées du PDF restent
-sous la zone de dépôt. Ils concernent le fichier d'avant, pas le texte collé.
+**Texte D** (inventé) :
 
-L'ordre a une logique : le chemin simple (1:00 et 1:45), la **maîtrise** (2:30), les
-**fichiers** (3:30 à 6:00), ce qui reste visible (6:30), ce qui est nouveau et ce qui
-manque encore (7:15 et 8:15), puis la trace (8:45) et les limites dites sans qu'on les
-demande.
+```
+Nom;Prénom
+Quorvaux;Ouandrine;x;y;z
+"Tassvaux
+```
 
 **Si on vous pose la question, sans le jouer :**
 
@@ -100,14 +148,9 @@ demande.
   « Son code PIN est le 4821 » et « Code secret de Mme Le Goff : 4821 » **partent en
   clair**, sans avertissement de secret (liste fermée de libellés, `LIMITES.md`,
   « Codes de carte et codes PIN »).
-- **Cases décochées sur le texte B** : la date et la commune restent visibles, et le
-  risque est « non évaluable » (« Besançon, Pin » lus comme deux lieux).
 - **Texte long.** Au-delà de 40 000 caractères, la page affiche « Texte long : le
-  traitement peut prendre plusieurs minutes. » ; pendant le traitement, le temps écoulé
-  s'affiche. Au-delà de 500 000, le texte est refusé en entier : « … rien n'a été
-  envoyé. Envoyez le document en plusieurs parties, coupées entre deux paragraphes. »
-  Ne promettez pas de durée : l'essai (153 000 caractères d'une phrase répétée, environ
-  5 s) ne dit rien d'un vrai document.
+  traitement peut prendre plusieurs minutes. ». Au-delà de 500 000, le texte est refusé
+  en entier. Ne promettez pas de durée.
 
 ## 3. Le tableur : lire les trois messages avant de parler
 
@@ -135,7 +178,7 @@ pas corriger devant le client** :
   n'est pas un numéro de personne. »
 - **Les colonnes ne sont pas alignées** dans les panneaux : un tableur devient du texte à
   tabulations (défaut 3 du même rapport). Seul l'affichage est en cause.
-- **Le message « 1 etablissement »** de l'aperçu (étape 2:30) s'écrit sans accent. Constaté le
+- **Le message « 1 etablissement »** de l'aperçu (aperçu du « Contrat de travail ») s'écrit sans accent. Constaté le
   21 décembre, revu le 24, sans effet sur le masquage.
 
 ## 4. Ce qu'il faut dire des limites, et où c'est écrit
@@ -149,7 +192,7 @@ la source ; en cas d'écart, `LIMITES.md` fait foi.
 | Un NIR à clé valide est une quasi-certitude ; un nom est une estimation. | `LIMITES.md`, « L'essentiel », point 1 |
 | Écluse masque parfois à tort (« en cas de doute, Écluse masque »). | `LIMITES.md`, « L'essentiel », point 4 ; section « Ce que disent les mesures » de la page |
 | Les pathologies fréquentes, les lieux isolés, le BIC, les mots de passe sans libellé ni préfixe connus restent en clair. | `LIMITES.md`, « L'essentiel », points 2 et 7 ; § 3 |
-| Images, scans, PDF-image, manuscrit : refusés. | `LIMITES.md` § 4 ; refus montré à 6:00 |
+| Images, scans, PDF-image, manuscrit : refusés. | `LIMITES.md` § 4 ; refus montré à 6:45 |
 | En-têtes, pieds de page, commentaires, métadonnées : non lus, signalés. | `LIMITES.md` § 4 ; avertissements de la page |
 | Les taux viennent de textes **synthétiques**. | section « Ce que disent les mesures » de la page |
 | Dictée vocale : non couverte ; un texte dicté ne l'est qu'en partie. | `LIMITES.md`, « Texte dicté » ; [DEROULE.md](DEROULE.md) point 10 |
@@ -169,7 +212,7 @@ pendant le rendez-vous.
 |---|---|---|
 | « Où vont mes données ? » | Le fournisseur reçoit le texte **masqué** et la consigne, jamais l'original. Avec un modèle distant, ce texte masqué quitte le poste. | README, question 1 ; test `redact_service_test.dart` |
 | « Le point vert "local" me garantit que rien ne sort ? » | Non : il repose sur l'adresse et le nom du modèle. | README, question 1 ; `LIMITES.md` § 6 |
-| « Et un formulaire ? » | Derrière « Tuteur », le nom est masqué quand une autre ligne prouve le formulaire (essayé avec un téléphone, ou une ligne « Nom : ») ; sans elle, il est resté en clair à l'essai. | étape 8:15 ; `LIMITES.md`, « Libellés de rôle d'un formulaire » |
+| « Et un formulaire ? » | Derrière « Tuteur », le nom est masqué quand une autre ligne prouve le formulaire (essayé avec un téléphone, ou une ligne « Nom : ») ; sans elle, il est resté en clair à l'essai. | complément « texte C » ; `LIMITES.md`, « Libellés de rôle d'un formulaire » |
 | « Que garde Écluse ? » | La table jeton ↔ valeur reste en mémoire, non chiffrée, perdue à l'arrêt. | README, question 2 ; `LIMITES.md` § 5.3 |
 | « Qui a accès, plusieurs utilisateurs ? » | Pas d'authentification : un utilisateur par poste. | `LIMITES.md` § 6, « Poste partagé » ; GUIDE-DPO § 1 |
 | « Et ce qu'il ne lit pas ? » | Voir § 4 ci-dessus. | README, question 3 ; GUIDE-DPO § 2 |
@@ -182,16 +225,15 @@ pendant le rendez-vous.
 Si une question n'a pas de ligne ici : ne pas improviser. Dire « je ne sais pas, je
 vérifie et je reviens vers vous », et le noter pour le mainteneur.
 
-## 6. Écarts relevés en rejouant ce document (24 décembre 2026, revus le 26)
+## 6. Écarts relevés en rejouant ce document
 
 À signaler au mainteneur, non corrigés ici (fichiers hors de la fiche) :
 
-- `DEROULE.md` annonce **18 éléments** sur le « Contrat de travail » ; la page en montre 17.
-- `GUIDE-DPO.md` § 2 dit encore que **la démo n'active pas les tableurs** ; elle les active.
-- L'encart de la page dit qu'une commune seule reste en clair sans citer la case « Les
-  communes », qui la masque derrière une préposition ou un code postal.
-- Formulaire « ; » sans titre : « Nom client;Quorvaux » puis « Ville;Besançon » donne
-  `Nom [NOM];[NOM]` et `[NOM];Besançon` : les mots « client » et « Ville » sont masqués
-  comme des noms. **Ne pas montrer cette forme.**
-- L'avertissement « Le texte manque de majuscules » apparaît sur de courts formulaires qui
-  en ont (« Nom : Quorvaux », « Ville : Besançon »). Il n'apparaît pas avec le texte C.
+- `DEROULE.md` annonce **18 éléments** sur le « Contrat de travail » ; la page en
+  montre 17 (revu le 27 décembre).
+- Relevés les 24 et 26 décembre, **non revérifiés le 27** : `GUIDE-DPO.md` § 2 dit que
+  la démo n'active pas les tableurs ; l'encart de la page ne cite pas la case « Les
+  communes » ; un formulaire « ; » sans titre (« Nom client;Quorvaux » puis
+  « Ville;Besançon ») masque les mots « client » et « Ville » (**ne pas montrer cette
+  forme**) ; l'avertissement « Le texte manque de majuscules » apparaît sur de courts
+  formulaires qui en ont.
