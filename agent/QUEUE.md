@@ -1554,7 +1554,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1486 | code | Démo : page déclarée en français, en mode standard (décision 354) | - | à faire |
 | P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | à faire |
 | P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | à faire |
-| P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | à faire |
+| P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
