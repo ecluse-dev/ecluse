@@ -42,4 +42,9 @@ void main() {
       }
     });
   }
+
+  test('« A92734⇥N. Brenholec » : une initiale n’est pas un code', () async {
+    final r = await Ecluse.redact('A92734\tN. Brenholec');
+    expect(r.maskedText, isNot(contains('N.')), reason: r.maskedText);
+  });
 }

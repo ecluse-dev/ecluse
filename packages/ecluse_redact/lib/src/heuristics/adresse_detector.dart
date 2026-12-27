@@ -1523,6 +1523,10 @@ final class AdresseDetector implements EntityDetector {
     Set<int>? finsDeMatricules;
     bool matricule(DetectedEntity e) {
       if (!_cinqChiffresPuisCode.hasMatch(e.value)) return false;
+      // « N. Le Goff » : un « N » suivi d'un point est une initiale.
+      if (e.value.toUpperCase().endsWith('N') && text.startsWith('.', e.end)) {
+        return false;
+      }
       if (e.start > 0 && _lettre.hasMatch(text[e.start - 1])) return true;
       finsDeMatricules ??= {
         for (final c in cellulesDIdentifiants(text)) c.end,
