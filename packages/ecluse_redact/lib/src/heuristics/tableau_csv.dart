@@ -1882,6 +1882,15 @@ List<CelluleNom> _cellulesDeColonnes(
       continue;
     }
     final (sep, colonnes, nbColonnes) = entete;
+    // P2-1338 : voir [_enteteDeProse]. Sans refus, les cellules déjà lues
+    // restent masquées et le tableau s'arrête au rang d'une autre largeur.
+    var prose = !filtrerNoms &&
+        sep == ',' &&
+        text
+            .substring(lignes[i].start, lignes[i].end)
+            .trimRight()
+            .endsWith(',') &&
+        _enteteDeProse(text, lignes[i], sep, colonnes);
     // P2-1070 : un bloc qu'une ligne prouve être un formulaire n'est pas un
     // tableau, ses libellés restent lisibles. Ses noms sont lus par
     // [_valeursDeFormulaire]. Sans preuve, la lecture en tableau reste.
@@ -1966,6 +1975,7 @@ List<CelluleNom> _cellulesDeColonnes(
       final cells = _cellulesDeDonnees(text, l.start, l.end, sep, nbColonnes,
           refuse: (s) => s == null || s.length != 1);
       if (cells == null) {
+        if (prose) break;
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
       if (cells.length != nbColonnes) {
@@ -1991,7 +2001,7 @@ List<CelluleNom> _cellulesDeColonnes(
         }
         // P2-1237 : « Client : X, né le … » n'est pas un en-tête. Les cellules
         // déjà lues restent masquées.
-        if (_toutesDesSaisies(text, lignes, i, j)) break;
+        if (_toutesDesSaisies(text, lignes, i, j) || prose) break;
         // P2-1272 : un second tableau, d'une autre largeur, commence ici.
         // Ce qui précède doit être une liste à en-tête connu, ou un formulaire
         // dont les valeurs sont lues : « Nom ; Quorvaux » pris pour un en-tête
@@ -2021,6 +2031,9 @@ List<CelluleNom> _cellulesDeColonnes(
         } else if (valeur.trim().isEmpty) {
           continue;
         }
+        // P2-1338 : un rang qui porte lui aussi une naissance ou une date
+        // nue est celui d'une liste de personnes : son refus reste.
+        if (prose && (estColonne(n) || n.isEmpty)) prose = false;
         if (valeur.length > 60) continue;
         if (libellesSeuls) {
           libellesSeuls = _estLibelle(n) ||
@@ -2040,6 +2053,30 @@ List<CelluleNom> _cellulesDeColonnes(
     i = j;
   }
   return sortie;
+}
+
+/// Une date écrite en chiffres, ou au moins cinq chiffres à la suite.
+final _valeurDansUnEntete = RegExp(
+    r'[0-9]{1,4}[/.\-][0-9]{1,2}[/.\-][0-9]{1,4}|[0-9](?:[ .\-]?[0-9]){4,}');
+
+/// Vrai si chaque cellule de [ligne] prise pour un nom de colonne porte une
+/// valeur (P2-1338). « né le 03/04/1980 », sans ses chiffres, se lit comme la
+/// colonne « Né le » : la prose d'un solde de tout compte, dont les lignes
+/// finissent par des virgules, passait pour un tableau et était refusée ; la
+/// première doit donc finir par une virgule. Une
+/// liste sans en-tête (« QUORVAUX, né le 03/04/1950, chambre 3 ») commence de
+/// même : ses rangs suivants la trahissent, et elle reste refusée. Ne
+/// sert qu'aux colonnes de dates et de numéros : le refus d'un tableau de noms
+/// ne change pas.
+bool _enteteDeProse(
+    String text, CelluleNom ligne, String sep, List<int> colonnes) {
+  final cellules = _cellulesDEntete(text, ligne.start, ligne.end, sep,
+          text.substring(ligne.start, ligne.end))
+      .$1!;
+  return colonnes.every((k) {
+    final c = _interieur(text, cellules[k]);
+    return _valeurDansUnEntete.hasMatch(text.substring(c.start, c.end));
+  });
 }
 
 /// Une saisie « libellé : valeur », puce et gras compris : deux-points entouré

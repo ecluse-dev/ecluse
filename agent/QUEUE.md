@@ -1404,7 +1404,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1335 | code | « ok pr toi » : « toi » et « moi » lisibles derrière « pr » en minuscules, reprise de P2-1282 (décision 332) | - | à faire |
 | P2-1336 | code | « gauthier veux sortir » : « veux » et « peux » lisibles derrière un prénom, reprise de P2-1283 (décision 332) | - | à faire |
 | P2-1337 | code | Fuite : téléphone écrit avec des espaces doublées, 50 sur 50 (décision 333) | - | à faire |
-| P2-1338 | code | Démo : de la prose à virgules refusée comme un tableau, 50 sur 50 (décision 333) | - | à faire |
+| P2-1338 | code | Démo : de la prose à virgules refusée comme un tableau, 50 sur 50 (décision 333) | - | PR ouverte |
 | P2-1339 | code | `.odt` : une image entre deux mots les colle (décision 333) | - | à faire |
 | P2-1340 | code | Fuite : liste d’une seule colonne sous « Nom » ou « Patient », 100 sur 100 (décision 333) | - | à faire |
 | P2-1341 | code | Sur-masquage : « un petit pain » devient « un [NOM] pain » dans un `Dossier` qui connaît Mme Petit (décision 333) | - | à faire |
