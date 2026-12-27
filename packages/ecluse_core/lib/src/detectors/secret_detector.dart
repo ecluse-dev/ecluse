@@ -276,6 +276,34 @@ final class SecretDetector implements Detector {
     "|'([^'\\r\\n]{1,128})'|“([^”\\r\\n]{1,128})”",
   );
 
+  /// Valeur citée qui porte son propre guillemet échappé (P2-1503) :
+  /// `"Ab\"<1;x"`. Sans elle, la valeur s'arrêtait à ce guillemet et sa fin
+  /// partait en clair. Les deux branches ne se recouvrent pas : pas de retour
+  /// arrière, coût borné par la longueur.
+  static final RegExp _escaped = RegExp(
+    '(["\'\x60])((?:\\\\[^\\r\\n]|(?!\\1)[^\\\\\\r\\n]){1,512})\\1',
+  );
+
+  /// Étendue de la valeur citée ouverte en [start], sans ses guillemets, ou
+  /// `null` si rien n'y est cité.
+  static ({int start, int end})? _quotedValue(String raw, int start) {
+    final escaped = _escapedValue(raw, start);
+    if (escaped != null) return escaped;
+    final m = _quoted.matchAsPrefix(raw, start);
+    if (m == null) return null;
+    final inner = m.group(1) ?? m.group(2) ?? m.group(3) ?? m.group(4)!;
+    final at = start + m.group(0)!.indexOf(inner);
+    return (start: at, end: at + inner.length);
+  }
+
+  /// Comme [_quotedValue], seulement pour une valeur qui échappe son propre
+  /// guillemet : tout le reste se lit comme avant.
+  static ({int start, int end})? _escapedValue(String raw, int start) {
+    final m = _escaped.matchAsPrefix(raw, start);
+    if (m == null || !m.group(2)!.contains('\\${m.group(1)}')) return null;
+    return (start: start + 1, end: m.end - 1);
+  }
+
   static final RegExp _token = RegExp(r'\S{1,128}');
 
   /// Fin d'une valeur dans `pwd=…;Server=…` ou `?password=…&page=2`.
@@ -407,14 +435,10 @@ final class SecretDetector implements Detector {
 
       var start = separator.end;
       int end;
-      final quoted = _quoted.matchAsPrefix(raw, start);
+      final quoted = _quotedValue(raw, start);
       if (quoted != null) {
-        final inner = quoted.group(1) ??
-            quoted.group(2) ??
-            quoted.group(3) ??
-            quoted.group(4)!;
-        start += quoted.group(0)!.indexOf(inner);
-        end = start + inner.length;
+        start = quoted.start;
+        end = quoted.end;
       } else {
         final token = _token.matchAsPrefix(raw, start);
         if (token == null) continue;
@@ -542,14 +566,10 @@ final class SecretDetector implements Detector {
       }
       var start = label.end;
       int end;
-      final quoted = _quoted.matchAsPrefix(raw, start);
+      final quoted = _quotedValue(raw, start);
       if (quoted != null) {
-        final inner = quoted.group(1) ??
-            quoted.group(2) ??
-            quoted.group(3) ??
-            quoted.group(4)!;
-        start += quoted.group(0)!.indexOf(inner);
-        end = start + inner.length;
+        start = quoted.start;
+        end = quoted.end;
       } else {
         final token = _token.matchAsPrefix(raw, start);
         if (token == null) continue;
@@ -799,7 +819,9 @@ final class SecretDetector implements Detector {
       if (start < judged) continue;
       final token = _keyValue.matchAsPrefix(raw, start);
       if (token == null) continue;
-      final end = _trimEnd(raw, start, token.end);
+      // P2-1503 : arrêtée à son propre guillemet échappé, la clé continue.
+      final escaped = start > 0 ? _escapedValue(raw, start - 1) : null;
+      final end = escaped?.end ?? _trimEnd(raw, start, token.end);
       final value = raw.substring(start, end);
       if (value.length < _keyMinLength ||
           !_digit.hasMatch(value) ||

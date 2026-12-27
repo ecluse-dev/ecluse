@@ -88,6 +88,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   « prendre », « info », « repas », « famille » et « rdv » restent lisibles. Une personne appelée « Toi » ou « Moi »,
   écrite « pr toi » tout en minuscules, reste donc en clair. Tout autre mot est masqué comme avant (« pr lundi »).
 
+- **« veux », « peux » derrière un prénom (P2-1477)** : en minuscules, après un prénom qui est le **premier mot de sa
+  ligne**, et suivis d'un infinitif connu, d'une négation (« pas », « plus », « rien », « jamais ») ou d'une ponctuation
+  de fin de phrase, ils restent lisibles et un `Dossier` ne les apprend pas. Une personne nommée « Veux » ou « Peux »,
+  écrite ainsi (« paul veux. » en début de ligne), reste donc en clair, y compris ses reprises avec capitale. Précédé
+  d'un autre mot ou d'une puce, ou sous une civilité, le mot reste pris avec le prénom. « sest » n'est pas concerné.
+
 - **Fonction derrière une tabulation (P2-1322)** : « M. X⇥Infirmière » laisse la fonction lisible pour une liste fermée de
   fonctions absentes des fichiers de l'Insee. « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef »,
   « Cuisinier », « Veilleur » et « Jardinier » sont aussi des noms et restent masqués avec le nom.
@@ -124,6 +130,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Prénom seul sur la dernière ligne** (P2-1448) : masqué quand il est dans la table intégrée des prénoms de l'Insee
+  (20 naissances au moins). Un diminutif ou un prénom plus rare reste en clair. À l'inverse, un mot qui est aussi un
+  prénom est masqué à tort à cette place : « Noël », « Santé », « Parfait », « Paris », « Victoire » (14 sur 200
+  dernières lignes ordinaires essayées, avant d'écarter les mois, qui restent lisibles : « Planning⏎Avril »).
+  Sous une ligne faite d'un seul mot en capitales (« ALLARD⏎Timéo ») ou en sigle connu (« IDE »), rien ne change.
 - **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
@@ -983,6 +994,13 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   de vrais textes OCR : seul le témoin synthétique de
   `identifiant_cle_invalide_ocr_test.dart` (13 cas positifs, 12 négatifs)
   est chiffré.
+
+**Guillemet échappé dans une valeur citée (P2-1503).** `Mot de passe : "Ab\"<1;x"` est masqué en entier, avec les
+guillemets droits et simples, et derrière un libellé de clé. **Restent** : entre accents inverses, à travers
+`Ecluse.redact`, une valeur qui porte un blanc reste en partie en clair, échappée ou non (le sas retire les accents
+inverses comme marques Markdown avant la détection ; le détecteur seul la lit) ; une valeur citée de plus de 512
+caractères s'arrête au premier guillemet. Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
+est masquée jusqu'à celle-ci.
 
 ### Identifiants lus avec des lettres d'OCR (P2-268)
 
@@ -7296,6 +7314,13 @@ clair avant, 5 après.
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
 
+**Mot de tête devant un prénom (P2-1432).** Cinquante et un mots qui ne sont ni une clé des fichiers de
+l'Insee ni une partie d'une clé (« Ajoute », « Contacte », « Aussi », « Parmi »…) restent lisibles devant un
+prénom. La liste est fermée : un autre verbe ou adverbe est encore masqué avec le nom. Les 33 mots de la
+mesure P2-1383 qui sont aussi des noms de l'Insee (« Pour », « Appelle », « Note »…) restent masqués, de
+même que « Si », « Mets » et « Et », qui composent des noms (« Si Ahmed », « De Mets »). Une personne dont
+le nom serait un de ces 51 mots, absent de l'Insee, et écrit devant son prénom, garderait ce nom en clair.
+
 ### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
 
 Sous « Juriste », « Avocat », « Gestionnaire », « Collaborateur », « Référent », « Responsable », « Rédacteur », « Chargé de
@@ -7323,6 +7348,41 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+## « Prénom Nom - Métier » à prénom rare (P2-1480)
+
+Aux places de P2-1466 (au-dessus d'un téléphone, derrière un tiret, en fin de texte), la ligne « Prénom Nom - Métier »
+est lue et seul le nom est masqué. Le métier vient d'une **liste fermée** (soin, social, encadrement) : « Famata
+Drizorba - Chargée de mission » reste en clair. Sur les 200 fins de message de P2-1446 suivies d'un métier (dont une
+partie commence exprès par un mot qui est aussi un prénom rare), 8 de plus sont masquées (63 → 71).
+
+## « Prénom Nom et Prénom Nom » à prénoms rares (P2-1481)
+
+Aux places de P2-1466, les deux noms sont lus quand les **deux** prénoms sont au fichier des prénoms. Si l'un d'eux n'y
+est pas, la ligne n'est pas lue et le prénom rare de l'autre part en clair. Trois personnes sur une ligne, « & » et « / »
+ne sont pas lus.
+
+## Courriel seul sous un prénom rare (P2-1482)
+
+Un courriel dans les quatre lignes du bloc prouve un « Prénom Nom » à prénom rare, comme un téléphone. Une adresse
+postale ne suffit pas pour un prénom rare. Sur les 200 fins de message de P2-1446 placées au-dessus d'un courriel
+(dont une partie commence exprès par un mot qui est aussi un prénom rare), 9 de plus sont masquées (63 → 72).
+
+## Signature en minuscules après « Cordialement, » (P2-1508)
+
+La ligne de deux mots en minuscules qui suit « Cordialement », « Bien cordialement » ou « Très cordialement » et
+**termine le message** est lue comme un nom si aucun des deux mots n'est courant et si le second peut être un nom. Sur les
+200 signataires inventés et étrangers de P2-1483, 18 restent en clair (tous inventés : le second mot ressemble à un
+verbe ou à un participe). Sur les 200 fins ordinaires, 18 sont masquées (« roman policier », « bon courage »). Ne sont
+pas lus : une autre formule (« Bien à vous »), des coordonnées sous la signature, un seul mot, trois mots.
+
+### Civilité, mot de tête en minuscules, puis le nom (P2-1497)
+
+« Mme appelle Zorbavel » masque maintenant le nom, en plus du mot (déjà masqué pour 75 des 100 mots mesurés). La liste
+des cent mots de tête est **fermée** (P2-1476) : un autre mot en minuscules entre la civilité et le nom (« Mme téléphonera
+Zorbavel ») laisse toujours le nom en clair, comme une civilité en minuscules (« mme appelle Zorbavel »), « Me », et un
+nom à la ligne suivante. Un nom qui est aussi un mot courant de l'application reste en clair. **Masqué à tort** : un mot à
+majuscule qui ne nomme personne derrière cette forme (« Mme envoie Doliprane »).
 
 **Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
 texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en

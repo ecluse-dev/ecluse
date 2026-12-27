@@ -3619,3 +3619,37 @@ restent révisables par le mainteneur.
     3. **RPPS** (P2-1509) : à clé juste, seule l’écriture à barres fuit ; à clé fausse, le libellé à la ligne précédente ou collé ne protège pas (P2-1518, P2-1519).
     4. **P2-1401 est abandonnée** : sa sonde trouve trente régressions, et c’est la seconde tentative après P2-1324. L’accord du mainteneur sur « Voyez », « Voir », « Bilan », « Dossier » et « Copie » reste valable si une autre voie apparaît.
     5. **Trois tâches bloquées par des fichiers prévus incomplets** (P2-1449, P2-1453, P2-1504), erreur du pilote : reprises en P2-1515, P2-1514 et P2-1516. Le vocabulaire courant n’est **pas** régénéré : cela rendrait lisibles des mots sans rapport.
+
+360. **27 décembre, 21 h (décision du pilote, révisable par le mainteneur ; points 1 à 3 : réponses du mainteneur de 19 h 59).** Signatures à prénom rare, « Mme appelle Nom », mots de passe à guillemet échappé.
+    1. **Souhaits lisibles** : « Bonne journée », « Bonne soirée », « Belle soirée », « Bonne année » et « Bon courage » peuvent redevenir lisibles, seulement quand les deux mots se suivent (P2-1526, sonde exigée). « Dossier suivi par », « Affaire suivie par » et « Suivi par » : non pour l’instant.
+    2. **Numérotation décalée par défaut** : oui sur le principe, avant la première version publiée, après P2-636 seulement (P2-1527).
+    3. **Sondes au tableau de bord** : chacune y écrit son départ, son arrêt et son verdict.
+    4. **Signatures** (P2-1480, P2-1481, P2-1482, P2-1508) : prénom rare suivi d’un métier, deux personnes sur une ligne, courriel seul dessous, nom en minuscules après « Cordialement, » ; chacune de 100 % à moins de 10 % en clair sur ses 200 cas. « bon courage » et « bon weekend » restent lisibles, le métier peut être au pluriel (ajouts du pilote).
+    5. **P2-1497** : « Mme appelle Zorbavel », le nom est masqué. **P2-1503** : un mot de passe cité avec un guillemet échappé est masqué en entier ; entre accents inverses, P2-1517.
+    6. **P2-1477** : « gauthier veux sortir » rend « veux » et « peux » lisibles derrière un prénom qui ouvre sa ligne, accord du mainteneur du 27 décembre, sonde sans défaut bloquant.
+    7. **P2-1451 est retirée avant fusion** : la sonde montre qu’elle démasquait un troisième nom devant « c/ ». La garde de couverture ne le voyait pas. Reprise en P2-1528.
+    8. **Patronyme seul** (P2-1499, P2-1500) : le masquer d’office toucherait 35 % des témoins à capitale initiale au seuil le plus haut ; dans un dossier où il a été présenté une fois, il est déjà masqué (5 essais en clair sur 9 000). Voie retenue : le **signaler** (P2-1529). P2-1470 est abandonnée, ses mots sûrs sont dans P2-1495.
+
+361. **27 décembre, 21 h 30 (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures sur la démo, huit fiches, trois sondes bloquantes tranchées.
+    1. **La démo rejouée** (P2-1507) : 0 nom en clair sur 591, puis 0 sur 832 dans dix documents neufs ; 11 refus sur 70.
+    2. **Le même planning en quatre formats** (P2-1523) : 0 nom, matricule ou date de naissance en clair en Word, Excel et CSV. **En PDF, à ne pas montrer** : 9 refus sur 30, 75 dates de naissance sur 75 en clair, 23 noms sur 895. P2-1511 puis P2-1533.
+    3. **Codes horaires avalés** : le premier jour disparaît quand le nom ou le matricule le précède en Word ou Excel (P2-1531, P2-1532).
+    4. **Dossier** (P2-1524) : la même personne change de numéro d’une pièce à l’autre, la civilité suffit (P2-1537).
+    5. **P2-1495 est abandonnée** (seconde sonde bloquante sur l’idée de P2-1404) : un nom d’objet devant un patronyme déjà désigné le démasque. « Imprimante LEXMARK » reste masqué, c’est un choix.
+    6. **P2-1501 est abandonnée** : elle démasquait un RPPS séparé d’une empreinte par un caractère invisible, pour un gain qui ne touche que des empreintes techniques.
+    7. **P2-1469 est reprise en P2-1536**, plus étroite : l’accord du mainteneur sur « Poste », « Grade » et « Salaire » exige une sonde sans défaut bloquant.
+
+362. **27 décembre, 22 h (décision du pilote, révisable par le mainteneur).** La démo ne se fige plus pendant une analyse ; un prénom qui signe seul est masqué ; « Ajoute Julie » rend « Ajoute ».
+    1. **P2-1505** : chaque analyse a son propre fil, la page répond pendant qu’elle tourne. Deux analyses au plus à la fois, la troisième est refusée avec un message. La table de correspondance ne sort pas du fil, le journal est écrit avant tout envoi. Mémoire mesurée par le pilote : 276 Mo au plus avec huit aperçus gardés, contre 91. Le message d’interruption ne promet plus que rien n’est parti.
+    2. **P2-1448** : un prénom de l’Insee seul sur la dernière ligne est masqué, 198 sur 200 en clair avant, 0 après. Coût : « Paris », « Santé », « Parfait » à cette place. Les mois restent lisibles (ajout du pilote).
+    3. **P2-1432** : 51 mots (« Ajoute », « Aussi », « Rappelle »…) restent lisibles devant un prénom ; aucun n’est une clé ni une partie de clé de l’Insee. Sonde sans défaut bloquant. Ajout du pilote : rien ne change devant une tabulation, où la grille de contrôle montrait un nom voisin démasqué.
+    4. **P2-1454** : le score rend « non évaluable » quand les indices sont partagés entre la personne et un proche.
+
+363. **27 décembre, 22 h 20 (décision du pilote, révisable par le mainteneur).** Sans code : cinq mesures, deux specs, douze fiches.
+    1. **Un NIR sans sa clé part en clair derrière « NIR : »** (P2-1520), 200 fois sur 200. À clé juste, il est masqué dans presque toutes les écritures. P2-1539 passe devant.
+    2. **Un nom ajouté à la main dans l’aperçu n’est pas appris par le dossier** (P2-1529) : il repart en clair à la pièce suivante. P2-1546.
+    3. **Dossier** (P2-1530) : un accent perdu ou ajouté suffit à démasquer un nom appris. P2-1547.
+    4. **Nom replié dans une cellule PDF** (P2-1535) : 60 sur 86 en clair, P2-1543. **Émoji dans un PDF** (P2-1512) : lisible sans perte sous trois conditions, P2-1544.
+    5. **Signaler un patronyme seul** (P2-1529) : 43 % des textes sans personne seraient signalés au seuil le plus haut. Question posée au mainteneur ; rien n’est codé.
+    6. **P2-1502 est abandonnée** : la sonde trouve 198 cas où un nom ou une voie collé à « ed25519 » repart en clair, pour un gain qui ne touche que des clés techniques.
+    7. **P2-1526 est reprise en P2-1545** : le fichier en cause n’était pas prévu, erreur du pilote.
