@@ -7084,3 +7084,10 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+### « Réf. » sous « c/ Nom » (P2-1375, décision 337)
+
+« REF » est au fichier des prénoms de l'Insee : « Réf. » au début d'une ligne était masqué comme un nom. Il reste lisible
+dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
+immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
+point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.

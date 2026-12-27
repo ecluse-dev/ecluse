@@ -3483,9 +3483,36 @@ final class NameDetector implements EntityDetector {
         ? avecSeuls
         : ([...avecSeuls, ...inconnus]..sort((a, b) => a.start - b.start));
     final maitres = _nomsDeMaitre(text, avecInconnus);
-    if (maitres.isEmpty) return avecInconnus;
-    return [...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start);
+    final tout = maitres.isEmpty
+        ? avecInconnus
+        : ([...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start));
+    return [
+      for (final e in tout)
+        if (!_etiquetteRefSousUnePartie(text, e)) e,
+    ];
   }
+
+  /// P2-1375 : « Réf. » au début de la ligne qui suit « c/ Nom » est
+  /// l'étiquette du numéro de dossier, pas un nom, bien que « REF » soit au
+  /// fichier des prénoms (accord du mainteneur, décision 337). Exigés tous
+  /// ensemble : l'accent et le point, le début de ligne, un chiffre juste
+  /// après, et « c/ Nom » à la fin de la ligne précédente. Tout le reste
+  /// (« Ref. », « RÉF. », « Réf » sans point, ailleurs) est inchangé.
+  static bool _etiquetteRefSousUnePartie(String text, DetectedEntity e) {
+    if (e.type != EntityType.nom || e.value != 'Réf') return false;
+    if (_numeroApresRef.matchAsPrefix(text, e.end) == null) return false;
+    var i = e.start - 1;
+    if (i < 0 || text[i] != '\n') return false;
+    if (i > 0 && text[i - 1] == '\r') i--;
+    final debut = i == 0 ? 0 : text.lastIndexOf('\n', i - 1) + 1;
+    return _finContrePartie.hasMatch(text.substring(debut, i));
+  }
+
+  static final RegExp _numeroApresRef = RegExp('\\.$_h*[0-9]');
+
+  static final RegExp _finContrePartie = RegExp(
+      '(?<![\\p{L}\\p{N}_])[cC]/$_h*(?:(?:Me|Dr)$_h+)?$_partie$_h*\$',
+      unicode: true);
 
   /// Un mot à capitale initiale, puis un NOM en capitales (particules et second
   /// nom compris). Quatre lettres au moins pour chacun : le vocabulaire
