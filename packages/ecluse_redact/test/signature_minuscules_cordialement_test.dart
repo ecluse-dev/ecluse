@@ -34,6 +34,8 @@ void main() {
     for (final fin in [
       'bonne journée',
       'bonne soirée',
+      'bon courage',
+      'bon weekend',
       'affaire suivre',
       'compte rendu',
       'à bientôt',

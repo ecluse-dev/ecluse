@@ -4223,7 +4223,7 @@ final class NameDetector implements EntityDetector {
       'pharmacien(?:ne)?|sage-femme|cadre|chef(?:fe)?|direct(?:eur|rice)|'
       'secrétaire|comptable|éducat(?:eur|rice)|monit(?:eur|rice)|'
       'animat(?:eur|rice)|assistante?|coordinat(?:eur|rice)|gestionnaire|'
-      'responsable|stagiaire|IDEC?|ASH)'
+      'responsable|stagiaire|IDEC?|ASH)s?'
       r'(?![\p{L}-]).*$',
       caseSensitive: false,
       unicode: true);

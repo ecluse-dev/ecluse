@@ -45,4 +45,10 @@ void main() {
       expect(r.maskedText, contains(ligne));
     }
   });
+
+  test('deux personnes et un métier au pluriel (P2-1480 et P2-1481)', () async {
+    final r = await Ecluse.redact('ok\n--\nFamata Drizorba et Oumy Zorvanec - '
+        'Infirmières\n06 39 98 12 34');
+    expect(r.maskedText, contains('[NOM_1] et [NOM_2] - Infirmières'));
+  });
 }

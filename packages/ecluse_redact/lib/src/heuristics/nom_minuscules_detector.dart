@@ -1667,7 +1667,9 @@ final class NomMinusculesDetector implements EntityDetector {
     final m = _signatureApresCordialement.firstMatch(queue);
     if (m == null) return lus;
     final premier = m.group(1)!, second = m.group(2)!;
-    if (![premier, second].every(_motPeuCourant) || !_nomPossible(second)) {
+    if (_souhait.contains(premier) ||
+        ![premier, second].every(_motPeuCourant) ||
+        !_nomPossible(second)) {
       return lus;
     }
     final fin = debut + queue.trimRight().length;
@@ -1697,6 +1699,10 @@ final class NomMinusculesDetector implements EntityDetector {
       ),
     ]..sort((a, b) => a.start - b.start);
   }
+
+  /// « bon courage », « bon weekend » : un souhait, pas une signature. Ces
+  /// mots sont au fichier des noms, `estMotCourant` ne les connaît donc pas.
+  static const Set<String> _souhait = {'bon', 'bonne', 'belle', 'beau'};
 
   bool _motPeuCourant(String mot) {
     final plat = normName(mot).toLowerCase();
