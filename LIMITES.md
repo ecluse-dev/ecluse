@@ -6943,7 +6943,9 @@ une civilité ou une seconde mention établie, le nom est masqué. Rapport :
 
 **Libellés de rôle d'un formulaire (P2-1093).** Derrière « Tuteur », « Curateur », « Médecin traitant », « Référent », « Personne de
 confiance », « Conjoint », « Père », « Mère »…, dans un formulaire qui porte un code postal, un courriel, un téléphone ou une date de
-naissance, le nom est masqué. **Restent en clair** : une valeur toute en minuscules sans titre (« Tuteur ; drouvier ») ; un nom qui est
+naissance, le nom est masqué. Dans un bloc « libellé : valeur » (pas dans un tableau), « Tél. : », « Portable : » et « Mail : » suivis d'un numéro
+ou d'un courriel comptent aussi (P2-1415, décision 343) ; les valeurs ordinaires que « Téléphone : » masque déjà à tort le sont alors de même
+(« Contact : Pédiatrie »). « Gsm : » ne compte pas, ni un numéro écrit sur la ligne du rôle. **Restent en clair** : une valeur toute en minuscules sans titre (« Tuteur ; drouvier ») ; un nom qui est
 aussi un métier, un état ou un mot grammatical des listes fermées (« Juge », « Absent », « Sans ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
 la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville »).
 
