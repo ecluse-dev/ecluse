@@ -123,6 +123,14 @@ final class NomMinusculesDetector implements EntityDetector {
     'me', 'mgr', 'prof',
   };
 
+  /// P2-1335 : « pr » tout en minuscules abrège le plus souvent « pour »
+  /// (« ok pr toi »). Liste fermée (décision 332) : « toi » et « moi », et les
+  /// mots relevés à la mesure P2-1282 absents des fichiers de l'Insee. Tout
+  /// autre mot reste masqué (« pr martin », « pr lundi »).
+  static const Set<String> _apresPrPour = {
+    'toi', 'moi', 'eux', 'ça', 'prendre', 'info', 'repas', 'famille', 'rdv', //
+  };
+
   /// Civilités de genre : masquées avec la mention (P2-343 ; hors de la mention
   /// avant, P2-145).
   static const Set<String> _genre = {
@@ -1754,6 +1762,16 @@ final class NomMinusculesDetector implements EntityDetector {
             !_outil(mots[i + 1].group(0)!) &&
             titreAdmis(i)) {
           direct = finDuNom(i + 1);
+          // P2-1335 : seul le mot lui-même est laissé ; « pr » et le mot en
+          // minuscules dans le texte d'origine, sans point d'abréviation.
+          if (direct == i + 1 &&
+              original.substring(mots[i].start, mots[i].end) == 'pr' &&
+              _blancs
+                  .hasMatch(text.substring(mots[i].end, mots[i + 1].start)) &&
+              _apresPrPour.contains(
+                  original.substring(mots[i + 1].start, mots[i + 1].end))) {
+            direct = null;
+          }
         }
         final k = _nomDerriereParticule(text, mots, i, contigu);
         if (k != null) {
