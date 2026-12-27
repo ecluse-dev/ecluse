@@ -7014,3 +7014,8 @@ capitales avec un prénom absent des listes, un prénom et un nom éloignés l'u
 (« dzannier@ »), un nom en plusieurs mots (« Le Goff »). Sur 400 signatures inventées à prénoms tirés au hasard dans le fichier de
 l'Insee : 178 noms de famille en clair avant, 93 après (`agent/specs/P2-1326.md`). **Masqué à tort** : une adresse de service dont
 l'une des parties est un prénom et manque à la liste des mots de service (« Claire Fontaine » avec `claire.fontaine@`).
+
+**Reprise du nom prouvé (P2-1348).** Un nom prouvé par « prénom.nom@ » est aussi masqué là où le même texte le reprend avec sa
+majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
+une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
+en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
