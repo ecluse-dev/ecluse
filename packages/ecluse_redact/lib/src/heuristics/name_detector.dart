@@ -4,6 +4,10 @@ import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+// P2-1466 : la table des prénoms rares, lue en src faute d'accès public.
+// ignore: implementation_imports
+import 'package:ecluse_reference/src/prenoms_effectifs_integres.dart'
+    show prenomsRaresIntegres;
 
 import 'adresse_detector.dart';
 import 'casse.dart';
@@ -3759,6 +3763,12 @@ final class NameDetector implements EntityDetector {
     return ajouts;
   }
 
+  /// P2-1466 ajoute « Prénom Nom » en casse de titre quand le prénom est rare
+  /// (5 à 19 naissances à l'Insee, sous le seuil des listes), seul sur sa
+  /// ligne : au-dessus d'un téléphone, derrière un tiret, ou en fin de texte.
+  /// Le fichier est la preuve : sans lui, deux mots inconnus font aussi bien
+  /// une enseigne (P2-1435, fermée pour ce coût).
+  ///
   /// P2-1361 : « Arjun DE LA ROCHE-AUBERT », « JOSIANE VAN DEN BERGHE » ou
   /// « Soanig DIALLO » seuls sur leur ligne, au-dessus de coordonnées ou d'une
   /// date de naissance. Même exigence que la signature en capitales (P2-1346) :
@@ -3770,11 +3780,19 @@ final class NameDetector implements EntityDetector {
       String text, List<DetectedEntity> lus) {
     if (!text.contains('\n')) return const [];
     final lignes = _ligne.allMatches(text).toList();
-    final noms = <(int, int, int)>[];
+    // La quatrième valeur marque un prénom rare (P2-1466) ; la cinquième, une
+    // ligne que sa place suffit à désigner (tiret, fin de texte).
+    final noms = <(int, int, int, bool, bool)>[];
+    var derniere = lignes.length - 1;
+    while (derniere > 0 && lignes[derniere].group(0)!.trim().isEmpty) {
+      derniere--;
+    }
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
-      final ligne = brute.trim();
+      var ligne = brute.trim();
       if (ligne.isEmpty || ligne.length > 60) continue;
+      final tiret = _tiretDeSignature.firstMatch(ligne);
+      if (tiret != null) ligne = ligne.substring(tiret.end);
       final m = _prenomParticuleNom.firstMatch(ligne);
       if (m == null) continue;
       final avant = i == 0 ? '' : lignes[i - 1].group(0)!.trim();
@@ -3789,15 +3807,34 @@ final class NameDetector implements EntityDetector {
       }
       final forme =
           particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
-      if (!forme) continue;
-      if (!_prenomDeSignature(prenom)) continue;
+      // Derrière un tiret, seule la règle du prénom rare lit la ligne.
+      final connu = tiret == null && forme && _prenomDeSignature(prenom);
+      if (!connu &&
+          (particule != null ||
+              _enCapitales(prenom) ||
+              _enCapitales(nom) ||
+              !_prenomRare(prenom) ||
+              !_motInconnu(prenom) ||
+              _motDEnseignePossible(prenom))) {
+        continue;
+      }
       final debut = lignes[i].start + brute.indexOf(ligne);
-      noms.add((debut, debut + ligne.length, i));
+      noms.add((
+        debut,
+        debut + ligne.length,
+        i,
+        !connu,
+        !connu && (tiret != null || i == derniere),
+      ));
     }
     if (noms.isEmpty) return const [];
 
-    final preuves = [
+    final telephones = [
       for (final e in const TelephoneDetector().detect(text)) e.start,
+    ]..sort();
+    var telephone = 0;
+    final preuves = [
+      ...telephones,
       for (final e in const AdresseDetector().detect(text)) e.start,
       for (final e in const EmailDetector().detect(text)) e.start,
       for (final m in _codePostalEtVille.allMatches(text)) m.start,
@@ -3806,18 +3843,31 @@ final class NameDetector implements EntityDetector {
     final ajouts = <DetectedEntity>[];
     var preuve = 0;
     var suivante = 0;
-    for (final (debut, fin, i) in noms) {
+    for (final (debut, fin, i, rare, placeSuffit) in noms) {
       var borne = lignes[i].end;
       for (var j = i + 1; j < lignes.length && j <= i + 4; j++) {
         if (lignes[j].group(0)!.trim().isEmpty) break;
         borne = lignes[j].end;
       }
-      while (preuve < preuves.length && preuves[preuve] < lignes[i].end) {
-        preuve++;
-      }
-      if (preuve == preuves.length || preuves[preuve] >= borne) continue;
       while (suivante < lus.length && lus[suivante].end <= debut) {
         suivante++;
+      }
+      if (!placeSuffit) {
+        if (rare) {
+          while (telephone < telephones.length &&
+              telephones[telephone] < lignes[i].end) {
+            telephone++;
+          }
+          if (telephone == telephones.length ||
+              telephones[telephone] >= borne) {
+            continue;
+          }
+        } else {
+          while (preuve < preuves.length && preuves[preuve] < lignes[i].end) {
+            preuve++;
+          }
+          if (preuve == preuves.length || preuves[preuve] >= borne) continue;
+        }
       }
       var curseur = debut;
       void ajoute(int jusqua) {
@@ -3897,6 +3947,22 @@ final class NameDetector implements EntityDetector {
       unicode: true);
 
   static bool _enCapitales(String mot) => mot == mot.toUpperCase();
+
+  /// Prénoms d'effectif 5 à 19, lus au premier appel (P2-1466).
+  static final Set<String> _prenomsRares =
+      prenomsRaresIntegres.split('\n').toSet()..remove('');
+
+  static bool _prenomRare(String mot) => _prenomsRares.contains(normName(mot));
+
+  static final RegExp _tiretDeSignature = RegExp('^[—–-][ \t\u00A0]+');
+
+  /// Mot que les textes écrivent aussi comme un mot ordinaire (« Côte »,
+  /// « Alliance ») ou qui désigne une structure : seul, il ne prouve pas une
+  /// personne (P2-1435).
+  static bool _motDEnseignePossible(String mot) {
+    final plat = _plat(mot);
+    return motsOrdinairesAussiNoms.contains(plat) || motsNeutres.contains(plat);
+  }
 
   static const String _particulesDeNom =
       r'(?:[Dd]e[ \t\u00A0]+[Ll]a|DE[ \t\u00A0]+LA|[Vv]an(?:[ \t\u00A0]+de[nr])?|'

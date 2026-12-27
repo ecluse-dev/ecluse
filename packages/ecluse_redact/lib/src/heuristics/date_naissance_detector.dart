@@ -396,7 +396,10 @@ final class DateNaissanceDetector implements EntityDetector {
     }
     _ajouteNaissancesDeCoordonnees(text, results);
     final ref = reference;
-    if (ref != null) _ajouteNaissancesImplicites(text, ref, results);
+    if (ref != null) {
+      _ajouteNaissancesImplicites(text, ref, results);
+      _ajouteAnniversaires(text, results);
+    }
     return results;
   }
 
@@ -540,6 +543,124 @@ final class DateNaissanceDetector implements EntityDetector {
         break;
       }
     }
+  }
+
+  /// « fêtera ses 83 ans le 14/03/2027 » (P2-1455) : le jour, le mois et
+  /// l'âge donnent la date de naissance entière. Le groupe est la date, avec
+  /// ou sans année.
+  static final RegExp _anniversaire = RegExp(
+    '(?<![\\wÀ-ÿ])(?:f[êe]t(?:e|era|erait|ait|er)|(?:a|avait|aura)$_b+f[êe]t[ée]|'
+    '(?:a$_b+)?souffl(?:e|era|ait|[ée])|aura|a$_b+eu|atteindra|atteint)'
+    '$_b+(?:(?:bient[ôo]t|aussi)$_b+)?(?:(?:ses|les)$_b+)?'
+    '(?:\\d{1,3}|$_ageLettres)$_b*(?:ans|bougies)'
+    '(?:$_b*,)?$_bl(?:le|ce)$_bl(?:$_jours)?'
+    // L'année garde le séparateur du jour et, derrière des blancs, a quatre
+    // chiffres : « le 14/03 - 12 personnes » ne prend pas le 12.
+    '(\\d{1,2}$_b*([/.\\-])$_b*\\d{1,2}'
+    '(?:\\2(?:\\d{4}|\\d{2})(?!\\d)|$_b*\\2$_b*(?:19|20)\\d\\d(?!\\d))?'
+    '(?![\\d/\\-]|\\.\\d)'
+    '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_moisFrancais.join('|')})'
+    '(?:$_bl(?:19|20)\\d\\d)?(?![\\wÀ-ÿ]))',
+    caseSensitive: false,
+  );
+
+  /// Ce qui peut séparer la personne du verbe : « , qui », « va », « , née
+  /// X, », une parenthèse (« (chambre 12) »).
+  static final RegExp _versLeVerbe = RegExp(
+    '^(?:$_b|,|\\([^()\\n]{0,30}\\)|(?<![\\wÀ-ÿ])(?:née?$_b+[\\wÀ-ÿ\'’\\-]+|'
+    'qui|va|doit|bient[ôo]t|aussi|[ée]galement)(?![\\wÀ-ÿ]))*\$',
+    caseSensitive: false,
+  );
+
+  /// Sujet qui désigne une personne sans la nommer.
+  static final RegExp _sujetPersonne = RegExp(
+    '(?<![\\wÀ-ÿ])(?:il|elle|(?:le|la)$_b+(?:r[ée]sidente?|patiente?)|'
+    'l[\'’](?:usag(?:er|[èe]re)|b[ée]n[ée]ficiaire))'
+    '(?:$_b+(?:qui|va|doit|bient[ôo]t|aussi))*$_b+\$',
+    caseSensitive: false,
+  );
+
+  /// Ce qui a un anniversaire sans être né : devant « il » ou « elle », ou
+  /// juste devant un nom (« le contrat de Mme X »), rien n'est lu.
+  static const String _choses = 'association|amicale|soci[ée]t[ée]|entreprise|'
+      '[ée]tablissement|structure|foyer|r[ée]sidence|ehpad|service|club|'
+      'contrat|bail|mariage|couple|maison|institut|fondation|mairie';
+
+  static final RegExp _chose = RegExp(
+    '(?<![\\wÀ-ÿ])(?:$_choses)s?(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  static final RegExp _choseDe = RegExp(
+    '(?<![\\wÀ-ÿ])(?:$_choses)$_b+(?:de$_b+|d[\'’])\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _agent = RegExp(
+    '(?<![\\wÀ-ÿ])par$_b+\$',
+    caseSensitive: false,
+  );
+
+  /// Règle « anniversaire » (P2-1455), avec la date de référence seulement.
+  void _ajouteAnniversaires(String text, List<DetectedEntity> results) {
+    final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
+    List<(int, int)>? personnes;
+    for (final m in _anniversaire.allMatches(text)) {
+      final date = m.group(1)!;
+      final debut = m.end - date.length;
+      if (_chevauche(deja, debut, m.end)) continue;
+      // La phrase et la précédente, bornées.
+      final (phrase, _) = _phrase(text, m.start, m.end);
+      final avant = text.substring(phrase, m.start);
+      var sujet = false;
+      if (_sujetPersonne.hasMatch(avant)) {
+        final large = text.substring(
+            m.start < _porteePhrase ? 0 : m.start - _porteePhrase, m.start);
+        // « la résidente » contient « résident », pas « résidence ».
+        sujet = !_chose.hasMatch(large);
+      }
+      if (!sujet) {
+        personnes ??= _personnesDesignees(text);
+        sujet = _personneDevant(text, personnes, m.start);
+      }
+      if (!sujet) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: debut,
+          end: m.end,
+          value: date,
+          confidence: 0.6,
+        ),
+      );
+    }
+  }
+
+  /// Vrai si une personne de [personnes] (triées par début) est le sujet du
+  /// verbe qui commence à [verbe].
+  static bool _personneDevant(
+      String text, List<(int, int)> personnes, int verbe) {
+    var lo = 0;
+    var hi = personnes.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (personnes[mid].$1 < verbe) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    // Les empans de deux détecteurs peuvent se chevaucher : les derniers.
+    for (var i = lo - 1; i >= 0 && i >= lo - 4; i--) {
+      final (d, f) = personnes[i];
+      if (f > verbe || verbe - f > 45) continue;
+      if (!_versLeVerbe.hasMatch(text.substring(f, verbe))) continue;
+      final avant = text.substring(d < 24 ? 0 : d - 24, d);
+      // « , présidée par M. X, fêtera » : X n'est pas le sujet.
+      if (_choseDe.hasMatch(avant) || _agent.hasMatch(avant)) continue;
+      return true;
+    }
+    return false;
   }
 
   /// Les âges de [ages] (triés par début) cohérents avec [calcule], à au plus
