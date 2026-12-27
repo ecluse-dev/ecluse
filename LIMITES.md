@@ -7198,9 +7198,17 @@ Une ligne seule « Prénom de la NOM » ou « Prénom NOM » est masquée quand 
 qu'un téléphone, une adresse, un courriel ou une date de naissance suit dans les quatre lignes.
 Mesure sur `Ecluse.redact`, 200 blocs inventés : 43 pas entièrement masqués avant, 9 après.
 
-- Restent en clair : un prénom absent des listes (« SOANIG DIALLO »), même à particule ; deux mots
+- Restent en clair : un prénom absent des listes en capitales (« SOANIG DIALLO »), même à particule ; deux mots
   tout en capitales sans particule, hors des formes de la signature (P2-1346) ; la même ligne sans
   coordonnées ni naissance dessous.
+
+**Prénom rare en casse de titre (P2-1466).** « Prénom Nom » seul sur sa ligne, ouvrant un bloc, est aussi masqué quand le
+prénom a de 5 à 19 naissances à l'Insee (sous le seuil des listes) : au-dessus d'un téléphone, derrière un tiret, ou en fin de
+texte. Sur `Ecluse.redact`, 200 signatures inventées (graine 1466, prénoms tirés du fichier hors des listes) : 76 pas
+entièrement masquées avant, 0 après, à chacune des trois places. **Restent en clair** : un prénom absent du fichier (moins de
+5 naissances, ou inventé) ; un prénom qui est aussi un mot courant ; au milieu d'un paragraphe ; au-dessus d'un courriel ou
+d'une adresse seuls ; « Prénom Nom - Fonction ». **Masqué à tort** : deux mots dont le premier est un prénom rare, aux mêmes
+places : 3 blocs de plus sur 194 fins de message neuves, aucun sur 184 enseignes neuves.
 - Masqué à tort (restaurable) : une enseigne ou un titre qui commence par un prénom, avec particule,
   au-dessus de coordonnées (« PIERRE DE TAILLE »).
 
