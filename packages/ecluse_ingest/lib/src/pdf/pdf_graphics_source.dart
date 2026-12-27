@@ -4221,6 +4221,8 @@ final _debutEnMinuscule = RegExp(r'\p{Ll}', unicode: true);
 
 final _lettreFinale = RegExp(r'\p{L}$', unicode: true);
 final _chiffreInitial = RegExp(r'\d');
+final _minusculeFinale = RegExp(r'\p{Ll}$', unicode: true);
+final _majusculeInitiale = RegExp(r'\p{Lu}', unicode: true);
 
 final _finDeMot = RegExp(r'\S+$');
 final _debutDeMot = RegExp(r'\S+');
@@ -4236,8 +4238,8 @@ typedef _Espace = ({
   double bord,
   double gauche,
   double hauteur,
-  // Aucune espace dans le texte : un chiffre suit une lettre d'un autre
-  // fragment, la tabulation l'a amené contre le nom.
+  // Aucune espace dans le texte : un chiffre suit une lettre, ou une majuscule
+  // une minuscule, d'un autre fragment que la tabulation a amené contre le nom.
   bool colle,
 });
 
@@ -4253,6 +4255,12 @@ List<_Espace> _tabulationsAlignees(
     List<_Espace> espaces, List<(int, double)?> premiers) {
   final triees = [...espaces]..sort((a, b) => a.bord.compareTo(b.bord));
   final preuves = <_Espace>[];
+  // Pour chaque ligne, le nombre de rangées possibles qui la précèdent.
+  final portent = {for (final e in espaces) e.ligne};
+  final rangs = List.filled(premiers.length + 1, 0);
+  for (var l = 0; l < premiers.length; l++) {
+    rangs[l + 1] = rangs[l] + (portent.contains(l) ? 1 : 0);
+  }
   var debut = 0;
   for (var i = 1; i <= triees.length; i++) {
     // Deux dixièmes de point au plus entre les extrêmes d'une même colonne.
@@ -4264,8 +4272,12 @@ List<_Espace> _tabulationsAlignees(
     debut = i;
     var tete = 0;
     for (var j = 1; j <= colonne.length; j++) {
+      // Entre deux taquets qui se relaient, la liste continue tant que les
+      // lignes intermédiaires sont elles aussi des rangées.
       if (j < colonne.length &&
-          colonne[j].ligne - colonne[j - 1].ligne <= _voisinage) {
+          (colonne[j].ligne - colonne[j - 1].ligne <= _voisinage ||
+              rangs[colonne[j].ligne] - rangs[colonne[j - 1].ligne] ==
+                  colonne[j].ligne - colonne[j - 1].ligne)) {
         continue;
       }
       final rangees = colonne.sublist(tete, j);
@@ -4461,8 +4473,10 @@ bool _courrielCoupe(
     if (avant != null &&
         debut > 0 &&
         debut == avant.startIndex + avant.text.length &&
-        _lettreFinale.hasMatch(avant.text) &&
-        _chiffreInitial.matchAsPrefix(run.text) != null) {
+        (_lettreFinale.hasMatch(avant.text) &&
+                _chiffreInitial.matchAsPrefix(run.text) != null ||
+            _minusculeFinale.hasMatch(avant.text) &&
+                _majusculeInitiale.matchAsPrefix(run.text) != null)) {
       espaces.add((
         ligne: lignes.length - 1,
         position: debut,
