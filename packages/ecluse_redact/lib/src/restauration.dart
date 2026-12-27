@@ -47,8 +47,8 @@ final class JetonNonRestaure {
 /// **aucune autour du point**. Groupes 1 et 2 : crochets échappés ; 3 et 4 :
 /// forme ordinaire. Seul `NOM` a des variantes.
 final RegExp _varianteDeNom = RegExp(
-  r'^(?:\\\[\s*NOM(?:\\?[ _])*([0-9]+)\.([0-9]+)\s*\\\]'
-  r'|\[\s*NOM(?:\\?[ _])*([0-9]+)\.([0-9]+)\s*\\?\])$',
+  r'^(?:\\\[\s*NOM(?:\\?[ _\u00a0\u202f\u2009])*([0-9]+)\.([0-9]+)\s*\\\]'
+  r'|\[\s*NOM(?:\\?[ _\u00a0\u202f\u2009])*([0-9]+)\.([0-9]+)\s*\\?\])$',
   caseSensitive: false,
 );
 

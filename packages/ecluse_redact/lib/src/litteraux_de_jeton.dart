@@ -17,7 +17,7 @@ const String _libelleLitteral = 'LITTERAL';
 /// numérotation de session, repli d'une variante sur sa base) le serait aussi.
 /// Un passage de cette forme n'est jamais laissé tel quel dans le texte envoyé.
 final RegExp _formeLitterale = () {
-  final sep = r'(?:\\?[ _])*';
+  final sep = r'(?:\\?[ _\u00a0\u202f\u2009])*';
   final libelles = [
     for (final t in EntityType.values) entityTypeLabel(t),
     _libelleLitteral,
