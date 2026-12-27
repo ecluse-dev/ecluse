@@ -3553,3 +3553,7 @@ restent révisables par le mainteneur.
     2. **Secrets** (P2-1445) : 149 sur 200 masqués ; P2-1460 et P2-1461 couvrent les 50 qui passent par forme.
     3. **Mémoire de la démo** (P2-1440) : moins de 500 Mo dans tous les cas ; la page doit dire la taille acceptée (P2-1463).
     4. **Mots de tête** (P2-1427) : la place ne change rien, la casse décide ; P2-1432 est complétée.
+
+350. **27 décembre, 14 h 20 (décision du pilote, révisable par le mainteneur).** Une fuite fermée, un avertissement ajouté.
+    1. **P2-1408** : un passeport écrit « 24 RT 58317 » et une carte bancaire écrite avec des points sont masqués derrière leur étiquette. La première sonde trouvait 64 compléments de numéro repartis en clair ; l’agent les a corrigés et le pilote les a rejoués : 64 sur 64 comme sur `main`.
+    2. **P2-1442** : un `.docx` dont du texte a été supprimé ou déplacé en suivi des modifications le signale. Ce texte n’est toujours pas envoyé.
