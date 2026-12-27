@@ -3528,7 +3528,14 @@ final class NameDetector implements EntityDetector {
     final mot = m.group(2)!;
     final debut = saut + 1 + m.group(1)!.length;
     final fin = debut + mot.length;
-    if (!_prenomsDeReference.estPrenom(normName(mot)) ||
+    final avant = ecrit.substring(0, saut).trimRight();
+    // « ALLARD⏎Solène » : un nom puis un prénom coupés en deux lignes, forme
+    // que la règle ne lit pas. « IDE », « EHPAD » : un sigle, pas un prénom.
+    if (_motEnCapitales
+            .hasMatch(avant.substring(avant.lastIndexOf('\n') + 1).trim()) ||
+        (mot == mot.toUpperCase() && _isExcludedAcronym(mot)) ||
+        _estStatut(mot) ||
+        !_prenomsDeReference.estPrenom(normName(mot)) ||
         lus.any((e) => e.start < fin && e.end > debut)) {
       return null;
     }

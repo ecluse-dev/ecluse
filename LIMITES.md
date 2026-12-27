@@ -128,6 +128,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (20 naissances au moins). Un diminutif ou un prénom plus rare reste en clair. À l'inverse, un mot qui est aussi un
   prénom est masqué à tort à cette place : « Noël », « Santé », « Parfait », « Mars », « Victoire » (14 sur 200
   dernières lignes ordinaires essayées).
+  Sous une ligne faite d'un seul mot en capitales (« ALLARD⏎Timéo ») ou en sigle connu (« IDE »), rien ne change.
 - **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).

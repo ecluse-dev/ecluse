@@ -25,6 +25,8 @@ void main() {
     'Bien reçu.\nMerci',
     'Timéo', // un mot seul n'est pas une signature
     'Merci pour tout.\nTiméo est là',
+    'Nom;Poste\nIDE',
+    'ALLARD\nTiméo',
   ]) {
     test('inchangé : ${texte.replaceAll('\n', '⏎')}', () async {
       expect((await Ecluse.redact(texte)).maskedText, texte);
