@@ -1497,7 +1497,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1429 | code | Fuite : « Élus présents : F. Zelgof, S. Quorvaux » (décision 344) | - | fusionnée |
 | P2-1430 | mesure | Démo sur un écran de téléphone : ce qui déborde ou ne se touche pas (décision 344) | - | fusionnée |
 | P2-1431 | code | « gauthier veux sortir », reprise étroite de P2-1336 (décision 345) | - | reportée (sonde bloquante, reprise en P2-1477) |
-| P2-1432 | code | « Ajoute Julie » lisible, reprise de P2-1410 (décision 345) | - | à faire |
+| P2-1432 | code | « Ajoute Julie » lisible, reprise de P2-1410 (décision 345) | - | fusionnée |
 | P2-1433 | code | Fuite : permis de conduire et CNI derrière leur étiquette (décision 345) | - | fusionnée |
 | P2-1434 | code | Fuite : BIC et numéro de compte derrière leur étiquette, « est le » compris (décision 345) | - | reportée (sonde bloquante, reprise en P2-1496) |
 | P2-1435 | code | Fuite : signature à prénom rare entre une formule de clôture et un téléphone (décision 345) | - | reportée (coût sur les enseignes, reprise en P2-1466) |
@@ -1513,13 +1513,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-1445 | mesure | Secrets : quelles clés et quels mots de passe passent encore (décision 345) | - | fusionnée |
 | P2-1446 | mesure | Signatures : le fichier des prénoms de l’Insee avec un seuil d’effectif (décision 345) | - | fusionnée |
 | P2-1447 | code | Fiche « libellé | valeur » : la cellule entière, reprise de P2-1385 (décision 347) | - | reportée (fichiers à élargir, reprise en P2-1469) |
-| P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | à faire |
+| P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | fusionnée |
 | P2-1449 | code | Vocabulaire courant : mots de soin, de planning et épithètes de dossier (décision 347) | - | reportée (bloquée, reprise en P2-1515) |
 | P2-1450 | code | Fuite : patronyme seul après « relève … : » et « Transmission : » (décision 347) | P2-1515 | à faire |
 | P2-1451 | code | Fuite : patronyme derrière « affaire », « succession », « divorce » (décision 347) | - | reportée (sonde bloquante, reprise en P2-1528) |
 | P2-1452 | code | Score : jamais « faible » quand un indice visible n’est pas compté (décision 347) | - | fusionnée |
 | P2-1453 | code | Score : code postal et année de naissance comptés (décision 347) | P2-1452 | reportée (bloquée, reprise en P2-1514) |
-| P2-1454 | code | Score : deux personnes dans le même texte, « non évaluable » (décision 347) | P2-1452 | à faire |
+| P2-1454 | code | Score : deux personnes dans le même texte, « non évaluable » (décision 347) | P2-1452 | fusionnée |
 | P2-1455 | code | Fuite, avec l’option des dates : « fêtera ses 83 ans le 14/03/2027 » (décision 347) | - | fusionnée |
 | P2-1456 | mesure | Dates : les sept familles de témoins de l’option, remesurées (décision 347) | - | fusionnée |
 | P2-1457 | mesure | Un corpus où prénoms rares et marques en capitales se côtoient (décision 347) | - | fusionnée |
@@ -1570,7 +1570,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1502 | code | `ssh-ed25519` n’est pas suivi d’un code postal (décision 357) | - | à faire |
 | P2-1503 | code | Fuite : un mot de passe cité qui porte un guillemet échappé (décision 357) | - | fusionnée |
 | P2-1504 | code | Restauration : signaler un JSON devenu invalide (décision 357) | - | reportée (bloquée, reprise en P2-1516) |
-| P2-1505 | code | Démo : l’analyse hors du fil du serveur (décision 357) | - | à faire |
+| P2-1505 | code | Démo : l’analyse hors du fil du serveur (décision 357) | - | fusionnée |
 | P2-1506 | code | Démo : annuler une analyse longue (décision 357) | P2-1505 | à faire |
 | P2-1507 | mesure | Démo : les soixante documents rejoués après les décisions 340 à 357 (décision 357) | - | fusionnée |
 | P2-1508 | code | Fuite : signature en minuscules après « Cordialement, » (décision 357) | - | fusionnée |

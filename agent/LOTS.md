@@ -83,7 +83,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT D
 LOT : P2-1506, P2-1538
-NOTE DU PILOTE (décision 361) : P2-1507, P2-1523 et P2-1524 sont fusionnées : trois mesures très utiles. #2144 (P2-1505) passe à la décision 362 : P2-1506 est prenable une fois qu’elle y est. D’ici là, P2-1538.
+NOTE DU PILOTE (décision 361) : P2-1507, P2-1523 et P2-1524 sont fusionnées : trois mesures très utiles. P2-1505 l’est aussi (décision 362) : P2-1506 est prenable.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
