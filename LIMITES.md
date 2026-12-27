@@ -644,8 +644,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 - **FINESS de Corse** (préfixes 2A/2B) : le détecteur n'accepte que des
   chiffres.
 - **Secrets.** `SecretDetector` reconnaît des formats à préfixe (jetons
-  GitHub, identifiants d'accès AWS, clés Google `AIza`, Stripe *live*, Slack,
-  Anthropic, OpenAI), les blocs PEM de clé privée, le
+  GitHub et GitLab `glpat-`, identifiants d'accès AWS, clés Google `AIza`,
+  Stripe *live*, Slack, SendGrid `SG.`, Anthropic, OpenAI), les jetons à trois
+  parties (JWT), les blocs PEM de clé privée, le
   `utilisateur:motdepasse` des chaînes de connexion, et les mots de passe et
   codes écrits derrière leur libellé (ci-dessous). **Non détectés** : un
   mot de passe écrit sans libellé ; sans préfixe **ni libellé** (ci-dessous),
@@ -660,6 +661,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   (`RedactResult.warnings`) demande de le révoquer. Les secrets ne sont
   **pas restaurés** par défaut (`restoreSecrets: false`) ; le mode strict
   (`refuseSecrets: true`) refuse le texte au lieu de le masquer.
+  **GitLab, SendGrid, jeton à trois parties** (P2-1460). `glpat-` suivi de 20
+  caractères au moins : le préfixe est documenté par GitLab, la longueur,
+  l'alphabet et le suffixe à points ne sont **pas confirmés**. `SG.` suivi de
+  22 puis 43 caractères : SendGrid documente une longueur de 69 caractères,
+  le préfixe et le découpage ne sont **pas confirmés** ; une clé coupée ou
+  d'une autre longueur reste en clair. Jeton à trois parties : les deux
+  premières doivent se décoder en objets JSON. **Restent en clair** : un jeton
+  coupé, ou à deux parties ; un jeton collé à un mot par `_` ou `-` ; les
+  autres préfixes GitLab (`gldt-`, `glrt-`, `glptt-`…). Un jeton chiffré
+  (JWE, cinq parties) n'est pas reconnu à sa structure.
   **Clé Anthropic** (`sk-ant-api03-…`, P2-425) : reconnue dès 20 caractères
   après le préfixe (les clés émises en font environ 95), pour couvrir une
   clé abrégée ou tronquée. Une clé coupée à moins de 20 caractères reste
