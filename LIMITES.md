@@ -7424,3 +7424,12 @@ en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
 cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
 ne lit pas encore ce champ.
+
+## « Prénom⏎Nom » en signature, prénom rare (P2-1549)
+
+Juste sous une formule de clôture (« Cordialement », « Bien à vous »…), deux lignes d'un mot à majuscule chacune sont
+masquées, sauf mot courant, sigle, statut ou mot de structure. Aucune liste de prénoms ne le prouve : deux noms communs
+posés ainsi le sont aussi.
+
+**Restent en clair** : la même signature sous « -- », en tête de message ou en fin de texte sans formule (200 sur 200,
+mesure P2-1522) ; en minuscules ; un nom de famille qui est aussi un mot courant.
