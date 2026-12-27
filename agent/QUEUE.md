@@ -1437,7 +1437,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1369 | mesure | Textes hostiles : temps de lecture qui croît plus vite que la longueur (décision 336) | - | à faire |
 | P2-1370 | mesure | Export AIPD : ses limites et ses chiffres sont-ils encore ceux de `main` ? (décision 336) | - | à faire |
 | P2-1371 | mesure | Les 16 mots ordinaires encore masqués à tort, un par un (décision 336) | - | à faire |
-| P2-1372 | mesure | Noms en trois mots en capitales, seuls sur une ligne (décision 336) | - | à faire |
+| P2-1372 | mesure | Noms en trois mots en capitales, seuls sur une ligne (décision 336) | - | PR ouverte |
 | P2-1373 | spec | Aperçu et validation : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 336) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
