@@ -3296,14 +3296,15 @@ final class NameDetector implements EntityDetector {
   }
 
   /// Un mot à capitale initiale, puis un NOM en capitales (particules et second
-  /// nom compris). Quatre lettres au moins pour le premier : le vocabulaire
-  /// courant n'en a pas de plus court (« Réf », « Lit », « Loi »).
+  /// nom compris). Quatre lettres au moins pour chacun : le vocabulaire
+  /// courant n'en a pas de plus court (« Réf », « Lit »), et les sigles de trois
+  /// lettres suivent souvent un nom ou un logiciel (« CDI », « CLI », « HAS »).
   static final RegExp _motPuisCapitales = RegExp(
     r'(?<![\p{L}\p{M}\p{N}_@])'
     r'(\p{Lu}[\p{Ll}\p{M}]{3,}(?:-\p{Lu}[\p{Ll}\p{M}]+)*)'
     r'[ \u00A0\u202F]+'
     r'((?:(?:DE|DU|DES|LE|LA|VAN|VON|BEN|EL|AL)[ \u00A0\u202F]+){0,2}'
-    r"(?:[DL]['’])?\p{Lu}[\p{Lu}\p{M}]{2,}(?:-\p{Lu}[\p{Lu}\p{M}]+)*)"
+    r"(?:[DL]['’])?\p{Lu}[\p{Lu}\p{M}]{3,}(?:-\p{Lu}[\p{Lu}\p{M}]+)*)"
     r"(?![\p{L}\p{M}\p{N}_@]|['’-]\p{L})",
     unicode: true,
   );
@@ -3335,7 +3336,10 @@ final class NameDetector implements EntityDetector {
       return false;
     }
     // « Sous-Directeur » : chaque partie est un mot ordinaire.
-    return !plat.split('-').every(estMotCourant);
+    // Un prénom des listes a ses propres règles (« Claire MAS sous Bois »).
+    return !_estPrenomDeCellule(mot) &&
+        !estPrenomConnu(mot) &&
+        !plat.split('-').every(estMotCourant);
   }
 
   static bool _peutEtrePatronymeEnCapitales(String nom) {
