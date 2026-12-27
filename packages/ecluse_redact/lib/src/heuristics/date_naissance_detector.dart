@@ -593,6 +593,11 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  static final RegExp _agent = RegExp(
+    '(?<![\\wÀ-ÿ])par$_b+\$',
+    caseSensitive: false,
+  );
+
   /// Règle « anniversaire » (P2-1455), avec la date de référence seulement.
   void _ajouteAnniversaires(String text, List<DetectedEntity> results) {
     final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
@@ -648,7 +653,8 @@ final class DateNaissanceDetector implements EntityDetector {
       if (f > verbe || verbe - f > 45) continue;
       if (!_versLeVerbe.hasMatch(text.substring(f, verbe))) continue;
       final avant = text.substring(d < 24 ? 0 : d - 24, d);
-      if (_choseDe.hasMatch(avant)) continue;
+      // « , présidée par M. X, fêtera » : X n'est pas le sujet.
+      if (_choseDe.hasMatch(avant) || _agent.hasMatch(avant)) continue;
       return true;
     }
     return false;

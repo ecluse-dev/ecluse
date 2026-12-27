@@ -65,7 +65,7 @@ void main() {
     }
   });
 
-  test('cent anniversaires de chose : dix masqués au plus', () async {
+  test('cent anniversaires de chose : aucun masqué', () async {
     const sujets = [
       "L'association", 'La société Zorglub', "L'EHPAD des Tilleuls", //
       'La résidence Marie Curie', 'Le foyer Saint Claude', //
@@ -99,6 +99,6 @@ void main() {
         if (!(await _lire(texte)).maskedText.contains(date)) masques++;
       }
     }
-    expect(masques, lessThanOrEqualTo(10));
+    expect(masques, 0);
   });
 }
