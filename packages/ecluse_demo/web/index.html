@@ -512,6 +512,8 @@
   #duree { margin: -0.8rem 0 1rem; font-size: 0.9rem; color: var(--muted); }
   #duree:empty { display: none; }
 
+  #annulation { margin: 0 0 1rem; }
+
   /* Attente au bouton pressé (P2-1090) : la recopie prend la case du bouton,
      rendu transparent mais laissé en place pour le lecteur d'écran. */
   .au-bouton { display: inline-grid; }
@@ -1061,6 +1063,7 @@
 
   <div id="status" role="status"></div>
   <div id="duree" role="timer"></div>
+  <div id="annulation" hidden><button id="annuler-analyse" type="button">Annuler l'analyse</button></div>
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
     <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
@@ -1995,6 +1998,65 @@
   // compteur sont recopiés à sa place, dans une zone cachée au lecteur d'écran.
   let minuterieDuree = null;
 
+  // Annuler une analyse longue (P2-1506). La page tire un identifiant au
+  // hasard et le joint à la demande. Le bouton n'apparaît qu'au bout de trois
+  // secondes, et seulement tant que le serveur dit que rien n'est parti vers
+  // l'IA : après ce point, annuler ne rattraperait rien.
+  const DELAI_ANNULATION = 3;
+  let analyseSuivie = null;
+
+  async function demandeAnnulation(route, id) {
+    const res = await fetch(route, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    return res.json();
+  }
+
+  function debutAnnulation() {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      (o) => o.toString(16).padStart(2, '0')).join('');
+    const zone = document.getElementById('annulation');
+    zone.hidden = true;
+    document.getElementById('annuler-analyse').disabled = false;
+    analyseSuivie = id;
+    globalThis.idAnnulation = id;
+    return {
+      async tic(secondes) {
+        if (secondes < DELAI_ANNULATION || analyseSuivie !== id) return;
+        let annulable = false;
+        try {
+          annulable = (await demandeAnnulation('/api/annulable', id)).annulable === true;
+        } catch (e) { /* serveur injoignable : pas de bouton */ }
+        if (analyseSuivie === id) zone.hidden = !annulable;
+      },
+      fin() {
+        if (analyseSuivie !== id) return;
+        analyseSuivie = null;
+        globalThis.idAnnulation = undefined;
+        zone.hidden = true;
+      },
+    };
+  }
+
+  async function annulerAnalyse() {
+    const id = analyseSuivie;
+    if (!id) return;
+    const bouton = document.getElementById('annuler-analyse');
+    bouton.disabled = true;
+    try {
+      const reponse = await demandeAnnulation('/api/annuler', id);
+      // Annulée : c'est la réponse de la demande d'origine qui le dit.
+      if (analyseSuivie !== id || reponse.annulee) return;
+      document.getElementById('annulation').hidden = true;
+      setStatus('Trop tard pour annuler cette analyse.');
+    } catch (e) {
+      bouton.disabled = false;
+      setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
+    }
+  }
+
   async function avecDuree(traitement, idAttente) {
     clearInterval(minuterieDuree);
     ['attente-envoi', 'attente-apercu'].forEach((id) => {
@@ -2004,8 +2066,12 @@
     const zone = document.getElementById('duree');
     const attente = idAttente ? document.getElementById(idAttente) : null;
     let message = '';
+    // Absente quand un test exécute cette fonction seule.
+    const annulation = typeof debutAnnulation === 'function' ? debutAnnulation() : null;
     const ecrit = () => {
-      zone.textContent = 'Temps écoulé : ' + Math.floor((Date.now() - debut) / 1000) + ' s';
+      const secondes = Math.floor((Date.now() - debut) / 1000);
+      zone.textContent = 'Temps écoulé : ' + secondes + ' s';
+      if (annulation) annulation.tic(secondes);
       if (attente && message) attente.textContent = message + '\n' + zone.textContent;
     };
     ecrit();
@@ -2018,6 +2084,7 @@
       ecrit();
       return await fini;
     } finally {
+      if (annulation) annulation.fin();
       // Un fichier déposé pendant un envoi réactive les boutons : un second
       // traitement a alors pu reprendre le compteur, qu'on lui laisse.
       if (minuterieDuree === mienne) {
@@ -2124,7 +2191,8 @@
       const res = await fetch('/api/apercu', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, instruction, ...optionDates(), ...optionEtendu() }),
+        body: JSON.stringify({ text, instruction, ...optionDates(), ...optionEtendu(),
+          annulationId: globalThis.idAnnulation }),
       });
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
@@ -2548,6 +2616,7 @@
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ text, instruction, apercuId: apercu.id, ...decisionApercu(),
+          annulationId: globalThis.idAnnulation,
           ...(selectedLlm() ? { llm: selectedLlm().id } : {}) }),
       });
       const data = await res.json();
@@ -2578,7 +2647,8 @@
       const res = await fetch('/api/process', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(Object.assign({ text, instruction, ...optionDates(), ...optionEtendu() },
+        body: JSON.stringify(Object.assign({ text, instruction, ...optionDates(), ...optionEtendu(),
+          annulationId: globalThis.idAnnulation },
           selectedLlm() ? { llm: selectedLlm().id } : {})),
       });
       const data = await res.json();
@@ -2763,6 +2833,7 @@
   }
 
   document.getElementById('send-btn').addEventListener('click', onSendClick);
+  document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
   document.getElementById('verif-toggle').addEventListener('change', retientVerifier);
   rappelleVerifier();
