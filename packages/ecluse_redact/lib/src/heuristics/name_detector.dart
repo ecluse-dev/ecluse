@@ -3550,8 +3550,14 @@ final class NameDetector implements EntityDetector {
         !vocabulaireCourant.contains(cle) &&
         !_excludedAcronyms.contains(mot) &&
         !_siglesOrganismes.contains(mot) &&
+        !_appelsDeService.contains(cle) &&
         !_estMotDEtablissement(mot);
   }
+
+  /// Ce qu'on « appelle » sans que ce soit une personne.
+  static const Set<String> _appelsDeService = {
+    'merci', 'samu', 'smur', 'sdis', 'chu', 'chs', 'cmp', 'ssiad', 'esat', //
+  };
 
   static const Set<String> _joursEtMoisPlats = {
     'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
