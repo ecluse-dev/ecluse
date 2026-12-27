@@ -1208,6 +1208,21 @@ chronique ») que l'application applique **sur demande**
 adjectivales (« diabétique ») n'en reçoivent pas. Les maladies rares
 ne sont repérées que si l'appelant a chargé `reference.rareDiseases`.
 
+**Jamais « faible » quand un indice visible n'est pas compté (P2-1452).** Quand
+le texte masqué garde un code postal, un lieu-dit (« hameau », « lieu-dit »),
+une année de naissance sans âge (« né en 1944 »), un métier hors de ceux que
+l'estimation compte (liste **fermée**), un ancien métier, une « maladie de X »
+ou un « syndrome de X » (hors Alzheimer, Parkinson, Crohn ; ou une maladie
+d'Orphanet si le catalogue est chargé), ou un indice du médico-social, la bande
+rendue est **au mieux « moyen »**, et le rapport nomme le type de l'indice,
+jamais sa valeur (`RiskReport.evaluation.indicesNonComptes`). F n'est **pas**
+recalculé : il reste surestimé. **Ce que cela ne voit pas** : un métier absent
+de la liste, un employeur, une maladie rare sans nom propre quand le catalogue
+n'est pas chargé, deux personnes dans le même texte, tout indice dit autrement.
+Un « faible » reste donc une estimation sur ce qui a été repéré, pas une
+garantie. Un code à cinq chiffres qui n'est pas un code postal (hors unité,
+« dossier », « n° ») plafonne aussi la bande.
+
 **Fonctions du médico-social et mesure de protection : signalées, jamais
 chiffrées (P2-471, décision 89).** Le rapport de risque
 (`RiskReport.evaluation.indicesNonChiffres`, et une ligne dans `notes`) signale,
@@ -1218,7 +1233,8 @@ féminins) et la mention d'une mesure de protection (tutelle, curatelle,
 sauvegarde de justice, habilitation familiale, « mesure de protection »). Le
 rapport donne le **type** et la position de chaque indice, jamais le texte.
 **Aucun calcul de rareté** (aucune donnée d'effectifs de ces fonctions) : ces
-indices n'entrent pas dans l'estimation, ne changent pas le statut (« aucun
+indices n'entrent pas dans l'estimation (depuis P2-1452 ils interdisent
+seulement la bande « faible »), ne changent pas le statut (« aucun
 quasi-identifiant » reste dit tel quel, avec la note d'indices) et n'agissent
 pas sur le texte envoyé, qui reste identique octet pour octet. Une fonction
 absente de la liste n'est pas vue, et un mot de la liste hors sens médico-social
