@@ -238,10 +238,7 @@ IngestResult ingestPdf(
     final quality = _textQuality(page.text, limits);
     if (alnum >= limits.minAlnumPerTextPage) {
       if (!quality) {
-        return _refuse(
-          pdfRefusalUnreadableText,
-          'Texte du PDF illisible (encodage de polices) : document refusé.',
-        );
+        return _unreadable();
       }
       if (page.hasImage) imageOnTextPages.add(i + 1);
       texts.add(page.text);
@@ -253,19 +250,13 @@ IngestResult ingestPdf(
       texts.add(page.text);
     } else if (page.text.trim().isNotEmpty && !quality) {
       // Quelques caractères, mais parasites (U+FFFD, zone privée).
-      return _refuse(
-        pdfRefusalUnreadableText,
-        'Texte du PDF illisible (encodage de polices) : document refusé.',
-      );
+      return _unreadable();
     } else if (page.hasTextOperators &&
         page.text.trim().isEmpty &&
         !page.hasImage) {
       // La page affiche du texte mais l'extracteur n'en a rien tiré : police
       // sans table ToUnicode. Texte non vide ≠ texte lu, et ici il est vide.
-      return _refuse(
-        pdfRefusalUnreadableText,
-        'Texte du PDF illisible (encodage de polices) : document refusé.',
-      );
+      return _unreadable();
     } else {
       pagesWithoutText.add(i + 1);
     }
@@ -276,7 +267,7 @@ IngestResult ingestPdf(
       return _refuse(
         pdfRefusalNoText,
         'PDF sans texte exploitable (scan ou image) : Écluse ne traite pas '
-        'les images. Document refusé.',
+        'les images. Document refusé. $_saisirAilleurs',
       );
     }
     return _refuse(
@@ -289,7 +280,8 @@ IngestResult ingestPdf(
   if (texts.isEmpty) {
     return _refuse(
       pdfRefusalNoText,
-      'PDF sans texte exploitable (aucune page lue) : document refusé.',
+      'PDF sans texte exploitable (aucune page lue) : document refusé. '
+      '$_saisirAilleurs',
     );
   }
 
@@ -326,12 +318,28 @@ IngestRefused _tooSlow(PdfLimits limits) => _refuse(
       ': document refusé.',
     );
 
-IngestRefused _encrypted() =>
-    _refuse(pdfRefusalEncrypted, 'PDF chiffré : document refusé.');
+// P2-1396 : chaque refus courant finit par ce que la personne peut faire.
+// Phrases fixes, rien n'y vient du fichier.
+const String _saisirAilleurs =
+    'Déposez le fichier d\'origine (traitement de texte ou tableur), ou '
+    'saisissez son texte.';
+
+IngestRefused _encrypted() => _refuse(
+      pdfRefusalEncrypted,
+      'PDF chiffré : document refusé. Enregistrez-en une copie sans mot de '
+      'passe, puis recommencez.',
+    );
 
 IngestRefused _malformed() => _refuse(
       pdfRefusalMalformed,
-      'PDF illisible ou malformé : document refusé.',
+      'PDF illisible ou malformé : document refusé. Enregistrez de nouveau le '
+      'document d\'origine en PDF, ou collez son texte.',
+    );
+
+IngestRefused _unreadable() => _refuse(
+      pdfRefusalUnreadableText,
+      'Texte du PDF illisible (encodage de polices) : document refusé. '
+      '$_saisirAilleurs',
     );
 
 /// Contrôle de structure **avant** la bibliothèque : les lecteurs courants
