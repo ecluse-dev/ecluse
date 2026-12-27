@@ -87,6 +87,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **« pr » en minuscules, pour « pour » (P2-1335, décision 332)** : derrière « pr », « toi », « moi », « eux », « ça »,
   « prendre », « info », « repas », « famille » et « rdv » restent lisibles. Une personne appelée « Toi » ou « Moi »,
   écrite « pr toi » tout en minuscules, reste donc en clair. Tout autre mot est masqué comme avant (« pr lundi »).
+- **« veux », « peux » derrière un prénom (P2-1431, décision 345)** : écrits en minuscules et suivis d'un
+  infinitif connu, d'une négation (« pas », « plus », « rien », « jamais ») ou d'une ponctuation de fin de
+  phrase, ils restent lisibles et un `Dossier` ne les apprend pas. Une personne nommée « Veux » ou « Peux »,
+  écrite en minuscules derrière son prénom dans une de ces positions (« paul veux. »), reste donc en clair.
+  Partout ailleurs, et toujours derrière une civilité, le mot reste pris avec le prénom : « paul veux » seul
+  en fin de texte reste masqué, verbe compris. « sest » n'est pas concerné.
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
