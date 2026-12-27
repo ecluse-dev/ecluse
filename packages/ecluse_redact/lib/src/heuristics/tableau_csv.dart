@@ -312,6 +312,7 @@ List<CelluleNom> _lecturesDeNoms(String text) => [
       ..._cellulesDeRoles(text),
       ..._rolesADeuxPoints(text),
       ..._cellulesSansEntete(text),
+      ..._listesAUneColonne(text),
     ];
 
 /// Tableaux dont une cellule d'en-tête, entre guillemets, passe à la ligne
@@ -513,6 +514,59 @@ List<CelluleNom> _cellulesSansEntete(String text) {
       bloc.add([for (final c in cellules) _interieur(text, c)]);
     }
     ferme();
+  }
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
+
+/// En-têtes seuls sur leur ligne qui annoncent une liste de personnes
+/// (P2-1340), en forme normalisée. Liste fermée.
+const _entetesDeListe = {
+  'nom', 'patient', 'patiente', 'nompatient', 'nomdupatient', //
+};
+
+/// Un seul mot en capitales, trait d'union et apostrophe compris.
+final _motEnCapitales = RegExp(
+    r"^[ \t\u00A0\u202F]*(\p{Lu}+(?:['’-]\p{Lu}+)*)[ \t\u00A0\u202F\r]*$",
+    unicode: true);
+
+/// Patronymes d'une liste à une seule colonne (P2-1340) : « Nom » ou
+/// « Patient » seul sur sa ligne, puis au moins trois lignes d'un seul mot en
+/// capitales. Sans séparateur, aucune lecture de tableau ne la voyait.
+///
+/// La colonne est jugée en bloc : faite pour moitié de mots courants, de
+/// moments, de services ou de villes (« COMPRESSES », « CUISINE »), elle n'est
+/// pas lue. La liste s'arrête à la première ligne d'une autre forme.
+///
+/// Lecture **ajoutée**, sous le témoin des colonnes de personnes.
+List<CelluleNom> _listesAUneColonne(String text) {
+  if (drapeau(_cleSansPersonnes) == true) return const [];
+  final lignes = _lignes(text);
+  final sortie = <CelluleNom>[];
+  var i = 0;
+  while (i < lignes.length) {
+    final titre = text.substring(lignes[i].start, lignes[i].end);
+    i++;
+    if (titre.length > 40 || !_entetesDeListe.contains(_normalise(titre))) {
+      continue;
+    }
+    final noms = <CelluleNom>[];
+    var ordinaires = 0;
+    for (; i < lignes.length; i++) {
+      final l = lignes[i];
+      final mot =
+          _motEnCapitales.firstMatch(text.substring(l.start, l.end))?.group(1);
+      if (mot == null || mot.length < 2) break;
+      final n = _normalise(mot);
+      if (_entetesDeListe.contains(n)) break;
+      if (_codesDeCellule.contains(n) || _sansValeur.contains(n)) continue;
+      final debut = text.indexOf(mot, l.start);
+      noms.add((start: debut, end: debut + mot.length));
+      if (_valeurOrdinaire(mot)) ordinaires++;
+    }
+    if (noms.length >= 3 && ordinaires * 2 < noms.length) sortie.addAll(noms);
   }
   if (sortie.isNotEmpty) {
     signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);

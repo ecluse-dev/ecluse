@@ -3357,6 +3357,13 @@ silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, c
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
 
+**Liste à une colonne (P2-1340, décision 333).** « Nom » ou « Patient » seul sur sa ligne, puis au moins trois lignes
+d'un seul mot en capitales : les lignes sont masquées, sauf si la moitié sont des mots courants, des moments, des services
+ou des villes. **Coût** : une liste de médicaments, de marques, de salles ou de logiciels sous « Nom » est masquée elle
+aussi. **Restent en clair** : moins de trois lignes, une ligne de deux mots (« LE GOFF ») qui arrête la liste, des noms
+en minuscules, une colonne faite surtout de noms qui sont aussi des mots ; les noms trouvés ainsi ne sont pas appris au
+dossier.
+
 **Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
 laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
 colonne faite de prénoms (liste de la détection et fichier de l'Insee, mois et jours exceptés) et, à côté, une colonne
