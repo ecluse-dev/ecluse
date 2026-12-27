@@ -36,7 +36,7 @@ void main() {
 
   test('prénom inconnu et aucun signe étranger : en clair (décision 284)',
       () async {
-    const texte = 'Contacter Chidi S. Adebisi demain.';
+    const texte = 'Contacter Ifeoma S. Adebisi demain.';
     expect(await masque(texte), texte);
   });
 
