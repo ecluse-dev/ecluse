@@ -3515,3 +3515,10 @@ restent révisables par le mainteneur.
     1. **P2-1402** : « Tél. : », « Portable : » et « Mail : » prouvent un formulaire aussi bien que « Téléphone : », au même coût. P2-1415 le fait.
     2. **P2-1394 est mise de côté** : sa sonde montre des dates et des téléphones repartis en clair. Reprise en P2-1416, sans renoncer à la relecture.
     3. Deux specs pour fermer des lignes de la feuille de route : score de ré-identification (P2-1418), date de naissance déduite (P2-1419).
+
+344. **27 décembre, 11 h (décision du pilote, révisable par le mainteneur).** Trois fuites fermées, un blocage levé, l’aperçu de la démo complété.
+    1. **P2-1405** : « 12 rue » suivi de 2 000 espaces ne bloque plus la lecture (53 secondes avant, moins d’une seconde maintenant). **P2-1406** : une longue suite d’initiales se lit en temps linéaire.
+    2. **P2-1407** : un RIB français à clé juste est masqué. **P2-1409** : le numéro d’un titre ou d’une carte de séjour derrière son étiquette aussi. **P2-1391** : les dates sous « Date de naissance » coupé sur deux lignes sont lues.
+    3. **P2-1390** : l’aperçu de la démo montre la consigne et permet d’y ajouter un masque. **P2-1396** : les refus courants disent quoi faire.
+    4. **P2-1403** : un nom seul derrière « Dossier suivi par : » ou « Contact : » est signalé « à vérifier », sans être masqué.
+    5. **P2-1338 est mise de côté** après sa sonde (19 listes sans en-tête parties avec leurs noms) ; reprise étroite en P2-1423.
