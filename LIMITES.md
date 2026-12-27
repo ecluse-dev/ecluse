@@ -3749,6 +3749,14 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
 
+**En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
+à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
+téléphone à côté, qui masquait les autres par hasard, 200 sans elle). Depuis P2-1391, « Date de⏎naissance » et
+« Date⏎de naissance » sont lus quand la première moitié occupe une cellule entière et que la ligne suivante porte la
+seconde : 0 en clair. Restent hors de cette lecture : une coupure au milieu d'un mot (« nais⏎sance »), un autre intitulé
+coupé (« Né(e)⏎le »), un en-tête éclaté sur plus de deux moitiés, des colonnes séparées par des blancs et non par des
+tabulations, barres, virgules ou points-virgules, et un tableau interrompu par une ligne vide.
+
 **Colonne « Date » nue d'un tableau : en clair, par choix (P2-473, décision 90).** Une colonne intitulée seulement « Date »
 (`Date⇥Acte` / `12/03/2026⇥Pansement`) n'est **pas** lue comme une date de naissance : c'est une date d'événement (visite, admission, rendez-vous, échéance), et les dates
 d'événement sont **hors périmètre** (décision P2-07 n° 7), comme les colonnes « Date de visite », « Date d'entrée » ou « Date de péremption » de P2-78. Elle reste donc **en
