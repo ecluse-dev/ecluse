@@ -102,7 +102,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   commence par autre chose qu'une initiale (« L’EHPAD, J. Zelgof »), et un texte écrit
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
-  absents : T. Fièvre ») ; « Germes », « Bactéries » et « Souches » en tête de ligne sont écartés.
+  absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
@@ -7221,3 +7221,10 @@ lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 
 « Appelante : » ou « Rédigé par : ». **Restent en clair** : au milieu d'une phrase (« Bonne journée. J. Nom »), derrière un
 tiret sans métier (« — J. Nom »), suivi d'un métier absent de la liste, et un patronyme qui est aussi un mot courant ou
 une grande commune. **Masqué à tort** : un sigle inconnu des listes, précédé d'une initiale et suivi d'un métier.
+
+### « Réf. » sous « c/ Nom » (P2-1375, décision 337)
+
+« REF » est au fichier des prénoms de l'Insee : « Réf. » au début d'une ligne était masqué comme un nom. Il reste lisible
+dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
+immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
+point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.

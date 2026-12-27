@@ -3557,3 +3557,7 @@ restent révisables par le mainteneur.
 350. **27 décembre, 14 h 20 (décision du pilote, révisable par le mainteneur).** Une fuite fermée, un avertissement ajouté.
     1. **P2-1408** : un passeport écrit « 24 RT 58317 » et une carte bancaire écrite avec des points sont masqués derrière leur étiquette. La première sonde trouvait 64 compléments de numéro repartis en clair ; l’agent les a corrigés et le pilote les a rejoués : 64 sur 64 comme sur `main`.
     2. **P2-1442** : un `.docx` dont du texte a été supprimé ou déplacé en suivi des modifications le signale. Ce texte n’est toujours pas envoyé.
+
+351. **27 décembre, 14 h 45 (décision du pilote, révisable par le mainteneur).** Un mot rendu lisible avec l’accord du mainteneur, une fuite refermée.
+    1. **P2-1375** : « Réf. 24/0153 » sous « c/ Nom » garde son étiquette, aux trois conditions du mainteneur (accent et point, début de la ligne suivante, numéro juste après). Sonde : 716 cas, rien de bloquant.
+    2. **Suite de P2-1429**, après sa sonde : une espace insécable devant « ; » laissait en clair les noms suivants d’une liste de présents ; ils sont masqués. « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne n’annoncent pas des personnes.
