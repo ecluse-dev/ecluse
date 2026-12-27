@@ -887,6 +887,12 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
   voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **Colonne « RPPS » (P2-1380).** Sous un en-tête « RPPS », « N° RPPS » ou
+  « Numéro RPPS » d'un tableau à barres, tabulations, points-virgules ou
+  virgules, une cellule qui n'est qu'un nombre à la forme d'un RPPS est masquée,
+  clé fausse comprise. **Restent en clair** : sous un autre en-tête (« Identifiant
+  national », « ADELI/RPPS »), dans un tableau d'une seule colonne, ou quand la
+  cellule porte autre chose que le numéro.
   **Blancs (P2-1379).** Pour le NIR, le RPPS et l'ADELI, les groupes de
   chiffres peuvent être séparés par des blancs en nombre quelconque
   (insécables, fines, tabulations, espaces doublées), un point ou un trait
