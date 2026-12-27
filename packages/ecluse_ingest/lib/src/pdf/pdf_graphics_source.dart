@@ -499,6 +499,12 @@ final class _Open implements PdfOpenDocument {
   final Set<CosDictionary> _symbolFonts = Set.identity();
   bool _symbolGlyphs = false;
 
+  /// Par procédure de glyphe, les noms qu'elle pose en images, ou `null` si
+  /// elle fait autre chose ; par table `/ToUnicode`, la police qui la lit.
+  /// Chaque flux n'est lu qu'une fois, même partagé par des milliers de polices.
+  final Map<CosStream, List<String>?> _imageProcs = Map.identity();
+  final Map<CosObject, PdfFontInfo> _symbolTables = Map.identity();
+
   /// Lexèmes de chaque procédure de glyphe Type3 mesurée (P2-555), pondérés
   /// par famille d'opérateurs, à la première exécution sur une page et aux
   /// suivantes ([glyphCost], P2-574), pour le
@@ -2055,56 +2061,70 @@ final class _Open implements PdfOpenDocument {
     final codes = _type3CodeProcs(font);
     if (codes.isEmpty) return false;
 
+    for (final entry in procs.entries.values) {
+      final proc = cos.resolve(entry);
+      if (proc is! CosStream) return false;
+      final names = _imageProcs.putIfAbsent(proc, () => _imagesPosees(proc));
+      if (names == null) return false;
+      for (final name in names) {
+        final image = cos.resolve(objects[name]);
+        if (image is! CosStream) return false;
+        final kind = cos.resolve(image.dictionary['Subtype']);
+        if (kind is! CosName || kind.value != 'Image') return false;
+      }
+    }
+
     // La table seule, sans nom de police ni encodage : un code sans entrée
     // retombe sur son propre numéro (ou sur rien), et se reconnaît ainsi.
-    final table = PdfFontInfo.load(
-        cos,
-        CosDictionary({
-          'Subtype': const CosName('Type3'),
-          if (font['ToUnicode'] != null) 'ToUnicode': font['ToUnicode']!,
-        }));
+    final toUnicode = cos.resolve(font['ToUnicode']);
+    if (toUnicode is! CosStream) return false;
+    final table = _symbolTables.putIfAbsent(
+        toUnicode,
+        () => PdfFontInfo.load(
+            cos,
+            CosDictionary({
+              'Subtype': const CosName('Type3'),
+              'ToUnicode': font['ToUnicode']!,
+            })));
     for (final code in codes.keys) {
       final text = table.charFor(code);
       if (text == String.fromCharCode(code) || !_onlySymbols.hasMatch(text)) {
         return false;
       }
     }
-
-    final judged = Set<CosStream>.identity();
-    for (final entry in procs.entries.values) {
-      final proc = cos.resolve(entry);
-      if (proc is! CosStream) return false;
-      if (!judged.add(proc)) continue;
-      final decoded = decodeBounded(proc, _maxPerPage, resolve: cos.resolve);
-      _work?.ruleDecodedBytes += decoded.size;
-      final bytes = decoded.bytes;
-      if (bytes == null) return false;
-      final cursor = ContentStreamParser.cursor(bytes);
-      try {
-        for (var op = cursor.nextOperator();
-            op != null;
-            op = cursor.nextOperator()) {
-          switch (op) {
-            case 'd0' || 'd1' || 'q' || 'Q' || 'cm':
-              cursor.takeOperation();
-            case 'Do':
-              final operands = cursor.takeOperation().operands;
-              if (operands.length != 1) return false;
-              final name = operands.single;
-              if (name is! CosName) return false;
-              final image = cos.resolve(objects[name.value]);
-              if (image is! CosStream) return false;
-              final kind = cos.resolve(image.dictionary['Subtype']);
-              if (kind is! CosName || kind.value != 'Image') return false;
-            default:
-              return false;
-          }
-        }
-      } on Exception {
-        return false;
-      }
-    }
     return true;
+  }
+
+  /// Les noms que la procédure de glyphe [proc] pose par `Do`, ou `null` si
+  /// elle fait autre chose que poser des images, quatre au plus.
+  List<String>? _imagesPosees(CosStream proc) {
+    final decoded = decodeBounded(proc, _maxPerPage, resolve: _doc.cos.resolve);
+    _work?.ruleDecodedBytes += decoded.size;
+    final bytes = decoded.bytes;
+    if (bytes == null) return null;
+    final names = <String>[];
+    final cursor = ContentStreamParser.cursor(bytes);
+    try {
+      for (var op = cursor.nextOperator();
+          op != null;
+          op = cursor.nextOperator()) {
+        switch (op) {
+          case 'd0' || 'd1' || 'q' || 'Q' || 'cm':
+            cursor.takeOperation();
+          case 'Do':
+            final operands = cursor.takeOperation().operands;
+            if (operands.length != 1 || names.length == 4) return null;
+            final name = operands.single;
+            if (name is! CosName) return null;
+            names.add(name.value);
+          default:
+            return null;
+        }
+      }
+    } on Exception {
+      return null;
+    }
+    return names;
   }
 
   /// Symboles (catégorie `So`), sélecteurs de variante, liant et teintes.
