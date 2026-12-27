@@ -4457,6 +4457,11 @@ synthétiques et écrits par un agent : ils ne disent rien du taux sur des
 - les dates avec « - », « . » ou des blancs sans année à quatre chiffres ;
 - les jours nommés sans mois (« vendredi 13 », « lundi prochain »).
 
+**Posologies (P2-1384).** « toutes les 4 à 6 heures », « 4 à 6 heures après la prise »,
+« pendant 12 à 24 h » restent lisibles. Coût : « Passage 14 à 16 heures » (sans « de » ni mot de
+moment) repart en clair ; « à 14 heures » et « de 14 à 16 heures » restent masqués. « entre 14 et
+16 heures » écrit en toutes lettres n'était pas masqué et ne l'est toujours pas.
+
 Certaines durées sont masquées comme des heures (« une formation de 14 h »).
 
 **Retour de sonde (P2-1036).** Les heures collées à une étiquette

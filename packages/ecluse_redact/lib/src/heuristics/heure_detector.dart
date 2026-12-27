@@ -118,12 +118,41 @@ final class HeureDetector {
   static final RegExp _suiteSansDoute = RegExp(
       '$_e+(?:de$_e+(?:présence|travail|repos|sommeil|récupération)'
       '(?![\\p{L}])|sans$_e+pause(?![\\p{L}])|'
+      // « à 6 à 8 heures d’intervalle » (P2-1384).
+      'd[\'’]intervalle(?![\\p{L}])|'
       'et$_e+\\d+$_e*F(?![\\p{L}\\p{N}]))',
       unicode: true);
 
   /// « de 2 h à 4 h » : une plage, pas une durée.
   static final RegExp _suiteDePlage =
       RegExp('$_e*(?:à|au|jusqu[\'’]à|-|–)$_e*\\p{N}', unicode: true);
+
+  /// Le premier nombre, nu, d'un intervalle : « 4 à » devant « 6 heures ».
+  static final RegExp _nombreNu =
+      RegExp('(?<![\\p{L}\\p{N}.,:/])\\d{1,2}$_e*(?:à|-)$_e*\$', unicode: true);
+
+  /// Ce qui fait d'un intervalle une posologie ou une durée (P2-1384).
+  static final RegExp _rythme = RegExp(
+      '(?<![\\p{L}])(?:toutes$_e+les|chaque|pendant|durant|'
+      '(?:intervalle|délai)$_e+de|espacée?s?$_e+de)$_e+\$',
+      caseSensitive: false,
+      unicode: true);
+
+  /// « de 14 », « entre 14 » : le premier nombre ouvre une plage.
+  static final RegExp _ouvrePlage = RegExp('(?<![\\p{L}])(?:de|entre)$_e+\$',
+      caseSensitive: false, unicode: true);
+
+  /// P2-1384 (garde G2 de P2-1355) : « toutes les 4 à 6 heures », « 4 à 6
+  /// heures après la prise » sont des intervalles, pas des heures. Derrière un
+  /// rythme, les deux écritures restent lisibles ; sinon seul « N à M
+  /// heures » en toutes lettres, sans mot de moment ni « de » devant.
+  bool _intervalle(String contexte, {required bool enMots}) {
+    final premier = _nombreNu.firstMatch(contexte);
+    if (premier == null) return false;
+    final devant = contexte.substring(0, premier.start);
+    return _rythme.hasMatch(devant) ||
+        (enMots && !_moment.hasMatch(devant) && !_ouvrePlage.hasMatch(devant));
+  }
 
   static final RegExp _petitChiffre = RegExp(r'^[0-5]:\d\d$');
 
@@ -148,6 +177,7 @@ final class HeureDetector {
     for (final m in _enH.allMatches(text)) {
       if (_suiteSansDoute.matchAsPrefix(text, m.end) != null) continue;
       final contexte = avant(m.start);
+      if (_intervalle(contexte, enMots: false)) continue;
       if (_enHMajuscule.hasMatch(m.group(0)!) && _code.hasMatch(contexte)) {
         continue;
       }
@@ -189,7 +219,12 @@ final class HeureDetector {
     for (final m in _enMots.allMatches(text)) {
       // « après 6 heures de travail » : une durée.
       if (_suiteSansDoute.matchAsPrefix(text, m.end) != null) continue;
-      heure(m, avant(m.start));
+      final contexte = avant(m.start);
+      if (m.group(0)!.contains('heure') &&
+          _intervalle(contexte, enMots: true)) {
+        continue;
+      }
+      heure(m, contexte);
     }
     sortie
         .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
