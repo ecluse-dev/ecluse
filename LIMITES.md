@@ -7323,3 +7323,7 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+**`ssh-ed25519` (P2-1502).** « 25519 » collé à `ed`, `x` ou `curve` n'est plus lu comme un code postal ; une clé
+publique n'est plus prise pour une adresse. D'autres suites d'une clé en base64 peuvent encore être lues à tort
+(téléphone).

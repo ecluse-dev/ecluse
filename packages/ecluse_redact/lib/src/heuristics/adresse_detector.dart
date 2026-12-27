@@ -1487,12 +1487,27 @@ final class AdresseDetector implements EntityDetector {
           _avecNumeroAvant(
               text,
               _sansCodes(text,
-                  _avecEtrangeres(text, _avecComplements(text, _lues(text))))));
+                  _avecEtrangeres(text, _avecComplements(text, _lues(text))))))
+        ..removeWhere((e) => _estUnNomDAlgorithme(text, e.start));
     } finally {
       // P2-1217 : les clés disent les départements des adresses lues.
       _communesLues.clear();
     }
   }
+
+  /// « ssh-ed25519 AAAA… » (P2-1502) : « 25519 » est la fin d'un nom
+  /// d'algorithme, pas un code postal. Liste fermée des préfixes collés à ce
+  /// seul nombre ; « F25000 » et les autres lettres ne sont pas concernés.
+  static bool _estUnNomDAlgorithme(String text, int debut) =>
+      text.startsWith('25519', debut) &&
+      _prefixeDAlgorithme
+          .hasMatch(text.substring(debut < 8 ? 0 : debut - 8, debut));
+
+  static final RegExp _prefixeDAlgorithme = RegExp(
+    r'(?<![\p{L}\p{N}])(?:ed|x|curve)$',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   /// Numéro de voie coupé de sa voie par une fin de ligne (P2-1319). Ni une
   /// année (19xx, 20xx), ni un morceau de nombre, de date ou de référence.
