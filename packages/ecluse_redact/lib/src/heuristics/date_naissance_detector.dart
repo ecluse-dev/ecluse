@@ -394,8 +394,11 @@ final class DateNaissanceDetector implements EntityDetector {
     return results;
   }
 
-  /// Adresse électronique, pour reconnaître une ligne de coordonnées.
-  static final RegExp _courriel = RegExp(r'[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+');
+  /// Adresse électronique, pour reconnaître une ligne de coordonnées. Lue du
+  /// début du mot seulement : sinon une longue ligne sans blanc coûte le carré
+  /// de sa longueur.
+  static final RegExp _courriel =
+      RegExp(r'(?<![\w.+\-])[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+');
 
   /// Numéro français (`0X…` ou `+33 (0)X…`), même usage.
   static final RegExp _telephone =
