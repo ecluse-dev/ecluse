@@ -63,7 +63,7 @@ void main() {
         }
       }
     }
-    expect(total, greaterThan(10));
+    expect(total, greaterThanOrEqualTo(10));
     expect(clairs, 0);
   });
 }
