@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' show min;
 
 import '../detection/detector.dart';
@@ -44,6 +45,13 @@ import 'nir_detector.dart';
 /// - **non confirmés chez l'éditeur** (usage courant, sources secondaires) :
 ///   Stripe `whsec_`, Square `sq0atp-`, `sq0csp-`, `EAAA`, Google `GOCSPX-`
 ///   et `ya29.`, adresse de webhook Slack.
+/// Ajouts de P2-1460 (pages lues le 27 décembre 2026) :
+/// - GitLab `glpat-` : préfixe documenté (docs.gitlab.com, « Token
+///   overview ») ; longueur, alphabet et suffixe à points **non confirmés** ;
+/// - SendGrid : longueur de 69 caractères documentée (support.sendgrid.com) ;
+///   préfixe `SG.` et découpage 22 + 43 **non confirmés** ;
+/// - jeton à trois parties (JWT, RFC 7519, non relu) : reconnu à ses deux
+///   premières parties, qui se décodent en objets JSON.
 /// Les expressions ci-dessous sont **réécrites par nous** : la licence de
 /// gitleaks n'a pas été lue sur le dépôt, aucun motif n'est recopié.
 ///
@@ -135,6 +143,10 @@ final class SecretDetector implements Detector {
     // Google : secret client et jeton d'accès OAuth.
     RegExp('${_before}GOCSPX-[A-Za-z0-9_\\-]{28}$_after'),
     RegExp('${_before}ya29\\.[A-Za-z0-9_\\-]{30,2048}$_after'),
+    // P2-1460 : GitLab (au besoin suivi de parties à points) et SendGrid.
+    RegExp('${_before}glpat-[A-Za-z0-9_\\-]{20,512}'
+        '(?:\\.[a-z0-9]{2,12}){0,2}$_after'),
+    RegExp('${_before}SG\\.[A-Za-z0-9_\\-]{22}\\.[A-Za-z0-9_\\-]{43}$_after'),
     // Anthropic (voir [_anthropic]).
     _anthropic,
     // OpenAI : format récent (marqueur fixe), puis ancien format.
@@ -142,6 +154,27 @@ final class SecretDetector implements Detector {
         '[A-Za-z0-9_\\-]{20,512}T3BlbkFJ[A-Za-z0-9_\\-]{20,}$_after'),
     RegExp('${_before}sk-[A-Za-z0-9]{48}$_after'),
   ];
+
+  /// Jeton à trois parties (P2-1460). Les deux premières commencent par `e`
+  /// puis `w` à `z` : le base64 d'une accolade suivie d'un guillemet, d'un
+  /// blanc ou d'un saut de ligne. La signature peut être vide (`alg: none`).
+  ///
+  /// La garde de tête exclut aussi `-` : une longue suite à tirets n'est ainsi
+  /// parcourue qu'une fois (coût linéaire).
+  static final RegExp _threeParts = RegExp(
+    r'(?<![A-Za-z0-9_\-])(e[w-z][A-Za-z0-9_\-]{2,})\.'
+    r'(e[w-z3][A-Za-z0-9_\-]+)\.[A-Za-z0-9_\-]*',
+  );
+
+  /// Vrai si [part], en base64 d'adresse web, se décode en objet JSON.
+  static bool _isJsonObject(String part) {
+    try {
+      final bytes = base64Url.decode(base64Url.normalize(part));
+      return jsonDecode(utf8.decode(bytes)) is Map;
+    } on FormatException {
+      return false;
+    }
+  }
 
   /// Bloc complet : le corps (≥ 64 caractères) peut contenir de vrais sauts
   /// de ligne ou des `\n` littéraux (JSON). Borné pour éviter tout
@@ -790,6 +823,11 @@ final class SecretDetector implements Detector {
 
     for (final pattern in _prefixed) {
       for (final m in pattern.allMatches(raw)) {
+        add(m.start, m.end, _prefixConfidence);
+      }
+    }
+    for (final m in _threeParts.allMatches(raw)) {
+      if (_isJsonObject(m.group(1)!) && _isJsonObject(m.group(2)!)) {
         add(m.start, m.end, _prefixConfidence);
       }
     }
