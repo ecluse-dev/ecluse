@@ -6,6 +6,7 @@ import 'package:test/test.dart';
 void main() {
   for (final (texte, prenom) in const [
     ('Merci pour tout.\nNathan', 'Nathan'),
+    ('Bien à vous,\nFrance', 'France'),
     ('Merci pour tout.\r\nManon\r\n\r\n', 'Manon'),
     ('A plus tard\n— Kylian', 'Kylian'),
     ('Bonne soirée,\nTiméo.', 'Timéo'),
@@ -32,4 +33,9 @@ void main() {
       expect((await Ecluse.redact(texte)).maskedText, texte);
     });
   }
+
+  test('« France » qui finit une adresse reste lisible', () async {
+    final r = await Ecluse.redact('Domicile inchangé.\n39100 Dole\nFrance');
+    expect(r.maskedText, endsWith('\nFrance'));
+  });
 }

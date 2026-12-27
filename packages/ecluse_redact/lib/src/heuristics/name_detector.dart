@@ -3535,6 +3535,10 @@ final class NameDetector implements EntityDetector {
             .hasMatch(avant.substring(avant.lastIndexOf('\n') + 1).trim()) ||
         (mot == mot.toUpperCase() && _isExcludedAcronym(mot)) ||
         _estStatut(mot) ||
+        // « 39100 Dole⏎France » : le pays qui finit une adresse.
+        (_plat(mot) == 'france' &&
+            _codePostalDansLaLigne
+                .hasMatch(avant.substring(avant.lastIndexOf('\n') + 1))) ||
         !_prenomsDeReference.estPrenom(normName(mot)) ||
         lus.any((e) => e.start < fin && e.end > debut)) {
       return null;
@@ -3547,6 +3551,9 @@ final class NameDetector implements EntityDetector {
       confidence: 0.5,
     );
   }
+
+  static final RegExp _codePostalDansLaLigne =
+      RegExp(r'(?<![0-9])[0-9]{5}(?![0-9])');
 
   static final RegExp _signatureDUnMot = RegExp(
       r'^([ \t\u00A0\u202F]*(?:[—–-][ \t\u00A0\u202F]*)?)'
