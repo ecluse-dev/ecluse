@@ -6876,6 +6876,14 @@ naissance, le nom est masqué. **Restent en clair** : une valeur toute en minusc
 aussi un métier, un état ou un mot grammatical des listes fermées (« Juge », « Absent », « Sans ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
 la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville »).
 
+**Nom seul derrière un libellé de suivi (P2-1403).** « Dossier suivi par : X », « Référent : X », « Contact : X »… sans rien qui prouve
+un formulaire : le nom **part en clair**. Il est signalé « à vérifier » (compte et positions, jamais la valeur), en tête de ligne, pour
+un seul mot à majuscule derrière « Dossier suivi par », « Affaire suivie par », « Suivi par », « Référent(e) », « Contact », « Interlocuteur »,
+« Interlocutrice » ou « Correspondant(e) ». Mesure sur textes inventés (graine 42, `Ecluse.redact`) : les 164 noms restés en clair sur
+200 sont signalés ; 13 valeurs ordinaires sur 200 (services, métiers) le sont aussi, à tort. **Non signalés** : un nom de deux mots, un
+nom tout en minuscules, un libellé au milieu d'une ligne, un nom qui est aussi un métier ou un mot des listes fermées. La démo affiche
+pour ce signalement son message générique.
+
 **Noms de famille qui sont des mots grammaticaux (P2-1105).** « Sans », « Deux », « Celle », « Pas »… sont aussi des noms. Masqués derrière
 une civilité, ils ne sont repris dans la suite du texte et du dossier qu'avec leur capitale (« Sans refuse le repas »). **Restent en
 clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« VOIR DEUX
