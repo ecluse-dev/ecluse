@@ -12,11 +12,16 @@ aussi des noms ou des prénoms (P2-1344) : « Comité », « Bilan ». Une règl
 masque davantage les laisse comme ils étaient.
 
 Usage, à la racine : python3 tools/generer_vocabulaire_courant.py
+
+Avec `--noms-communs` (P2-1404), les textes du dépôt ne sont pas relus : les
+mots déjà versés restent, [NOMS_COMMUNS] s'y ajoute, et le second fichier n'est
+pas touché. Une reconstruction complète retire des mots au fil des textes.
 """
 import collections
 import glob
 import gzip
 import re
+import sys
 import textwrap
 import unicodedata
 
@@ -112,6 +117,123 @@ dialysé transfusé vacciné opéré plâtré contentionné sédaté extubé int
 '''
 
 
+# P2-1404 : noms communs concrets qu'une documentation technique n'écrit pas,
+# et qu'on lit devant une marque ou un lieu en capitales (« Imprimante X »).
+# Écrits d'après la langue ; passés au même filtre de l'Insee que les autres.
+NOMS_COMMUNS = '''
+imprimante scanner routeur onduleur projecteur cartouche agrafeuse perforatrice
+plastifieuse étiqueteuse calculatrice microphone rallonge multiprise
+ventilateur radiateur climatiseur humidificateur déshumidificateur aspirateur
+autolaveuse balayeuse cireuse monobrosse escabeau échafaudage perceuse
+visseuse tournevis ponceuse meuleuse défonceuse raboteuse tronçonneuse
+débroussailleuse tondeuse taille-haie souffleur compresseur surpresseur
+disjoncteur interrupteur commutateur transformateur générateur convertisseur
+chargeur accumulateur ampoule luminaire plafonnier lampadaire applique
+néons vanne clapet robinetterie tuyau tuyauterie canalisation gouttière
+raccord manchon collier boulonnerie visserie écrou rondelle goupille rivet
+charnière gâche verrou loquet targette béquille poignée portillon portique
+tourniquet barrière garde-corps rambarde congélateur réfrigérateur
+lave-linge lavelinge sèchelinge lave-vaisselle bouilloire cafetière théière
+mixeur batteur robot friteuse rôtissoire cocotte casserole poêle faitout
+marmite sauteuse passoire écumoire louche spatule fouet rouleau planche
+couteau fourchette cuillère assiette saladier ramequin pichet carafe
+gobelet tasse soucoupe plateau nappe napperon torchon essuie-mains
+toise hygromètre baromètre manomètre voltmètre ampèremètre débitmètre
+télémètre pendule horloge minuterie tringle patère portemanteau valet
+paravent cloison claustra moustiquaire persienne jalousie volet lambris
+plinthe moulure carrelage faïence dallage parquet moquette linoléum revêtement
+enduit mastic silicone colle vernis peinture diluant solvant décapant lasure
+pinceau rouleau taloche truelle spatule maillet massette burin ciseau
+rabot lime râpe étau serre-joint équerre niveau fil-à-plomb cordeau mètre
+pelle pioche bêche râteau binette fourche sécateur cisaille arrosoir tuyau
+brouette jardinière bac pot terreau compost paillage engrais désherbant
+balai balayette serpillière éponge lavette chiffon plumeau seau bassine
+bidon flacon vaporisateur pulvérisateur détartrant dégraissant désodorisant
+désinfectant détergent assouplissant lessive javel savonnette shampooing
+dentifrice brosse peigne rasoir tondeuse mouchoir coton cotons
+gélule seringue sparadrap bandage bandelette compresse pansement attelle
+orthèse prothèse béquille canne déambulateur verticalisateur soulève-personne
+lève-personne brancard civière chariot guéridon lingette couche alèse
+pommade lotion onguent collyre suppositoire ovule inhalateur nébuliseur
+aérosol cathéter sonde canule drain transfuseur perfuseur tubulure valve
+robinet embout raccord collecteur conteneur oxymètre tensiomètre stéthoscope
+otoscope glucomètre électrode défibrillateur respirateur concentrateur
+aspirateur urinal cupule blouse surblouse surchaussure tablier charlotte
+gant masque visière lunettes antiseptique antibiotique antalgique vaccin
+sérum pastille comprimé sachet dosette pilulier broyeur paille biberon
+tétine bavoir gobelet orthopédie genouillère chevillère coudière minerve
+corset ceinture semelle chaussette contention chaussure chausson pantoufle
+matelas sommier traversin oreiller coussin couette édredon couverture drap
+housse taie protège-matelas rideau voilage store tapis paillasson
+chemise pantalon jupe robe veste blouson manteau gilet pull chandail
+maillot short bermuda pyjama peignoir chaussette collant culotte slip
+brassière soutien-gorge écharpe foulard bonnet casquette chapeau gant moufle
+vêtement uniforme combinaison salopette cotte parka imperméable ciré botte
+sandale sabot basket lacet bouton fermeture agrafe épingle aiguille bobine
+tissu étoffe laine coton toile feutrine cuir caoutchouc plastique carton
+contreplaqué aggloméré métal ferraille inox aluminium laiton cuivre zinc
+acier fonte ciment béton mortier plâtre parpaing brique tuile ardoise gravier
+sable gravats déchets ordures encombrants recyclage
+classeur intercalaire pochette trieur parapheur registre cahier carnet
+bloc-notes feuille enveloppe timbre tampon encreur stylo crayon feutre
+surligneur marqueur gomme taille-crayon correcteur ciseaux cutter adhésif
+trombone agrafe punaise élastique attache pince étiquette gommette pastille
+tableau paperboard chevalet aimant affiche affichette pancarte écriteau
+calendrier agenda semainier planning organigramme étagère rayonnage armoire
+caisson tiroir vestiaire casier corbeille poubelle destructeur relieuse
+massicot spirale onglet signet marque-page sous-main repose-pieds pupitre
+lutrin estrade tribune comptoir guichet banque établi desserte console
+tabouret banquette fauteuil chaise banc transat chaise-longue canapé
+pouf buffet bahut commode chevet penderie étendoir séchoir escalier
+ordinateur portable clavier souris écran moniteur tablette liseuse serveur
+disquette clé disque mémoire processeur carte câble cordon fiche prise
+adaptateur répéteur commutateur modem antenne parabole téléviseur télécommande
+enceinte casque écouteurs oreillettes micro caméra webcam objectif trépied
+photocopieur photocopieuse télécopieur fax standard combiné interphone
+visiophone sonnette alarme sirène détecteur capteur extincteur badge lecteur
+borne terminal caisse tiroir-caisse monnayeur distributeur fontaine
+logiciel licence abonnement forfait mise-à-jour sauvegarde fichier dossier
+formulaire imprimé fascicule brochure dépliant prospectus catalogue notice
+mode-d'emploi manuel livret bulletin circulaire note mémo compte-rendu
+procès-verbal attestation justificatif certificat récépissé quittance
+accusé bordereau récapitulatif relevé décompte avoir facturette ticket
+coupon chèque virement prélèvement mandat cotisation subvention dotation
+transporteur camionnette fourgonnette autocar autobus tramway métro
+scooter cyclomoteur moto motocyclette trottinette tricycle remorque semi-remorque
+benne hayon rampe pneu pneumatique enjoliveur essieu amortisseur embrayage
+courroie alternateur démarreur carburateur injecteur échappement silencieux
+pare-choc pare-brise pare-soleil essuie-glace rétroviseur phare veilleuse
+clignotant avertisseur klaxon macaron autocollant vignette plaque airbag
+rehausseur galerie attelage cric manivelle triangle gilet trousse gazole
+essence huile antigel lubrifiant péage garage hangar entrepôt remise
+appentis préau auvent marquise verrière véranda terrasse balcon perron
+parvis parking stationnement itinéraire feuille-de-route aéroport aérogare
+embarcadère débarcadère quai station halte terminus correspondance billet
+portillon composteur bagage valise sacoche cartable mallette besace cabas
+panier caddie diable transpalette gerbeur chariot élévateur palan treuil
+poulie corde câble chaîne sangle arrimage bâche filet cale calage
+assignation plaidoirie tribunal étude victime tuteur mandataire procuration
+caution hypothèque servitude usufruit testament donation indivision
+copropriété syndic annexe pacte amende sursis indemnité préjudice dommage
+intérêt séquestre expertise pourvoi référé opposition désistement forclusion
+greffe prétoire barreau parquet audience délibéré verdict sentence grief
+litige contentieux médiation arbitrage transaction conciliation compromis
+bailleur preneur créancier débiteur légataire héritier cohéritier nue-propriété
+cadastre notariat huissier commissaire greffier magistrat juriste avoué
+cartable trousse ardoise craie règle compas rapporteur équerre globe
+mappemonde dictionnaire manuel abécédaire jeton dé cube puzzle quille
+ballon cerceau raquette volant filet crosse palet boule bille toupie
+instrument tambourin xylophone flûte guitare piano orgue pupitre partition
+chevalet gouache aquarelle pastel fusain glaise argile pâte modelage
+cuisson cuisinière fourneau four micro-ondes évier paillasse crédence
+égouttoir essoreuse moulin presse-agrumes balance verre doseur entonnoir
+louche décapsuleur ouvre-boîte tire-bouchon économe éplucheur hachoir
+trancheuse pétrin laminoir moule emporte-pièce poche douille tamis chinois
+couvercle bocal conserve barquette film papier aluminium sopalin essuie-tout
+serviette rond-de-serviette dessous-de-plat manique gantelet tablier toque
+'''
+
+
 def plie(mot):
     mot = mot.replace('œ', 'oe').replace('æ', 'ae')
     return ''.join(c for c in unicodedata.normalize('NFD', mot)
@@ -123,10 +245,34 @@ def colonne(fichier):
         return {plie(l.split('\t')[0].strip()).upper() for l in f}
 
 
+def noms_communs(noms):
+    """[NOMS_COMMUNS] et leurs pluriels, sauf les noms et prénoms de l'Insee."""
+    return {plie(f) for mot in NOMS_COMMUNS.split() if mot.isalpha()
+            for f in (mot, mot + 's') if plie(f).upper() not in noms}
+
+
+def deja_verses():
+    """Les mots du fichier versé, que `dart format` ait regroupé les lignes ou non."""
+    with open(SORTIE, encoding='utf-8') as f:
+        source = f.read()
+    liste = source[source.index('...('):source.index('.split(')]
+    return set(''.join(re.findall(r"'([^']*)'", liste)).split())
+
+
+DOC = ('/// Mots ordinaires du français, minuscules sans accent, absents des fichiers\n'
+       "/// des noms et des prénoms de l'Insee (décision 318). Une règle qui masque le\n"
+       "/// mot suivant (« la famille x ») les laisse lisibles.\n")
+
+
 def main():
     noms = colonne('patronymes_effectifs.tsv.gz')
     noms |= colonne('first_names_effectifs.tsv.gz')
     noms |= colonne('first_names.txt.gz')
+    if '--noms-communs' in sys.argv[1:]:
+        mots = sorted(deja_verses() | noms_communs(noms))
+        ecrit(SORTIE, 'vocabulaireCourant', mots, DOC)
+        print(len(mots), 'mots')
+        return
     bas = collections.Counter()
     haut = collections.Counter()
     fichiers = collections.defaultdict(set)
@@ -161,11 +307,8 @@ def main():
         if mot.endswith('ier'):
             formes |= {mot[:-2] + 'ère', mot[:-2] + 'ères'}
         mots += [plie(f) for f in formes if plie(f).upper() not in noms]
-    mots = sorted(set(mots))
-    ecrit(SORTIE, 'vocabulaireCourant', mots,
-          '/// Mots ordinaires du français, minuscules sans accent, absents des fichiers\n'
-          "/// des noms et des prénoms de l'Insee (décision 318). Une règle qui masque le\n"
-          "/// mot suivant (« la famille x ») les laisse lisibles.\n")
+    mots = sorted(set(mots) | noms_communs(noms))
+    ecrit(SORTIE, 'vocabulaireCourant', mots, DOC)
     ecrit(SORTIE_AMBIGUS, 'motsOrdinairesAussiNoms', ambigus,
           '/// Mots que les textes du dépôt écrivent comme des mots ordinaires et qui\n'
           "/// sont aussi des noms ou des prénoms de l'Insee, minuscules sans accent\n"

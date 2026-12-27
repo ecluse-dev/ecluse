@@ -7084,3 +7084,10 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+**Noms communs devant des capitales (P2-1404).** « Imprimante LEXMARK » reste lisible parce que
+« imprimante » est au vocabulaire courant (liste écrite à la main dans
+`tools/generer_vocabulaire_courant.py`). La liste est loin d'être complète : sur 269 noms communs écrits
+à l'aveugle devant cinq marques inventées, 112 (42 %) sont encore masqués, dont 67 qui sont aussi des
+noms ou des prénoms de l'Insee et ne peuvent pas être versés. Un nom absent de l'Insee mais versé ici
+cesse d'être lu par les règles qui écartent le vocabulaire courant.
