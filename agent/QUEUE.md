@@ -1226,7 +1226,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1157 | code | Ne pas apprendre le mot de métier d’une raison sociale : « Menuiserie Lambert » (décision 307) | P2-1156 | à faire |
 | P2-1158 | code | Fuite : un rang plus large que son en-tête, « Nom;Poste⏎Quorvaux;Tuteur;Drouvier », laisse les noms en clair au lieu d’être refusé (décision 307) | - | remplacée par P2-1179 |
 | P2-1159 | mesure | Noms en clair dans les formes « champ, valeur » d’un export (décision 307) | P2-1148 | fusionnée |
-| P2-1160 | code | Fuite : « Référent Zavrillec contacté ce jour », « Structure et Brelard » : nom derrière un rôle en prose (décision 307) | P2-1153 | reportée (attend le mainteneur, P2-1184) |
+| P2-1160 | code | Fuite : « Référent Zavrillec contacté ce jour », « Structure et Brelard » : nom derrière un rôle en prose (décision 307) | P2-1153 | abandonnée (décision 332) |
 | P2-1161 | code | Une date derrière une carte bancaire n’est plus entamée, reprise après la sonde de #1739 (décision 307) | - | fusionnée |
 | P2-1162 | code | Fuite : en capitales, un nom en « -AUX » n’est pas repris (« MME QUORVAUX EST LÀ. QUORVAUX RAPPELLE. ») (décision 308) | - | fusionnée |
 | P2-1163 | code | « boulevard Pasteur », « réside à Nancy » ne sont plus typés NOM, reprise stricte après la sonde de #1742 (décision 308) | - | reportée (sonde bloquante, 37 régressions) |
@@ -1263,7 +1263,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1194 | mesure | La démo de dix minutes, rejouée à froid : chaque sortie est-elle celle du scénario ? (décision 310) | - | fusionnée |
 | P2-1195 | code | Sécurité : un cache de mots du détecteur de noms survit à `Dossier.fermer()` (décision 312) | - | fusionnée |
 | P2-1196 | code | « Il a eu un petit malaise » reste lisible après « M. Petit », reprise après la sonde de #1758 (décision 312) | - | à faire |
-| P2-1197 | code | Fuite : en capitales, nom derrière « MAÎTRE », « LE DOSSIER », « C/ », « DIRECTRICE », « KINÉ » (décision 312) | - | reportée (attend le mainteneur, P2-1184) |
+| P2-1197 | code | Fuite : en capitales, nom derrière « MAÎTRE », « LE DOSSIER », « C/ », « DIRECTRICE », « KINÉ » (décision 312) | - | abandonnée (décision 332) |
 | P2-1198 | code | Fuite : en capitales, « J. X » et « X P. » (décision 312) | - | fusionnée |
 | P2-1199 | code | Fuite : en capitales, prénom derrière une fonction, « L’IDE JOSIANE » (décision 312) | P2-1197 | fusionnée |
 | P2-1200 | code | Fuite : `nom: X` en YAML et `nom => X` (décision 312) | - | fusionnée |
@@ -1284,7 +1284,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1215 | mesure | Dossier exporté puis altéré : refus avec motif ou perte silencieuse ? (décision 313) | - | fusionnée |
 | P2-1216 | code | Fuite : rang plus large que son en-tête, dernière reprise (décision 314) | - | fusionnée |
 | P2-1217 | code | Sécurité : vider `AdresseDetector._communesLues` en fin d’appel (décision 314) | - | fusionnée |
-| P2-1218 | code | En capitales, « MME MARTIN A MAL DORMI » devient « [NOM] DORMI » : la phrase est avalée (décision 314) | - | à faire |
+| P2-1218 | code | En capitales, « MME MARTIN A MAL DORMI » devient « [NOM] DORMI » : la phrase est avalée (décision 314) | - | remplacée par P2-1334 |
 | P2-1219 | mesure | Noms et numéros en clair dans des écrits de cabinet d’avocat (décision 314) | - | fusionnée |
 | P2-1220 | mesure | Noms et numéros en clair dans des écrits de ressources humaines (décision 314) | - | fusionnée |
 | P2-1221 | doc | Scénario de démo à jour : « Drouvier » n’est plus en clair (décision 314) | - | fusionnée |
@@ -1348,8 +1348,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1279 | code | Fuite : un nom déjà masqué dans la session revient en clair écrit en minuscules, 200 sur 200 (décision 324) | - | fusionnée |
 | P2-1280 | code | Fuite : « Son fils Priyan Aubvaux », prénom rare et nom inconnu derrière un lien de parenté (décision 324) | - | fusionnée |
 | P2-1281 | mesure | Un seul numéro pour toutes les écritures d’une personne dans la démo (décision 324) | - | fusionnée |
-| P2-1282 | code | Sur-masquage : « ok pr toi », « pr » en minuscules lu comme le titre « Pr » (décision 325) | - | bloquée (réponse du mainteneur attendue) |
-| P2-1283 | code | Sur-masquage : « gauthier veux sortir », le verbe écrit comme on parle entre dans le nom (décision 325) | - | bloquée (réponse du mainteneur attendue) |
+| P2-1282 | code | Sur-masquage : « ok pr toi », « pr » en minuscules lu comme le titre « Pr » (décision 325) | - | remplacée par P2-1335 |
+| P2-1283 | code | Sur-masquage : « gauthier veux sortir », le verbe écrit comme on parle entre dans le nom (décision 325) | - | remplacée par P2-1336 |
 | P2-1284 | code | Fuite : « perrin sort demain », nom seul en minuscules en tête de message (décision 325) | - | abandonnée (décision 327) |
 | P2-1285 | spec | Démo : un `Dossier` par session dans le sas (décision 325) | - | fusionnée |
 | P2-1286 | doc | `LIMITES.md` : corriger les seize phrases devenues fausses (décision 325) | - | fusionnée |
@@ -1390,7 +1390,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | à faire |
 | P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | à faire |
 | P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | à faire |
-| P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | bloquée (réponse du mainteneur attendue) |
+| P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | à faire |
 | P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | à faire |
 | P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | fusionnée |
 | P2-1327 | code | Fuite : « l’arrêt maladie de Prénom Nom », second nom en clair 98 sur 100 (décision 331) | - | à faire |
@@ -1400,6 +1400,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1331 | code | `.odt` et `.pptx` : graphique et équation non lus, `text:s` (décision 331) | - | à faire |
 | P2-1332 | mesure | La démo rejouée après la décision 331 : les soixante documents de P2-1289 et P2-1303 (décision 331) | - | à faire |
 | P2-1333 | mesure | PDF : une seule colonne de noms coupés, coupure après un trait d’union ou une apostrophe (décision 331) | - | PR ouverte |
+| P2-1334 | code | En capitales, « MME MARTIN A MAL DORMI » : « A MAL » lisible devant un verbe, reprise de P2-1218 (décision 332) | - | à faire |
+| P2-1335 | code | « ok pr toi » : « toi » et « moi » lisibles derrière « pr » en minuscules, reprise de P2-1282 (décision 332) | - | à faire |
+| P2-1336 | code | « gauthier veux sortir » : « veux » et « peux » lisibles derrière un prénom, reprise de P2-1283 (décision 332) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8071,7 +8074,7 @@ Agent F. Fiche du § 5 de `agent/specs/P2-1305.md`. Aucun fichier téléchargé 
 
 ### P2-1324 (décision 330)
 
-Agent B. Fiche 1 de `agent/specs/P2-1291.md`. « Voir », « Voyez », « Bilan », « Copie » et « Dossier » sont aux fichiers de l’Insee : accord du mainteneur nécessaire. Sonde attendue.
+Agent B. Fiche 1 de `agent/specs/P2-1291.md`. « Voir », « Voyez », « Bilan », « Copie » et « Dossier » sont aux fichiers de l’Insee : accord du mainteneur donné le 27 décembre (décision 332) pour ces cinq mots seulement, « Voyez », « Voir », « Bilan », « Dossier », « Copie », devant un prénom et un nom, qui restent masqués. Les autres mots de tête ne redeviennent lisibles que s’ils sont absents des fichiers de l’Insee. Sonde attendue.
 
 ### P2-1325 (décision 330)
 
@@ -8108,3 +8111,15 @@ Agent D. Mêmes générateurs si tu les as gardés, sinon les décrire et refair
 ### P2-1333 (décision 331)
 
 Agent C. Restes de P2-1312, sur 60 documents ; dire si un refus de plus se justifie. Une fiche au plus.
+
+### P2-1334 (décision 332)
+
+Agent A, EN PREMIER. Accord du mainteneur (27 décembre). Pars du diff de #1806 (branche neuve). « A », « N’A », « EST », avec « MAL » ou « BIEN » entre deux, redeviennent lisibles devant un participe **absent** des fichiers de l’Insee (« DORMI », « APPELÉ »). Un participe qui y figure (« VENU », « VU », « MANGE ») reste masqué, et l’auxiliaire devant lui aussi : c’est ce que la sonde de #1806 reprochait. **Fini quand** : tous les cas de cette sonde restent aussi masqués que sur `main` ; 200 phrases, au moins la moitié des mots avalés rendus ; 200 noms de deux mots en capitales entièrement masqués. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; aucun autre mot démasqué que ceux de cette fiche, listés, texte seul et dossiers. Elle démasque : sonde attendue.
+
+### P2-1335 (décision 332)
+
+Agent F. Accord du mainteneur (27 décembre). Fichier prévu : `nom_minuscules_detector.dart`, un test. Redeviennent lisibles derrière « pr » tout en minuscules : « toi », « moi », et les mots relevés dans #1901 qui sont absents des fichiers de l’Insee. Rien d’autre : « pr martin », « Pr Moi » et « pr lundi » restent masqués. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; aucun autre mot démasqué que ceux de cette fiche, listés, texte seul et dossiers. Elle démasque : sonde attendue.
+
+### P2-1336 (décision 332)
+
+Agent F. Accord du mainteneur (27 décembre). « veux » et « peux » en minuscules derrière un prénom, et « sest » (absent de l’Insee) ; « bosse » reste masqué. Le prénom reste masqué, et un `Dossier` n’apprend plus ces mots (« je veux partir » donnait « je [NOM_2] partir »). L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; aucun autre mot démasqué que ceux de cette fiche, listés, texte seul et dossiers. Elle démasque : sonde attendue.
