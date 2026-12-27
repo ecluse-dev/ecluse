@@ -1316,7 +1316,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1247 | code | Fuite : « 12/03 Quorvaux J. : » et « 08 h 00 Quorvaux J. : », 200 sur 200 en clair (décision 318) | - | fusionnée |
 | P2-1248 | mesure | Ce que coûterait de lire « Quorvaux : » en tête de ligne et « Patient : Quorvaux » (décision 318) | - | fusionnée |
 | P2-1249 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, derrière un libellé seulement (décision 318) | - | fusionnée |
-| P2-1250 | code | Sur-masquage : intitulés de poste derrière un métier, reprise de P2-1206 (décision 318) | - | à faire |
+| P2-1250 | code | Sur-masquage : intitulés de poste derrière un métier, reprise de P2-1206 (décision 318) | - | reportée (sonde bloquante, décision 335) |
 | P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | PR ouverte |
 | P2-1252 | code | Fuite : « Patient : X », « Résident : X » avec un nom inconnu, 100 sur 100 en clair (décision 319) | - | fusionnée |
 | P2-1253 | code | Fuite : le dossier oublie un nom lu dans un JSON, un SQL, un HL7, un FHIR ou une adresse électronique (décision 319) | - | fusionnée |
@@ -1389,7 +1389,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1320 | code | Fuite : deux signataires « X. Nom » sur une même ligne, 31 à 50 sur 50 (décision 329) | - | fusionnée |
 | P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | fusionnée |
 | P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | à faire |
-| P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | à faire |
+| P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | fusionnée |
 | P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | bloquée (réponse du mainteneur attendue) |
 | P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | fusionnée |
 | P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | fusionnée |
@@ -1403,19 +1403,42 @@ tâches copiées ici sont prises par l'agent.
 | P2-1334 | code | En capitales, « MME MARTIN A MAL DORMI » : « A MAL » lisible devant un verbe, reprise de P2-1218 (décision 332) | - | à faire |
 | P2-1335 | code | « ok pr toi » : « toi » et « moi » lisibles derrière « pr » en minuscules, reprise de P2-1282 (décision 332) | - | à faire |
 | P2-1336 | code | « gauthier veux sortir » : « veux » et « peux » lisibles derrière un prénom, reprise de P2-1283 (décision 332) | - | à faire |
-| P2-1337 | code | Fuite : téléphone écrit avec des espaces doublées, 50 sur 50 (décision 333) | - | à faire |
+| P2-1337 | code | Fuite : téléphone écrit avec des espaces doublées, 50 sur 50 (décision 333) | - | fusionnée |
 | P2-1338 | code | Démo : de la prose à virgules refusée comme un tableau, 50 sur 50 (décision 333) | - | à faire |
-| P2-1339 | code | `.odt` : une image entre deux mots les colle (décision 333) | - | à faire |
-| P2-1340 | code | Fuite : liste d’une seule colonne sous « Nom » ou « Patient », 100 sur 100 (décision 333) | - | à faire |
+| P2-1339 | code | `.odt` : une image entre deux mots les colle (décision 333) | - | fusionnée |
+| P2-1340 | code | Fuite : liste d’une seule colonne sous « Nom » ou « Patient », 100 sur 100 (décision 333) | - | reportée (trop de listes ordinaires masquées) |
 | P2-1341 | code | Sur-masquage : « un petit pain » devient « un [NOM] pain » dans un `Dossier` qui connaît Mme Petit (décision 333) | - | à faire |
-| P2-1342 | mesure | CV, lettres de motivation, comptes rendus d’entretien : noms et numéros en clair (décision 333) | - | à faire |
-| P2-1343 | mesure | Excel : commentaires, feuilles masquées, en-têtes d’impression, noms de feuilles, cellules fusionnées (décision 333) | - | à faire |
+| P2-1342 | mesure | CV, lettres de motivation, comptes rendus d’entretien : noms et numéros en clair (décision 333) | - | fusionnée |
+| P2-1343 | mesure | Excel : commentaires, feuilles masquées, en-têtes d’impression, noms de feuilles, cellules fusionnées (décision 333) | - | fusionnée |
 | P2-1344 | code | « Il dit que Soanig DURAND était là » : voie C de P2-1329, liste de mots générée (décision 333) | - | à faire |
 | P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | PR ouverte |
-| P2-1346 | code | Fuite : signature en capitales sans courriel à son nom, fiche F2 de P2-1326 (décision 334) | - | à faire |
-| P2-1347 | mesure | Mots de poste masqués sous un nom : lesquels sont aussi des noms de l’Insee, fiche F3 de P2-1326 (décision 334) | - | à faire |
-| P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | à faire |
-| P2-1349 | mesure | PDF de courrier (en-tête, bloc adresse, pied de page, notes de bas de page) : noms et numéros en clair ou texte mélangé (décision 334) | - | à faire |
+| P2-1346 | code | Fuite : signature en capitales sans courriel à son nom, fiche F2 de P2-1326 (décision 334) | - | fusionnée |
+| P2-1347 | mesure | Mots de poste masqués sous un nom : lesquels sont aussi des noms de l’Insee, fiche F3 de P2-1326 (décision 334) | - | fusionnée |
+| P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | fusionnée |
+| P2-1349 | mesure | PDF de courrier (en-tête, bloc adresse, pied de page, notes de bas de page) : noms et numéros en clair ou texte mélangé (décision 334) | - | fusionnée |
+| P2-1350 | doc | Résumé en tête de `LIMITES.md` : le remettre d’accord avec le corps du fichier (décision 335) | - | à faire |
+| P2-1351 | mesure | Couverture élargie (cartes bancaires, BIC, pièces d’identité, comptes, adresses IP) : taux de fuite d’ensemble (décision 335) | - | à faire |
+| P2-1352 | mesure | Temps de traitement des longs textes après P2-1081 à P2-1083 (décision 335) | - | à faire |
+| P2-1353 | mesure | Détecteur RPPS : variantes d’écriture (décision 335) | - | à faire |
+| P2-1354 | mesure | Rejouer `bench/etat.sh` en entier et lister les écarts avec `bench/ETAT.md` (décision 335) | - | à faire |
+| P2-1355 | mesure | Heures (masquage étendu) : 6,0 % de faux positifs pour un budget de 3 % (décision 335) | - | à faire |
+| P2-1356 | code | Fuite : en-têtes « Patient Name », « Job Title », « Full Name » d’un tableau (décision 335) | - | à faire |
+| P2-1357 | mesure | Conversation de dix tours : noms en clair au fil des tours, après P2-1313 (décision 335) | - | à faire |
+| P2-1358 | mesure | Cinquième corpus à l’aveugle : 200 documents écrits sans voir le dépôt (décision 335) | - | à faire |
+| P2-1359 | mesure | Titres en capitales de deux mots, en tête et au milieu d’un document : masqués à tort (décision 336) | - | à faire |
+| P2-1360 | code | Fuite : initiales d’une personne nommée dans le même document (décision 336) | - | à faire |
+| P2-1361 | code | Fuite : nom à particule ou à prénom absent des listes, seul sur sa ligne (décision 336) | - | à faire |
+| P2-1362 | code | Fuite : date de naissance sans libellé sur la ligne de coordonnées d’un CV (décision 336) | - | à faire |
+| P2-1363 | code | Fuite : deux adresses sur une même ligne, au-dessus de deux codes postaux (décision 336) | - | à faire |
+| P2-1364 | spec | Un nom seul derrière « Dossier suivi par : », « Référent : », « Contact : » (décision 336) | - | à faire |
+| P2-1366 | mesure | Démo : rejouer les soixante documents après les décisions 333 à 336 (décision 336) | - | à faire |
+| P2-1367 | mesure | Démo : chaque refus dit-il à l’utilisateur quoi faire ? (décision 336) | - | à faire |
+| P2-1368 | mesure | Voies de fuite hors texte masqué : relire ce qui a changé depuis la décision 320 (décision 336) | - | à faire |
+| P2-1369 | mesure | Textes hostiles : temps de lecture qui croît plus vite que la longueur (décision 336) | - | à faire |
+| P2-1370 | mesure | Export AIPD : ses limites et ses chiffres sont-ils encore ceux de `main` ? (décision 336) | - | à faire |
+| P2-1371 | mesure | Les 16 mots ordinaires encore masqués à tort, un par un (décision 336) | - | à faire |
+| P2-1372 | mesure | Noms en trois mots en capitales, seuls sur une ligne (décision 336) | - | à faire |
+| P2-1373 | spec | Aperçu et validation : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 336) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8188,3 +8211,95 @@ Agent A, après P2-1346. Suite de P2-1330 : « Merci à Zavrillec. » reste en c
 ### P2-1349 (décision 334)
 
 Agent C. Fichiers `.pdf` synthétiques, même méthode que P2-1333. **Fini quand** : par emplacement, lu et masqué, en clair, refusé avec motif, ou mélangé ; trois fiches au plus.
+
+### P2-1350 (décision 335)
+
+Agent D. Réserve du mainteneur, point 1. Le résumé dit encore « un seul candidat mesuré » pour le NER local. Relire chaque phrase du résumé contre le corps de `LIMITES.md` et les décisions citées ; corriger seulement le résumé. Fichier prévu : `LIMITES.md` (résumé seul). **Fini quand** : la PR liste chaque phrase changée avec la section ou la décision qui la justifie ; aucune limite du corps n’est modifiée ni adoucie ; aucune promesse nouvelle.
+
+### P2-1351 (décision 335)
+
+Agent C. Réserve du mainteneur, point 2. 200 textes inventés par type d’identifiant, clés calculées, formes d’écriture variées (espaces, tirets, étiquette devant ou non). **Fini quand** : par type et par forme, masqué, mal typé ou en clair ; un taux d’ensemble ; 200 témoins de nombres ordinaires, masqués à tort. Ne rien corriger. Chaque chiffre dit quel chemin il mesure (`Ecluse.redact` pour ce que reçoit le LLM), avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1352 (décision 335)
+
+Agent D. Réserve du mainteneur, point 3. Dernier chiffre connu, antérieur : 34 s pour 48 000 caractères. Mesurer `Ecluse.redact` à 5 000, 20 000, 48 000 et 200 000 caractères sur prose, tableau et texte dicté, trois passages chacun, machine décrite. **Fini quand** : le tableau des temps, la part du détecteur de noms, et toute croissance plus que linéaire nommée avec la fonction en cause. Ne rien corriger. Chaque chiffre dit quel chemin il mesure (`Ecluse.redact` pour ce que reçoit le LLM), avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1353 (décision 335)
+
+Agent E. Réserve du mainteneur, point 4, non revérifié depuis le 1er décembre. 200 numéros à clé calculée par forme : collé, par blocs de 2, 3 ou 4, espaces insécables, tirets, points, étiquette « RPPS », « N° RPPS », « ADELI/RPPS », dans un tableau, coupé en fin de ligne. **Fini quand** : par forme, masqué, mal typé ou en clair ; 200 témoins de nombres de 11 chiffres sans clé valide. Ne rien corriger. Chaque chiffre dit quel chemin il mesure (`Ecluse.redact` pour ce que reçoit le LLM), avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1354 (décision 335)
+
+Agent B. Réserve du mainteneur, point 5. `bench/ETAT.md` date du 25 décembre et reste tenu par le pilote : ne pas le modifier. **Fini quand** : `agent/specs/P2-1354.md` donne chaque ligne qui a changé, l’ancien et le nouveau chiffre, et la décision qui l’explique quand elle est trouvée ; les écarts sans explication sont listés à part.
+
+### P2-1355 (décision 335)
+
+Agent B. Réserve du mainteneur, point 6. L’option reste éteinte par défaut. Rejouer la mesure, puis ranger les faux positifs par famille (durées, posologies, horaires de service, numéros de chambre, versions). **Fini quand** : le taux rejoué, la part de chaque famille, et pour chacune ce que coûterait une garde en heures vraies perdues. Ne rien corriger. Chaque chiffre dit quel chemin il mesure (`Ecluse.redact` pour ce que reçoit le LLM), avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1356 (décision 335)
+
+Agent B. Relevé par le pilote à la décision 331. Un export en anglais porte ces en-têtes : la colonne de noms n’est pas lue comme telle. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart` ou `tableau_csv.dart`, un test, `LIMITES.md`. **Fini quand** : 200 tableaux à en-têtes anglais, 5 % de noms en clair au plus ; 200 tableaux témoins (« Product Name », « File Name », « Job Number »), 5 % de cellules masquées en plus au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1357 (décision 335)
+
+Agent E. La mesure d’avant P2-1313 donnait environ 9 % de noms en clair. Rejouer 100 conversations de dix tours avec un `Dossier` par session, noms repris en minuscules, en capitales, par le prénom seul, par le nom seul. **Fini quand** : le taux par tour et par forme de reprise ; les mots courants masqués à tort par tour. Ne rien corriger. Chaque chiffre dit quel chemin il mesure (`Ecluse.redact` pour ce que reçoit le LLM), avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1358 (décision 335)
+
+Agent E. Même méthode que P2-1307 : un sous-agent sans accès au dépôt écrit 200 documents inventés (soin, juridique, ressources humaines, médico-social), l’agent les passe par `Ecluse.redact` sans rien régler dessus. **Fini quand** : mots de noms en clair et mots masqués à tort, par type de document ; les dix formes de fuite les plus fréquentes, chacune avec un exemple inventé. Ne rien corriger. Chaque chiffre dit quel chemin il mesure (`Ecluse.redact` pour ce que reçoit le LLM), avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1359 (décision 336)
+
+Agent B. « COMPTE RENDU » devenait un nom avec P2-1346 (corrigé avant fusion) ; « DEVIS SANGUIN » l’est encore. 300 titres de deux mots (soin, juridique, ressources humaines), en tête de document, sous un paragraphe, et au-dessus d’un téléphone ou d’une adresse. **Fini quand** : par place, les titres masqués à tort et la règle en cause ; sur 200 vraies signatures aux mêmes places, ce qu’une garde ferait perdre. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1360 (décision 336)
+
+Agent A. Fiche 1 de P2-1342 (§ 4) : « O.L.G. = salariée », 52 en clair. Masquer « X.Y. » ou « X.Y.Z. » seulement si ses lettres sont, dans l’ordre, les initiales d’un nom déjà lu dans le texte ou le dossier. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart` ou un détecteur à part, un test, `LIMITES.md`. **Fini quand** : 5 % au plus en clair sur 200 cas ; 0 sigle masqué en plus sur 200 témoins (« R.H. », « C.V. », « A.M. ») sans nom correspondant. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1361 (décision 336)
+
+Agent A. Fiche 2 de P2-1342 (§ 4) : « Arjun DE LA ROCHE-AUBERT », « JOSIANE VAN DEN BERGHE » au-dessus de « née le ». S’appuyer sur la lecture de P2-1346, avec ses preuves (coordonnées ou naissance dans les lignes qui suivent). Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 5 % au plus en clair sur 200 blocs ; 0 titre de CV masqué en plus sur 200. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1362 (décision 336)
+
+Agent E. Fiche 3 de P2-1342 (§ 4) : « … @… – +33 … – 24/06/1999 – Bât. B ». Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/date_naissance_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 en clair sur 200 lignes de ces formes ; 0 date de document ou de diplôme masquée en plus sur 200 témoins. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1363 (décision 336)
+
+Agent C. Fiche 1 de P2-1349 : un PDF à deux colonnes écrites rang par rang laisse l’adresse de gauche en clair (162 sur 200 en texte). Fichiers prévus : le détecteur d’adresse de `ecluse_redact`, un test, `LIMITES.md`. **Fini quand** : 0 sur 200 à la première adresse ; 200 témoins sans adresse inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1364 (décision 336)
+
+Agent F. Fiche 2 de P2-1349 : 80 noms seuls sur 80 en clair. Dire quels libellés, et ce que coûte la règle quand la valeur est un service ou une fonction (« Contact : Accueil »). **Fini quand** : `agent/specs/P2-1364.md` donne, par libellé, les noms gagnés sur 200 et les valeurs ordinaires masquées à tort sur 200, avec une recommandation.
+
+### P2-1366 (décision 336)
+
+Agent D. Même méthode que P2-1332, mêmes documents. **Fini quand** : noms en clair, documents refusés et motifs, comparés à P2-1332 ; chaque écart rattaché à une décision. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1367 (décision 336)
+
+Agent D. Provoquer chaque motif de refus de `ecluse_ingest` et de `Ecluse.redact` dans la page de la démo. **Fini quand** : un tableau motif, message affiché, ce que l’utilisateur peut faire ; les messages muets ou trop techniques sont nommés ; aucun message ne contient une valeur du document. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1368 (décision 336)
+
+Agent C. Messages d’exception, `toString`, journal d’audit, export, serveur de la démo : relire le diff de `packages/` depuis la décision 320 et provoquer chaque erreur avec un nom inventé. **Fini quand** : la liste des voies essayées, avec le texte sorti ; toute valeur du document retrouvée est une fuite nommée. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1369 (décision 336)
+
+Agent C. Pour chaque détecteur, dix formes répétitives (lignes en capitales, suites de blancs, d’initiales, de chiffres, d’arobases, de guillemets) à 10 000, 20 000 et 40 000 caractères. **Fini quand** : le rapport des temps par doublement, et toute forme au-dessus de 2,5 nommée avec la fonction en cause. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1370 (décision 336)
+
+Agent F. Produire l’export sur dix documents inventés et comparer chaque phrase à `LIMITES.md` et à `bench/ETAT.md`. **Fini quand** : chaque phrase périmée ou plus rassurante que `LIMITES.md` est citée avec la phrase juste. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1371 (décision 336)
+
+Agent A. Corpus de travail, 16 mots sur 6 570. **Fini quand** : pour chacun, la phrase, la règle qui le masque, sa présence aux fichiers de l’Insee, et le nombre de vrais noms que la règle attrape sur le corpus à l’aveugle P2-1307. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1372 (décision 336)
+
+Agent A. Limite écrite par P2-1346. 200 blocs « PRÉNOM NOM NOM », « PRÉNOM PRÉNOM NOM », « PRÉNOM LE NOM », avec et sans coordonnées dessous, et 200 enseignes ou titres de trois mots. **Fini quand** : par forme, masqué, coupé ou en clair ; les témoins masqués à tort. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1373 (décision 336)
+
+Agent F. La ligne « aperçu + validation » est en cours depuis novembre. **Fini quand** : `agent/specs/P2-1373.md` liste ce que la démo fait déjà (essayé, pas supposé), ce qui manque, et trois tâches de code au plus, chacune avec ses fichiers et son critère.

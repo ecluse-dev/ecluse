@@ -30,6 +30,9 @@
 ///   texte, forme, note) : séparé de ce qui précède (P2-1315), sinon un nom
 ///   collé au mot d'avant (« SignatureMme X ») part en clair.
 ///
+/// - Image ou forme (`draw:frame`, `draw:g`, …) entre deux mots sans espace
+///   (P2-1339) : voir [separeImage].
+///
 /// - Tableaux (P2-65) : `</table:table-cell>` -> tabulation entre cellules,
 ///   `</table:table-row>` -> `\n` ; dans une cellule, paragraphes, tabulations et
 ///   sauts de ligne deviennent des espaces ; une cellule couverte
@@ -49,7 +52,7 @@
 /// capture, aucun texte n'est copié.
 library;
 
-import 'docx_xml.dart' show balisesXml, verifieLongueur;
+import 'docx_xml.dart' show balisesXml, separeImage, verifieLongueur;
 import 'zip_guard.dart';
 
 final RegExp _entityPattern =
@@ -58,6 +61,21 @@ final RegExp _entityPattern =
 const _captureTags = {'text:p', 'text:h', 'text:list-item'};
 const _paragraphEndTags = {'text:p', 'text:h'};
 const _donneesBinaires = 'office:binary-data';
+const _images = {
+  'draw:frame',
+  'draw:g',
+  'draw:custom-shape',
+  'draw:rect',
+  'draw:ellipse',
+  'draw:line',
+  'draw:connector',
+  'draw:polygon',
+  'draw:polyline',
+  'draw:path',
+  'draw:measure',
+  'draw:caption',
+  'draw:control',
+};
 const _blocsNonLus = {
   'text:tracked-changes',
   'office:annotation',
@@ -91,6 +109,9 @@ String extractOdtPlainText(String contentXml,
   // Le texte produit finit par un blanc (ou le paragraphe commence) : un
   // `text:s` n'a alors rien à séparer.
   var blancAvant = true;
+  // Image rencontrée depuis le dernier texte (P2-1339).
+  var image = false;
+  var dernier = '';
 
   for (final match in balisesXml(contentXml)) {
     if (captureDepth > 0 && nonLuDepth == 0) {
@@ -98,8 +119,15 @@ String extractOdtPlainText(String contentXml,
       verifieLongueur(brut,
           maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
       final lu = _decodeXmlEntities(brut);
+      if (lu.isNotEmpty) {
+        if (image && !blancAvant && separeImage(dernier, lu)) {
+          (celluleDepth > 0 ? cellule : buffer).write(' ');
+        }
+        image = false;
+        dernier = lu[lu.length - 1];
+        blancAvant = dernier.trim().isEmpty;
+      }
       (celluleDepth > 0 ? cellule : buffer).write(lu);
-      if (lu.isNotEmpty) blancAvant = lu[lu.length - 1].trim().isEmpty;
     }
 
     final tag = match.group(0)!;
@@ -117,6 +145,7 @@ String extractOdtPlainText(String contentXml,
       continue;
     }
     final saut = celluleDepth > 0 ? ' ' : '\n';
+    if (_images.contains(name)) image = true;
     if (_paragraphEndTags.contains(name)) {
       // Début ou fin de paragraphe : une fin de ligne précède la suite.
       blancAvant = true;
