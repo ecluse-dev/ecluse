@@ -1,0 +1,35 @@
+import gzip, json, random, re, sys, unicodedata, collections, glob
+R='/home/claude/ecluse/'
+def plie(m):
+    m=m.replace('œ','oe').replace('æ','ae')
+    return ''.join(c for c in unicodedata.normalize('NFD',m) if unicodedata.category(c)!='Mn')
+def col(f):
+    with gzip.open(R+'packages/ecluse_reference/assets/'+f,'rt',encoding='utf-8') as h:
+        return [l.rstrip('\n').split('\t') for l in h]
+pat=col('patronymes_effectifs.tsv.gz')
+noms={plie(l[0].strip()).lower() for l in pat}|{plie(l[0].strip()).lower() for l in col('first_names_effectifs.tsv.gz')}|{plie(l[0].strip()).lower() for l in col('first_names.txt.gz')}
+src=open(R+'packages/ecluse_redact/lib/src/heuristics/vocabulaire_courant.dart',encoding='utf-8').read()
+vocab=set(''.join(re.findall(r"'([^'\\]*)'",src[src.index('...('):])).split())
+r=random.Random(1329)
+syl=['so','an','ig','py','ri','zel','va','nou','ka','li','eo','wen','ylo','dra','mé','ta','ïa','ko','ru','sha','nel','vi','oz','bé','fa','ju','tho','ly','mio','zan']
+def invente(a,b):
+    while True:
+        m=''.join(r.choice(syl) for _ in range(r.randint(a,b)))
+        if 4<=len(m)<=11 and plie(m) not in noms and plie(m) not in vocab: return m.capitalize()
+def eff(l):
+    try: return sum(int(x) for x in l[1:] if x.isdigit())
+    except Exception: return 0
+top=[l[0] for l in sorted(pat,key=eff,reverse=True)[:400] if l[0].isalpha()]
+phr=["Il dit que {} était là.","{} a appelé ce matin.","J'ai vu {} hier soir.","La demande de {} est arrivée.","Nous attendons {} demain.",
+ "Peux-tu rappeler {} avant midi ?","Compte rendu\n{} n'a pas dormi.","Le rendez-vous avec {} est déplacé.","Selon {}, tout va bien.","Merci de prévenir {}."]
+pers=[]
+for i in range(200):
+    p=invente(2,2); n=(r.choice(top) if i<100 else invente(2,3)).upper()
+    pers.append({'t':phr[i%10].format(p+' '+n),'p':p,'n':n,'inv':i>=100})
+# temoins ecrits avant toute regle
+tetes=("Bilan Salle Unité Pôle Service Projet Logiciel Zone Dossier Formation Réunion Protocole Résidence Bâtiment Aile Module Application Portail Plateforme Atelier "
+ "Commission Groupe Réseau Espace Point Étape Phase Lot Version Code Accès Poste Secteur Équipe Cellule Comité Programme Dispositif Contrat Volet "
+ "Orbis Medigest Planipro Clinisys Ennov Osiris Hestia Titan Cortexa Sillage").split()
+caps="SANTÉ TILLEUL MARTIN HORIZON PHOENIX QUALITÉ NUIT SUD ALPHA MERCURE AUTONOMIE CÈDRE DUBOIS SOINS VIGILANCE OMEGA ÉVASION BOREAL JAURÈS MÉMOIRE".split()
+tem=[{'t':phr[i%10].format(tetes[i%50]+' '+caps[(i*7+i//50)%20])} for i in range(200)]
+json.dump({'pers':pers,'tem':tem},open(sys.argv[1]+'/in.json','w'),ensure_ascii=False)

@@ -60,6 +60,104 @@ final class InitialeLibelleDetector implements EntityDetector {
 
   static final RegExp _unNom = RegExp(_nom);
 
+  // P2-1321 : compte rendu de réunion. Hors des libellés ci-dessus, « J. Nom »
+  // restait en clair en puce, derrière un rôle, « Responsable : » ou « → ».
+
+  /// Titre qui fait d'un texte un compte rendu.
+  static final RegExp _compteRendu = RegExp(
+      r'^[ \t]*(?:Compte[- ]rendu|COMPTE[- ]RENDU|Proc[èe]s-verbal|'
+      r'Relev[ée] de (?:la r[ée]union|d[ée]cisions)|Pr[ée]sente?s?|'
+      r'Excus[ée]e?s?|Absente?s? excus[ée]e?s?)\b',
+      multiLine: true);
+
+  /// Titre seul sur sa ligne : les lignes qui le suivent, jusqu'à la ligne
+  /// vide, sont des places de personne.
+  static final RegExp _titreDeListe =
+      RegExp(r'^[ \t]*(?:Pr[ée]sente?s?|Excus[ée]e?s?|Absente?s? excus[ée]e?s?|'
+          r'Relev[ée] de d[ée]cisions)[ \t\u00A0\u202F]*:?[ \t]*$');
+
+  /// « J. Nom » en tête de ligne, de puce ou de cellule, suivi de ce qui suit
+  /// une personne et non d'un autre mot.
+  static final RegExp _enListe =
+      RegExp('(?:^[ \\t]*(?:[-–•*][ \\t]*)?|[\\t|][ \\t]*)($_nom)'
+          r'(?=[ \t\u00A0\u202F]*(?:$|[,(:;|\t—–]|\.[ \t]*$))');
+
+  static final RegExp _lettreEnTete =
+      RegExp(r'^[ \t]*(?:[-–•*][ \t]*)?([A-Z])\.');
+
+  /// Derrière un rôle, « Responsable : », « Absents excusés : » ou « → ».
+  static final RegExp _apresRole = RegExp(
+      '(?:(?:^[ \\t]*(?:[-–•*][ \\t]*)?'
+      '(?:(?:Vice-)?[Pp]r[ée]sidente?|Directeur|Directrice|Tr[ée]sori(?:er|[èe]re)|'
+      'Secr[ée]taire|Charg[ée]e? de mission|Coordinat(?:eur|rice)|'
+      'Infirmi(?:er|[èe]re)|Comptable|Cheffe?|R[ée]f[ée]rente?|Stagiaire|'
+      'Animat(?:eur|rice|ion)|Rapporteure?|M[ée]decin|Psychologue|'
+      'Pr[ée]sid[ée] par|Absente?s? excus[ée]e?s?)'
+      // « Responsable de site », « Secrétaire de séance ».
+      '(?:[ \\t]+[a-zà-öø-ÿ’\']+){0,3}'
+      '[ \\t\u00A0\u202F]*:'
+      '|Responsables?[ \\t\u00A0\u202F]*:|→)'
+      '[ \\t\u00A0\u202F]*)($_nom)',
+      multiLine: true);
+
+  /// Une liste lettrée (« A. Budget », « B. Travaux ») n'est pas une liste de
+  /// personnes : ces mots de document restent lisibles.
+  static const Set<String> _motsDeDocument = {
+    'annexe', 'annexes', 'introduction', 'conclusion', 'budget',
+    'calendrier', //
+    'planning', 'travaux', 'finances', 'divers', 'synthèse', 'objectifs',
+    'contexte', 'devis', 'bilan', 'formation', 'sécurité', 'communication',
+    'organisation', 'logistique', 'effectifs', 'horaires', 'inventaire',
+  };
+
+  List<(int, String)> _placesDeCompteRendu(String text) {
+    if (!_compteRendu.hasMatch(text)) return const [];
+    final places = <(int, String)>[];
+    for (final m in _apresRole.allMatches(text)) {
+      final nom = m.group(1)!;
+      places.add((m.end - nom.length, nom));
+    }
+    var debut = 0;
+    var dansLaListe = false;
+    var decisions = false;
+    final bloc = <(int, String)>[];
+    // Lues sur toutes les lignes, même celles qui ne sont pas des noms : « - A.
+    // Achat du four », « - B. Peinture ».
+    final lettres = <String>[];
+    void ferme() {
+      // « - A. … », « - B. … » sous un relevé : une liste lettrée.
+      final lettree = decisions &&
+          lettres.length > 1 &&
+          lettres[0] == 'A' &&
+          lettres[1] == 'B';
+      if (!lettree) places.addAll(bloc);
+      bloc.clear();
+      lettres.clear();
+    }
+
+    for (final ligne in text.split('\n')) {
+      final nue = ligne.replaceFirst(RegExp(r'\r$'), '');
+      if (_titreDeListe.hasMatch(nue)) {
+        ferme();
+        dansLaListe = true;
+        decisions = nue.trimLeft().startsWith('Relev');
+      } else if (nue.trim().isEmpty) {
+        ferme();
+        dansLaListe = false;
+      } else if (dansLaListe) {
+        final lettre = _lettreEnTete.firstMatch(nue);
+        if (lettre != null) lettres.add(lettre.group(1)!);
+        for (final m in _enListe.allMatches(nue)) {
+          final nom = m.group(1)!;
+          bloc.add((debut + m.start + m.group(0)!.length - nom.length, nom));
+        }
+      }
+      debut += ligne.length + 1;
+    }
+    ferme();
+    return places;
+  }
+
   /// Mots outils écartés derrière une initiale. Lecture seule : sert au
   /// signalement des homonymes de patronymes (P2-316, `NameDetector`).
   static Set<String> get outilsEcartes => _outils;
@@ -85,31 +183,41 @@ final class InitialeLibelleDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     if (casseDuTexte(text) != CasseTexte.ordinaire) return const [];
     final out = <DetectedEntity>[];
+    final places = <(int, String)>[];
     for (final ligne in _ligne.allMatches(text)) {
       final liste = ligne.group(1)!;
       final base = ligne.end - liste.length;
       for (final m in _unNom.allMatches(liste)) {
-        final patronyme =
-            m.group(0)!.substring(m.group(0)!.lastIndexOf('.') + 1).trimLeft();
-        if (_motOutil(patronyme)) continue;
-        // « J. Le Directeur » : derrière une particule, un nom commun reste
-        // lisible.
-        final mots = patronyme.split(_blancOuApostrophe);
-        if (mots.length > 1 &&
-            (_motOutil(mots.last) ||
-                _fonctions.contains(mots.last.toLowerCase()) ||
-                MetierPatronymeDetector.pasUnNom
-                    .contains(mots.last.toLowerCase()))) {
-          continue;
-        }
-        out.add(DetectedEntity(
-          type: EntityType.nom,
-          start: base + m.start,
-          end: base + m.end,
-          value: m.group(0)!,
-          confidence: 0.6,
-        ));
+        places.add((base + m.start, m.group(0)!));
       }
+    }
+    for (final (debut, nom) in _placesDeCompteRendu(text)) {
+      final mot = nom.substring(nom.lastIndexOf('.') + 1).trim().toLowerCase();
+      if (!_motsDeDocument.contains(mot) && !places.any((p) => p.$1 == debut)) {
+        places.add((debut, nom));
+      }
+    }
+    places.sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (debut, nom) in places) {
+      final patronyme = nom.substring(nom.lastIndexOf('.') + 1).trimLeft();
+      if (_motOutil(patronyme)) continue;
+      // « J. Le Directeur » : derrière une particule, un nom commun reste
+      // lisible.
+      final mots = patronyme.split(_blancOuApostrophe);
+      if (mots.length > 1 &&
+          (_motOutil(mots.last) ||
+              _fonctions.contains(mots.last.toLowerCase()) ||
+              MetierPatronymeDetector.pasUnNom
+                  .contains(mots.last.toLowerCase()))) {
+        continue;
+      }
+      out.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: debut + nom.length,
+        value: nom,
+        confidence: 0.6,
+      ));
     }
     return out;
   }
