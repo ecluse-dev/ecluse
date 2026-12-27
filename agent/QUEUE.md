@@ -1577,7 +1577,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1509 | mesure | RPPS : toutes les écritures d’un numéro (décision 357) | - | fusionnée |
 | P2-1510 | mesure | Cartes, comptes, pièces, adresses réseau : la couverture d’ensemble, remesurée (décision 357) | - | à faire |
 | P2-1511 | code | Fuite, PRIORITAIRE : une liste à tabulations exportée en PDF laisse les noms en clair (décision 359) | - | à faire |
-| P2-1512 | spec | PDF exporté avec un émoji : refus `type3_ressource_citee` (décision 359) | - | à faire |
+| P2-1512 | spec | PDF exporté avec un émoji : refus `type3_ressource_citee` (décision 359) | - | PR ouverte |
 | P2-1513 | code | Une courte liste écrite de prénoms d’autres langues (décision 359) | - | à faire |
 | P2-1514 | code | Score : « né en 1944 » compte comme un âge (décision 359) | - | à faire |
 | P2-1515 | code | Vocabulaire courant : quatorze mots écrits à la main, dans un fichier à part (décision 359) | - | à faire |
