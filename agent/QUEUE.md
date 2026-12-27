@@ -1506,7 +1506,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1438 | code | Démo au téléphone : cases, boutons et liens à 44 points (décision 345) | - | à faire |
 | P2-1439 | mesure | Démo : temps d’attente sur des documents longs et variés (décision 345) | - | à faire |
 | P2-1440 | mesure | Démo : mémoire du serveur sous gros fichiers (décision 345) | - | à faire |
-| P2-1441 | mesure | Réponses hostiles : ce que la restauration accepte (décision 345) | - | à faire |
+| P2-1441 | mesure | Réponses hostiles : ce que la restauration accepte (décision 345) | - | PR ouverte |
 | P2-1442 | code | Texte supprimé ou déplacé d’un `.docx` : le dire (décision 345) | - | à faire |
 | P2-1443 | mesure | Démo : lecteur d’écran, contraste, ordre de lecture (décision 345) | - | à faire |
 | P2-1444 | doc | Déroulé de démonstration de dix minutes, sur textes synthétiques (décision 345) | - | à faire |
