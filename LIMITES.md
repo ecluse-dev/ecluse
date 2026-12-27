@@ -7424,3 +7424,13 @@ en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
 cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
 ne lit pas encore ce champ.
+
+## Nom suivi d'un code de planning (P2-1531)
+
+Dans « Quorvaux Julie⇥Matin », le code entrait dans le nom. Il est rendu au texte quand le nom qui précède la
+tabulation a au moins deux mots et que tout ce qui suit est un **code de planning d'une liste fermée** (Matin, Soir,
+Nuit, Jour, Repos, Formation, Congé, CA, CP, RTT, RH, Récup, Férié, Astreinte, Maladie, Absent, M1, J2, S1, N…).
+
+**Coût** : « Matin » ou « Soir » sont aussi des patronymes. Écrit seul dans la cellule qui suit un nom complet, un tel
+patronyme n'est plus masqué par ce détecteur. **Restent masqués à tort** : un code hors liste ; un code derrière un nom
+d'un seul mot ; dans « Prénom Nom⇥Matin », les cas où une autre lecture prend le code (16 sur 200, inchangés).

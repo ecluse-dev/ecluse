@@ -23,19 +23,32 @@ const Set<String> _fonctions = {
 
 final RegExp _blancs = RegExp(r'[ \t\u00A0\u202F]+');
 
+/// P2-1531 : « Quorvaux Julie⇥Matin » : le code horaire d'un planning entrait
+/// dans le nom (200 lignes sur 200, mesure P2-1507). Liste fermée. Plusieurs de
+/// ces mots (« Matin », « Soir ») sont aussi des patronymes : ils ne sont donc
+/// rendus au texte que derrière un nom **déjà complet**, de deux mots au moins.
+const Set<String> _codesDePlanning = {
+  'matin', 'soir', 'nuit', 'jour', 'journée', 'repos', 'formation', 'congé', //
+  'congés', 'ca', 'cp', 'rtt', 'rh', 'récup', 'récupération', 'férié',
+  'astreinte', 'maladie', 'absent', 'absente', 'absence',
+  'm1', 'm2', 'j1', 'j2', 's1', 's2', 'n', 'n1', 'n2',
+};
+
 /// [entite] arrêtée avant la tabulation quand tout ce qui la suit est une
-/// fonction de la liste ; [entite] telle quelle sinon (« Mme Claire⇥Durand »).
+/// fonction de la liste, ou un code de planning derrière au moins deux mots ;
+/// [entite] telle quelle sinon (« Mme Claire⇥Durand »).
 DetectedEntity sansFonctionApresTabulation(DetectedEntity entite) {
   final valeur = entite.value;
   for (var t = valeur.indexOf('\t'); t >= 0; t = valeur.indexOf('\t', t + 1)) {
     final suite = valeur.substring(t).trim();
-    if (suite.isEmpty ||
-        !suite
-            .split(_blancs)
-            .every((m) => _fonctions.contains(m.toLowerCase()))) {
+    if (suite.isEmpty) continue;
+    final mots = suite.toLowerCase().split(_blancs);
+    final nom = valeur.substring(0, t).trimRight();
+    if (!mots.every(_fonctions.contains) &&
+        !(mots.every(_codesDePlanning.contains) &&
+            nom.trimLeft().split(_blancs).length >= 2)) {
       continue;
     }
-    final nom = valeur.substring(0, t).trimRight();
     if (nom.isEmpty) return entite;
     return DetectedEntity(
       type: entite.type,
