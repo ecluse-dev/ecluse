@@ -3520,6 +3520,7 @@ final class NameDetector implements EntityDetector {
         _civilitesEtTitres.contains(plat) ||
         _motsVoisinsNeutres.contains(bas) ||
         _salutations.contains(mot) ||
+        _politesseAbregee.hasMatch(mot) ||
         _prepositionsDeTete.contains(bas) ||
         _prepositionsHomonymes.contains(bas) ||
         verbesDeConsigne.contains(bas) ||
