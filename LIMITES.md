@@ -7311,3 +7311,9 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+## « Prénom Nom et Prénom Nom » à prénoms rares (P2-1481)
+
+Aux places de P2-1466, les deux noms sont lus quand les **deux** prénoms sont au fichier des prénoms. Si l'un d'eux n'y
+est pas, la ligne n'est pas lue et le prénom rare de l'autre part en clair. Trois personnes sur une ligne, « & » et « / »
+ne sont pas lus.

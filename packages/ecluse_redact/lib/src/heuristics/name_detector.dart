@@ -3793,39 +3793,65 @@ final class NameDetector implements EntityDetector {
       if (ligne.isEmpty || ligne.length > 60) continue;
       final tiret = _tiretDeSignature.firstMatch(ligne);
       if (tiret != null) ligne = ligne.substring(tiret.end);
-      final m = _prenomParticuleNom.firstMatch(ligne);
-      if (m == null) continue;
+      // P2-1481 : « A B et C D », deux personnes sur une ligne.
+      final deux = _deuxPersonnes.firstMatch(ligne);
+      final segments = <(RegExpMatch, int)>[];
+      if (deux != null) {
+        final a = _prenomParticuleNom.firstMatch(deux.group(1)!);
+        final b = _prenomParticuleNom.firstMatch(deux.group(2)!);
+        // Les deux prénoms doivent être au fichier : sinon la ligne n'est pas
+        // lue.
+        if (a != null && b != null) {
+          segments
+            ..add((a, 0))
+            ..add((b, ligne.length - deux.group(2)!.length));
+        }
+      } else {
+        final m = _prenomParticuleNom.firstMatch(ligne);
+        if (m != null) segments.add((m, 0));
+      }
+      if (segments.isEmpty) continue;
       final avant = i == 0 ? '' : lignes[i - 1].group(0)!.trim();
       if (avant.isNotEmpty && !_finDeBloc.hasMatch(avant)) continue;
-      final prenom = m.group(1)!;
-      final particule = m.group(2);
-      final nom = m.group(3)!;
-      if (!_patronymeDeSignature(nom) ||
-          motsDeDocument.contains(_plat(nom)) ||
-          motsDeDocument.contains(_plat(prenom))) {
-        continue;
+      final debutLigne = lignes[i].start + brute.indexOf(ligne);
+      final lus2 = <(int, int, int, bool, bool)>[];
+      for (final (m, decalage) in segments) {
+        final prenom = m.group(1)!;
+        final particule = m.group(2);
+        final nom = m.group(3)!;
+        if (!_patronymeDeSignature(nom) ||
+            motsDeDocument.contains(_plat(nom)) ||
+            motsDeDocument.contains(_plat(prenom))) {
+          break;
+        }
+        final forme =
+            particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
+        // Derrière un tiret, seule la règle du prénom rare lit la ligne.
+        final connu = tiret == null && forme && _prenomDeSignature(prenom);
+        final rare = particule == null &&
+            !_enCapitales(prenom) &&
+            !_enCapitales(nom) &&
+            _prenomRare(prenom) &&
+            _motInconnu(prenom) &&
+            !_motDEnseignePossible(prenom);
+        // Dans une paire, un prénom courant compte aussi : l'autre est rare
+        // ou la ligne est déjà lue.
+        final courant = deux != null &&
+            particule == null &&
+            !_enCapitales(prenom) &&
+            !_enCapitales(nom) &&
+            _prenomDeSignature(prenom);
+        if (!connu && !rare && !courant) break;
+        final debut = debutLigne + decalage;
+        lus2.add((
+          debut,
+          debut + m.group(0)!.length,
+          i,
+          !connu,
+          !connu && (tiret != null || i == derniere),
+        ));
       }
-      final forme =
-          particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
-      // Derrière un tiret, seule la règle du prénom rare lit la ligne.
-      final connu = tiret == null && forme && _prenomDeSignature(prenom);
-      if (!connu &&
-          (particule != null ||
-              _enCapitales(prenom) ||
-              _enCapitales(nom) ||
-              !_prenomRare(prenom) ||
-              !_motInconnu(prenom) ||
-              _motDEnseignePossible(prenom))) {
-        continue;
-      }
-      final debut = lignes[i].start + brute.indexOf(ligne);
-      noms.add((
-        debut,
-        debut + ligne.length,
-        i,
-        !connu,
-        !connu && (tiret != null || i == derniere),
-      ));
+      if (lus2.length == segments.length) noms.addAll(lus2);
     }
     if (noms.isEmpty) return const [];
 
@@ -3955,6 +3981,9 @@ final class NameDetector implements EntityDetector {
   static bool _prenomRare(String mot) => _prenomsRares.contains(normName(mot));
 
   static final RegExp _tiretDeSignature = RegExp('^[—–-][ \t\u00A0]+');
+
+  static final RegExp _deuxPersonnes =
+      RegExp('^(.+?)[ \t\u00A0]+et[ \t\u00A0]+(.+)\$');
 
   /// Mot que les textes écrivent aussi comme un mot ordinaire (« Côte »,
   /// « Alliance ») ou qui désigne une structure : seul, il ne prouve pas une
