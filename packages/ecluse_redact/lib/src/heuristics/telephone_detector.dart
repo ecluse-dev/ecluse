@@ -597,7 +597,74 @@ final class TelephoneDetector implements EntityDetector {
   /// régularisés est lu **en plus** : une lecture de [text] n'est jamais
   /// retirée ni raccourcie.
   @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> detect(String text) =>
+      _coupeAuxDates(text, _lisToutes(text));
+
+  /// Date entière (jour, mois, année pleine, même séparateur) suivie d'une
+  /// **tabulation**, la limite d'une colonne : « 12/05/1950⇥06 39 … ». Devant
+  /// une espace, une insécable ou un saut de ligne, la lecture reste entière
+  /// (P2-404, P2-414).
+  static final RegExp _dateDeColonne = RegExp(
+    '(?<![0-9])(?:0?[1-9]|[12][0-9]|3[01])([ .\\-/\u00A0\u202F])'
+    '(?:0?[1-9]|1[0-2])\\1(?:19|20)[0-9]{2}(?=[ \u00A0\u202F]*\t)',
+  );
+
+  /// P2-1392 : dans un tableau, la date de la colonne voisine et le numéro
+  /// (ou le numéro de chambre) ne faisaient qu'une lecture, et la date de
+  /// naissance partait sous `[TELEPHONE]`. Une lecture qui **dépasse** la fin
+  /// d'une date est coupée là, en deux : les blancs seuls sont lâchés, aucun
+  /// chiffre. La date garde une entité à elle, sous la confiance de
+  /// [DateNaissanceDetector], qui l'emporte donc quand il la lit ; sinon elle
+  /// reste masquée comme avant.
+  static List<DetectedEntity> _coupeAuxDates(
+      String text, List<DetectedEntity> lues) {
+    if (lues.isEmpty) return lues;
+    final dates = _dateDeColonne.allMatches(text).toList();
+    if (dates.isEmpty) return lues;
+    final sortie = <DetectedEntity>[];
+    final vus = <(int, int)>{};
+    for (final e in lues) {
+      // Première date qui finit après le début de la lecture.
+      var bas = 0, haut = dates.length;
+      while (bas < haut) {
+        final milieu = (bas + haut) >> 1;
+        if (dates[milieu].end <= e.start) {
+          bas = milieu + 1;
+        } else {
+          haut = milieu;
+        }
+      }
+      var debut = e.start;
+      void pose(int a, int b, double confiance) {
+        if (!vus.add((a, b))) return;
+        sortie.add(DetectedEntity(
+          type: EntityType.telephone,
+          start: a,
+          end: b,
+          value: text.substring(a, b),
+          confidence: confiance,
+        ));
+      }
+
+      for (var i = bas; i < dates.length && dates[i].end < e.end; i++) {
+        final date = dates[i];
+        final suite = _blancs.matchAsPrefix(text, date.end)!.end;
+        if (suite >= e.end || date.end <= debut) continue;
+        final a = debut < date.start ? debut : date.start;
+        // La date seule, ou la date et ce qui la précède dans la lecture.
+        pose(a, date.end, a == date.start ? 0.5 : e.confidence);
+        debut = suite;
+      }
+      if (debut == e.start) {
+        if (vus.add((e.start, e.end))) sortie.add(e);
+      } else {
+        pose(debut, e.end, e.confidence);
+      }
+    }
+    return sortie..sort((a, b) => a.start - b.start);
+  }
+
+  List<DetectedEntity> _lisToutes(String text) {
     final lues = _lis(text);
     final regularise = _regularise(text);
     if (regularise == null) return lues;

@@ -93,7 +93,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   en tête de ligne, deux-points, puis des « initiale, nom » séparés par une
   virgule, un point-virgule ou « et », parenthèses admises entre deux. **Restent
   en clair** : ce libellé au milieu d'une ligne, sans deux-points, la liste
-  renvoyée à la ligne, les noms après un autre séparateur, et un texte écrit
+  renvoyée à la ligne, les noms après un autre séparateur, une liste qui
+  commence par autre chose qu'une initiale (« L’EHPAD, J. Zelgof »), et un texte écrit
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Germes
   présents : C. Difficile »).
@@ -7189,3 +7190,10 @@ nom** (« P. Nom », « J.-P. de Nom ») est masquée, même sans colonne « Nom
 lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 tableaux sans personne inchangés.
 **Coût** : « E. Coli » placé sous un tel en-tête serait masqué (sous « Germe » ou « Molécule », il reste lisible).
 **Pas couvert** : un en-tête hors de la liste, un nom sans initiale sous ces en-têtes, deux personnes dans une cellule.
+
+## « J. Nom » avec son métier, et « Appelant : » (P2-1400)
+
+« J. Nom » seul sur sa ligne est masqué quand un métier d'une liste fermée le suit, et derrière « Appelant : »,
+« Appelante : » ou « Rédigé par : ». **Restent en clair** : au milieu d'une phrase (« Bonne journée. J. Nom »), derrière un
+tiret sans métier (« — J. Nom »), suivi d'un métier absent de la liste, et un patronyme qui est aussi un mot courant ou
+une grande commune. **Masqué à tort** : un sigle inconnu des listes, précédé d'une initiale et suivi d'un métier.
