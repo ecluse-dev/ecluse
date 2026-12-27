@@ -20,6 +20,7 @@ void main() {
         'oluwaseun adeyemi',
         'thandiwe mbatha',
         'mirio quorvalo',
+        'julie quorvaux',
       ]) {
         final rendu = await masque('Voici le document.\n\n$formule\n\n$nom');
         for (final mot in nom.split(' ')) {

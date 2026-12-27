@@ -1663,17 +1663,29 @@ final class NomMinusculesDetector implements EntityDetector {
     final fin = debut + queue.trimRight().length;
     final commence = fin - second.length;
     final ouvre = queue.lastIndexOf(premier, commence - debut - 1) + debut;
-    if (lus.any((e) => e.start < fin && e.end > ouvre)) return lus;
+    // Un prénom connu est déjà lu (« [prénom] nom ») : seul le reste encore
+    // en clair s'ajoute.
+    var reste = ouvre;
+    for (final e in lus) {
+      if (e.start < fin && e.end > reste) {
+        if (e.start > reste) return lus;
+        reste = e.end;
+      }
+    }
+    while (reste < fin && text[reste].trim().isEmpty) {
+      reste++;
+    }
+    if (reste >= fin) return lus;
     return [
       ...lus,
       DetectedEntity(
         type: EntityType.nom,
-        start: ouvre,
+        start: reste,
         end: fin,
-        value: text.substring(ouvre, fin),
+        value: text.substring(reste, fin),
         confidence: 0.5,
       ),
-    ];
+    ]..sort((a, b) => a.start - b.start);
   }
 
   bool _motPeuCourant(String mot) {
