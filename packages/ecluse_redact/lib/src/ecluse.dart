@@ -568,7 +568,9 @@ abstract final class Ecluse {
     for (final e in entites) {
       if (e.type != EntityType.nom) continue;
       yield e.value;
+      // « Mme Rousseau Mme Hamel » : une civilité ouvre une autre personne.
       if (precedent != null &&
+          !commenceParCivilite(e.value) &&
           _blancDeLigne.hasMatch(text.substring(precedent.end, e.start))) {
         yield '${precedent.value} ${e.value}';
       }

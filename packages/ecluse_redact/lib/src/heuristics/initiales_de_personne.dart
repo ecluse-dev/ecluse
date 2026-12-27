@@ -44,6 +44,10 @@ const Set<String> _civilites = {
   'mademoiselle', 'dr', 'dr.', 'docteur', 'pr', 'pr.', 'me', 'maître',
 };
 
+/// Vrai si [nom] s'ouvre par une civilité (« Mme Hamel »).
+bool commenceParCivilite(String nom) =>
+    _civilites.contains(nom.split(_separateurs).first.toLowerCase());
+
 const Set<String> _particules = {
   'de', 'du', 'des', 'd', 'le', 'la', 'l', 'von', 'van', 'den', 'der', 'el', //
 };

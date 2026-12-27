@@ -46,4 +46,15 @@ void main() {
     expect(r.maskedText, contains('G.L.O.'));
     expect(r.maskedText, contains('A.O.L.G.B.'));
   });
+
+  test('deux personnes côte à côte ne font pas un nom', () async {
+    for (final (a, b, sigle) in [
+      ('Rousseau', 'Hamel', 'R.H.'),
+      ('Cordier', 'Vasseur', 'C.V.'),
+    ]) {
+      final r =
+          await Ecluse.redact('Mme $a Mme $b\nLe service $sigle est prévenu.');
+      expect(r.maskedText, contains(sigle), reason: sigle);
+    }
+  });
 }
