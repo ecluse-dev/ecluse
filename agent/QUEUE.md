@@ -1409,7 +1409,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1340 | code | Fuite : liste d’une seule colonne sous « Nom » ou « Patient », 100 sur 100 (décision 333) | - | à faire |
 | P2-1341 | code | Sur-masquage : « un petit pain » devient « un [NOM] pain » dans un `Dossier` qui connaît Mme Petit (décision 333) | - | à faire |
 | P2-1342 | mesure | CV, lettres de motivation, comptes rendus d’entretien : noms et numéros en clair (décision 333) | - | PR ouverte |
-| P2-1343 | mesure | Excel : commentaires, feuilles masquées, en-têtes d’impression, noms de feuilles, cellules fusionnées (décision 333) | - | à faire |
+| P2-1343 | mesure | Excel : commentaires, feuilles masquées, en-têtes d’impression, noms de feuilles, cellules fusionnées (décision 333) | - | PR ouverte |
 | P2-1344 | code | « Il dit que Soanig DURAND était là » : voie C de P2-1329, liste de mots générée (décision 333) | - | à faire |
 | P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | à faire |
 | P2-1346 | code | Fuite : signature en capitales sans courriel à son nom, fiche F2 de P2-1326 (décision 334) | - | PR ouverte |
