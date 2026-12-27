@@ -87,6 +87,22 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **« pr » en minuscules, pour « pour » (P2-1335, décision 332)** : derrière « pr », « toi », « moi », « eux », « ça »,
   « prendre », « info », « repas », « famille » et « rdv » restent lisibles. Une personne appelée « Toi » ou « Moi »,
   écrite « pr toi » tout en minuscules, reste donc en clair. Tout autre mot est masqué comme avant (« pr lundi »).
+
+- **Fonction derrière une tabulation (P2-1322)** : « M. X⇥Infirmière » laisse la fonction lisible pour une liste fermée de
+  fonctions absentes des fichiers de l'Insee. « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef »,
+  « Cuisinier », « Veilleur » et « Jardinier » sont aussi des noms et restent masqués avec le nom.
+
+- **Liste derrière un libellé précédé d'autres mots (P2-1429)** : « Élus
+  présents : F. Zelgof, S. Quorvaux ». Masqué : trois mots au plus devant
+  « présents », « excusés », « absents », « participants » ou « destinataires »,
+  en tête de ligne, deux-points, puis des « initiale, nom » séparés par une
+  virgule, un point-virgule ou « et », parenthèses admises entre deux. **Restent
+  en clair** : ce libellé au milieu d'une ligne, sans deux-points, la liste
+  renvoyée à la ligne, les noms après un autre séparateur, une liste qui
+  commence par autre chose qu'une initiale (« L’EHPAD, J. Zelgof »), et un texte écrit
+  en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
+  une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
+  absents : T. Fièvre ») ; « Germes », « Bactéries » et « Souches » en tête de ligne sont écartés.
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
@@ -887,6 +903,12 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
   voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **Colonne « RPPS » (P2-1380).** Sous un en-tête « RPPS », « N° RPPS » ou
+  « Numéro RPPS » d'un tableau à barres, tabulations, points-virgules ou
+  virgules, une cellule qui n'est qu'un nombre à la forme d'un RPPS est masquée,
+  clé fausse comprise. **Restent en clair** : sous un autre en-tête (« Identifiant
+  national », « ADELI/RPPS »), dans un tableau d'une seule colonne, ou quand la
+  cellule porte autre chose que le numéro.
   **Blancs (P2-1379).** Pour le NIR, le RPPS et l'ADELI, les groupes de
   chiffres peuvent être séparés par des blancs en nombre quelconque
   (insécables, fines, tabulations, espaces doublées), un point ou un trait
