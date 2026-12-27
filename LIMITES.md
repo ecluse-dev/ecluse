@@ -7020,7 +7020,8 @@ l'une des parties est un prénom et manque à la liste des mots de service (« C
 
 **Signature en capitales sans courriel (P2-1346, F2).** Une ligne seule « PRÉNOM NOM » ou « MAÎTRE PRÉNOM NOM », ou « NOM » au-dessus
 d'un prénom, est masquée quand elle ouvre un bloc et qu'un téléphone ou une adresse suit dans les quatre lignes. **Restent en
-clair** : un prénom absent des listes sans « MAÎTRE » ni ligne de fonction sous le nom ; un nom qui est aussi un mot courant dans la
+clair** : un prénom absent des listes sans « MAÎTRE » ni ligne de fonction sous le nom ; le même en tête
+de document, où rien ne le distingue d'un titre (« TABLEAU NUTRITION ») ; un nom qui est aussi un mot courant dans la
 forme « NOM⏎Prénom » ; « PRÉNOM NOM » sous une autre ligne non close (un nom de service) ; les noms en trois mots. Sur 400 blocs
 inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee : 246 noms de famille en clair avant, 3 après.
 **Masqué à tort** : une raison sociale de deux mots en capitales qui commence par un prénom, ou faite de deux mots absents des

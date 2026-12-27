@@ -3306,6 +3306,7 @@ final class NameDetector implements EntityDetector {
     if (!text.contains('\n')) return const [];
     final lignes = _ligne.allMatches(text).toList();
     final noms = <(int, int)>[];
+    final premierTexte = text.indexOf(RegExp(r'\S'));
     final ouvertures = <int>[];
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
@@ -3328,9 +3329,15 @@ final class NameDetector implements EntityDetector {
               !_looksLikeKnownFirstName(_plat(prenom))) {
             continue;
           }
-        } else if (!_motInconnu(prenom) ||
-            !_motInconnu(nom) ||
-            (!maitre && !_fonctionDessous(lignes, i))) {
+        } else if (
+            // « COMPTE RENDU », « TABLEAU NUTRITION » : le titre d'un document
+            // l'ouvre, une signature suit un texte.
+            (!maitre &&
+                    (motsDeDocument.contains(_plat(prenom)) ||
+                        debut == premierTexte)) ||
+                !_motInconnu(prenom) ||
+                !_motInconnu(nom) ||
+                (!maitre && !_fonctionDessous(lignes, i))) {
           continue;
         }
         final finPrenom = debut + ligne.lastIndexOf(nom);
@@ -3348,6 +3355,7 @@ final class NameDetector implements EntityDetector {
       if (!_motSeul.hasMatch(prenom) ||
           !_patronymeDeSignature(ligne) ||
           estMotCourant(ligne.toLowerCase()) ||
+          motsDeDocument.contains(_plat(ligne)) ||
           !(_prenomDeSignature(prenom) ||
               (_motInconnu(ligne) &&
                   _motInconnu(prenom) &&

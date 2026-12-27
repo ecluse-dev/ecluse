@@ -66,4 +66,16 @@ void main() {
     expect(await _masque('--\nQUORVALEC\nClaire\nSecrétaire'),
         contains('QUORVALEC'));
   });
+
+  test('le titre d\'un document au-dessus d\'un téléphone reste lisible',
+      () async {
+    for (final titre in [
+      'BILAN SANGUIN',
+      'COMPTE RENDU',
+      'TABLEAU NUTRITION'
+    ]) {
+      final r = await Ecluse.redact('$titre\nService de jour\n03 81 22 33 44');
+      expect(r.maskedText, startsWith('$titre\n'), reason: titre);
+    }
+  });
 }
