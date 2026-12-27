@@ -32,4 +32,19 @@ void main() {
       }
     });
   }
+
+  test('derrière un prénom, une civilité ou une étiquette, le mot reste masqué',
+      () async {
+    for (final texte in [
+      'Mme Bav est arrivée.',
+      'Mme. Bav est arrivée.',
+      'Madame\nBav est arrivée.',
+      'Nom : Bav',
+      'Julie Bav sera absente.',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      final avant = r.entities.any((e) => e.value.contains('Bav'));
+      expect(avant, isTrue, reason: texte);
+    }
+  });
 }

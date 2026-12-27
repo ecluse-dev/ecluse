@@ -3851,6 +3851,24 @@ final class NameDetector implements EntityDetector {
   static final RegExp _motHorsPonctuation =
       RegExp(r'[^ \t\n\r\u00A0\u202F,;:!]+');
 
+  /// La formule n'est reconnue qu'en tête de ligne ou derrière une
+  /// ponctuation de phrase : derrière un prénom, une civilité ou une étiquette
+  /// (« Mme Bav », « Nom : Bav »), le mot reste un nom possible.
+  static bool _ouvreUnePolitesse(String text, int debut) {
+    final avant = text.substring(max(0, debut - 40), debut);
+    if (_civiliteJusteAvant.hasMatch(avant)) return false;
+    return _debutDeFormule.hasMatch(avant);
+  }
+
+  static final RegExp _debutDeFormule =
+      RegExp(r'(?:^|[\n\r.,;!?])[ \t\u00A0\u202F]*$');
+
+  static final RegExp _civiliteJusteAvant = RegExp(
+      r'(?<![\p{L}])(?:M|MM|Mr|Mme|Mmes|Mlle|Monsieur|Madame|Mademoiselle|Dr|'
+      r'Docteur|Pr|Me|Ma[îi]tre)\.?,?\s*$',
+      caseSensitive: false,
+      unicode: true);
+
   /// Ôte d'un nom lu les abréviations de politesse ; les mots qui les entourent
   /// restent masqués, chacun à sa place.
   static List<DetectedEntity> _retirePolitesses(
@@ -3866,7 +3884,8 @@ final class NameDetector implements EntityDetector {
       int? debut;
       var fin = e.start;
       for (final m in _motHorsPonctuation.allMatches(e.value)) {
-        if (_politesseAbregee.hasMatch(m.group(0)!)) {
+        if (_politesseAbregee.hasMatch(m.group(0)!) &&
+            _ouvreUnePolitesse(text, e.start + m.start)) {
           retire = true;
           if (debut != null) restes.add((debut: debut, fin: fin));
           debut = null;
