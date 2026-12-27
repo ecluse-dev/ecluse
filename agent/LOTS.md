@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1478, P2-1488, P2-1489, P2-1465, P2-1462
-NOTE DU PILOTE (décision 354) : ton arrêt sur P2-1458 était juste : le correctif de #2094 est autorisé en P2-1478. P2-1459, P2-1460 et P2-1461 passent à la prochaine décision avec code.
+LOT : P2-1491, P2-1492, P2-1478, P2-1488, P2-1489, P2-1493, P2-1462
+NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1459, P2-1460, P2-1461 et P2-1465 sont fusionnées.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
@@ -81,8 +81,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1484, P2-1485, P2-1473, P2-1463, P2-1472, P2-1486, P2-1439
-NOTE DU PILOTE (décision 354) : P2-1438 et P2-1443 sont fusionnées : le thème sombre d’abord, il se voit en rendez-vous.
+LOT : P2-1490, P2-1484, P2-1485, P2-1486, P2-1494
+NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
 NOTE DU PILOTE (décision 329) : P2-1302 et P2-1303 sont fusionnées : deux mesures très utiles.
