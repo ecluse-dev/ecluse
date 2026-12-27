@@ -699,6 +699,14 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **`*_PASS` et `Authorization: Basic`** (P2-1461). Un nom de variable qui
+  finit par `_PASS`, suivi de `=` ou `:` (avec `:`, la valeur porte un chiffre
+  ou un signe) ; et la valeur derrière `Authorization: Basic` ou
+  `Proxy-Authorization: Basic`, si elle se décode en « utilisateur:motdepasse ».
+  **Restent en clair** : « PASS= » ou « DBPASS= » sans soulignement ; « Basic X »
+  sans le nom de l'en-tête ; une valeur coupée, repliée à la ligne ou encodée
+  en latin-1. **Masqués à tort** : la valeur d'une variable `_pass=` qui n'est
+  pas un secret (« blur_pass=gauss »).
   **Tournures de conversation** (P2-1263). Derrière un libellé de la liste,
   « c'est », « temporaire » et « provisoire » sont passés (« Le mot de passe
   c'est X », « MDP temporaire X ») ; et « identifiant(s) … : compte / X » est

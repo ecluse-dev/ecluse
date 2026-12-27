@@ -1526,7 +1526,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1458 | code | Restauration : un jeton écrit avec une espace insécable (décision 349) | - | à faire |
 | P2-1459 | code | Restauration : signaler les jetons déformés passés sous silence (décision 349) | - | à faire |
 | P2-1460 | code | Secrets : `glpat-`, `SG.` et jeton à trois parties nu (décision 349) | - | à faire |
-| P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | à faire |
+| P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | PR ouverte |
 | P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | à faire |
 | P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | à faire |
 | P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | à faire |

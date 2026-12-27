@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' show min;
 
 import '../detection/detector.dart';
@@ -44,6 +45,8 @@ import 'nir_detector.dart';
 /// - **non confirmés chez l'éditeur** (usage courant, sources secondaires) :
 ///   Stripe `whsec_`, Square `sq0atp-`, `sq0csp-`, `EAAA`, Google `GOCSPX-`
 ///   et `ya29.`, adresse de webhook Slack.
+/// P2-1461 : `Authorization: Basic` (RFC 7617, non relue) et les variables
+/// `*_PASS`.
 /// Les expressions ci-dessous sont **réécrites par nous** : la licence de
 /// gitleaks n'a pas été lue sur le dépôt, aucun motif n'est recopié.
 ///
@@ -183,7 +186,9 @@ final class SecretDetector implements Detector {
     '|cl[ée]$_blank+de$_blank+s[ée]curit[ée]'
     '(?:$_blank+(?:du$_blank+)?(?:r[ée]seau|wi-?fi))?'
     '|cl[ée]$_blank+(?:du$_blank+)?r[ée]seau(?:$_blank+wi-?fi)?'
-    '|cl[ée]$_blank+du$_blank+wi-?fi|psk)(?![\\p{L}\\p{N}])',
+    '|cl[ée]$_blank+du$_blank+wi-?fi|psk'
+    // P2-1461 : `DB_PASS=`. Jamais « pass » seul (« pass sanitaire »).
+    '|(?<=[\\p{L}\\p{N}]_)pass(?=["\']?$_blank*[=:]))(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
@@ -353,7 +358,10 @@ final class SecretDetector implements Detector {
         continue;
       }
       final network = _networkLabel.hasMatch(word);
-      var strict = false;
+      // P2-1461 : « render_pass: shadow » n'est pas un mot de passe. Hors
+      // `=`, la valeur d'un `_pass` doit porter un chiffre ou un signe.
+      var strict =
+          word == 'pass' && _assigns.matchAsPrefix(raw, label.end) == null;
       var separator = _afterPunct.matchAsPrefix(raw, label.end);
       if (separator == null) {
         strict = true;
@@ -773,6 +781,26 @@ final class SecretDetector implements Detector {
     }
   }
 
+  /// `Authorization: Basic <base64>` (P2-1461), aussi `Proxy-Authorization`.
+  /// Le groupe 1 n'est masqué que s'il se décode en `utilisateur:motdepasse`.
+  static final RegExp _basic = RegExp(
+    'authorization["\']?$_blank{0,8}[:=]$_blank{0,8}["\']?basic'
+    '$_blank{1,8}([A-Za-z0-9+/_-]{4,4096}={0,2})',
+    caseSensitive: false,
+  );
+
+  /// Vrai si [value], en base64, donne du texte UTF-8 sans caractère de
+  /// contrôle et avec « : » (RFC 7617). Un mot ordinaire derrière « Basic »
+  /// n'y répond pas.
+  static bool _isCredentials(String value) {
+    try {
+      final decoded = utf8.decode(base64.decode(base64.normalize(value)));
+      return decoded.contains(':') && !decoded.codeUnits.any((c) => c < 0x20);
+    } on FormatException {
+      return false;
+    }
+  }
+
   static List<DetectedEntity> _detectSync(String raw) {
     final results = <DetectedEntity>[];
 
@@ -806,6 +834,12 @@ final class SecretDetector implements Detector {
       add(start, start + userinfo.length, _connectionConfidence);
     }
 
+    for (final m in _basic.allMatches(raw)) {
+      final value = m.group(1)!;
+      if (_isCredentials(value)) {
+        add(m.end - value.length, m.end, _labelConfidence);
+      }
+    }
     _detectLabelled(raw, add);
     _detectAccounts(raw, add);
     _detectAttributes(raw, add);
