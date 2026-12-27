@@ -558,8 +558,62 @@ final class TelephoneDetector implements EntityDetector {
     return sortie..addAll(lues.skip(i));
   }
 
+  /// Blancs d'une même ligne (jamais le saut de ligne), comme ceux de
+  /// `DigitCompaction`.
+  static final RegExp _suiteDeBlancs =
+      RegExp(r'[ \t\u00A0\u2000-\u200A\u202F\u3000]+');
+
+  /// Texte où chaque suite de blancs est une seule espace, et position
+  /// d'origine de chacun de ses caractères ; `null` si [text] n'a aucun blanc
+  /// doublé ni inhabituel (la relecture ne donnerait rien de plus).
+  static (String, List<int>)? _regularise(String text) {
+    final sortie = StringBuffer();
+    final index = <int>[];
+    var irregulier = false;
+    var pos = 0;
+    void recopie(int fin) {
+      sortie.write(text.substring(pos, fin));
+      for (var i = pos; i < fin; i++) {
+        index.add(i);
+      }
+    }
+
+    for (final m in _suiteDeBlancs.allMatches(text)) {
+      final blancs = m.group(0)!;
+      if (blancs == ' ' || blancs == '\u00A0' || blancs == '\u202F') continue;
+      irregulier = true;
+      recopie(m.start);
+      sortie.write(' ');
+      index.add(m.start);
+      pos = m.end;
+    }
+    if (!irregulier) return null;
+    recopie(text.length);
+    return (sortie.toString(), index);
+  }
+
+  /// P2-1337 : « au 03  81  22  33  44 » partait en clair, les motifs
+  /// n'admettant qu'un séparateur entre deux groupes. Le texte aux blancs
+  /// régularisés est lu **en plus** : une lecture de [text] n'est jamais
+  /// retirée ni raccourcie.
   @override
   List<DetectedEntity> detect(String text) {
+    final lues = _lis(text);
+    final regularise = _regularise(text);
+    if (regularise == null) return lues;
+    final (texte, index) = regularise;
+    final ajouts = <(int, int)>[];
+    for (final e in _lis(texte)) {
+      final debut = index[e.start];
+      final fin = index[e.end - 1] + 1;
+      if (!lues.any((l) => l.start <= debut && fin <= l.end)) {
+        ajouts.add((debut, fin));
+      }
+    }
+    return _reunis(text, lues, ajouts);
+  }
+
+  List<DetectedEntity> _lis(String text) {
     final results = <DetectedEntity>[];
     final vus = <(int, int)>{};
     void ajoute(int debut, int fin) {

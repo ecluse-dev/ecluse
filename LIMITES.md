@@ -11,14 +11,17 @@ absence de protection connue.
 
 ## Résumé : ce qu'Écluse ne fait pas
 
-Deux pages au plus, pour un DPO, un client ou un agent. Chaque ligne renvoie au
+Pour un DPO, un client ou un agent. Chaque ligne renvoie au
 paragraphe détaillé plus bas. Le détail fait foi ; ce résumé ne le remplace pas.
 En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 
 ### Ce qu'Écluse ne lit pas (formats)
 
-- **Images, scans, PDF-image, manuscrit** : refusés avec un motif, jamais lus
-  à moitié. Voir [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
+- **Images, scans, PDF-image, manuscrit** : refusés avec un motif. Une page de texte d'un PDF
+  qui porte aussi une image est acceptée : le texte de l'image n'est pas lu, avec un
+  avertissement, sauf pour une image atteinte seulement par un XObject de formulaire. Les
+  métadonnées, annotations et champs de formulaire d'un PDF ne sont pas lus non plus. Voir
+  [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
 - **PDF sain refusé avec motif** : une page qui porte une ombre lourde
   (maillage, fonction PostScript longue) est refusée `plafond_operateurs` ; depuis
   P2-617, chaque dégradé simple de la même page ne pèse plus que sa propre ombre, donc
@@ -27,22 +30,25 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   1 500 copies abîmées, mesure P2-28) ; un octet altéré dans le texte d'une
   page n'est pas détecté. Voir [PDF abîmés](#pdf-abîmés--pages-perdues-p2-28) et
   [archives](#intégrité-des-archives-docx-et-odt-p2-27).
-- **Word, Excel et LibreOffice** (`.docx`, `.odt`, `.xlsx`, `.ods`) : refusés avec un motif
-  tant que l'application ne les active pas. Par défaut, seuls le texte et le PDF à texte
+- **Word, Excel, PowerPoint et LibreOffice** (`.docx`, `.odt`, `.xlsx`, `.ods`, `.pptx`,
+  `.odp`) : refusés avec un motif tant que l'application ne les active pas. Par défaut, seuls le texte et le PDF à texte
   natif sont lus. Voir [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
-- **Dans un tableur activé** : feuilles, lignes et colonnes masquées, commentaires et formules
-  ne sont pas lus, mais signalés. Voir
+- **Dans un tableur activé** : feuilles, lignes et colonnes masquées et commentaires ne sont
+  pas lus, mais signalés. D'une formule, seul le dernier résultat enregistré est lu, avec un
+  signalement ; sans résultat enregistré, le fichier est refusé. Voir
   [Tableurs en option](#tableurs-en-option-xlsx-et-ods-p2-810-p2-816-p2-817).
-- **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` activés :
-  non lus, signalés par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
+- **En-têtes, pieds de page et commentaires** de `.docx` et `.odt` activés, et **notes** d'un
+  `.docx` : non lus, signalés par `ignored_parts`. Les notes d'un `.odt` sont lues avec le
+  corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté
+  sans avertissement. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
 - **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi. Une date de naissance dictée en toutes lettres aussi (0 / 60) : voir « Date de naissance dictée en toutes lettres » dans [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
 
 ### Ce qu'Écluse ne détecte pas (limites de détection)
 
-- **Noms et adresses** : des heuristiques, pas des preuves. Un modèle local
-  (un seul candidat mesuré) a été écarté (STOP de P2-90) ; le chantier est gelé,
-  rouvrable sur demande d'un client (`DECISIONS.md`). Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
+- **Noms et adresses** : des heuristiques, pas des preuves. Aucun modèle local n'est
+  intégré : les candidats mesurés n'ont pas atteint les critères (STOP de P2-90 ; puis STOP
+  confirmé sur les noms par la mesure P2-625, décision 259 de `DECISIONS.md`). Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Nom de famille seul, sans civilité** : peut rester en clair à sa première
   mention, sauf derrière « le dossier de » (un nom de trois mots y est masqué en entier,
   en minuscules, en capitales et à majuscule initiale (P2-800), sauf quand un bloc de
@@ -111,8 +117,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 2](#numéro-écrit-avec-une-lettre-à-la-place-dun-chiffre--téléphone-date-de-naissance-finess-rpps-siren-p2-824-p2-827).
 - **Nom lu dans un tableau** : repris seul plus loin dans le même document (« Vu Allard hier. »),
   il est masqué (P2-845). Il peut rester en clair avec une seule case « Nom Prénom » (6,5 à 13,5 %
-  des documents mesurés), dans le document suivant du même dossier, ou pour une partie d'un nom
-  composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
+  des documents mesurés), dans le document suivant du même dossier quand il y est écrit tout en
+  minuscules ou se lit aussi comme un mot (P2-1242), ou pour une partie d'un nom composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
   inventaire) fait masquer ces mots partout dans le document. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **En-têtes de colonne soudés** (P2-1045, P2-1065) : « nom » ou « prénom » joint à un mot de
@@ -130,7 +136,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   de l'information. Voir
   [§ 5.4](#coûts-acceptés-des-numéros-relus-comme-après-un-ocr-p2-826-p2-837).
 - **Dates d'événement** (admission, rendez-vous, échéance, colonne « Date » nue
-  d'un tableau) : en clair, par choix ; dans une petite structure, elles peuvent
+  d'un tableau) : en clair par défaut, par choix (un masquage étendu, éteint par défaut et
+  incomplet, existe : [§ 6](#masquage-étendu-en-option--dates-et-heures-p2-1023)) ; dans une petite structure, elles peuvent
   aider à ré-identifier une personne. Voir
   [5.2.12](#5212-relecture-indépendante--sur-masquages-coûts-et-fuites) (colonne « Date » nue, P2-473).
 - **Sigle d'établissement suivi d'un jour ou d'un qualificatif** (« CMP Lundi »), **commune
@@ -138,7 +145,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   sans sigle (« le foyer Les Tilleuls », « la clinique des Cerisiers ») est masqué depuis P2-487
   (mesuré : 0 mot distinctif en clair sur 210 textes, P2-626). Voir
   [fusions des 9 et 10 décembre](#fusions-des-9-et-10-décembre-2026--ce-qui-reste-en-clair-p2-491-décision-95).
-- **Lieux isolés, professions, pathologies fréquentes** : en clair ; seules
+- **Lieux isolés, professions, pathologies fréquentes** : en clair par défaut (communes et
+  pays se masquent en option, avec des manques et des masquages à tort :
+  [§ 6](#masquage-étendu-en-option--communes-et-pays-p2-1024)) ; pour les pathologies, seules
   les maladies rares d'un catalogue fourni sont masquées. Voir
   [§ 3](#3-lieux-et-quasi-identifiants).
 - **Textes en minuscules ou en capitales** : fiabilité moindre. Voir
@@ -177,7 +186,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   propre jeton (`[NOM_1]`, `[NOM_1.2]`), donc la restauration est exacte
   (P2-400). Limite restante : une variante que le LLM invente est restaurée par
   l'écriture principale et signalée. Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
-- **Deux personnes de même patronyme** : peuvent partager un jeton. Voir
+- **Deux personnes de même patronyme**, de même sexe ou sans civilité : peuvent partager un
+  numéro (`[NOM_1]`, `[NOM_1.2]`), et l'IA croit à une seule personne. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
@@ -1261,8 +1271,11 @@ Test : `formats_en_option_test.dart`.
   l'avertissement `ignored_parts` quand ils portent du texte (P2-1331).
 - **Espaces codées** d'un `.odt` (`text:s`) : rendues par **une** espace, là où il n'y en a pas
   déjà. L'alignement fait d'espaces répétées n'est pas reproduit.
-- **Image entre deux mots** d'un `.odt`, sans espace : les deux mots sortent collés, et un nom
-  peut rester en clair.
+- **Image ou forme entre deux mots** d'un `.docx` ou d'un `.odt`, sans espace : une espace est
+  ajoutée devant un mot à majuscule, ou un nombre qui suit une lettre. Sinon les deux mots sortent
+  collés (deux mots en minuscules, ou en capitales quand le second n'est pas suivi d'une minuscule),
+  pour ne pas couper un nom ou un numéro autour d'une image ancrée au milieu : un nom peut alors
+  rester en clair.
 - **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
   du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
@@ -7019,3 +7032,18 @@ capitales avec un prénom absent des listes, un prénom et un nom éloignés l'u
 (« dzannier@ »), un nom en plusieurs mots (« Le Goff »). Sur 400 signatures inventées à prénoms tirés au hasard dans le fichier de
 l'Insee : 178 noms de famille en clair avant, 93 après (`agent/specs/P2-1326.md`). **Masqué à tort** : une adresse de service dont
 l'une des parties est un prénom et manque à la liste des mots de service (« Claire Fontaine » avec `claire.fontaine@`).
+
+**Signature en capitales sans courriel (P2-1346, F2).** Une ligne seule « PRÉNOM NOM » ou « MAÎTRE PRÉNOM NOM », ou « NOM » au-dessus
+d'un prénom, est masquée quand elle ouvre un bloc et qu'un téléphone ou une adresse suit dans les quatre lignes. **Restent en
+clair** : un prénom absent des listes sans « MAÎTRE » ni ligne de fonction sous le nom ; le même en tête
+de document, où rien ne le distingue d'un titre (« TABLEAU NUTRITION ») ; un nom qui est aussi un mot courant dans la
+forme « NOM⏎Prénom » ; « PRÉNOM NOM » sous une autre ligne non close (un nom de service) ; les noms en trois mots. Sur 400 blocs
+inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee : 246 noms de famille en clair avant, 3 après.
+**Masqué à tort** : une raison sociale de deux mots en capitales qui commence par un prénom, ou faite de deux mots absents des
+listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
+(le moteur en masquait déjà 428).
+
+**Reprise du nom prouvé (P2-1348).** Un nom prouvé par « prénom.nom@ » est aussi masqué là où le même texte le reprend avec sa
+majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
+une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
+en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
