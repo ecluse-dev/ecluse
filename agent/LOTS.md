@@ -43,7 +43,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-1356, P2-1359, P2-1355, P2-1354
-NOTE DU PILOTE (décision 336) : P2-1359 reprend #1960 (agent E) : lis d’abord sa sonde. P2-1324, P2-1344 et P2-1341 attendent la leur.
+NOTE DU PILOTE (décision 336) : P2-1324, P2-1344 et P2-1341 attendent la leur.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -102,7 +102,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT E
 LOT : P2-1353, P2-1362, P2-1357, P2-1358
-NOTE DU PILOTE (décision 336) : P2-1337 et P2-1342 sont fusionnées. P2-1345 est reprise par l’agent B (P2-1359). P2-1294 (#1915) attend l’accord du mainteneur.
+NOTE DU PILOTE (décision 336) : P2-1337 et P2-1342 sont fusionnées. P2-1345 (#1960), corrigée après sa sonde, en attend une seconde. P2-1294 (#1915) attend l’accord du mainteneur.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
 NOTE DU PILOTE (décision 328) : P2-1189 est fusionnée depuis ta branche. Ouvre la PR de P2-1294 : elle démasque, il lui faut une sonde.

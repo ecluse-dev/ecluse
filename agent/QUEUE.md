@@ -1411,7 +1411,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1342 | mesure | CV, lettres de motivation, comptes rendus d’entretien : noms et numéros en clair (décision 333) | - | fusionnée |
 | P2-1343 | mesure | Excel : commentaires, feuilles masquées, en-têtes d’impression, noms de feuilles, cellules fusionnées (décision 333) | - | fusionnée |
 | P2-1344 | code | « Il dit que Soanig DURAND était là » : voie C de P2-1329, liste de mots générée (décision 333) | - | à faire |
-| P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | reportée (sonde à arbitrer, reprise en P2-1359) |
+| P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | à faire |
 | P2-1346 | code | Fuite : signature en capitales sans courriel à son nom, fiche F2 de P2-1326 (décision 334) | - | fusionnée |
 | P2-1347 | mesure | Mots de poste masqués sous un nom : lesquels sont aussi des noms de l’Insee, fiche F3 de P2-1326 (décision 334) | - | fusionnée |
 | P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | fusionnée |
@@ -1425,7 +1425,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1356 | code | Fuite : en-têtes « Patient Name », « Job Title », « Full Name » d’un tableau (décision 335) | - | à faire |
 | P2-1357 | mesure | Conversation de dix tours : noms en clair au fil des tours, après P2-1313 (décision 335) | - | à faire |
 | P2-1358 | mesure | Cinquième corpus à l’aveugle : 200 documents écrits sans voir le dépôt (décision 335) | - | à faire |
-| P2-1359 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1345 (décision 336) | - | à faire |
+| P2-1359 | mesure | Titres en capitales de deux mots, en tête et au milieu d’un document : masqués à tort (décision 336) | - | à faire |
 | P2-1360 | code | Fuite : initiales d’une personne nommée dans le même document (décision 336) | - | à faire |
 | P2-1361 | code | Fuite : nom à particule ou à prénom absent des listes, seul sur sa ligne (décision 336) | - | à faire |
 | P2-1362 | code | Fuite : date de naissance sans libellé sur la ligne de coordonnées d’un CV (décision 336) | - | à faire |
@@ -8250,7 +8250,7 @@ Agent E. Même méthode que P2-1307 : un sous-agent sans accès au dépôt écri
 
 ### P2-1359 (décision 336)
 
-Agent B. Partir de #1960 (sonde : aucune régression, trop de mots ordinaires masqués). Trois gardes à ajouter : le second mot n’est jamais pris s’il est une étiquette ou un mot de voie (SIRET, IBAN, NIR, MAIL, BD, QUAI, NÉ…) ; un champ vide (NÉANT, INCONNU, NC, XXX, OUI, NON) n’est ni masqué ni appris ; « ME » suivi d’un verbe reste lisible. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, son test, `LIMITES.md`. **Fini quand** : les cas de la sonde de #1960 sont rejoués, 12 étiquettes sur 12 lisibles, 0 champ vide appris, 5 % de faux positifs au plus par famille de témoins ; le gain de #1960 est gardé à 5 points près. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+Agent B. « COMPTE RENDU » devenait un nom avec P2-1346 (corrigé avant fusion) ; « DEVIS SANGUIN » l’est encore. 300 titres de deux mots (soin, juridique, ressources humaines), en tête de document, sous un paragraphe, et au-dessus d’un téléphone ou d’une adresse. **Fini quand** : par place, les titres masqués à tort et la règle en cause ; sur 200 vraies signatures aux mêmes places, ce qu’une garde ferait perdre. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
 
 ### P2-1360 (décision 336)
 
