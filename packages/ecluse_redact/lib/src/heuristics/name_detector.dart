@@ -7849,6 +7849,24 @@ final class NameDetector implements EntityDetector {
     ')$_h+\\d{4})',
   );
 
+  /// P2-1498 (décision 357) : « UNESCO, 12/03/2016 » a la forme « NOM, date » de
+  /// P2-531. Liste fermée, comparée en capitales, de sigles qui ne sont ni une
+  /// clé ni une partie d'une clé des fichiers de l'Insee (patronymes et
+  /// prénoms), ce que vérifie `sigle_devant_date_test.dart`. « ARS », « SAMU »
+  /// ou « HAS » sont portés comme noms : ils restent masqués.
+  static const Set<String> _siglesLisiblesDevantDate = {
+    'CIAS', 'SAVS', 'SSR', 'USLD', 'UHR', 'CLIC', 'PTA', 'AAH', 'AEEH', //
+    'RSA', 'CNSA', 'DGCS', 'ANAP', 'ANESM', 'IREPS', 'APF', 'APEI', //
+    'ADAPEI', 'UNAFAM', 'ADMR', 'CCAM', 'CNIL', 'RGPD', 'DPO', 'CHSCT', //
+    'CVS', 'COPIL', 'CODIR', 'DUERP', 'PPI', 'PPR', 'PSI', 'SSI', 'ERP', //
+    'CPOM', 'EPRD', 'ERRD', 'PATHOS', 'PMP', 'GMP', 'MCO', 'PMSI', 'GHT', //
+    'ESMS', 'ESSMS', 'SMUR', 'SDIS', 'UNESCO', 'ONU', 'INSEE', 'CNRS', //
+    'INSERM', 'DREAL', 'DDT', 'SNCF', 'RATP', 'ENEDIS', 'GRDF', //
+  };
+
+  static Set<String> get siglesLisiblesDevantDatePourTest =>
+      _siglesLisiblesDevantDate;
+
   List<DetectedEntity> _ajouteNomsEnTete(
       String text, List<DetectedEntity> base) {
     final ajouts = <DetectedEntity>[];
@@ -7872,6 +7890,10 @@ final class NameDetector implements EntityDetector {
       // est écarté : à côté d'un autre mot, particule comprise (« Ben RPPS »),
       // l'ensemble garde sa lecture.
       if (mots.every((w) => w.toUpperCase() == 'RPPS')) continue;
+      // P2-1498 : un sigle de la liste, seul en tête, n'est pas un nom.
+      if (mots.length == 1 && _siglesLisiblesDevantDate.contains(nom)) {
+        continue;
+      }
       // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
       // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
       // était lu « nom » : 49 documents du corpus « identifiant suivi »).

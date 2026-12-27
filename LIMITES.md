@@ -7329,3 +7329,11 @@ texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents invent�
 clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
 document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
 d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
+
+## Sigle devant une date (P2-1498, décision 357)
+
+Un sigle seul en tête de ligne devant une date (« UNESCO, 12/03/2016 ») reste lisible s'il est dans une liste fermée de
+58 sigles, écrits en capitales, qui ne sont ni une clé ni une partie d'une clé des fichiers de l'Insee. **Restent
+masqués à tort** : les sigles hors de la liste, ceux qui sont aussi un patronyme ou un prénom (« HAS », « SAMU »,
+« UMA »…), un sigle en casse de titre ou accompagné d'un autre mot, et les communes. **Limite** : une personne absente
+des fichiers de l'Insee qui porterait un de ces sigles comme nom, écrit « SIGLE, date », passerait en clair.
