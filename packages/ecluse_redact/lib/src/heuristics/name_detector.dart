@@ -548,8 +548,8 @@ final class NameDetector implements EntityDetector {
   /// contexte.
   static final RegExp _meEnCapitales = RegExp(
     '(?<![\\wÀ-ÿ])ME$_h+'
-    '($_unite(?:$_h+(?!(?:AU|AUX|ET|AVOCATE?S?|NOTAIRES?|BARREAU|CONSEIL|'
-    'DU$_h+BARREAU)(?![\\wÀ-ÿ]))$_unite)?)',
+    '($_unite)(?:$_h+(?!(?:AU|AUX|ET|CONTRE|AVOCATE?S?|NOTAIRES?|BARREAU|'
+    'CONSEIL|DU$_h+BARREAU)(?![\\wÀ-ÿ]))($_unite))?',
   );
 
   /// Ce qui, devant « ME », annonce un avocat ou un notaire.
@@ -7604,27 +7604,6 @@ final class NameDetector implements EntityDetector {
       claimed.add(debut, fin);
     }
 
-    // « PAR ME QUORVAUX » : « Me » écrit en capitales (P2-1328).
-    var apresUnMaitre = -1;
-    for (final match in _meEnCapitales.allMatches(text)) {
-      if (!_meEstMaitre(text, match, apresUnMaitre)) continue;
-      apresUnMaitre = match.end;
-      final name = match.group(1)!;
-      final start = match.end - name.length;
-      if (claimed.overlaps(start, match.end)) continue;
-      results.add(
-        DetectedEntity(
-          type: EntityType.nom,
-          start: start,
-          end: match.end,
-          value: name,
-          confidence: 0.9,
-        ),
-      );
-      surnameSources.add(name);
-      claimed.add(start, match.end);
-    }
-
     // « (ex-Garnier) » : nom de naissance entre parenthèses (P2-81).
     for (final match in _exNomNaissance.allMatches(text)) {
       final name = match.group(1)!;
@@ -7949,6 +7928,37 @@ final class NameDetector implements EntityDetector {
           claimed.add(debutPatro, patro.end);
         }
       }
+    }
+
+    // « PAR ME QUORVAUX » : « Me » écrit en capitales (P2-1328). Après la
+    // lecture des prénoms : ce qu'elle masque déjà reste masqué à l'identique.
+    var apresUnMaitre = -1;
+    for (final match in _meEnCapitales.allMatches(text)) {
+      if (!_meEstMaitre(text, match, apresUnMaitre)) continue;
+      // « ME QUORVAUX DEMAIN » : un mot ordinaire ne suit pas dans le nom.
+      final second = match.group(2);
+      final end = second != null &&
+              estMotCourant(
+                  _foldAccents(second.split(_blancDansNom).last.toLowerCase()))
+          ? match.start +
+              match.group(0)!.indexOf(match.group(1)!, 2) +
+              match.group(1)!.length
+          : match.end;
+      apresUnMaitre = end;
+      final start = match.start + match.group(0)!.indexOf(match.group(1)!, 2);
+      if (claimed.overlaps(start, end)) continue;
+      final name = text.substring(start, end);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: name,
+          confidence: 0.9,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(start, end);
     }
 
     // Parenté, puis prénom rare et patronyme (P2-1280).

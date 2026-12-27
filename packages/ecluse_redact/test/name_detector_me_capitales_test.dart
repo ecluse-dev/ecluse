@@ -41,6 +41,12 @@ void main() {
     });
   });
 
+  test('un mot ordinaire derrière le nom reste lisible', () async {
+    final sortie = await masque('AVOCAT ME QUORVAUX CONTRE DEMAIN.');
+    expect(sortie, contains('CONTRE DEMAIN.'));
+    expect(sortie, isNot(contains('QUORVAUX')));
+  });
+
   group('« ME » pronom ne masque rien', () {
     const textes = [
       'IL ME DIT QUE TOUT VA BIEN.',
