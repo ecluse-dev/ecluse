@@ -7023,3 +7023,8 @@ inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee :
 **Masqué à tort** : une raison sociale de deux mots en capitales qui commence par un prénom, ou faite de deux mots absents des
 listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
 (le moteur en masquait déjà 428).
+
+**Reprise du nom prouvé (P2-1348).** Un nom prouvé par « prénom.nom@ » est aussi masqué là où le même texte le reprend avec sa
+majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
+une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
+en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.

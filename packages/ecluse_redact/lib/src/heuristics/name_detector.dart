@@ -3548,6 +3548,26 @@ final class NameDetector implements EntityDetector {
       }
     }
 
+    // P2-1348 : le nom ainsi prouvé, repris ailleurs avec sa majuscule
+    // (« Merci à Zavrillec. »), désigne la même personne. Un mot courant reste
+    // lisible : « la claire fontaine » ne se masque pas parce qu'une Claire
+    // signe.
+    final reprises = {
+      for (var i = 0; i < mots.length; i++)
+        if (prouves[i]) plats[i],
+    };
+    for (var i = 0; i < mots.length; i++) {
+      if (prouves[i] || !reprises.contains(plats[i])) continue;
+      final mot = mots[i].group(0)!.toLowerCase();
+      if (!estMotCourant(mot) && !_jamaisPrenom.contains(plats[i])) {
+        prouves[i] = true;
+      }
+    }
+
+    // Les reprises viennent avant la signature comme après : le passage sur les
+    // places prises reprend au début.
+    suivante = 0;
+    finPrise = 0;
     return [
       for (var i = 0; i < mots.length; i++)
         if (prouves[i] && libre(mots[i].start, mots[i].end))

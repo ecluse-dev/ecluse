@@ -1414,7 +1414,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | à faire |
 | P2-1346 | code | Fuite : signature en capitales sans courriel à son nom, fiche F2 de P2-1326 (décision 334) | - | PR ouverte |
 | P2-1347 | mesure | Mots de poste masqués sous un nom : lesquels sont aussi des noms de l’Insee, fiche F3 de P2-1326 (décision 334) | - | à faire |
-| P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | à faire |
+| P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | PR ouverte |
 | P2-1349 | mesure | PDF de courrier (en-tête, bloc adresse, pied de page, notes de bas de page) : noms et numéros en clair ou texte mélangé (décision 334) | - | à faire |
 | P2-1350 | doc | Résumé en tête de `LIMITES.md` : le remettre d’accord avec le corps du fichier (décision 335) | - | à faire |
 | P2-1351 | mesure | Couverture élargie (cartes bancaires, BIC, pièces d’identité, comptes, adresses IP) : taux de fuite d’ensemble (décision 335) | - | à faire |
