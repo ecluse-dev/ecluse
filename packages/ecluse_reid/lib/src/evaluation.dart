@@ -255,6 +255,13 @@ List<TypeNonCompte> _nonComptes(EcluseReference ref, String text,
           .any((m) => !_structure.hasMatch(_avant(text, m.start)))) {
     vus.add(TypeNonCompte.anneeDeNaissance);
   }
+  // Triés une fois et parcourus avec les métiers : un long texte ne coûte pas
+  // « métiers × quasi-identifiants ».
+  final professions = [
+    for (final s in spans)
+      if (s.type == QiType.profession) s,
+  ]..sort((a, b) => a.start.compareTo(b.start));
+  var i = 0;
   for (final m in _metiers.allMatches(text)) {
     final avant = _avant(text, m.start);
     if (_metierDAutrui.hasMatch(avant)) continue;
@@ -264,8 +271,10 @@ List<TypeNonCompte> _nonComptes(EcluseReference ref, String text,
     }
     final fin = m.end + 20 < text.length ? m.end + 20 : text.length;
     if (_pasUnePersonneDecrite.hasMatch(text.substring(m.end, fin))) continue;
-    final compte = spans.any((s) =>
-        s.type == QiType.profession && s.start < m.end && m.start < s.end);
+    while (i < professions.length && professions[i].end <= m.start) {
+      i++;
+    }
+    final compte = i < professions.length && professions[i].start < m.end;
     if (!compte) vus.add(TypeNonCompte.metier);
   }
   final catalogue = ref.rareDiseases.isLoaded ? ref.rareDiseases : null;
