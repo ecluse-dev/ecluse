@@ -101,8 +101,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1337, P2-1342, P2-1294, P2-1251
-NOTE DU PILOTE (décision 333) : P2-1327 et P2-1328 sont fusionnées. P2-1294 (#1915) démasque « Avocat », présent aux fichiers de l’Insee : elle attend sa sonde et l’accord du mainteneur.
+LOT : P2-1337, P2-1345, P2-1342, P2-1294, P2-1251
+NOTE DU PILOTE (décision 333) : P2-1327 est fusionnée. P2-1328 (#1945) est retirée après sa sonde et devient P2-1345. P2-1294 (#1915) démasque « Avocat », présent aux fichiers de l’Insee : elle attend sa sonde et l’accord du mainteneur.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
 NOTE DU PILOTE (décision 328) : P2-1189 est fusionnée depuis ta branche. Ouvre la PR de P2-1294 : elle démasque, il lui faut une sonde.

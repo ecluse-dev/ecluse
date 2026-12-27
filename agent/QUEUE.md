@@ -1394,7 +1394,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | fusionnée |
 | P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | fusionnée |
 | P2-1327 | code | Fuite : « l’arrêt maladie de Prénom Nom », second nom en clair 98 sur 100 (décision 331) | - | fusionnée |
-| P2-1328 | code | Fuite : « AYANT POUR AVOCAT ME X. », 100 sur 100 (décision 331) | - | fusionnée |
+| P2-1328 | code | Fuite : « AYANT POUR AVOCAT ME X. », 100 sur 100 (décision 331) | - | remplacée par P2-1345 |
 | P2-1329 | code | Fuite : « Il dit que Soanig DURAND était là », prénom inconnu devant un NOM en capitales, 166 sur 200 (décision 331) | - | remplacée par P2-1344 |
 | P2-1330 | code | Signatures de courriel : fiches F1 à F3 de P2-1326, une PR par fiche (décision 331) | - | à faire |
 | P2-1331 | code | `.odt` et `.pptx` : graphique et équation non lus, `text:s` (décision 331) | - | fusionnée |
@@ -1411,6 +1411,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1342 | mesure | CV, lettres de motivation, comptes rendus d’entretien : noms et numéros en clair (décision 333) | - | à faire |
 | P2-1343 | mesure | Excel : commentaires, feuilles masquées, en-têtes d’impression, noms de feuilles, cellules fusionnées (décision 333) | - | à faire |
 | P2-1344 | code | « Il dit que Soanig DURAND était là » : voie C de P2-1329, liste de mots générée (décision 333) | - | à faire |
+| P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8163,3 +8164,7 @@ Agent D. Fichiers `.xlsx` par script, même méthode que P2-1302. **Fini quand**
 ### P2-1344 (décision 333)
 
 Agent B. `agent/specs/P2-1329.md`, voie C : le générateur `tools/generer_vocabulaire_courant.py` écrit un second fichier, les mots du dépôt qui sont aussi des noms. Fichiers prévus : le générateur, le fichier généré, `name_detector.dart`, un test, `LIMITES.md`. Réponse du pilote à la question 3 : un logiciel inconnu devant des capitales peut être masqué, à écrire dans `LIMITES.md`. **Fini quand** : 5 % en clair au plus sur 200 ; 5 % au plus des témoins faits de mots français masqués en plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1345 (décision 333)
+
+Agent E. Partir du code de #1945 (branche conservée) et lire la sonde de cette PR. Trois défauts : (1) « AVOCAT ME BEN TOLVAZ DURAND (Claire Tolvaz) » laissait DURAND en clair, car la règle réserve deux mots avant la lecture du nom entier ; (2) « L’AVOCAT ME JOINT CE SOIR », « CONSEIL : ME REPOSER » : « ME » est un pronom ; (3) le mot pris à tort était appris, puis masqué ailleurs et dans le dossier. **Fini quand** : la grille de 36 noms de trois mots ne laisse rien en clair de plus que `main` ; 5 % au plus des 200 phrases à « ME » pronom de la sonde masquées en plus ; aucun mot appris depuis cette règle quand il est au vocabulaire courant ; les 200 noms de P2-1328 toujours masqués. Contrôle avec la garde de couverture et des noms répétés dans le texte. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42`. Sonde attendue.

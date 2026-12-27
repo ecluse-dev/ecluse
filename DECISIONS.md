@@ -3437,8 +3437,8 @@ restent révisables par le mainteneur.
     3. **Aucune n’est fusionnée sans une sonde sans défaut bloquant.** Tout autre mot présent aux fichiers de l’Insee demande un nouvel accord.
     4. **La première sonde prend maintenant les PR des six agents**, la plus ancienne d’abord.
 
-333. **27 décembre, 1 h 45 (décision du pilote, révisable par le mainteneur).** P2-1311 (#1925), P2-1296 (#1940), P2-1327 (#1944), P2-1328 (#1945), P2-1331 (#1947), P2-1325 (#1943), P2-1329 (#1942), P2-1332 (#1948) et P2-1333 (#1946).
-    1. **« L’arrêt maladie de Julie Quorvaux »** et **« AYANT POUR AVOCAT ME QUORVAUX »** : les deux fuites du quatrième corpus sont fermées. « maladie de Crohn » et « IL ME DIT » restent lisibles.
+333. **27 décembre, 1 h 45 (décision du pilote, révisable par le mainteneur).** P2-1311 (#1925), P2-1296 (#1940), P2-1327 (#1944), P2-1331 (#1947), P2-1325 (#1943), P2-1329 (#1942), P2-1332 (#1948) et P2-1333 (#1946).
+    1. **« L’arrêt maladie de Julie Quorvaux »** : cette fuite du quatrième corpus est fermée, « maladie de Crohn » reste lisible. **« AVOCAT ME NOM » (P2-1328, #1945) est retirée avant fusion** : sa sonde montre un troisième nom qui repasse en clair, et « L’AVOCAT ME JOINT » masqué. Reprise : P2-1345.
     2. **Tableaux** : « NOM_PAT », « PRE_PAT » et les en-têtes coupés entre guillemets sont lus, même avec une seule ligne.
     3. **« Tél. 03 … » sous un établissement et « Cc : »** redeviennent lisibles ; sonde de #1925 : rien de bloquant.
     4. **`.odt` et `.pptx`** : graphiques et équations signalés ; deux mots ne sont plus collés.
