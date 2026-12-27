@@ -60,6 +60,26 @@ final class InitialeLibelleDetector implements EntityDetector {
 
   static final RegExp _unNom = RegExp(_nom);
 
+  /// P2-1429 : « Élus présents : F. Zelgof (maire), S. Quorvaux ». Un libellé
+  /// de liste précédé de trois mots au plus, en tête de ligne ; le deux-points
+  /// est exigé. Entre deux noms, une parenthèse et le point-virgule sont admis.
+  /// « Germes présents : E. Coli » n'annonce pas des personnes.
+  static final RegExp _listeQualifiee = RegExp(
+      '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?'
+      '(?!(?:[Gg]ermes?|[Bb]actéries?|[Ss]ouches?|[Ll]evures?|[Pp]arasites?|'
+      '[Vv]accins?|[Vv]itamines?)[ \\t\\u00A0])'
+      '(?:[A-Za-zÀ-ÖØ-öø-ÿ’\'-]+[ \\t\\u00A0]+){0,3}'
+      '(?:[Pp]r[ée]sente?s?|[Ee]xcus[ée]e?s?|[Aa]bsente?s?|'
+      '[Pp]articipante?s?|[Dd]estinataires?)'
+      '(?:[ \\t]+excus[ée]e?s?)?'
+      '[ \\t\\u00A0\\u202F]*:[ \\t\\u00A0\\u202F]*'
+      '((?:$_nom)(?:$_entreDeuxNoms$_nom)*)',
+      multiLine: true);
+
+  static const String _entreDeuxNoms =
+      r'(?:[ \t\u00A0\u202F]*\([^()\n]{0,40}\))?'
+      r'[ \t\u00A0\u202F]*(?:,|;|et)[ \t\u00A0\u202F]*';
+
   // P2-1321 : compte rendu de réunion. Hors des libellés ci-dessus, « J. Nom »
   // restait en clair en puce, derrière un rôle, « Responsable : » ou « → ».
 
@@ -109,6 +129,8 @@ final class InitialeLibelleDetector implements EntityDetector {
     'contexte', 'devis', 'bilan', 'formation', 'sécurité', 'communication',
     'organisation', 'logistique', 'effectifs', 'horaires', 'inventaire',
   };
+
+  static final RegExp _parenthese = RegExp(r'\([^()\n]*\)');
 
   List<(int, String)> _placesDeCompteRendu(String text) {
     if (!_compteRendu.hasMatch(text)) return const [];
@@ -191,7 +213,18 @@ final class InitialeLibelleDetector implements EntityDetector {
         places.add((base + m.start, m.group(0)!));
       }
     }
-    for (final (debut, nom) in _placesDeCompteRendu(text)) {
+    final autres = <(int, String)>[..._placesDeCompteRendu(text)];
+    for (final ligne in _listeQualifiee.allMatches(text)) {
+      final liste = ligne.group(1)!;
+      final base = ligne.end - liste.length;
+      // Une parenthèse est une fonction ou un service, pas un nom de la liste.
+      final sans =
+          liste.replaceAllMapped(_parenthese, (m) => ' ' * m.group(0)!.length);
+      for (final m in _unNom.allMatches(sans)) {
+        autres.add((base + m.start, m.group(0)!));
+      }
+    }
+    for (final (debut, nom) in autres) {
       final mot = nom.substring(nom.lastIndexOf('.') + 1).trim().toLowerCase();
       if (!_motsDeDocument.contains(mot) && !places.any((p) => p.$1 == debut)) {
         places.add((debut, nom));

@@ -1069,6 +1069,26 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
   ];
 }
 
+/// En-têtes d'une colonne de numéros RPPS, en forme normalisée (P2-1380) :
+/// « RPPS », « N° RPPS », « Numéro RPPS ». Liste fermée.
+const _colonnesRpps = {'rpps', 'nrpps', 'norpps', 'numrpps', 'numerorpps'};
+
+/// Cellules des colonnes « RPPS » des tableaux à en-tête de [text] (P2-1380) :
+/// l'en-tête est le libellé qui, en prose, fait masquer un numéro à clé
+/// fausse. Ne lève pas, comme [cellulesDIdentifiants].
+List<CelluleNom> cellulesDeRpps(String text) {
+  try {
+    return _cellulesDeColonnes(
+      text,
+      _colonnesRpps.contains,
+      filtrerNoms: false,
+      refuseEntete: _phraseAVirgules,
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+}
+
 /// Cellules des colonnes de date de naissance de tous les tableaux à en-tête de
 /// [text] (P2-78) : le contexte de naissance est l'en-tête de la colonne.
 List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
