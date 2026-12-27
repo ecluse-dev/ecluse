@@ -316,6 +316,7 @@ List<CelluleNom> _lecturesDeNoms(String text) => [
           refuseLargeur: false),
       ..._valeursDeFormulaire(text),
       ..._cellulesDeRoles(text),
+      ..._cellulesDInitiales(text),
       ..._rolesADeuxPoints(text),
       ..._cellulesSansEntete(text),
     ];
@@ -428,6 +429,60 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
               pourApprendre: pourApprendre,
               proche: !identical(colonnes, _libellesDeRole),
               suite: identical(colonnes, _libellesDeSuite)),
+  ];
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
+
+/// Colonnes qui portent un intervenant d'un dossier, en plus des libellés de
+/// rôle, de proche et de suite (P2-1399). Liste fermée.
+const _colonnesDIntervenants = {
+  'juriste', 'avocat', 'avocate', 'collaborateur', 'collaboratrice', //
+  'gestionnaire', 'instructeur', 'instructrice', 'conseiller', 'conseillere',
+  'assistant', 'assistante', 'magistrat', 'notaire', 'expert', 'experte',
+  'chargededossier', 'chargeededossier', 'chargedaffaires',
+  'chargeedaffaires', 'chargedaffaire', 'chargeedaffaire', 'suivipar',
+};
+
+/// « P. Nom », « J.-P. Nom », « M. de Nom » : la cellule entière.
+final _initialePuisNom = RegExp(
+    r'^\p{Lu}\.(?:-?\p{Lu}\.)?[ \u00A0\u202F]*'
+    r"(?:(?:de|du|des|le|la|van|von)[ \u00A0\u202F]+|[dD]['’])*"
+    r"\p{Lu}[\p{L}\p{M}'’-]+"
+    r"(?:[ \u00A0\u202F]+\p{Lu}[\p{L}\p{M}'’-]+){0,2}$",
+    unicode: true);
+
+/// P2-1399 : « Dossier | Juriste » n'a pas de colonne « Nom », et « P. Nom »
+/// partait en clair sous un en-tête de rôle. La colonne de rôle est lue sans
+/// cette condition, mais **seulement** pour une cellule faite d'une initiale
+/// pointée et d'un nom : un service, un état ou un métier n'a pas cette forme.
+/// Lecture **ajoutée**, sans refus, sous le témoin des en-têtes soudés.
+List<CelluleNom> _cellulesDInitiales(String text) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
+    return const [];
+  }
+  if (!text.contains('.')) return const [];
+  final List<CelluleNom> cellules;
+  try {
+    cellules = _cellulesDeColonnes(
+      text,
+      (n) =>
+          _colonnesDIntervenants.contains(n) ||
+          _libellesDeRole.contains(n) ||
+          _libellesDeProche.contains(n) ||
+          _libellesDeSuite.contains(n),
+      filtrerNoms: false,
+      refuseLargeur: false,
+      refuseEntete: _phraseAVirgules,
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+  final sortie = [
+    for (final c in cellules)
+      if (_initialePuisNom.hasMatch(text.substring(c.start, c.end))) c,
   ];
   if (sortie.isNotEmpty) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
@@ -950,6 +1005,7 @@ Set<String> _patronymesDirects(
       premierSeulement: false);
   lit(() => _cellulesDeRoles(text, pourApprendre: true),
       premierSeulement: false);
+  lit(() => _cellulesDInitiales(text), premierSeulement: false);
   lit(() => _rolesADeuxPoints(text, pourApprendre: true),
       premierSeulement: false);
   return sortie;
@@ -1020,6 +1076,72 @@ List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
       _colonnesDeNaissance.contains,
       filtrerNoms: false,
     );
+
+/// En-tête « Date de naissance » coupé sur deux lignes (P2-1391) : ce qu'il
+/// reste dans la cellule de la première, et ce que porte la suivante.
+const _entetesDeNaissanceCoupes = {
+  'datede': 'naissance',
+  'date': 'denaissance'
+};
+
+/// Cellules des colonnes dont l'en-tête « Date de naissance » passe à la ligne
+/// (P2-1391). Une liste en PDF dont la colonne est étroite donne « Date de »
+/// en cellule de l'en-tête, « naissance » seul à la ligne suivante, puis les
+/// autres intitulés : aucune de ces lignes n'est un en-tête au sens de
+/// [_entete], et toutes les dates restaient en clair.
+///
+/// La preuve est double : « Date de » (ou « Date ») occupe une cellule entière,
+/// et la ligne suivante porte une cellule entière « naissance » (ou « de
+/// naissance »). Une colonne « Date » nue ne dit rien. Toutes les cellules de
+/// ce rang sont rendues jusqu'à la ligne vide ou à la première ligne sans le
+/// séparateur ; l'appelant ne garde que celles qui sont une date entière. Un
+/// bloc lu n'est pas relu : le coût reste linéaire.
+List<CelluleNom> cellulesDeNaissanceAEnteteCoupe(String text) {
+  final lignes = _lignes(text);
+  final sortie = <CelluleNom>[];
+  List<String> mots(CelluleNom l, String sep) => [
+        for (final c
+            in _cellules(text, l.start, l.end, sep, seulsLitteraux: true) ??
+                const <CelluleNom>[])
+          _normalise(text.substring(c.start, c.end)),
+      ];
+  var i = 0;
+  while (i + 1 < lignes.length) {
+    final tete = lignes[i];
+    var suite = i + 1;
+    for (final sep in const [';', '\t', '|', ',']) {
+      if (tete.end - tete.start > 400 ||
+          !text.substring(tete.start, tete.end).contains(sep)) {
+        continue;
+      }
+      final titres = mots(tete, sep);
+      final rang = titres.indexWhere(_entetesDeNaissanceCoupes.containsKey);
+      if (rang < 0) continue;
+      final dessous = lignes[i + 1];
+      if (dessous.end - dessous.start > 400 ||
+          !mots(dessous, sep)
+              .contains(_entetesDeNaissanceCoupes[titres[rang]])) {
+        continue;
+      }
+      var j = i + 2;
+      for (; j < lignes.length; j++) {
+        final l = lignes[j];
+        if (l.start == l.end) break;
+        final cellules =
+            _cellules(text, l.start, l.end, sep, seulsLitteraux: true);
+        if (cellules == null || cellules.length < 2) break;
+        if (cellules.length > rang) {
+          final c = _interieur(text, cellules[rang]);
+          if (c.end > c.start) sortie.add(c);
+        }
+      }
+      suite = j;
+      break;
+    }
+    i = suite;
+  }
+  return sortie;
+}
 
 /// Cellules des colonnes de téléphone des tableaux à en-tête de [text]
 /// (P2-818) : le contexte est l'en-tête de la colonne.

@@ -374,10 +374,16 @@ final class DateNaissanceDetector implements EntityDetector {
     // Colonne « Date de naissance » d'un tableau à en-tête (P2-78) : l'en-tête
     // est le contexte, la cellule doit être une date entière.
     final deja = [...results];
-    for (final c in cellulesDeNaissance(text)) {
+    final prises = <int>{};
+    for (final c in [
+      ...cellulesDeNaissance(text),
+      ...cellulesDeNaissanceAEnteteCoupe(text),
+    ]) {
       final valeur = text.substring(c.start, c.end);
       if (!_celluleDate.hasMatch(valeur)) continue;
       if (_chevauche(deja, c.start, c.end)) continue;
+      // Les deux lectures de colonne peuvent rendre la même cellule.
+      if (!prises.add(c.start)) continue;
       results.add(
         DetectedEntity(
           type: EntityType.dateNaissance,

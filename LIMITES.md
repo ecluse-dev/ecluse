@@ -84,6 +84,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   En tête de ligne « Rôle : valeur », dans un formulaire (pas dans un tableau), un mot du vocabulaire courant derrière un rôle reste lisible (P2-1255,
   « Référent : Douleur »). Un mot ordinaire absent de ce vocabulaire est encore masqué (« Nutrition »,
   « Bientraitance »). Un nom absent des fichiers de l'Insee mais présent dans le vocabulaire courant resterait en clair.
+- **« pr » en minuscules, pour « pour » (P2-1335, décision 332)** : derrière « pr », « toi », « moi », « eux », « ça »,
+  « prendre », « info », « repas », « famille » et « rdv » restent lisibles. Une personne appelée « Toi » ou « Moi »,
+  écrite « pr toi » tout en minuscules, reste donc en clair. Tout autre mot est masqué comme avant (« pr lundi »).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
@@ -581,9 +584,20 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
 - **Passeport écrit par groupes** (P2-1408). Masqué : deux chiffres, deux
   lettres, cinq chiffres, séparés au plus par un blanc ou un trait d'union,
-  derrière « passeport » ou « passport ». **La forme est supposée.** **Restent en
-  clair** : la même forme sans étiquette, écrite avec des points, ou groupée
-  autrement.
+  derrière « passeport », « passport » ou un autre libellé de pièce. **La forme
+  est supposée.** **Restent en clair** : la même forme sans étiquette, écrite
+  avec des points entre les trois parties, ou groupée autrement. **Masqué à
+  tort** : derrière ces libellés, « nombre à deux chiffres, mot de deux lettres,
+  nombre à cinq chiffres » (« 12 ou 13000 », « 25 BP 10000 ») ; derrière
+  « carte » ou « CB », des nombres pointés en groupes de quatre
+  (« carte 2023.2024.2025.2026 »).
+- **Titre et carte de séjour** (P2-1409). Masqués (`[PIECE_IDENTITE_n]`) : un
+  numéro de six signes au moins derrière « titre de séjour » ou « carte de
+  séjour ». **Le format est supposé** (dix chiffres, ou deux lettres et sept
+  chiffres) : il n'a été vérifié contre aucune source officielle. **Restent en
+  clair** : le numéro sans libellé, derrière « récépissé », « visa » ou « carte
+  de résident », ou séparé du libellé par une phrase sans « : » ni « est ».
+  **Masqué à tort** : un autre nombre assez long écrit juste derrière le libellé.
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
@@ -883,12 +897,20 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   et **fausse** reste intact, conformément à P2-42 (« une clé fausse n'est
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
-  voir pièce jointe », un montant, une date) n'est jamais masqué. Limite
-  assumée : le candidat n'est reconnu qu'avec un séparateur simple (espace,
-  point, tiret) entre groupes de chiffres, sans passer par
-  `DigitCompaction` — un identifiant aux espaces internes insécables ou
-  multiples n'est pas couvert par cette exception (il reste couvert si sa
-  clé est valide, par le détecteur strict correspondant).
+  voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **Blancs (P2-1379).** Pour le NIR, le RPPS et l'ADELI, les groupes de
+  chiffres peuvent être séparés par des blancs en nombre quelconque
+  (insécables, fines, tabulations, espaces doublées), un point ou un trait
+  d'union, même insécable (U+2011). Mesure (`Ecluse.redact`, 200 numéros à clé
+  fausse par forme, fabriqués) : RPPS derrière « RPPS », « RPPS : », « N° RPPS :
+  », « ADELI/RPPS : », avec U+00A0, U+202F ou espaces doublées, 189 en clair et
+  11 en partie → 0 ; avec U+2011, 195 en clair et 5 en partie → 0 ; ADELI et
+  NIR à U+2011 : 200 en clair → 0. **Pas couvert** : l'IBAN garde le séparateur
+  simple entre ses groupes (son corps admet des lettres) ; un tiret entouré
+  d'espaces, un demi-cadratin, une barre oblique entre les groupes ; un
+  **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
+  l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
+  colonne « RPPS » (P2-1380).
   **Lecture par OCR (P2-191).** Derrière le même libellé fort, et là
   seulement, sont aussi acceptés : la lettre O ou o pour 0 et l ou I pour 1
   (corps d'un NIR ou d'un RPPS, clé d'un IBAN : « FRO2… » ; le corps d'un IBAN
@@ -1132,6 +1154,16 @@ Un âge dit ou écrit en toutes lettres (« quarante-cinq ans ») n'est ni masqu
 signalé : il est hors lot depuis P2-155. Un âge seul n'identifie pas une
 personne ; il compte dans un faisceau d'indices, que mesure le rapport de
 ré-identification (§ 7), pas la détection.
+
+### RIB sans IBAN (P2-1407)
+
+Un RIB français écrit seul (banque 5, guichet 5, compte 11, clé 2) est masqué quand sa clé est juste :
+collé, à blancs ou à tirets (mesure synthétique : 160 à 180 sur 200 en clair avant, 0 après). Restent en
+clair : un RIB à clé fausse ou mal recopié (aucun avertissement), un autre découpage (groupes de quatre,
+points, barres, chiffres répartis sur plusieurs lignes ou cellules séparées par des barres). La clé ne
+discrimine qu'à un sur 97 : une référence de 23 chiffres de la même forme est masquée à tort dans
+environ 1 cas sur 97.
+
 
 ## 3. Lieux et quasi-identifiants
 
@@ -3756,6 +3788,14 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
 
+**En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
+à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
+téléphone à côté, qui masquait les autres par hasard, 200 sans elle). Depuis P2-1391, « Date de⏎naissance » et
+« Date⏎de naissance » sont lus quand la première moitié occupe une cellule entière et que la ligne suivante porte la
+seconde : 0 en clair. Restent hors de cette lecture : une coupure au milieu d'un mot (« nais⏎sance »), un autre intitulé
+coupé (« Né(e)⏎le »), un en-tête éclaté sur plus de deux moitiés, des colonnes séparées par des blancs et non par des
+tabulations, barres, virgules ou points-virgules, et un tableau interrompu par une ligne vide.
+
 **Colonne « Date » nue d'un tableau : en clair, par choix (P2-473, décision 90).** Une colonne intitulée seulement « Date »
 (`Date⇥Acte` / `12/03/2026⇥Pansement`) n'est **pas** lue comme une date de naissance : c'est une date d'événement (visite, admission, rendez-vous, échéance), et les dates
 d'événement sont **hors périmètre** (décision P2-07 n° 7), comme les colonnes « Date de visite », « Date d'entrée » ou « Date de péremption » de P2-78. Elle reste donc **en
@@ -4350,6 +4390,15 @@ hors d'une ressource de personne ; dans `PV1`, un nom écrit seul, sans « ^ »
 (la norme y met un identifiant : un code de service reste ainsi lisible).
 **Masqué à tort** : un libellé qui n'est pas un nom dans le `display` d'une
 référence à une personne.
+
+### Longue suite de blancs derrière un début d'adresse (P2-1405)
+
+Jusqu'à P2-1405, « 12 rue » suivi de 2 000 espaces bloquait la lecture 53 s (mesure
+P2-1369). Ce cas se lit maintenant en moins d'une seconde, sans changer ce qui est
+masqué. Il reste une croissance plus rapide que la longueur, faible, quand les espaces
+de la suite sont séparées par plus de 80 tabulations ou espaces insécables. Cette
+correction ne borne pas le temps des autres textes hostiles : un plafond de taille et
+de durée reste à la charge de l'application qui expose Écluse à des textes non choisis.
 
 ## 6. Hors périmètre v0
 
@@ -6909,6 +6958,14 @@ naissance, le nom est masqué. **Restent en clair** : une valeur toute en minusc
 aussi un métier, un état ou un mot grammatical des listes fermées (« Juge », « Absent », « Sans ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
 la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville »).
 
+**Nom seul derrière un libellé de suivi (P2-1403).** « Dossier suivi par : X », « Référent : X », « Contact : X »… sans rien qui prouve
+un formulaire : le nom **part en clair**. Il est signalé « à vérifier » (compte et positions, jamais la valeur), en tête de ligne, pour
+un seul mot à majuscule derrière « Dossier suivi par », « Affaire suivie par », « Suivi par », « Référent(e) », « Contact », « Interlocuteur »,
+« Interlocutrice » ou « Correspondant(e) ». Mesure sur textes inventés (graine 42, `Ecluse.redact`) : les 164 noms restés en clair sur
+200 sont signalés ; 13 valeurs ordinaires sur 200 (services, métiers) le sont aussi, à tort. **Non signalés** : un nom de deux mots, un
+nom tout en minuscules, un libellé au milieu d'une ligne, un nom qui est aussi un métier ou un mot des listes fermées. La démo affiche
+pour ce signalement son message générique.
+
 **Noms de famille qui sont des mots grammaticaux (P2-1105).** « Sans », « Deux », « Celle », « Pas »… sont aussi des noms. Masqués derrière
 une civilité, ils ne sont repris dans la suite du texte et du dossier qu'avec leur capitale (« Sans refuse le repas »). **Restent en
 clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« VOIR DEUX
@@ -7088,6 +7145,13 @@ inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee :
 listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
 (le moteur en masquait déjà 428).
 
+**Troisième mot d'un nom en capitales (P2-1376).** Sur une ligne faite de trois mots en capitales dont les deux premiers
+sont déjà masqués, le troisième l'est aussi. **Restent en clair** : un troisième mot de trois lettres ou moins, fini par « É »
+(« ANDRÉ »), ou présent dans les listes de mots courants, de métiers ou de mentions (500 patronymes de l'Insee tirés au
+hasard : aucun écarté) ; une ligne dont les deux premiers mots ne sont pas lus. **Masqué à tort** : un mot ordinaire absent de
+ces listes écrit après un nom (« PAUL MARTIN CARDIOLOGIE ») ; sur 58 mots choisis après le gel de la liste, 19 sont masqués
+(0 avant).
+
 **Reprise du nom prouvé (P2-1348).** Un nom prouvé par « prénom.nom@ » est aussi masqué là où le même texte le reprend avec sa
 majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
 une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
@@ -7117,3 +7181,12 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
+
+Sous « Juriste », « Avocat », « Gestionnaire », « Collaborateur », « Référent », « Responsable », « Rédacteur », « Chargé de
+dossier », « Suivi par » et les autres libellés de rôle ou de proche, une cellule faite d'**une initiale pointée et d'un
+nom** (« P. Nom », « J.-P. de Nom ») est masquée, même sans colonne « Nom ». Mesure (`Ecluse.redact`, 200 tableaux de trois
+lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 tableaux sans personne inchangés.
+**Coût** : « E. Coli » placé sous un tel en-tête serait masqué (sous « Germe » ou « Molécule », il reste lisible).
+**Pas couvert** : un en-tête hors de la liste, un nom sans initiale sous ces en-têtes, deux personnes dans une cellule.

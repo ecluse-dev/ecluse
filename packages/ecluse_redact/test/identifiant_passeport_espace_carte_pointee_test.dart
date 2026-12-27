@@ -101,6 +101,36 @@ void main() {
     }
   }
 
+  // Sonde de la PR #2030 : le complément collé au numéro ne repart jamais en
+  // clair, ni quand des blancs coupent la forme autrement que la nouvelle règle.
+  for (final etiquette in [
+    'SSN :',
+    'Numéro de sécurité sociale :',
+    'N° de titre de séjour',
+    'Passport No.',
+    'Driver license number',
+  ]) {
+    for (final valeur in [
+      '12AB34567-8901',
+      '12AB34567.001',
+      '12AB34567/12',
+      '12AB34567-25-000123',
+      '75CD12345/2',
+      '12-AB34567-8901',
+      '12 AB34567 8901',
+      '12AB 34567 8901',
+      '12 AB 34567-8901',
+      '12-AB-34567-89',
+    ]) {
+      test('complément masqué : $etiquette $valeur', () async {
+        final texte = '$etiquette $valeur';
+        final r = await Ecluse.redact(texte);
+        expect(r.maskedText, '$etiquette [PIECE_IDENTITE_1]');
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  }
+
   for (final temoin in [
     'Passeport 12 de 450 pages à relire',
     'Passeport : 12 au 15 du mois',

@@ -565,7 +565,7 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// Catégorie de l'identifiant d'après son étiquette (P2-59).
   static final RegExp _etiquettePiece = RegExp(
-    'passeport|CNI|permis|identité',
+    'passeport|CNI|permis|identité|(?:titre|carte)$_h+de$_h+s[ée]jour',
     caseSensitive: false,
   );
   static final RegExp _etiquetteVehicule =
@@ -587,6 +587,8 @@ final class IdentifiantDetector implements EntityDetector {
       'assurance$_h+(?:sociale|nationale|maladie)|titre$_h+de$_h+séjour|'
       '(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
       '|passeport|permis$_h+de$_h+conduire|(?:carte|pièce)$_h+d[\'’]identité'
+      // P2-1409 : « titre de séjour », « carte de séjour » sans « numéro ».
+      '|(?:titre|carte)$_h+de$_h+s[ée]jour'
       '|passport(?:$_joint(?:number|num\\.?|no\\.?|#))?'
       '|(?:driver|driving)(?:[\'’]?s)?$_joint?licen[cs]e'
       '(?:$_joint(?:number|no\\.?|#))?'
@@ -602,8 +604,12 @@ final class IdentifiantDetector implements EntityDetector {
       _valeurPiece = // Assurance nationale britannique, lettre finale comprise.
       '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
       // P2-1408 : passeport écrit par groupes, « 24 RT 58317 ». Aucune paire
-      // de lettres n'est écartée : « LA » ou « DE » sont aussi des séries.
-      '|[0-9]{2}(?:$_h|-)?[A-Za-z]{2}(?:$_h|-)?[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
+      // de lettres n'est écartée : « LA » ou « DE » sont aussi des séries. Les
+      // deux séparateurs sont exigés : collée d'un côté (« 12 AB34567 8901 »),
+      // la forme générale plus bas masque plus loin, et elle doit passer. Le
+      // complément collé au numéro (« -8901 », « /12 ») part avec lui.
+      '|[0-9]{2}(?:$_h|-)[A-Za-z]{2}(?:$_h|-)[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
+      '(?:[.\\-/](?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
       // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
       '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
       // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un
