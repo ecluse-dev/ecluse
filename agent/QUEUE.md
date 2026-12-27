@@ -1453,7 +1453,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1385 | code | Fiche « libellé | valeur » : « Poste », « Grade », « Salaire » lisibles, reprise de P2-1318 (décision 337) | - | à faire |
 | P2-1386 | code | « DECT » et « AGENT » dans une signature, reprise de la fiche F3 de P2-1330 (décision 337) | - | à faire |
 | P2-1387 | mesure | Signatures en bas de courriel, bout à bout : ce qui reste après P2-1346 et P2-1348 (décision 337) | - | à faire |
-| P2-1388 | mesure | « Imprimante LEXMARK », « Gélule URGO » : mots ordinaires pris pour un prénom inconnu (décision 338) | - | à faire |
+| P2-1388 | mesure | « Imprimante LEXMARK », « Gélule URGO » : mots ordinaires pris pour un prénom inconnu (décision 338) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
