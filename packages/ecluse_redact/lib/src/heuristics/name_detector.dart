@@ -17,6 +17,7 @@ import 'telephone_detector.dart';
 import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'homonymes_patronymes.dart';
+import 'fonction_apres_tabulation.dart';
 import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
 import 'metier_patronyme_detector.dart';
@@ -3463,9 +3464,11 @@ final class NameDetector implements EntityDetector {
         ),
     ];
     final initiales = _initialesEnCapitales(text, neuves);
+    // P2-1322 : la fonction d'un tableau tabulé ne fait pas partie du nom.
+    final rendues = [for (final e in neuves) sansFonctionApresTabulation(e)];
     final lues = initiales.isEmpty
-        ? neuves
-        : ([...neuves, ...initiales]..sort((a, b) => a.start - b.start));
+        ? rendues
+        : ([...rendues, ...initiales]..sort((a, b) => a.start - b.start));
     final prouves = _nomsProuvesParCourriel(text, lues);
     final avecProuves = prouves.isEmpty
         ? lues
