@@ -39,8 +39,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [Tableurs en option](#tableurs-en-option-xlsx-et-ods-p2-810-p2-816-p2-817).
 - **En-têtes, pieds de page et commentaires** de `.docx` et `.odt` activés, et **notes** d'un
   `.docx` : non lus, signalés par `ignored_parts`. Les notes d'un `.odt` sont lues avec le
-  corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté
-  sans avertissement. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
+  corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté,
+  et signalé par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
 - **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi. Une date de naissance dictée en toutes lettres aussi (0 / 60) : voir « Date de naissance dictée en toutes lettres » dans [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
 
@@ -1324,8 +1324,9 @@ Test : `formats_en_option_test.dart`.
   établissement ou une date de naissance placés au début d'une note peuvent rester en clair.
 - **Avertissement** (`ignored_parts`) : levé pour les en-têtes, pieds de page et notes non lus qui
   portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
-  (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
-  le texte supprimé ou déplacé est écarté sans le dire.
+  (même fait de seules insertions). Pour un `.docx`, il est levé quand du texte **supprimé** ou
+  **déplacé** du corps a été écarté (P2-1442), mais pas pour de seules insertions, ni pour une
+  suppression de mise en forme, de tabulation ou de blancs.
 - **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
   Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
 - **Graphiques, équations et autres objets incorporés** d'un `.odt` : non lus, avec
