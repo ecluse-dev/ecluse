@@ -3290,9 +3290,117 @@ final class NameDetector implements EntityDetector {
         ? lues
         : ([...lues, ...prouves]..sort((a, b) => a.start - b.start));
     final signes = _nomsDeSignatureEnCapitales(text, avecProuves);
-    if (signes.isEmpty) return avecProuves;
-    return [...avecProuves, ...signes]..sort((a, b) => a.start - b.start);
+    final avecSignes = signes.isEmpty
+        ? avecProuves
+        : ([...avecProuves, ...signes]..sort((a, b) => a.start - b.start));
+    final seuls = _nomsSeulsSurLeurLigne(text, avecSignes);
+    if (seuls.isEmpty) return avecSignes;
+    return [...avecSignes, ...seuls]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-1361 : « Arjun DE LA ROCHE-AUBERT », « JOSIANE VAN DEN BERGHE » ou
+  /// « Soanig DIALLO » seuls sur leur ligne, au-dessus de coordonnées ou d'une
+  /// date de naissance. Même exigence que la signature en capitales (P2-1346) :
+  /// la ligne ouvre un bloc et la preuve suit dans les quatre lignes. Le prénom
+  /// doit être reconnu, avec une particule ou la casse « Prénom NOM » : sans
+  /// cela « OUVRIER DU BÂTIMENT » ou « TABLEAU NUTRITION » passeraient pour
+  /// des noms. Seuls les caractères encore en clair sont ajoutés.
+  static List<DetectedEntity> _nomsSeulsSurLeurLigne(
+      String text, List<DetectedEntity> lus) {
+    if (!text.contains('\n')) return const [];
+    final lignes = _ligne.allMatches(text).toList();
+    final noms = <(int, int, int)>[];
+    for (var i = 0; i < lignes.length; i++) {
+      final brute = lignes[i].group(0)!;
+      final ligne = brute.trim();
+      if (ligne.isEmpty || ligne.length > 60) continue;
+      final m = _prenomParticuleNom.firstMatch(ligne);
+      if (m == null) continue;
+      final avant = i == 0 ? '' : lignes[i - 1].group(0)!.trim();
+      if (avant.isNotEmpty && !_finDeBloc.hasMatch(avant)) continue;
+      final prenom = m.group(1)!;
+      final particule = m.group(2);
+      final nom = m.group(3)!;
+      if (!_patronymeDeSignature(nom) ||
+          motsDeDocument.contains(_plat(nom)) ||
+          motsDeDocument.contains(_plat(prenom))) {
+        continue;
+      }
+      final forme =
+          particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
+      if (!forme) continue;
+      if (!_prenomDeSignature(prenom)) continue;
+      final debut = lignes[i].start + brute.indexOf(ligne);
+      noms.add((debut, debut + ligne.length, i));
+    }
+    if (noms.isEmpty) return const [];
+
+    final preuves = [
+      for (final e in const TelephoneDetector().detect(text)) e.start,
+      for (final e in const AdresseDetector().detect(text)) e.start,
+      for (final e in const EmailDetector().detect(text)) e.start,
+      for (final m in _codePostalEtVille.allMatches(text)) m.start,
+      for (final m in _ligneDeNaissance.allMatches(text)) m.start,
+    ]..sort();
+    final ajouts = <DetectedEntity>[];
+    var preuve = 0;
+    var suivante = 0;
+    for (final (debut, fin, i) in noms) {
+      var borne = lignes[i].end;
+      for (var j = i + 1; j < lignes.length && j <= i + 4; j++) {
+        if (lignes[j].group(0)!.trim().isEmpty) break;
+        borne = lignes[j].end;
+      }
+      while (preuve < preuves.length && preuves[preuve] < lignes[i].end) {
+        preuve++;
+      }
+      if (preuve == preuves.length || preuves[preuve] >= borne) continue;
+      while (suivante < lus.length && lus[suivante].end <= debut) {
+        suivante++;
+      }
+      var curseur = debut;
+      void ajoute(int jusqua) {
+        final morceau = text.substring(curseur, jusqua).trim();
+        if (morceau.isEmpty || _quesDesParticules.hasMatch(morceau)) return;
+        final a = text.indexOf(morceau, curseur);
+        ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: a,
+          end: a + morceau.length,
+          value: morceau,
+          confidence: 0.5,
+        ));
+      }
+
+      for (var k = suivante; k < lus.length && lus[k].start < fin; k++) {
+        if (lus[k].start > curseur) ajoute(lus[k].start);
+        curseur = max(curseur, lus[k].end);
+      }
+      if (curseur < fin) ajoute(fin);
+    }
+    return ajouts;
+  }
+
+  static bool _enCapitales(String mot) => mot == mot.toUpperCase();
+
+  static const String _particulesDeNom =
+      r'(?:[Dd]e[ \t\u00A0]+[Ll]a|DE[ \t\u00A0]+LA|[Vv]an(?:[ \t\u00A0]+de[nr])?|'
+      r'VAN(?:[ \t\u00A0]+DE[NR])?|[Vv]on|VON|[Dd]e|DE|[Dd]u|DU|[Dd]es|DES|'
+      r"[Ll]e|LE|[Ll]a|LA|[Ee]l|EL)[ \t\u00A0]+|[dD]['’]";
+
+  static final RegExp _prenomParticuleNom = RegExp(
+      "^(\\p{Lu}[\\p{L}'’-]+)[ \\t\u00A0]+($_particulesDeNom)?"
+      r"(\p{Lu}[\p{L}'’-]+)$",
+      unicode: true);
+
+  static final RegExp _quesDesParticules =
+      RegExp('^(?:(?:$_particulesDeNom) *)+\$', caseSensitive: false);
+
+  static final RegExp _ligneDeNaissance = RegExp(
+      r'^[ \t]*(?:n[ée](?:\(e\)|e)?[ \t\u00A0]+le\b|date de naissance)',
+      caseSensitive: false,
+      multiLine: true,
+      unicode: true);
 
   /// P2-1346 (F2 de P2-1326) : la ligne de nom d'une signature sans courriel à
   /// son nom, au-dessus d'un téléphone ou d'une adresse. Trois formes, chacune
