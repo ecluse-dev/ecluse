@@ -242,6 +242,17 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   dossier masquerait « un petit pain » après « Mme Petit », ces ajouts sont donc
   abandonnés. Un mot pris à tort pour un nom est appris comme un nom (P2-1291).
   Le texte est alors lu deux fois.
+- **`Dossier` : prénom repris en minuscules** (P2-1382). Le prénom d'un nom déjà
+  masqué dans le dossier est repris dans les pièces suivantes écrit **tout en
+  minuscules** (« julie a mal dormi »), s'il figure au gazetteer des prénoms
+  d'Écluse. Restent en clair : un prénom hors de cette liste (« max ») ; un
+  prénom qui est aussi un mot (« claire », « marc ») hors civilité ou verbe de
+  personne ; vingt-neuf prénoms qui sont des fleurs, des pierres ou des
+  adjectifs (« iris », « jade », « victoire »), jamais repris. Mesure
+  (`Ecluse.redact` avec `Dossier`, 200 reprises inventées, graine 1382) : 160 en
+  clair avant, 14 après (« marc » et « claire » seuls). Coût : un prénom hors de
+  cette liste d'exclusion mais employé comme mot (« un tom de fromage » après
+  « Tom ») est masqué à tort dans la suite du dossier.
 - **Sas Claude Code : patronyme déjà masqué qui revient seul.** Les mots des
   noms masqués dans une session (patronymes **et prénoms**, en tout ordre, nom
   composé en entier et par parties, tiret insécable compris ; particule élidée
