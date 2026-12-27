@@ -7478,12 +7478,6 @@ prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rang
 de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
 PDF produit par Word n'a été essayé.
 
-**Planning exporté en PDF (P2-1523).** P2-1511 ne ferme que la liste simple. Sur trente plannings inventés (matricule,
-date de naissance, une colonne par jour), rejoués après elle : 9 refusés ; dans les 21 lus, 75 dates de naissance sur 75,
-150 matricules sur 445 et 23 noms sur 895 restent **en clair**, trois documents sans avertissement. Les mêmes en Word,
-Excel et CSV n'en laissent aucun. En attendant P2-1533 : envoyer le fichier d'origine plutôt que son export. Mesuré avec
-LibreOffice seulement.
-
 **Réponse structurée (P2-1516).** La restauration remplace du texte brut : elle n'échappe rien. Une réponse qui était,
 en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par `restoreAvecRapport` (démo et sas :
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
