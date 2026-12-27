@@ -3529,3 +3529,8 @@ restent révisables par le mainteneur.
     3. **Pièces d’identité et comptes** (P2-1425) : ce qui reste en clair derrière une étiquette fait l’objet de P2-1433 et P2-1434.
     4. **Deux PR fermées après leur sonde** : #1973 (P2-1336, reprise en P2-1431) et #2035 (P2-1410, reprise en P2-1432).
     5. Le plafond de 22 PR a été dépassé (25) : plusieurs agents l’ont vérifié au même moment. Rien à corriger dans le dépôt.
+
+346. **27 décembre, 12 h 30 (décision du pilote, révisable par le mainteneur).** Une fuite fermée, l’aperçu de la démo complété.
+    1. **P2-1400** : « J. Nom, IDE » en signature et « Appelant : J. Nom » sont masqués ; un germe (« E. Coli ») reste lisible.
+    2. **P2-1392** : dans un tableau, le téléphone ne prend plus la date de la colonne voisine sous son jeton ; aucun chiffre n’est démasqué.
+    3. **P2-1397** : après un ajout ou un refus dans l’aperçu, la page propose les autres occurrences du même nom, sans rien changer d’office. **P2-1398** : un mot se masque au clavier seul, et la case « Vérifier » est retenue.

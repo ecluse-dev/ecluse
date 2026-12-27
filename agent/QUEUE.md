@@ -1457,15 +1457,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-1389 | code | Démo : au-delà de 999 personnes, « Erreur interne » au lieu d’un refus (décision 339) | - | fusionnée |
 | P2-1390 | code | Démo : l’aperçu montre aussi la consigne (décision 339) | - | fusionnée |
 | P2-1391 | code | Fuite : date de naissance sous un en-tête coupé sur deux lignes (décision 339) | - | fusionnée |
-| P2-1392 | code | Le téléphone avale la date de la colonne voisine, effet de P2-1337 (décision 339) | P2-1391 | PR ouverte |
+| P2-1392 | code | Le téléphone avale la date de la colonne voisine, effet de P2-1337 (décision 339) | P2-1391 | fusionnée |
 | P2-1393 | code | Export AIPD : textes types à jour et limites manquantes (décision 339) | - | fusionnée |
 | P2-1394 | code | Longs textes : rendre à la prose son temps d’avant P2-1223 (décision 339) | - | reportée (sonde bloquante, reprise en P2-1416) |
 | P2-1395 | code | Un garde de coût sans horloge : compter les lectures du moteur (décision 339) | - | à faire |
 | P2-1396 | code | Démo et lecture de fichiers : chaque refus dit quoi faire (décision 339) | - | fusionnée |
-| P2-1397 | code | Démo : après un ajout ou un refus, proposer les autres occurrences (décision 339) | P2-1390 | PR ouverte |
-| P2-1398 | code | Démo : l’aperçu au clavier, et la case « Vérifier » retenue (décision 339) | P2-1390 | à faire |
+| P2-1397 | code | Démo : après un ajout ou un refus, proposer les autres occurrences (décision 339) | P2-1390 | fusionnée |
+| P2-1398 | code | Démo : l’aperçu au clavier, et la case « Vérifier » retenue (décision 339) | P2-1390 | fusionnée |
 | P2-1399 | code | Fuite : la colonne de noms d’un tableau « Dossier | Juriste » (décision 339) | - | fusionnée |
-| P2-1400 | code | Fuite : « J. Nom » en signature et derrière « Appelant : » (décision 339) | - | PR ouverte |
+| P2-1400 | code | Fuite : « J. Nom » en signature et derrière « Appelant : » (décision 339) | - | fusionnée |
 | P2-1401 | code | « Voyez Julie Quorvaux » : le mot de tête lisible, reprise étroite de P2-1324 (décision 339) | - | à faire |
 | P2-1402 | mesure | « Tél. : », « Portable : », « Mail : » prouvent-ils un formulaire ? (décision 339) | - | fusionnée |
 | P2-1403 | code | Un nom seul derrière « Dossier suivi par : », « Contact : » : signalé « à vérifier » (décision 339) | - | fusionnée |
