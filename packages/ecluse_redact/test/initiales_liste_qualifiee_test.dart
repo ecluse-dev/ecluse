@@ -71,8 +71,19 @@ void main() {
     for (final texte in [
       'Germes présents : E. Coli, C. Difficile',
       'Bactéries présentes : S. Aureus',
+      'Vaccins absents : B. Hépatite',
     ]) {
       expect((await Ecluse.redact(texte)).maskedText, texte);
+    }
+  });
+
+  test('espace insécable autour du séparateur', () async {
+    for (final sep in ['\u00A0; ', ',\u00A0', '\u202F; ', '\u00A0et\u00A0']) {
+      final texte = 'Élus présents\u00A0: F. Zelgof${sep}S. Quorvaux';
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(contains('Zelgof')), reason: texte);
+      expect(r.maskedText, isNot(contains('Quorvaux')), reason: texte);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     }
   });
 }

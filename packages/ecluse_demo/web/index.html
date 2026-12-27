@@ -875,6 +875,27 @@
   .tableur mark {
     padding: 0;
   }
+  /* Au doigt (P2-1438) : sous 901 points de large, chaque contrôle fait au
+     moins 44 points, et une case se touche par son libellé. Au-delà, rien ne
+     change. Règle placée à la fin pour l'emporter sur les tailles d'avant. */
+  @media (max-width: 900px) {
+    button, select, input[type=text], input[type=url], input[type=password] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    .verif, .etendu-choix .verif, .model-card .row-inline { min-height: 44px; }
+    .apercu li label {
+      display: inline-block;
+      min-height: 44px;
+      padding: 12px 0;
+    }
+    .export-session a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 0.4rem;
+    }
+  }
 </style>
 
 <header class="site-header">
