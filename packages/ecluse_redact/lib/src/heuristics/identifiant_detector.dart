@@ -729,6 +729,61 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1433 : « Permis » sans « de conduire » ni « n° », « CNI » et « carte
+  /// nationale d'identité » devant douze chiffres ou « est le » restaient en
+  /// clair. Le groupe 1 est le mot « permis », le 2 ce qui lie le libellé à la
+  /// valeur (vide : « sans rien »), le 3 la valeur, complément compris.
+  static final RegExp _pieceNue = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:(permis(?:$_h+de$_h+conduire)?)|CNI'
+    '|(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
+    '(?![A-Za-zÀ-ÿ])'
+    '((?:$_h+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:(?:[:=#\\u001F]|[–—-](?=$_h))$_h*)?'
+    '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*){0,2})'
+    '($_valeurPiece)',
+    caseSensitive: false,
+  );
+
+  /// « La réforme a permis 150000 visites » : le verbe, pas la pièce.
+  static final RegExp _verbePermettre = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:ai|as|a|avons|avez|ont|avais|avait|avaient|aura|'
+    'auront|aurait|auraient|été)$_h+\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _lienEcrit = RegExp('[A-Za-z:=#°º\\u001F–—-]');
+
+  static List<DetectedEntity> _piecesNues(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _pieceNue.allMatches(text)) {
+      final valeur = match.group(3)!;
+      final debut = match.end - valeur.length;
+      if (!_estUnePiece(text, debut, valeur)) continue;
+      // Sans rien entre le libellé et le nombre, neuf signes au moins, la
+      // longueur la plus courte d'une pièce : « permis 150000 » reste.
+      if (!_lienEcrit.hasMatch(match.group(2)!) &&
+          _alnum.allMatches(valeur).length < 9) {
+        continue;
+      }
+      if (match.group(1) != null &&
+          _verbePermettre.hasMatch(
+            text.substring(match.start > 12 ? match.start - 12 : 0, match.start),
+          )) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.pieceIdentite,
+        start: debut,
+        end: match.end,
+        value: valeur,
+        // Comme les pièces : tout détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
+
   static final RegExp _minuscule = RegExp('[a-z]');
 
   static final RegExp _capitale = RegExp('[A-Z]');
@@ -1858,6 +1913,7 @@ final class IdentifiantDetector implements EntityDetector {
     }
     trouves.addAll(_pieces(text));
     trouves.addAll(_droits(text));
+    trouves.addAll(_piecesNues(text));
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));

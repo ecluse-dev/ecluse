@@ -3349,6 +3349,14 @@ fabrication ; une carte d'identité en minuscules faite de lettres puis d'un chi
 (5 sur 200). En contrepartie, derrière ces libellés, une référence de neuf signes à la place d'une carte d'identité,
 ou de la forme d'une plaque, est masquée aussi.
 
+**Permis et CNI derrière leur étiquette (P2-1433).** « Permis » seul, « CNI » et « Carte (nationale) d'identité » sont
+masqués devant douze chiffres (groupés ou non), « 12AB34567 » et derrière « est le ». Sans « : », « n° » ni « est », il faut
+neuf signes au moins ; « a permis 150000 … » (le verbe) reste lisible. Mesuré sur les textes inventés de P2-1425,
+chemin `Ecluse.redact` : avec étiquette, 58 sur 202 en clair avant, 0 après. **Restent en clair** : le numéro sans
+étiquette (89 sur 99 pour la CNI, 86 sur 99 pour le permis, inchangé) ; l'écriture « 12 AB 34567 » (elle relève de
+P2-1408) ; une étiquette séparée du numéro par d'autres mots, hors des cas décrits plus bas. **En contrepartie**, un
+nombre de six chiffres ou plus écrit juste après « CNI : » ou « permis : » sans être un numéro de pièce est masqué.
+
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
 d'un libellé de pièce d'identité, de compte, de routage, de client ou de salarié, et que ces mots finissent par « est »,
