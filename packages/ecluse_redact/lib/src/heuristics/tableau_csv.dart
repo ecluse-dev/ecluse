@@ -1861,6 +1861,67 @@ List<CelluleNom> _lignes(String text) {
   return lignes;
 }
 
+/// P2-1385 : libellés d'une fiche « libellé | valeur » qui peuvent rester
+/// lisibles sous « Salarié | Julie X ». Certains sont aussi des patronymes
+/// (Poste, Grade, Salaire) : voir [_libellesARendre] pour les gardes.
+const _libellesDeFiche = {
+  'matricule', 'poste', 'service', 'fonction', 'telephone', 'adresse', //
+  'anciennete', 'statut', 'courriel', 'email', 'datedenaissance', //
+  'ndesecuritesociale', 'numerodesecuritesociale', 'datedembauche', //
+  'datedentree', 'contrat', 'typedecontrat', 'emploi', 'qualification', //
+  'grade', 'echelon', 'coefficient', 'salaire', 'remuneration', //
+  'affectation',
+};
+final _motDeTexte = RegExp(r'\p{L}+', unicode: true);
+final _personneDeFiche = RegExp(
+    r"^(?:(?:M\.|Mme|Mlle|Monsieur|Madame) +)?\p{Lu}[\p{L}'’-]*(?: +\p{Lu}[\p{L}'’-]*)+$",
+    unicode: true);
+
+/// Les cellules de [libelles] (colonne de gauche d'une fiche) à laisser
+/// lisibles (P2-1385), ou aucune. Il faut : deux libellés différents au moins ;
+/// à droite de l'en-tête, une personne en « Prénom NOM » (prénom connu) ; et
+/// qu'aucun mot du libellé ne figure ailleurs dans le texte — sans quoi c'est
+/// peut-être le nom de la personne (« Julie POSTE », « Signature : Poste »), et
+/// rien ne change. Un texte à guillemets n'est pas concerné : il peut n'être
+/// lu ici que par blocs (P2-1296), où « ailleurs » ne serait pas vu en entier.
+List<CelluleNom> _libellesARendre(
+    String text, String droite, List<CelluleNom> libelles) {
+  if (libelles.isEmpty || text.contains('"')) return const [];
+  final personne = droite.trim();
+  if (!_personneDeFiche.hasMatch(personne) ||
+      !_motDeTexte.allMatches(personne).any((m) =>
+          frenchFirstNames.contains(m[0]!.toLowerCase()) ||
+          frenchFirstNames.contains(_normalise(m[0]!)))) {
+    return const [];
+  }
+  String valeur(CelluleNom c) => _normalise(text.substring(c.start, c.end));
+  final connus = [
+    for (final c in libelles)
+      if (_libellesDeFiche.contains(valeur(c))) c
+  ];
+  if (connus.map(valeur).toSet().length < 2) return const [];
+  final mots = <String, Set<CelluleNom>>{};
+  for (final c in connus) {
+    for (final m in _motDeTexte.allMatches(text.substring(c.start, c.end))) {
+      if (m[0]!.length < 3 || m[0] == 'des') continue;
+      mots.putIfAbsent(_normalise(m[0]!), () => {}).add(c);
+    }
+  }
+  final ailleurs = <String>{};
+  for (final m in _motDeTexte.allMatches(text)) {
+    final mot = _normalise(m[0]!);
+    if (mots.containsKey(mot) &&
+        !connus.any((c) => m.start >= c.start && m.end <= c.end)) {
+      ailleurs.add(mot);
+    }
+  }
+  final gardes = {for (final mot in ailleurs) ...mots[mot]!};
+  return [
+    for (final c in connus)
+      if (!gardes.contains(c)) c
+  ];
+}
+
 List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
@@ -1957,6 +2018,17 @@ List<CelluleNom> _cellulesDeColonnes(
       final droite = _interieur(text, cellules.last);
       libellesSeuls = !_estUnEntete(text.substring(droite.start, droite.end));
     }
+    var fiche = libellesSeuls;
+    var droiteDEntete = '';
+    if (fiche) {
+      final l = lignes[i];
+      final cellules = _cellulesDEntete(
+              text, l.start, l.end, sep, text.substring(l.start, l.end))
+          .$1!;
+      final droite = _interieur(text, cellules.last);
+      droiteDEntete = text.substring(droite.start, droite.end);
+    }
+    final libellesVus = <CelluleNom>[];
     final aRendre = <CelluleNom>[];
     var j = i + 1;
     for (; j < lignes.length; j++) {
@@ -2022,6 +2094,13 @@ List<CelluleNom> _cellulesDeColonnes(
           continue;
         }
         if (valeur.length > 60) continue;
+        if (fiche) {
+          fiche = _estLibelle(n) ||
+              _designeQuelquUn(n) ||
+              _libellesSansPatronyme.contains(n) ||
+              _libellesDeFiche.contains(n);
+          libellesVus.add(c);
+        }
         if (libellesSeuls) {
           libellesSeuls = _estLibelle(n) ||
               _designeQuelquUn(n) ||
@@ -2037,6 +2116,9 @@ List<CelluleNom> _cellulesDeColonnes(
       }
     }
     if (libellesSeuls) aRendre.forEach(sortie.remove);
+    if (fiche) {
+      _libellesARendre(text, droiteDEntete, libellesVus).forEach(sortie.remove);
+    }
     i = j;
   }
   return sortie;
