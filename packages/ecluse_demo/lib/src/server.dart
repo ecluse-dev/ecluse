@@ -310,15 +310,20 @@ Response? _guard(Request request) {
   return null;
 }
 
+/// P2-1396 : le refus dit quoi faire ; message fixe, rien de la requête.
+const String _requeteTropVolumineuse =
+    'Requête trop volumineuse. Envoyez un fichier plus petit, ou le texte en '
+    'plusieurs parties.';
+
 /// Lit le corps de [request] (borné à [maxBytes]) et le décode en objet
 /// JSON. Renvoie soit la `Map`, soit la réponse d'erreur à retourner.
 Future<Object> _readJsonObject(Request request, int maxBytes) async {
   final declared = request.contentLength;
   if (declared != null && declared > maxBytes) {
-    return _errorResponse(413, 'Requête trop volumineuse.');
+    return _errorResponse(413, _requeteTropVolumineuse);
   }
   final bytes = await readBoundedBody(request, maxBytes);
-  if (bytes == null) return _errorResponse(413, 'Requête trop volumineuse.');
+  if (bytes == null) return _errorResponse(413, _requeteTropVolumineuse);
   try {
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map<String, dynamic>) {
