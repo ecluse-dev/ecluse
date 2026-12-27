@@ -195,6 +195,24 @@ Future<Response> _refusTableauAmbigu(RedactService redactService) async {
   return _errorResponse(422, messageTableauAmbigu);
 }
 
+/// Refus (429) d'une troisième analyse simultanée (P2-1505) ; il est déjà
+/// journalisé par le service.
+Response _refusOccupe() {
+  stdout.writeln('Écluse démo : requête refusée (analyses déjà en cours).');
+  return _errorResponse(429, AnalyseOccupeeException.message);
+}
+
+/// Motif du refus quand le fil d'analyse s'arrête sans répondre. Fixe.
+const String messageAnalyseInterrompue =
+    'Analyse interrompue : rien n\'a été envoyé à l\'IA. Recommencez.';
+
+/// Refus (500) journalisé d'un fil d'analyse mort ou en échec (P2-1505).
+Future<Response> _refusInterrompu(RedactService redactService) async {
+  stdout.writeln('Écluse démo : requête refusée (analyse interrompue).');
+  await redactService.journaliseRefusSansLecture();
+  return _errorResponse(500, messageAnalyseInterrompue);
+}
+
 /// [_readJsonObject] pour une requête qui porte un texte : un corps au-delà du
 /// plafond est lui aussi un texte refusé, donc journalisé.
 Future<Object> _readCorpsTexte(
@@ -561,6 +579,10 @@ Future<Response> _handleProcess(
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
     return _refusTableauAmbigu(redactService);
+  } on AnalyseOccupeeException {
+    return _refusOccupe();
+  } on FilInterrompuException {
+    return _refusInterrompu(redactService);
   }
 }
 
@@ -759,6 +781,10 @@ Future<Response> _handleApercu(
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
     return _refusTableauAmbigu(redactService);
+  } on AnalyseOccupeeException {
+    return _refusOccupe();
+  } on FilInterrompuException {
+    return _refusInterrompu(redactService);
   }
 }
 
@@ -792,7 +818,7 @@ Future<Response> _handleApercuRisque(
   }
   try {
     final decision = _lireDecision(body);
-    final avertissement = redactService.avertissementApercu(id, decision);
+    final avertissement = await redactService.avertissementApercu(id, decision);
     final risque = await redactService.risqueApercu(id, decision,
         ajoutsConsigne: _lireAjouts(body['ajoutsConsigne']));
     return _jsonResponse({

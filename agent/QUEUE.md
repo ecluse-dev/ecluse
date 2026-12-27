@@ -1570,7 +1570,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1502 | code | `ssh-ed25519` n’est pas suivi d’un code postal (décision 357) | - | à faire |
 | P2-1503 | code | Fuite : un mot de passe cité qui porte un guillemet échappé (décision 357) | - | fusionnée |
 | P2-1504 | code | Restauration : signaler un JSON devenu invalide (décision 357) | - | reportée (bloquée, reprise en P2-1516) |
-| P2-1505 | code | Démo : l’analyse hors du fil du serveur (décision 357) | - | à faire |
+| P2-1505 | code | Démo : l’analyse hors du fil du serveur (décision 357) | - | PR ouverte |
 | P2-1506 | code | Démo : annuler une analyse longue (décision 357) | P2-1505 | à faire |
 | P2-1507 | mesure | Démo : les soixante documents rejoués après les décisions 340 à 357 (décision 357) | - | à faire |
 | P2-1508 | code | Fuite : signature en minuscules après « Cordialement, » (décision 357) | - | fusionnée |
