@@ -3765,7 +3765,8 @@ final class NameDetector implements EntityDetector {
 
   /// P2-1466 ajoute « Prénom Nom » en casse de titre quand le prénom est rare
   /// (5 à 19 naissances à l'Insee, sous le seuil des listes), seul sur sa
-  /// ligne : au-dessus d'un téléphone, derrière un tiret, ou en fin de texte.
+  /// ligne : au-dessus d'un téléphone ou d'un courriel (P2-1482), derrière un
+  /// tiret, ou en fin de texte.
   /// Le fichier est la preuve : sans lui, deux mots inconnus font aussi bien
   /// une enseigne (P2-1435, fermée pour ce coût).
   ///
@@ -3831,12 +3832,17 @@ final class NameDetector implements EntityDetector {
 
     final telephones = [
       for (final e in const TelephoneDetector().detect(text)) e.start,
-    ]..sort();
+    ];
+    final courriels = [
+      for (final e in const EmailDetector().detect(text)) e.start,
+    ];
+    // P2-1482 : un courriel seul prouve un prénom rare comme un téléphone.
+    final preuvesDeRare = [...telephones, ...courriels]..sort();
     var telephone = 0;
     final preuves = [
       ...telephones,
       for (final e in const AdresseDetector().detect(text)) e.start,
-      for (final e in const EmailDetector().detect(text)) e.start,
+      ...courriels,
       for (final m in _codePostalEtVille.allMatches(text)) m.start,
       for (final m in _ligneDeNaissance.allMatches(text)) m.start,
     ]..sort();
@@ -3854,12 +3860,12 @@ final class NameDetector implements EntityDetector {
       }
       if (!placeSuffit) {
         if (rare) {
-          while (telephone < telephones.length &&
-              telephones[telephone] < lignes[i].end) {
+          while (telephone < preuvesDeRare.length &&
+              preuvesDeRare[telephone] < lignes[i].end) {
             telephone++;
           }
-          if (telephone == telephones.length ||
-              telephones[telephone] >= borne) {
+          if (telephone == preuvesDeRare.length ||
+              preuvesDeRare[telephone] >= borne) {
             continue;
           }
         } else {
