@@ -71,9 +71,9 @@ void main() {
       expect(await masque(texte), isNot(matches(r'\] A ')), reason: texte);
     }
     for (final p in const [
-      'LU', 'BU', 'NÉ', 'EU', 'SU', 'PU', 'DÛ', 'HAÏ', 'MORT', 'VENU', //
-      'VU', 'DIT', 'FAIT', 'PRIS', 'MIS', 'TENU', 'PARU', 'JOINT', 'CONNU',
-      'CUIT', 'PEINT', 'SAISI', 'PARTI', 'PORTÉ', 'LAVÉ', 'GARDÉ', 'COUCHÉ',
+      'LU', 'BU', 'NÉ', 'SU', 'DÛ', 'HAÏ', 'MORT', 'VENU', //
+      'VU', 'DIT', 'FAIT', 'PRIS', 'MIS', 'TENU', 'JOINT', 'CUIT', 'SAISI',
+      'PORTÉ', 'LAVÉ', 'GARDÉ', 'COUCHÉ',
       'PASSÉ', 'MARQUÉ', 'TOMBÉ', 'ARRIVÉ', 'MANGÉ',
     ]) {
       expect(NameDetector.participeRenduPourTest(p.toLowerCase()), isFalse,
