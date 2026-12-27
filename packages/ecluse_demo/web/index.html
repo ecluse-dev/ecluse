@@ -1030,7 +1030,7 @@
   <div id="duree" role="timer"></div>
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
-    <h2 id="apercu-titre">Vérifier avant d'envoyer</h2>
+    <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
     <p class="apercu-alerte">Décocher, c'est envoyer ce passage en clair à l'IA.</p>
     <div class="counter" id="apercu-resume"></div>
     <div class="warnings" id="apercu-risque" role="status" hidden></div>
@@ -1050,6 +1050,11 @@
         <option value="maladieRare">maladie rare</option>
       </select>
       <button id="ajout-btn" type="button">Ajouter</button>
+    </div>
+    <div class="actions">
+      <label for="mot-masquer">Mot à masquer (au clavier)</label>
+      <input type="text" id="mot-masquer" autocomplete="off" />
+      <button id="mot-btn" type="button">Masquer ce mot</button>
     </div>
     <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
     <div class="actions">
@@ -2029,6 +2034,7 @@
     document.getElementById('apercu-texte').replaceChildren();
     document.getElementById('apercu-consigne').replaceChildren();
     document.getElementById('apercu-liste').replaceChildren();
+    document.getElementById('mot-masquer').value = '';
     document.getElementById('apercu').hidden = true;
   }
 
@@ -2074,6 +2080,8 @@
       setStatus('');
       renderApercu();
       renderApercuRisque(data.risque);
+      // Au clavier et au lecteur d'écran, on repart du titre de l'aperçu.
+      document.getElementById('apercu-titre').focus();
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
     } finally {
@@ -2296,6 +2304,75 @@
     sel.removeAllRanges();
   }
 
+  // Ajout au clavier seul (P2-1398) : chaque occurrence du mot entier, casse
+  // ignorée, dans le texte et dans la consigne, est masquée. Le mot tapé vaut
+  // demande, y compris sur une détection décochée. Un passage déjà masqué est
+  // laissé tel quel.
+  function passagesDuMot(a, mot) {
+    const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const motif = new RegExp('(?<![\\p{L}\\p{N}_])' + echappe + '(?![\\p{L}\\p{N}_])', 'giu');
+    const coupe = (p, q) => p.start < q.end && q.start < p.end;
+    const sorties = [];
+    for (const z of [
+      { texte: a.texte, entites: a.entites, ajouts: a.ajouts },
+      { texte: a.consigne, entites: a.entitesConsigne, ajouts: a.ajoutsConsigne },
+    ]) {
+      for (const m of z.texte.matchAll(motif)) {
+        const p = { start: m.index, end: m.index + m[0].length };
+        const pris = z.ajouts.some((x) => coupe(p, x)) || z.entites.some((e) => coupe(p, e) &&
+          !a.decochees.has(e.id) &&
+          !(p.start <= e.start && e.end <= p.end && e.end - e.start < p.end - p.start));
+        if (!pris) sorties.push({ ajouts: z.ajouts, start: p.start, end: p.end });
+      }
+    }
+    return sorties;
+  }
+
+  async function ajouterMot() {
+    if (!apercu) return;
+    const champ = document.getElementById('mot-masquer');
+    const mot = champ.value.trim();
+    if (mot.length < 2) {
+      setStatus('Tapez un mot d\'au moins deux caractères.', true);
+      return;
+    }
+    const passages = passagesDuMot(apercu, mot);
+    if (passages.length === 0) {
+      setStatus('Aucune occurrence à masquer pour ce mot.', true);
+      return;
+    }
+    const type = document.getElementById('ajout-type').value;
+    const poses = passages.map((p) => {
+      const ajout = { start: p.start, end: p.end, type };
+      p.ajouts.push(ajout);
+      return { liste: p.ajouts, ajout };
+    });
+    renderApercu();
+    if (await recalculerRisque()) {
+      champ.value = '';
+    } else {
+      poses.forEach((x) => x.liste.splice(x.liste.indexOf(x.ajout), 1));
+      renderApercu();
+    }
+  }
+
+  // Case « Vérifier » retenue d'une visite à l'autre (P2-1398) : un booléen,
+  // jamais de texte. Sans stockage, elle reste décochée.
+  const CLE_VERIFIER = 'ecluse.verifier';
+
+  function retientVerifier() {
+    try {
+      localStorage.setItem(CLE_VERIFIER, document.getElementById('verif-toggle').checked ? '1' : '0');
+    } catch (e) { /* stockage refusé : la case n'est pas retenue */ }
+  }
+
+  function rappelleVerifier() {
+    try {
+      document.getElementById('verif-toggle').checked = localStorage.getItem(CLE_VERIFIER) === '1';
+    } catch (e) { /* idem */ }
+    majLibelleEnvoi();
+  }
+
   async function envoyerApercu() {
     const text = document.getElementById('free-text').value;
     const instruction = document.getElementById('instruction').value;
@@ -2509,6 +2586,12 @@
 
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
+  document.getElementById('verif-toggle').addEventListener('change', retientVerifier);
+  rappelleVerifier();
+  document.getElementById('mot-btn').addEventListener('click', ajouterMot);
+  document.getElementById('mot-masquer').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); ajouterMot(); }
+  });
   // L'aperçu porte le choix fait à son ouverture : le changer oblige à le refaire.
   document.getElementById('dates-toggle').addEventListener('change', () => {
     if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
