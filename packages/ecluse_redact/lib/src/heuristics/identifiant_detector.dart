@@ -768,7 +768,8 @@ final class IdentifiantDetector implements EntityDetector {
       }
       if (match.group(1) != null &&
           _verbePermettre.hasMatch(
-            text.substring(match.start > 12 ? match.start - 12 : 0, match.start),
+            text.substring(
+                match.start > 12 ? match.start - 12 : 0, match.start),
           )) {
         continue;
       }

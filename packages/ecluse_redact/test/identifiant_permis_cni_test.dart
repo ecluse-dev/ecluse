@@ -48,8 +48,7 @@ void main() {
   test('le complément collé part avec le numéro', () async {
     expect(await masque('Permis : 123456789012-34'),
         isNot(contains(RegExp('34'))));
-    expect(await masque('CNI est le 1234 5678 9012/07'),
-        isNot(contains('07')));
+    expect(await masque('CNI est le 1234 5678 9012/07'), isNot(contains('07')));
   });
 
   test('le texte est restauré à l’identique', () async {
