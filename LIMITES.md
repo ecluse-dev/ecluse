@@ -7342,3 +7342,11 @@ ne sont pas lus.
 Un courriel dans les quatre lignes du bloc prouve un « Prénom Nom » à prénom rare, comme un téléphone. Une adresse
 postale ne suffit pas pour un prénom rare. Sur les 200 fins de message de P2-1446 placées au-dessus d'un courriel
 (dont une partie commence exprès par un mot qui est aussi un prénom rare), 9 de plus sont masquées (63 → 72).
+
+## Signature en minuscules après « Cordialement, » (P2-1508)
+
+La ligne de deux mots en minuscules qui suit « Cordialement », « Bien cordialement » ou « Très cordialement » et
+**termine le message** est lue comme un nom si aucun des deux mots n'est courant et si le second peut être un nom. Sur les
+200 signataires inventés et étrangers de P2-1483, 18 restent en clair (tous inventés : le second mot ressemble à un
+verbe ou à un participe). Sur les 200 fins ordinaires, 18 sont masquées (« roman policier », « bon courage »). Ne sont
+pas lus : une autre formule (« Bien à vous »), des coordonnées sous la signature, un seul mot, trois mots.
