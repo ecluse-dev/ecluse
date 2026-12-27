@@ -980,6 +980,13 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   un dernier groupe de cinq chiffres suivi d'un mot (lu comme « code postal +
   nom » : le nom reste masqué, le début du numéro non). **Sur-masquage possible** : onze
   chiffres d'un autre objet placés juste sous une ligne qui finit par « RPPS ».
+
+  **Barres (P2-1519).** Un RPPS écrit « 100/012/345/67 » est masqué derrière
+  « RPPS » (même ligne, ligne précédente, collé, parenthèse ouvrante) et sous une
+  colonne « RPPS », clé juste ou fausse. **Reste en clair** : sans libellé ; avec
+  des barres mêlées à d'autres séparateurs ; coupé à la ligne ; un dernier groupe
+  de cinq chiffres suivi d'un mot (lu « code postal + nom »). **Sur-masquage
+  possible** : une référence à barres de onze chiffres placée derrière « RPPS ».
   **Lecture par OCR (P2-191).** Derrière le même libellé fort, et là
   seulement, sont aussi acceptés : la lettre O ou o pour 0 et l ou I pour 1
   (corps d'un NIR ou d'un RPPS, clé d'un IBAN : « FRO2… » ; le corps d'un IBAN

@@ -1584,7 +1584,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1516 | code | Restauration : signaler un JSON devenu invalide, fichiers élargis (décision 359) | - | à faire |
 | P2-1517 | code | Fuite : un mot de passe entre accents inverses qui porte un blanc (décision 359) | P2-1503 | à faire |
 | P2-1518 | code | RPPS à clé fausse : libellé à la ligne précédente, collé, ou numéro entre parenthèses (décision 359) | - | PR ouverte |
-| P2-1519 | code | RPPS écrit avec des barres, derrière un libellé (décision 359) | P2-1518 | à faire |
+| P2-1519 | code | RPPS écrit avec des barres, derrière un libellé (décision 359) | P2-1518 | PR ouverte |
 | P2-1520 | mesure | NIR : toutes les écritures d’un numéro (décision 359) | - | à faire |
 | P2-1521 | mesure | FINESS, SIRET et SIREN, ADELI : toutes les écritures (décision 359) | - | à faire |
 | P2-1522 | mesure | Signatures : la même mesure à graine neuve, après P2-1480 à P2-1482 et P2-1508 (décision 359) | P2-1508 | à faire |
