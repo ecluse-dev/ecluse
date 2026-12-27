@@ -3570,7 +3570,7 @@ restent révisables par le mainteneur.
     4. **Troisième sonde**, à la demande du mainteneur : toutes les heures à la minute 33, sur la PR du milieu de la file.
 
 353. **27 décembre, 16 h 25 (décision du pilote, révisable par le mainteneur).** Deux fuites de signature fermées, seize mots rendus lisibles, la démo au doigt.
-    1. **P2-1437** : « NOM⏎Prénom » et « Prénom⏎NOM » au-dessus d’un téléphone, prénom rare compris, sont masqués. Ajout du pilote : un pluriel courant (« MENU⏎Réservations ») reste lisible.
+    1. **P2-1437** : « NOM⏎Prénom » et « Prénom⏎NOM » au-dessus d’un téléphone, prénom rare compris, sont masqués. Ajout du pilote : « MENU⏎Réservations » et douze mots de vitrine restent lisibles.
     2. **P2-1436** : « SZorbel », initiale collée au nom, est masqué quand le nom ou l’adresse le prouve.
     3. **P2-1381** : « RPPS » n’est plus pris pour un nom devant son numéro. Correction du pilote après la sonde : « Ben RPPS » reste masqué.
     4. **P2-1421** : quinze mots de transmission (« SOIF », « ERRANCE ») lisibles en troisième place ; aucun n’est une clé ni une partie d’une clé des fichiers de l’Insee. « REFUS » et « DECES », qui y sont, restent masqués.

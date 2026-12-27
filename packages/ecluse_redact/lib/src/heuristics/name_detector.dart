@@ -4106,8 +4106,15 @@ final class NameDetector implements EntityDetector {
         // « Réservations » : un pluriel dont le singulier est courant.
         (plat.endsWith('s') &&
             !_motInconnu(mot.substring(0, mot.length - 1))) ||
-        const {'nord', 'sud', 'est', 'ouest'}.contains(plat);
+        _motsDeVitrine.contains(plat);
   }
+
+  /// Absents du vocabulaire courant, et jamais une signature au-dessus d'un
+  /// numéro. Lus par la seule règle P2-1437 : rien d'autre ne change.
+  static const Set<String> _motsDeVitrine = {
+    'nord', 'sud', 'est', 'ouest', 'reservation', 'reservations', 'menu', //
+    'menus', 'horaires', 'boutique', 'drive', 'billetterie', 'livraisons',
+  };
 
   static bool _prenomDeSignature(String mot) {
     final plat = _plat(mot);
