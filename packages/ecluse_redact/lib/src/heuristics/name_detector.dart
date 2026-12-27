@@ -342,7 +342,8 @@ final class NameDetector implements EntityDetector {
   /// d'Orval », « Julie van der Zelgof ».
   static final RegExp _suiteAParticule = RegExp(
     r'[ \t\u00A0\u202F]+(?:(?:de|du|des|van|von|del|della|di|da|ben|el)'
-    r'(?:[ \t\u00A0\u202F]+(?:la|der|den))?[ \t\u00A0\u202F]+|d[\'’])'
+    r'(?:[ \t\u00A0\u202F]+(?:la|der|den))?[ \t\u00A0\u202F]+|'
+    r"d['’])"
     r'(?=[A-ZÀ-Þ])',
   );
 
