@@ -3458,3 +3458,12 @@ restent révisables par le mainteneur.
     3. Trois fiches du pilote : P2-1356 (en-têtes anglais), P2-1357 (conversation de dix tours), P2-1358 (cinquième corpus à l’aveugle).
     4. **P2-1250 est reportée** : la sonde de #1849 montre des noms composés qui repartent en clair.
     5. Chaque agent signale désormais son départ et son arrêt au tableau de bord du mainteneur ; rien ne change dans le dépôt.
+
+336. **27 décembre, 5 h 30 (décision du pilote, révisable par le mainteneur).** Trois fuites fermées, cinq mesures ou specs.
+    1. **Plafond de PR ouvertes : 22** pour les six agents (consigne du mainteneur, 27 décembre). Il remplace le 16 de `CLAUDE.md`, que seul le mainteneur modifie.
+    2. **P2-1337** : un téléphone écrit avec des espaces doublées est masqué. **P2-1346** : le nom d’une signature en capitales est masqué quand un téléphone ou une adresse suit. **P2-1348** : un nom prouvé par l’adresse de courriel est aussi masqué quand le texte le reprend.
+    3. **P2-1339** : une image entre deux mots d’un fichier Word ou LibreOffice ne les colle plus.
+    4. **P2-1345** (#1960) attend une nouvelle sonde : l’agent E a ajouté les gardes que la première demandait (étiquettes et champs vides lisibles).
+    5. **P2-1340 est reportée** : l’arrêt de l’agent était juste, 116 listes ordinaires sur 200 auraient été masquées.
+    6. Mesures et specs versées : P2-1342 (ressources humaines), P2-1343 (Excel), P2-1347 (mots de poste), P2-1349 (PDF de courrier), P2-1323 (prénoms d’autres langues, trois questions au mainteneur).
+    7. Les PR qui rendent un mot lisible attendent leur sonde : P2-1318, P2-1324, P2-1334, P2-1335, P2-1341, et P2-1338, qui lève un refus.
