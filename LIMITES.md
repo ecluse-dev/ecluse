@@ -1430,6 +1430,18 @@ formulaire n'est pas détecté** : il peut contenir un identifiant.
 
 Limites propres au PDF :
 
+- **Tableau sur plusieurs pages** (P2-1491). Les pages sont jointes sans ligne
+  vide, pour que l'en-tête vaille jusqu'au bout, seulement quand la dernière
+  ligne d'une page et la première de la suivante ont autant de colonnes et
+  portent, dans une même colonne, une date en chiffres ou un numéro d'au
+  moins huit chiffres. **Restent séparées**, avec la perte de l'en-tête à
+  partir de la deuxième page : un tableau sans date ni long numéro (noms et
+  services seuls), une page qui finit par un numéro de page ou un pied de
+  page, une dernière page d'une seule rangée. Un second tableau dont
+  l'en-tête porte lui-même des dates aux mêmes places (un planning) serait,
+  à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
+  par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
+  naissance en clair avant, 0 après.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
@@ -7311,3 +7323,9 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
+texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
+clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
+document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
+d'origine plutôt que son export. Mesuré avec LibreOffice seulement.

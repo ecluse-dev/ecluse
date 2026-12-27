@@ -230,7 +230,7 @@ String _jetonDeSurface(
 /// interdit ce numéro de base (P2-400), sinon une restauration remplacerait
 /// ce passage par la valeur d'une personne.
 RegExp _variantesDuNumero(int n) => RegExp(
-      r'\[\s*NOM(?:\\?[ _])*'
+      r'\[\s*NOM(?:\\?[ _\u00a0\u202f\u2009])*'
       '$n'
       r'\.[0-9]+\s*\\?\]',
       caseSensitive: false,

@@ -1,0 +1,101 @@
+// P2-1509 : toutes les écritures d'un numéro RPPS. Chemin `Ecluse.redact(texte)` seul (texte seul, sans dossier).
+// Graine 1509 ; numéros tirés au hasard, clé de Luhn calculée (juste) ou décalée (fausse). Racine du dépôt :
+//   cp agent/specs/P2-1509-mesure.dart.txt /tmp/p2-1509.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1509.dart
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+int cle(String dix) {
+  var s = 0;
+  for (var i = 0; i < 10; i++) {
+    var d = int.parse(dix[9 - i]);
+    if (i.isEven) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    s += d;
+  }
+  return (10 - s % 10) % 10;
+}
+
+String groupes(String n, List<int> tailles, String sep) {
+  var d = 0;
+  return [
+    for (final t in tailles) n.substring(d, d += t),
+  ].join(sep);
+}
+
+final ecritures = <String, String Function(String)>{
+  '11 chiffres collés': (n) => n,
+  'blancs 1-10': (n) => groupes(n, [1, 10], ' '),
+  'blancs 10-1': (n) => groupes(n, [10, 1], ' '),
+  'blancs 2-3-3-3': (n) => groupes(n, [2, 3, 3, 3], ' '),
+  'blancs 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], ' '),
+  'blancs 4-4-3': (n) => groupes(n, [4, 4, 3], ' '),
+  'paires': (n) => groupes(n, [2, 2, 2, 2, 2, 1], ' '),
+  'chiffre par chiffre': (n) => n.split('').join(' '),
+  'points 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], '.'),
+  'points paires': (n) => groupes(n, [2, 2, 2, 2, 2, 1], '.'),
+  'points 10-1': (n) => groupes(n, [10, 1], '.'),
+  'tirets 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], '-'),
+  'tirets 10-1': (n) => groupes(n, [10, 1], '-'),
+  'barres 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], '/'),
+  'insécables 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], '\u00A0'),
+  'fines insécables 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], '\u202F'),
+  'blancs doublés 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], '  '),
+  'tabulations 3-3-3-2': (n) => groupes(n, [3, 3, 3, 2], '\t'),
+  'coupé à la ligne 6-5': (n) => groupes(n, [6, 5], '\n'),
+  'collés, entre parenthèses': (n) => '($n)',
+};
+
+/// Gabarits : (avec libellé ?, texte autour du numéro écrit [x]).
+final gabarits = <String, (bool, String Function(String))>{
+  'sans libellé, dans une phrase': (false, (x) => 'Merci de noter $x pour le dossier.'),
+  'sans libellé, seul à la ligne': (false, (x) => 'Voici la référence.\n$x\nBonne journée.'),
+  'sans libellé, en colonne « Numéro »': (false, (x) => 'Nom;Numéro\nZorbavel;$x\n'),
+  '« RPPS : »': (true, (x) => 'RPPS : $x'),
+  '« N° RPPS » à la ligne': (true, (x) => 'N° RPPS\n$x'),
+  'collé au libellé': (true, (x) => 'RPPS$x'),
+  'en colonne « RPPS »': (true, (x) => 'Nom;RPPS\nZorbavel;$x\n'),
+};
+
+Future<void> main() async {
+  final alea = Random(1509);
+  final justes = <String>[], faux = <String>[];
+  for (var i = 0; i < 200; i++) {
+    final d = '10${[for (var k = 0; k < 8; k++) alea.nextInt(10)].join()}';
+    justes.add('$d${cle(d)}');
+    final e = '10${[for (var k = 0; k < 8; k++) alea.nextInt(10)].join()}';
+    faux.add('$e${(cle(e) + 1 + alea.nextInt(9)) % 10}');
+  }
+  for (final (titre, jeu) in [('clé juste', justes), ('clé fausse', faux)]) {
+    stdout.writeln('\n## $titre : numéros sur 200 dont un chiffre au moins reste en clair (dont : rien de masqué)');
+    stdout.writeln('| Écriture | ${gabarits.keys.join(' | ')} |');
+    stdout.writeln('|---|${'---:|' * gabarits.length}');
+    for (final e in ecritures.entries) {
+      final cases = <String>[];
+      for (final g in gabarits.values) {
+        var clair = 0, rien = 0;
+        for (final n in jeu) {
+          final x = e.value(n);
+          final t = g.$2(x);
+          final debut = t.indexOf(x);
+          final pris = <int>{
+            for (final en in (await Ecluse.redact(t)).entities)
+              for (var i = en.start; i < en.end; i++) i
+          };
+          final chiffres = [
+            for (var i = 0; i < x.length; i++)
+              if (RegExp(r'\d').hasMatch(x[i])) debut + i
+          ];
+          if (!chiffres.every(pris.contains)) clair++;
+          if (!chiffres.any(pris.contains)) rien++;
+        }
+        cases.add('$clair ($rien)');
+      }
+      stdout.writeln('| ${e.key} | ${cases.join(' | ')} |');
+    }
+  }
+}
