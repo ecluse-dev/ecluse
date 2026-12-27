@@ -4543,6 +4543,14 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
 - Le mode par défaut est automatique et invisible ; l'aperçu avec validation
   manuelle avant envoi est une option de confort, pas une garantie de
   contrôle a priori sur chaque détection.
+- Nom ajouté à la main dans l'aperçu (P2-1546) : le dossier le retient, entier et
+  mot par mot, et le reprend dans les pièces suivantes écrit tel quel, en
+  capitales ou à capitale initiale. **Ne sont pas retenus** : une civilité, un
+  jour, un mois, un mot du vocabulaire courant — donc un patronyme qui est aussi
+  un mot (« Petit ») repart en clair à la pièce suivante, comme un nom écrit
+  autrement (accent ajouté ou retiré). Un mot ordinaire absent de ces listes,
+  ajouté par erreur, sera masqué dans tout le dossier. Sans `Dossier`, rien
+  n'est retenu.
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
