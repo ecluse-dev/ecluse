@@ -102,6 +102,17 @@ void main() {
     expect(comptees, 0);
   });
 
+  test('« il est né » devant une apposition, « un garçon » : non comptés',
+      () async {
+    for (final texte in [
+      'Il est né en 2012, ce protocole de Dole, à revoir.',
+      'Elle est née en 2008, la commission de Gray, et se réunit.',
+      'La fratrie de Dole compte un garçon né en 2001.',
+    ]) {
+      expect(ages(await lire(texte)), isEmpty, reason: texte);
+    }
+  });
+
   test('une date de référence antérieure à l\'année ne donne pas d\'âge',
       () async {
     final r = await lire('Un homme né en 2030 vit à Arbois.');

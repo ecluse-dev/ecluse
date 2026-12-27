@@ -854,7 +854,7 @@ final RegExp _naissanceEnAnnee = RegExp(
 final RegExp _ancreDePersonne = RegExp(
   r'(?:(?<![\p{L}\p{N}-])(?:homme|femme|monsieur|madame|mme|mlle|m\.|'
   r'patiente?|résidente?|usager|usagère|habitante?|salariée?|bénéficiaire|'
-  r'enfant|garçon|fille|personne|veuve?)|\[NOM_[0-9.]+\])'
+  r'personne|veuve?)|\[NOM_[0-9.]+\])'
   r'[ \t\u00A0]*,?[ \t\u00A0]*(?:est[ \t\u00A0]+)?$',
   unicode: true,
   caseSensitive: false,
@@ -904,15 +904,17 @@ List<(int, int, int)> _naissancesEnAnnee(String text) {
     final avant = text.substring(m.start > 80 ? m.start - 80 : 0, m.start);
     if (_naissanceDUnProche.hasMatch(avant)) continue;
     final ligne = avant.substring(avant.lastIndexOf('\n') + 1).trim();
-    final enTete = ligne.isEmpty &&
-        (m.start <= 80 || avant.contains('\n')) &&
-        _suiteDeFiche.hasMatch(text.substring(
-            m.end, m.end + 40 < text.length ? m.end + 40 : text.length));
+    final finDeFiche = _suiteDeFiche.hasMatch(text.substring(
+        m.end, m.end + 40 < text.length ? m.end + 40 : text.length));
+    final enTete =
+        ligne.isEmpty && (m.start <= 80 || avant.contains('\n')) && finDeFiche;
     final pronom = _pronomSujet.firstMatch(avant);
     final designe = enTete ||
         _ancreDePersonne.hasMatch(avant) ||
         (pronom != null &&
-            (avant.substring(0, pronom.start).trim().isEmpty && m.start <= 80 ||
+            (avant.substring(0, pronom.start).trim().isEmpty &&
+                    m.start <= 80 &&
+                    finDeFiche ||
                 _personneCitee.hasMatch(avant.substring(0, pronom.start))));
     if (designe) trouvees.add((m.start, m.end, int.parse(m.group(1)!)));
   }
