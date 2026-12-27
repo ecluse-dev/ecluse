@@ -1550,7 +1550,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1482 | code | Fuite : signature à prénom rare au-dessus d’un courriel seul (décision 354) | P2-1466 | à faire |
 | P2-1483 | mesure | Fins de message ordinaires, en capitales et en minuscules (décision 354) | - | à faire |
 | P2-1484 | code | Démo, thème sombre : compte, refus et survol lisibles (décision 354) | - | PR ouverte |
-| P2-1485 | code | Démo : annoncer le refus, l’attente et le résultat (décision 354) | - | à faire |
+| P2-1485 | code | Démo : annoncer le refus, l’attente et le résultat (décision 354) | - | PR ouverte |
 | P2-1486 | code | Démo : page déclarée en français, en mode standard (décision 354) | - | à faire |
 | P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | à faire |
 | P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | à faire |

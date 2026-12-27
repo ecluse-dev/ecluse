@@ -1054,13 +1054,13 @@
     </span>
   </div>
 
-  <div id="status"></div>
+  <div id="status" role="status"></div>
   <div id="duree" role="timer"></div>
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
     <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
     <p class="apercu-alerte">Décocher, c'est envoyer ce passage en clair à l'IA.</p>
-    <div class="counter" id="apercu-resume"></div>
+    <div class="counter" id="apercu-resume" role="status"></div>
     <div class="warnings" id="apercu-risque" role="status" hidden></div>
     <div class="apercu-texte" id="apercu-texte"></div>
     <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
@@ -1120,7 +1120,7 @@
           <path d="M6 10V7a6 6 0 1112 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           <rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="2" />
         </svg>
-        <div class="counter" id="counter"></div>
+        <div class="counter" id="counter" role="status"></div>
       </div>
       <div class="warnings" id="warnings" role="status" hidden></div>
       <div class="warnings" id="risque" role="status" hidden></div>
@@ -1148,7 +1148,7 @@
     <section class="panel panel-restored">
       <div class="panel-head">
         <span class="step-badge step-badge--done">4</span>
-        <h2>Résultat final restauré</h2>
+        <h2 id="titre-resultat" tabindex="-1">Résultat final restauré</h2>
         <span class="restored-tag">Réversible</span>
       </div>
       <div class="panel-content empty" id="panel-restored">
@@ -1863,6 +1863,13 @@
     renderRisque(data.risque);
     if (data.simule) {
       document.getElementById('titre-llm').textContent = 'Réponse simulée (ce n\'est pas une IA)';
+    }
+    // Le bouton désactivé pendant l'attente a rendu le focus à la page
+    // (P2-1485) : on le pose sur le titre du résultat, sans faire défiler. Un
+    // champ repris pendant l'attente le garde.
+    const actif = document.activeElement;
+    if (!actif || actif.tagName === 'BODY' || actif.tagName === 'BUTTON') {
+      document.getElementById('titre-resultat').focus({ preventScroll: true });
     }
   }
 
