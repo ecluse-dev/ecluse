@@ -26,9 +26,9 @@ import 'package:ecluse_core/ecluse_core.dart';
 /// espace, point ou tiret — entre groupes de chiffres), volontairement
 /// dupliquée plutôt qu'importée depuis `ecluse_core/src/…` : la frontière
 /// entre paquets reste celle des exports publics, pas des fichiers internes.
-/// Limite assumée : contrairement aux détecteurs stricts, cette copie ne
-/// passe pas par `DigitCompaction` et ne reconnaît donc pas un identifiant
-/// aux espaces internes insécables ou multiples (voir `LIMITES.md`).
+/// Cette copie ne passe pas par `DigitCompaction` : les blancs insécables ou
+/// multiples sont permis par le motif lui-même pour le NIR, le RPPS et l'ADELI
+/// (P2-1379), pas pour l'IBAN (voir `LIMITES.md`).
 ///
 /// **Lecture par OCR ou recopie (P2-191)** : derrière un libellé fort
 /// **seulement**, le candidat accepte aussi les confusions de lecture
@@ -98,6 +98,20 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// de ligne, blancs permis) que l'OCR insère au milieu d'un identifiant.
   static const String _sepGroupe = '(?:[ .\\-]|$_h*\\r?\\n$_h*\\r?\\n$_h*)?';
 
+  /// Blancs d'un export bureautique ou d'une recopie : les mêmes que ceux que
+  /// `DigitCompaction` neutralise entre deux chiffres, jamais la fin de ligne.
+  static const String _blanc = '[ \\t\\u00A0\\u2000-\\u200A\\u202F\\u3000]';
+
+  /// Séparateur des identifiants **tout en chiffres** (NIR, RPPS, ADELI), depuis
+  /// P2-1379 : des blancs en nombre quelconque (insécables, espaces doublées),
+  /// un point, un trait d'union, même insécable (U+2011), ou la ligne vide de
+  /// l'OCR. Avec le seul séparateur simple de [_sepGroupe], un numéro à clé
+  /// fausse derrière son libellé partait en clair (mesure P2-1353). L'IBAN
+  /// garde [_sepGroupe] : son corps admet des lettres, un espacement libre
+  /// prendrait les mots voisins.
+  static const String _sepChiffres =
+      '(?:$_blanc+|[.\\-\\u2011]|$_h*\\r?\\n$_h*\\r?\\n$_h*)?';
+
   /// Un chiffre ou sa confusion de lecture courante (O, o pour 0 ; l, I pour 1).
   static const String _d = '[0-9OoIl]';
 
@@ -106,8 +120,8 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// confusions O/o → 0 et l/I → 1 (P2-191). Le premier chiffre ne peut être
   /// que 1 à 8 : O n'y est pas toléré.
   static final RegExp _candidatNir = RegExp(
-    '[1-8Il]$_sepGroupe$_d{2}$_sepGroupe$_d{2}$_sepGroupe'
-    '(?:$_d{2}|2[ABab])$_sepGroupe$_d{3}$_sepGroupe$_d{3}$_sepGroupe$_d{2}',
+    '[1-8Il]$_sepChiffres$_d{2}$_sepChiffres$_d{2}$_sepChiffres'
+    '(?:$_d{2}|2[ABab])$_sepChiffres$_d{3}$_sepChiffres$_d{3}$_sepChiffres$_d{2}',
   );
 
   /// Même forme que `IbanFrDetector._candidate` ; la clé (deux chiffres après
@@ -120,17 +134,18 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// Même forme que `RppsDetector._candidate` (11 chiffres), avec les
   /// confusions de lecture (P2-191).
   static final RegExp _candidatRpps = RegExp(
-    '$_d(?:$_sepGroupe$_d){10}',
+    '$_d(?:$_sepChiffres$_d){10}',
   );
 
   /// ADELI (P2-199) : 9 chiffres, mêmes confusions de lecture et même ligne
   /// vide que les autres types, derrière le libellé « ADELI » seulement. Le
   /// numéro corse (`2A`/`2B`) reste l'affaire d'`AdeliDetector`.
   static final RegExp _candidatAdeli = RegExp(
-    '$_d(?:$_sepGroupe$_d){8}',
+    '$_d(?:$_sepChiffres$_d){8}',
   );
 
-  static final RegExp _separators = RegExp(r'[ .\-\t\r\n\u00A0\u202F]');
+  static final RegExp _separators =
+      RegExp(r'[ .\-\t\r\n\u00A0\u2000-\u200A\u2011\u202F\u3000]');
 
   /// Le dernier groupe d'un candidat IBAN, quand il n'est fait que de
   /// lettres et qu'un séparateur le précède (P2-1074).

@@ -19,7 +19,7 @@ footer { margin-top: 1em; border-top: 1px solid #000; font-size: 9pt }
 <body>
 <header>
 <h1>Rapport d'activité d'Écluse : état des lieux pour le DPO</h1>
-<p>Période : 2026-11-02T08:14:00Z à 2026-11-02T20:14:00Z. Textes types : version 5.</p>
+<p>Période : 2026-11-02T08:14:00Z à 2026-11-02T20:14:00Z. Textes types : version 6.</p>
 <p class="alerte"><strong>⚠ Ce rapport décrit ce qu'Écluse a détecté et masqué. Il ne prouve pas qu'aucune donnée n'a fui, n'atteste pas la conformité au RGPD et ne remplace ni registre ni analyse d'impact.</strong></p>
 </header>
 <main>
@@ -41,7 +41,7 @@ footer { margin-top: 1em; border-top: 1px solid #000; font-size: 9pt }
 <tr><td>email</td><td>adresse électronique</td><td>49</td></tr>
 <tr><td>etablissement</td><td>nom d&#39;établissement (estimation heuristique)</td><td>49</td></tr>
 <tr><td>finess</td><td>numéro FINESS d&#39;établissement</td><td>49</td></tr>
-<tr><td>iban</td><td>IBAN français</td><td>49</td></tr>
+<tr><td>iban</td><td>IBAN</td><td>49</td></tr>
 <tr><td>nir</td><td>numéro de sécurité sociale (NIR)</td><td>49</td></tr>
 <tr><td>nom</td><td>nom de personne (estimation heuristique)</td><td>49</td></tr>
 <tr><td>rpps</td><td>numéro RPPS de professionnel de santé</td><td>49</td></tr>
@@ -95,9 +95,14 @@ footer { margin-top: 1em; border-top: 1px solid #000; font-size: 9pt }
 <h2>8. Limites connues d'Écluse</h2>
 <ul>
 <li>Écluse réduit le risque, il ne l&#39;annule pas : aucune garantie qu&#39;une personne ne puisse plus être identifiée.</li>
-<li>Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée (NIR, RPPS, IBAN français) est une quasi-certitude ; un nom, une adresse ou un établissement est une estimation par heuristique.</li>
-<li>Non détectés : le BIC, les IBAN non français, les secrets sans préfixe reconnaissable, les lieux isolés sans structure d&#39;adresse.</li>
+<li>Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée (NIR, RPPS, IBAN) est une quasi-certitude ; un nom, une adresse ou un établissement est une estimation par heuristique.</li>
+<li>Non détectés : les IBAN hors espace SEPA, un BIC sans libellé ni IBAN voisin, les secrets sans préfixe reconnaissable ni libellé, les lieux isolés sans structure d&#39;adresse.</li>
 <li>Les pathologies fréquentes restent en clair ; les maladies rares ne sont masquées que si l&#39;application fournit le catalogue.</li>
+<li>Une maladie rare qu&#39;Écluse ne rattache pas à une personne peut partir en clair, même avec le catalogue.</li>
+<li>Un nom de famille seul, sans civilité, peut rester en clair à sa première mention.</li>
+<li>Un PDF abîmé peut perdre une page sans avertissement.</li>
+<li>Texte dicté : une adresse ou une date de naissance dictée en toutes lettres reste en clair.</li>
+<li>Les tableurs et les présentations ne sont lus que si l&#39;application les active ; leurs contenus masqués et les commentaires ne sont pas lus (ils sont signalés).</li>
 <li>Une généralisation (âge, lieu, pathologie) n&#39;est appliquée que si l&#39;application la demande, et elle est irréversible.</li>
 <li>Les images, les scans, les PDF-image et le manuscrit sont refusés explicitement ; les en-têtes, pieds de page, notes et commentaires des fichiers .docx et .odt ne sont pas lus.</li>
 <li>Refuser une détection dans l&#39;aperçu envoie la valeur en clair.</li>
