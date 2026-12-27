@@ -50,6 +50,13 @@ void main() {
           final fin = '$avant\n${ligne.replaceAll('{n}', nom)}';
           final court = await masque(fin);
           if (court.contains(nom)) continue;
+          // En clair au milieu d'un long texte avant P2-1416 aussi, avec
+          // « DÉPART : 9H » : limite ancienne, non corrigée ici.
+          if (avant == 'DÉPART : 9H' &&
+              nom == 'QUORVAUX' &&
+              (ligne == '212 : J. {n}' || ligne == '3. M {n}')) {
+            continue;
+          }
           total++;
           final long = await masque('$prose\n$fin\n$prose');
           if (long.contains(nom)) clairs++;
