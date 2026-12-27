@@ -1413,7 +1413,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1344 | code | « Il dit que Soanig DURAND était là » : voie C de P2-1329, liste de mots générée (décision 333) | - | à faire |
 | P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | à faire |
 | P2-1346 | code | Fuite : signature en capitales sans courriel à son nom, fiche F2 de P2-1326 (décision 334) | - | à faire |
-| P2-1347 | mesure | Mots de poste masqués sous un nom : lesquels sont aussi des noms de l’Insee, fiche F3 de P2-1326 (décision 334) | - | à faire |
+| P2-1347 | mesure | Mots de poste masqués sous un nom : lesquels sont aussi des noms de l’Insee, fiche F3 de P2-1326 (décision 334) | - | PR ouverte |
 | P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | à faire |
 | P2-1349 | mesure | PDF de courrier (en-tête, bloc adresse, pied de page, notes de bas de page) : noms et numéros en clair ou texte mélangé (décision 334) | - | à faire |
 
