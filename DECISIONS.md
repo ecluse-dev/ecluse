@@ -3445,3 +3445,9 @@ restent révisables par le mainteneur.
     5. **La démo rejouée sur soixante documents** : 0 nom en clair sur 464 ; 9 refus, dont 8 sur de la prose à virgules prise pour un tableau (P2-1338). Un téléphone à espaces doublées part en clair (P2-1337).
     6. **P2-1157 est abandonnée** : la sonde de #1775 montre qu’un patronyme comme « MAISON » partait en clair à la pièce suivante.
     7. **Contrôle du pilote** (graine 333) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur : voir la PR. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+334. **27 décembre, 2 h 30 (décision du pilote, révisable par le mainteneur).** P2-1330 (#1950) et P2-1321 (correctif de #1951).
+    1. **Signature de courriel** : « zorwan.zavrillec@… » prouve le nom écrit à côté. Noms de famille à prénom rare en clair : 88 puis 45 sur 210 (mesure de #1950). La variante sans prénom ni casse (15 sur 210) est écartée : elle masque « Carte Grise ». F2 et F3 deviennent P2-1346 et P2-1347.
+    2. **Compte rendu de réunion** : « J. Nom » est masqué sous « Présents », « Excusés », « Relevé de décisions », derrière un rôle, « Responsable : » ou « → ». Patronymes entiers en clair dans cette forme : 34 puis 5 sur 242 (mesure de #1951). Le pilote ajoute la liste lettrée à libellés de plusieurs mots (« - A. Achat du four », « - B. Peinture »), qui reste lisible.
+    3. **P2-1196 est abandonnée** : seconde sonde bloquante (« Prévoir pour le petit repas mixé »). Une phrase écrite ne dit pas si « le petit » est la personne.
+    4. **Contrôle du pilote** (graine 334) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur : voir la PR. Garde de couverture : résultat dans la PR, lu avant la fusion.

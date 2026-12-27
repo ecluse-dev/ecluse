@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1334, P2-1330
-NOTE DU PILOTE (décision 333) : P2-1311 est fusionnée.
+LOT : P2-1334, P2-1346, P2-1347, P2-1348
+NOTE DU PILOTE (décision 334) : P2-1330 est fusionnée pour sa fiche F1.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1338, P2-1340
-NOTE DU PILOTE (décision 333) : P2-1296 et P2-1333 sont fusionnées.
+LOT : P2-1338, P2-1340, P2-1349
+NOTE DU PILOTE (décision 334) : P2-1296 et P2-1333 sont fusionnées.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
@@ -119,8 +119,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1321, P2-1335, P2-1336, P2-1323, P2-1322, P2-1250, P2-1196, P2-1213
-NOTE DU PILOTE (décision 333) : P2-1157 est abandonnée après sa sonde.
+LOT : P2-1335, P2-1336, P2-1323, P2-1322, P2-1250, P2-1213
+NOTE DU PILOTE (décision 334) : P2-1321 est fusionnée avec ton correctif. P2-1196 est abandonnée après sa seconde sonde. Les détecteurs de noms sont dans `packages/ecluse_redact/lib/src/heuristics/` : si une fiche cite `ecluse_core` pour un nom, lis ce dossier et ne t’arrête pas.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
 NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.
 NOTE DU PILOTE (décision 329) : P2-1304 et P2-1305 sont fusionnées.

@@ -1262,7 +1262,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1193 | mesure | Sur-masquage : intitulés de poste derrière « Curateur » ou « Mandataire » (décision 310) | - | fusionnée |
 | P2-1194 | mesure | La démo de dix minutes, rejouée à froid : chaque sortie est-elle celle du scénario ? (décision 310) | - | fusionnée |
 | P2-1195 | code | Sécurité : un cache de mots du détecteur de noms survit à `Dossier.fermer()` (décision 312) | - | fusionnée |
-| P2-1196 | code | « Il a eu un petit malaise » reste lisible après « M. Petit », reprise après la sonde de #1758 (décision 312) | - | à faire |
+| P2-1196 | code | « Il a eu un petit malaise » reste lisible après « M. Petit », reprise après la sonde de #1758 (décision 312) | - | abandonnée (décision 334) |
 | P2-1197 | code | Fuite : en capitales, nom derrière « MAÎTRE », « LE DOSSIER », « C/ », « DIRECTRICE », « KINÉ » (décision 312) | - | abandonnée (décision 332) |
 | P2-1198 | code | Fuite : en capitales, « J. X » et « X P. » (décision 312) | - | fusionnée |
 | P2-1199 | code | Fuite : en capitales, prénom derrière une fonction, « L’IDE JOSIANE » (décision 312) | P2-1197 | fusionnée |
@@ -1279,7 +1279,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1210 | code | Fuite : « Numéro de dossier » en colonne de tableau et en clé JSON ; « 123 456 789 » groupé (décision 313) | - | fusionnée |
 | P2-1211 | code | Fuite : « Nom client : Menuiserie Quorvaux » laisse « Quorvaux » en clair (décision 313) | - | fusionnée |
 | P2-1212 | doc | Relire un seul fichier : `packages/ecluse_ingest/README.md` (agent gratuit) (décision 313) | - | à faire |
-| P2-1213 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme, reprise de P2-1190 (décision 313) | P2-1196 | à faire |
+| P2-1213 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme, reprise de P2-1190 (décision 313) | - | à faire |
 | P2-1214 | mesure | Restauration attaquée : une réponse de LLM qui invente, déforme ou déplace des jetons (décision 313) | - | fusionnée |
 | P2-1215 | mesure | Dossier exporté puis altéré : refus avec motif ou perte silencieuse ? (décision 313) | - | fusionnée |
 | P2-1216 | code | Fuite : rang plus large que son en-tête, dernière reprise (décision 314) | - | fusionnée |
@@ -1387,7 +1387,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1318 | code | Sur-masquage : tableau « libellé | valeur », les libellés pris pour des noms, 20 sur 20 (décision 329) | - | à faire |
 | P2-1319 | code | Fuite : numéro de voie en fin de ligne, « 12⏎rue des Lilas » (décision 329) | - | fusionnée |
 | P2-1320 | code | Fuite : deux signataires « X. Nom » sur une même ligne, 31 à 50 sur 50 (décision 329) | - | fusionnée |
-| P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | à faire |
+| P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | fusionnée |
 | P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | à faire |
 | P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | à faire |
 | P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | bloquée (réponse du mainteneur attendue) |
@@ -1396,7 +1396,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1327 | code | Fuite : « l’arrêt maladie de Prénom Nom », second nom en clair 98 sur 100 (décision 331) | - | fusionnée |
 | P2-1328 | code | Fuite : « AYANT POUR AVOCAT ME X. », 100 sur 100 (décision 331) | - | remplacée par P2-1345 |
 | P2-1329 | code | Fuite : « Il dit que Soanig DURAND était là », prénom inconnu devant un NOM en capitales, 166 sur 200 (décision 331) | - | remplacée par P2-1344 |
-| P2-1330 | code | Signatures de courriel : fiches F1 à F3 de P2-1326, une PR par fiche (décision 331) | - | à faire |
+| P2-1330 | code | Signatures de courriel : fiches F1 à F3 de P2-1326, une PR par fiche (décision 331) | - | fusionnée |
 | P2-1331 | code | `.odt` et `.pptx` : graphique et équation non lus, `text:s` (décision 331) | - | fusionnée |
 | P2-1332 | mesure | La démo rejouée après la décision 331 : les soixante documents de P2-1289 et P2-1303 (décision 331) | - | fusionnée |
 | P2-1333 | mesure | PDF : une seule colonne de noms coupés, coupure après un trait d’union ou une apostrophe (décision 331) | - | fusionnée |
@@ -1412,6 +1412,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-1343 | mesure | Excel : commentaires, feuilles masquées, en-têtes d’impression, noms de feuilles, cellules fusionnées (décision 333) | - | à faire |
 | P2-1344 | code | « Il dit que Soanig DURAND était là » : voie C de P2-1329, liste de mots générée (décision 333) | - | à faire |
 | P2-1345 | code | Fuite : « AVOCAT ME NOM » en capitales, reprise de P2-1328 après sa sonde (décision 333) | - | à faire |
+| P2-1346 | code | Fuite : signature en capitales sans courriel à son nom, fiche F2 de P2-1326 (décision 334) | - | à faire |
+| P2-1347 | mesure | Mots de poste masqués sous un nom : lesquels sont aussi des noms de l’Insee, fiche F3 de P2-1326 (décision 334) | - | à faire |
+| P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | à faire |
+| P2-1349 | mesure | PDF de courrier (en-tête, bloc adresse, pied de page, notes de bas de page) : noms et numéros en clair ou texte mélangé (décision 334) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8168,3 +8172,19 @@ Agent B. `agent/specs/P2-1329.md`, voie C : le générateur `tools/generer_vocab
 ### P2-1345 (décision 333)
 
 Agent E. Partir du code de #1945 (branche conservée) et lire la sonde de cette PR. Trois défauts : (1) « AVOCAT ME BEN TOLVAZ DURAND (Claire Tolvaz) » laissait DURAND en clair, car la règle réserve deux mots avant la lecture du nom entier ; (2) « L’AVOCAT ME JOINT CE SOIR », « CONSEIL : ME REPOSER » : « ME » est un pronom ; (3) le mot pris à tort était appris, puis masqué ailleurs et dans le dossier. **Fini quand** : la grille de 36 noms de trois mots ne laisse rien en clair de plus que `main` ; 5 % au plus des 200 phrases à « ME » pronom de la sonde masquées en plus ; aucun mot appris depuis cette règle quand il est au vocabulaire courant ; les 200 noms de P2-1328 toujours masqués. Contrôle avec la garde de couverture et des noms répétés dans le texte. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42`. Sonde attendue.
+
+### P2-1346 (décision 334)
+
+Agent A. § F2 de `agent/specs/P2-1326.md` : « NOM⏎Prénom », « PRÉNOM NOM », « MAÎTRE PRÉNOM NOM » au-dessus d’un téléphone ou d’une adresse. **Fini quand** : 5 % de noms en clair au plus sur 200 blocs ; 5 % de mots masqués à tort au plus sur 200 blocs d’enseigne (« SARL … »). L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1347 (décision 334)
+
+Agent A. « DECT », « AGENT », « GÉRANT » et les autres mots de poste et de téléphonie des gabarits de P2-1326 : lister les absents des fichiers de l’Insee (corrigeables sans accord) et les présents (à soumettre au mainteneur), avec leur effectif. Ne rien corriger. Une fiche au plus.
+
+### P2-1348 (décision 334)
+
+Agent A, après P2-1346. Suite de P2-1330 : « Merci à Zavrillec. » reste en clair alors que « zorwan.zavrillec@… » et la signature le prouvent. Masquer la reprise à majuscule, sauf mot du vocabulaire courant. Rien n’est appris au dossier. **Fini quand** : 200 courriels avec reprise, 5 % en clair au plus ; 200 témoins à adresses de service, 0 mot masqué en plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1349 (décision 334)
+
+Agent C. Fichiers `.pdf` synthétiques, même méthode que P2-1333. **Fini quand** : par emplacement, lu et masqué, en clair, refusé avec motif, ou mélangé ; trois fiches au plus.

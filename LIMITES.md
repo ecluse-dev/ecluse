@@ -78,6 +78,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   En tête de ligne « Rôle : valeur », dans un formulaire (pas dans un tableau), un mot du vocabulaire courant derrière un rôle reste lisible (P2-1255,
   « Référent : Douleur »). Un mot ordinaire absent de ce vocabulaire est encore masqué (« Nutrition »,
   « Bientraitance »). Un nom absent des fichiers de l'Insee mais présent dans le vocabulaire courant resterait en clair.
+- **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
+  masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
+  d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
+  J. Nom », initiale lisible), une liste sans titre, un autre rôle, et sous un relevé une liste qui commence par
+  « A. » puis « B. », lue comme une liste lettrée.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
   introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
@@ -7001,3 +7006,11 @@ liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prê
 « Dossier MDPH n° », « projet personnalisé n° 2026-156-D » sont masqués. **Restent en clair** : moins de trois chiffres, une année seule
 (« Dossier MDPH 2026 »), « MDPH » ou « projet » sans « réf. », « n° », « numéro » ni « dossier », une demande d’ACTP sans libellé
 listé, une valeur à la ligne suivante. **Masqué à tort** : un autre nombre de cinq à neuf chiffres écrit juste derrière « allocataire ».
+
+**Signature avec « prénom.nom@ » (P2-1330, F1).** Quand le texte porte une adresse `a.b@…`, les deux parties écrites côte à côte avec
+une majuscule (« Dorlan ZANNIER », « ZANNIER, Dorlan », « Zannier⏎Dorlan ») ou derrière une initiale sont masquées, si l'une est un
+prénom connu ou si une seule des deux est tout en capitales. **Restent en clair** : « Dorlan Zannier » en casse ordinaire ou tout en
+capitales avec un prénom absent des listes, un prénom et un nom éloignés l'un de l'autre, une adresse sans point ni souligné
+(« dzannier@ »), un nom en plusieurs mots (« Le Goff »). Sur 400 signatures inventées à prénoms tirés au hasard dans le fichier de
+l'Insee : 178 noms de famille en clair avant, 93 après (`agent/specs/P2-1326.md`). **Masqué à tort** : une adresse de service dont
+l'une des parties est un prénom et manque à la liste des mots de service (« Claire Fontaine » avec `claire.fontaine@`).
