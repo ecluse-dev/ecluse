@@ -266,9 +266,21 @@ final class AdresseDetector implements EntityDetector {
   /// reconnu en entier : seul « code postal + commune » est alors masqué.
   static const String _nomVoie = "[A-ZÀ-ÖØ-Þa-zà-öø-ÿ0-9'’\\- ]{1,80}?";
 
+  /// Blancs entre le type de voie et son nom (P2-1405). [_nomVoie] admet
+  /// l'espace : devant une longue suite de blancs, chaque partage entre ce
+  /// séparateur, le nom (80 caractères) et les blancs qui le suivent était
+  /// essayé — « 12 rue » + 2 000 espaces bloquait la lecture 53 s. Le
+  /// séparateur ne s'arrête plus devant une espace suivie, après des
+  /// tabulations ou des insécables seulement, d'une autre espace : le nom
+  /// commencé là ne serait que cette espace, ou un reste que le partage suivant
+  /// lit aussi, avec la même fin. Celui-là est essayé avant (le séparateur est
+  /// gourmand) : aucune lecture ne change. Reste une croissance quadratique,
+  /// faible, si plus de 80 tabulations ou insécables séparent les espaces.
+  static const _blancsAvantNom = '$_h+(?! [\\t\\u00A0\\u202F]{0,80} )';
+
   static final RegExp _pattern = RegExp(
     '$_numero$_h*(?:,$_h*)?$_voieMotif'
-    '$_h+$_nomVoie'
+    '$_blancsAvantNom$_nomVoie'
     '$_voieVersCpCommune'
     '$_codePostalCommune',
   );
@@ -278,7 +290,7 @@ final class AdresseDetector implements EntityDetector {
   /// + commune derrière. Confiance plus faible (0.6) que la forme numérotée.
   static final RegExp _patternSansNumero = RegExp(
     '(?<![\\wÀ-ÿ])$_voieMotif'
-    '$_h+$_nomVoie'
+    '$_blancsAvantNom$_nomVoie'
     '$_voieVersCpCommune'
     '$_codePostalCommune',
   );
@@ -324,7 +336,7 @@ final class AdresseDetector implements EntityDetector {
   /// [_numeroAdjectifVoie] suivi d'un code postal et de sa commune : le
   /// contexte suffit, le nom de voie peut être en minuscules.
   static final RegExp _patternAdjectifCp = RegExp(
-    '$_numeroAdjectifVoie(?:$_h+$_nomVoie)??'
+    '$_numeroAdjectifVoie(?:$_blancsAvantNom$_nomVoie)??'
     '$_voieVersCpCommune'
     '$_codePostalCommune',
   );
