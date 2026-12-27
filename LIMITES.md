@@ -7168,6 +7168,10 @@ majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un no
 une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
 en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
 
+**Initiale collée au nom (P2-1436).** « SZorbel » seul sur sa ligne est masqué quand le texte écrit aussi un mot à la même
+initiale suivi de ce nom (« Sophie Zorbel »), ou une adresse « s.zorbel@ » ou « szorbel@ ». **Reste en clair** hors des règles
+plus anciennes : sans l'une de ces deux preuves, ou avec d'autres mots sur la même ligne.
+
 ### Nom à particule ou « Prénom NOM » seul sur sa ligne (P2-1361, décision 336)
 
 Une ligne seule « Prénom de la NOM » ou « Prénom NOM » est masquée quand elle ouvre un bloc et

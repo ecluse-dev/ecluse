@@ -3485,10 +3485,14 @@ final class NameDetector implements EntityDetector {
     final avecInconnus = inconnus.isEmpty
         ? avecSeuls
         : ([...avecSeuls, ...inconnus]..sort((a, b) => a.start - b.start));
-    final maitres = _nomsDeMaitre(text, avecInconnus);
-    final avecMaitres = maitres.isEmpty
+    final collees = _initialesColleesAuNom(text, avecInconnus);
+    final avecCollees = collees.isEmpty
         ? avecInconnus
-        : ([...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start));
+        : ([...avecInconnus, ...collees]..sort((a, b) => a.start - b.start));
+    final maitres = _nomsDeMaitre(text, avecCollees);
+    final avecMaitres = maitres.isEmpty
+        ? avecCollees
+        : ([...avecCollees, ...maitres]..sort((a, b) => a.start - b.start));
     final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
     if (troisiemes.isEmpty) return avecMaitres;
     return [...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start);
@@ -3805,6 +3809,60 @@ final class NameDetector implements EntityDetector {
     }
     return ajouts;
   }
+
+  /// P2-1436 (fiche 2 de P2-1387) : « SZorbel » seul sur sa ligne, initiale
+  /// collée au nom. Deux capitales ne prouvent rien (« EBay », « DMax ») : le
+  /// nom doit reparaître dans le texte derrière un mot à la même initiale, ou
+  /// dans une adresse « s.zorbel@ » ou « szorbel@ ». Lecture ajoutée après les
+  /// autres : elle ne retire ni ne déplace rien.
+  static List<DetectedEntity> _initialesColleesAuNom(
+      String text, List<DetectedEntity> lus) {
+    final candidats = _ligneInitialeCollee.allMatches(text).toList();
+    if (candidats.isEmpty) return const [];
+    final preuves = <String>{
+      for (final m in _motPuisMot.allMatches(text))
+        if (!estMotCourant(m.group(1)!.toLowerCase()))
+          '${_plat(m.group(1)![0])}${_plat(m.group(2)!)}',
+      for (final e in const EmailDetector().detect(text))
+        _plat(e.value.split('@').first).replaceAll('.', ''),
+    };
+    final ajouts = <DetectedEntity>[];
+    // Les candidats viennent dans l'ordre du texte : un seul passage sur `lus`.
+    var lu = 0;
+    var finPrise = 0;
+    for (final m in candidats) {
+      final mot = m.group(1)!;
+      final debut = m.start + m.group(0)!.indexOf(mot);
+      while (lu < lus.length && lus[lu].start <= debut) {
+        finPrise = max(finPrise, lus[lu].end);
+        lu++;
+      }
+      if (debut < finPrise ||
+          (lu < lus.length && lus[lu].start < debut + mot.length) ||
+          !preuves.contains(_plat(mot))) {
+        continue;
+      }
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: debut + mot.length,
+        value: mot,
+        confidence: 0.5,
+      ));
+    }
+    return ajouts;
+  }
+
+  static final RegExp _ligneInitialeCollee = RegExp(
+      r"^[ \t]*(\p{Lu}\p{Lu}\p{Ll}+(?:['’-]\p{Lu}\p{Ll}+)*)[ \t\r]*$",
+      multiLine: true,
+      unicode: true);
+
+  /// Deux mots à majuscule côte à côte, les paires qui se chevauchent comprises.
+  static final RegExp _motPuisMot = RegExp(
+      r"(?<![\p{L}'’-])(?=(\p{Lu}[\p{L}'’-]+)[ \t\u00A0]+"
+      r"(\p{Lu}[\p{L}'’-]+))",
+      unicode: true);
 
   static bool _enCapitales(String mot) => mot == mot.toUpperCase();
 
