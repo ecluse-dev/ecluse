@@ -246,9 +246,20 @@ def colonne(fichier):
 
 
 def noms_communs(noms):
-    """[NOMS_COMMUNS] et leurs pluriels, sauf les noms et prénoms de l'Insee."""
-    return {plie(f) for mot in NOMS_COMMUNS.split() if mot.isalpha()
-            for f in (mot, mot + 's') if plie(f).upper() not in noms}
+    """[NOMS_COMMUNS] et leurs pluriels, sauf les noms et prénoms de l'Insee.
+
+    Un mot qu'un « s », un « e » ou un « es » ajouté transforme en nom de
+    l'Insee est écarté aussi : `estMotCourant` lit les mots accordés.
+    """
+    retenus = set()
+    for mot in NOMS_COMMUNS.split():
+        if not mot.isalpha():
+            continue
+        for forme in (plie(mot), plie(mot + 's')):
+            if not any((forme + fin).upper() in noms
+                       for fin in ('', 's', 'e', 'es')):
+                retenus.add(forme)
+    return retenus
 
 
 def deja_verses():
