@@ -1,6 +1,7 @@
 import 'package:ecluse_reference/ecluse_reference.dart';
 
 import 'age_bands.dart' show seniorMaxAgeCap;
+import 'birth_dates.dart';
 import 'qi.dart';
 
 /// Extraction texte -> QI (spec §2). Couche mince et déterministe (pas de
@@ -840,6 +841,104 @@ List<QiSpan> _ageSpans(String text) => [
         ),
     ];
 
+/// « né en 1944 », « née en 1944 », « né(e) en 1944 ».
+final RegExp _naissanceEnAnnee = RegExp(
+  r'(?<![\p{L}\p{N}])(?:née?|né\(e\))[ \t\u00A0]+en[ \t\u00A0]+'
+  r'((?:19|20)\d\d)(?![\p{L}\p{N}]|-\d)',
+  unicode: true,
+  caseSensitive: false,
+);
+
+/// Ce qui, juste avant « né en », désigne la personne décrite : un mot qui la
+/// nomme ou un jeton de nom.
+final RegExp _ancreDePersonne = RegExp(
+  r'(?:(?<![\p{L}\p{N}-])(?:homme|femme|monsieur|madame|mme|mlle|m\.|'
+  r'patiente?|résidente?|usager|usagère|habitante?|salariée?|bénéficiaire|'
+  r'personne|veuve?)|\[NOM_[0-9.]+\])'
+  r'[ \t\u00A0]*,?[ \t\u00A0]*(?:est[ \t\u00A0]+)?$',
+  unicode: true,
+  caseSensitive: false,
+);
+
+/// La naissance d'un proche n'est pas celle de la personne décrite.
+final RegExp _naissanceDUnProche = RegExp(
+  r'(?<![\p{L}\p{N}])(?:'
+  r'(?:son|sa|ses|mon|ma|mes|leur|leurs|votre|vos)[ \t\u00A0]+'
+  r'(?:[\p{L}-]+[ \t\u00A0]+)?'
+  r'(?:fils|fille|enfant|mari|femme|époux|épouse|frère|sœur|soeur|père|mère|'
+  r'conjointe?|compagne|compagnon|neveu|nièce|ami|amie)(?![\p{L}])'
+  r'|(?:fils|fille|enfant|mari|femme|époux|épouse|frère|sœur|soeur|père|mère|'
+  r'conjointe?|compagne|compagnon|neveu|nièce)[ \t\u00A0]+'
+  r'(?:de[ \t\u00A0]|du[ \t\u00A0]|d[’\x27]))[^.;\n]*$',
+  unicode: true,
+  caseSensitive: false,
+);
+
+final RegExp _pronomSujet = RegExp(
+  r'(?<![\p{L}\p{N}])(?:il|elle)[ \t\u00A0]+(?:est[ \t\u00A0]+)$',
+  unicode: true,
+  caseSensitive: false,
+);
+
+/// Une personne déjà nommée plus haut, pour que « il », « elle » la désigne.
+final RegExp _personneCitee = RegExp(
+  r'(?<![\p{L}\p{N}])(?:homme|femme|monsieur|madame|mme|mlle|m\.|patiente?|'
+  r'résidente?)(?![\p{L}])|\[NOM_[0-9.]+\]',
+  unicode: true,
+  caseSensitive: false,
+);
+
+/// « Né en 1944. » en tête de ligne, sans rien qui dise de quoi l'on parle.
+final RegExp _suiteDeFiche = RegExp(
+  r'^(?:[ \t\u00A0]+à[ \t\u00A0]+\p{Lu}[\p{L}-]*)?[ \t\u00A0]*'
+  r'(?:[.;\n]|$|,[ \t\u00A0]*(?:il|elle)(?![\p{L}]))',
+  unicode: true,
+);
+
+/// Les « né en AAAA » dont le texte dit qu'il s'agit de la personne décrite
+/// (P2-1514). La règle est **étroite** : une année non reconnue reste signalée
+/// non comptée (P2-1452), une année comptée à tort fausserait F.
+List<(int, int, int)> _naissancesEnAnnee(String text) {
+  final trouvees = <(int, int, int)>[];
+  for (final m in _naissanceEnAnnee.allMatches(text)) {
+    final avant = text.substring(m.start > 80 ? m.start - 80 : 0, m.start);
+    if (_naissanceDUnProche.hasMatch(avant)) continue;
+    final ligne = avant.substring(avant.lastIndexOf('\n') + 1).trim();
+    final finDeFiche = _suiteDeFiche.hasMatch(text.substring(
+        m.end, m.end + 40 < text.length ? m.end + 40 : text.length));
+    final enTete =
+        ligne.isEmpty && (m.start <= 80 || avant.contains('\n')) && finDeFiche;
+    final pronom = _pronomSujet.firstMatch(avant);
+    final designe = enTete ||
+        _ancreDePersonne.hasMatch(avant) ||
+        (pronom != null &&
+            (avant.substring(0, pronom.start).trim().isEmpty &&
+                    m.start <= 80 &&
+                    finDeFiche ||
+                _personneCitee.hasMatch(avant.substring(0, pronom.start))));
+    if (designe) trouvees.add((m.start, m.end, int.parse(m.group(1)!)));
+  }
+  return trouvees;
+}
+
+/// Vrai si le texte dit l'année de naissance de la personne décrite.
+bool ditUneAnneeDeNaissance(String text) => _naissancesEnAnnee(text).isNotEmpty;
+
+/// Sans âge écrit, l'année de naissance en tient lieu : les deux âges
+/// possibles à [reference], jamais un seul. À cheval sur deux décennies, le
+/// palier est 2 : la tranche de dix ans du palier 1 n'en contiendrait qu'un.
+List<QiSpan> _spansDeNaissance(String text, ReferenceDate reference) => [
+      for (final (start, end, annee) in _naissancesEnAnnee(text))
+        if (agesFromBirthYear(annee, reference) case (final lo, final hi))
+          QiSpan(
+            type: QiType.age,
+            start: start,
+            end: end,
+            text: text.substring(start, end),
+            qi: Qi(QiType.age, '$lo-$hi', level: lo ~/ 10 == hi ~/ 10 ? 1 : 2),
+          ),
+    ];
+
 /// Extrait les QI du texte **avec leur position**, sans exception pour une
 /// entrée quelconque.
 ///
@@ -848,7 +947,11 @@ List<QiSpan> _ageSpans(String text) => [
 /// recouvrent, nom de lieu contigu (sans ponctuation entre ses mots). Mêmes
 /// vocabulaires, mêmes règles d'âge et de commune ambiguë (la plus petite
 /// commune homonyme, par prudence). Le **rappel** n'est pas élargi ici.
-QiSpanExtraction extractQiSpans(EcluseReference ref, String text) {
+///
+/// Avec [dateDeReference], « né en 1944 » donne une tranche d'âge quand aucun
+/// âge n'est écrit (P2-1514). Écluse ne lit jamais l'horloge.
+QiSpanExtraction extractQiSpans(EcluseReference ref, String text,
+    {ReferenceDate? dateDeReference}) {
   final lieux = _sansChevauchement([
     ..._lieuSpans(ref, text),
     for (final (m, qi) in _departements(ref, text))
@@ -871,7 +974,11 @@ QiSpanExtraction extractQiSpans(EcluseReference ref, String text) {
   final avertissements = <String>[
     for (final l in lieux.where((l) => l.ambigu)) _avertissementLieuAmbigu(l),
   ];
-  final spans = [..._professionSpans(text), ...lieux, ..._ageSpans(text)]
+  var ages = _ageSpans(text);
+  if (ages.isEmpty && dateDeReference != null) {
+    ages = _spansDeNaissance(text, dateDeReference);
+  }
+  final spans = [..._professionSpans(text), ...lieux, ...ages]
     ..sort((a, b) => a.start - b.start);
   return QiSpanExtraction(spans, avertissements);
 }

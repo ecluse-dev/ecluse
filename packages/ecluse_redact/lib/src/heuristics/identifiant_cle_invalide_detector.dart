@@ -67,6 +67,27 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// marqueur « n° »/« numéro », jamais seulement une continuation de mot.
   static const String _sep = '(?:$_h*:$_h*|$_h+(?:n[°º]$_h*|num[ée]ro$_h+)?)';
 
+  /// Entre « RPPS » et son numéro (P2-1518), en plus de [_sep] : le libellé
+  /// seul à la ligne précédente, le numéro collé, une parenthèse ouvrante.
+  /// Dans ces trois écritures, un numéro mal recopié partait en clair
+  /// (mesure P2-1509). Propre au RPPS : les autres types gardent [_sep].
+  static final RegExp _sepRpps = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[0-9OoIl])',
+  );
+
+  /// Ce qui précède « RPPS » sur sa ligne et en fait un en-tête de tableau :
+  /// le nombre de la ligne suivante est alors la première cellule, d'une autre
+  /// colonne (la colonne « RPPS » est lue par [_detecteColonneRpps]).
+  static final RegExp _ligneDeTableau = RegExp(r'[;|\t]|,(?! )|\S {3,}');
+
+  /// Un numéro coupé par un retour à la ligne (P2-1518), derrière son libellé
+  /// seulement : trois chiffres au moins de chaque côté (« 123456789⏎12
+  /// patients » n'en est pas un), et rien qui prolonge un nombre ou une date.
+  static final RegExp _candidatRppsCoupe = RegExp(
+    '(?=$_d{3})$_d(?:$_sepChiffres$_d){2,6}$_h*\\r?\\n$_h*'
+    '$_d(?:$_sepChiffres$_d){2,6}(?![0-9])(?![/.,:][0-9])',
+  );
+
   /// Libellés forts d'un NIR : le sigle, « N° de sécurité sociale », «
   /// numéro de sécurité sociale », « numéro SS », « n° SS ».
   static final RegExp _etiquetteNir = RegExp(
@@ -77,6 +98,33 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
             r'|num[ée]ro$_h+SS)(?![A-Za-zÀ-ÿ])'
         .replaceAll(r'$_h', _h),
     caseSensitive: false,
+  );
+
+  /// P2-1539 : libellés d'un NIR écrit **sans sa clé**. Ceux de
+  /// [_etiquetteNir], plus « sécurité sociale » seul et « n° d'assuré » : treize
+  /// chiffres n'ont pas de clé à vérifier, le libellé est la seule preuve.
+  static final RegExp _etiquetteNirSansCle = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:NIR'
+            r'|s[ée]curit[ée]$_h+sociale'
+            r'|(?:n[°º]|num[ée]ro)$_h*SS'
+            r'|(?:n[°º]|num[ée]ro)$_h*'
+            "(?:d['’]\$_h*)?"
+            r'assur[ée]e?)(?![A-Za-zÀ-ÿ])'
+        .replaceAll(r'$_h', _h),
+    caseSensitive: false,
+  );
+
+  /// Entre le libellé et un NIR sans clé : collé, deux points, « n° », ou le
+  /// libellé seul à la ligne précédente, parenthèse ouvrante permise.
+  static final RegExp _sepNirSansCle = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[1-8Il])',
+  );
+
+  /// Les treize caractères d'un NIR : [_candidatNir] sans la clé, rien qui les
+  /// prolonge en un nombre plus long.
+  static final RegExp _candidatNirSansCle = RegExp(
+    '[1-8Il]$_sepChiffres$_d{2}$_sepChiffres$_d{2}$_sepChiffres'
+    '(?:$_d{2}|2[ABab])$_sepChiffres$_d{3}$_sepChiffres$_d{3}(?![0-9A-Za-z])',
   );
 
   static final RegExp _etiquetteIban = RegExp(
@@ -240,6 +288,13 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   static bool _cleRppsValide(String rpps) =>
       _onzeChiffres.hasMatch(rpps) && isLuhnValid(rpps);
 
+  static final RegExp _codePostalEnFin = RegExp(r'\s[0-9]{5}$');
+  static final RegExp _motEnSuite =
+      RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true);
+
+  static bool _enTete(String text, int libelle) => _ligneDeTableau
+      .hasMatch(text.substring(text.lastIndexOf('\n', libelle) + 1, libelle));
+
   /// O/o → 0, l/I → 1, sans toucher au reste (2A/2B d'un NIR corse inclus).
   static String _chiffres(String s) =>
       s.replaceAll(RegExp('[Oo]'), '0').replaceAll(RegExp('[Il]'), '1');
@@ -253,14 +308,40 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     EntityType entityType,
     List<DetectedEntity> resultats, {
     required bool iban,
+    bool rpps = false,
   }) {
     for (final e in etiquette.allMatches(text)) {
-      final sepMatch = RegExp(_sep).matchAsPrefix(text, e.end);
+      final sepMatch =
+          (rpps ? _sepRpps : RegExp(_sep)).matchAsPrefix(text, e.end);
       if (sepMatch == null) continue;
-      final c = candidat.matchAsPrefix(text, sepMatch.end);
+      if (rpps && sepMatch.group(0)!.contains('\n') && _enTete(text, e.start)) {
+        continue;
+      }
+      var c = candidat.matchAsPrefix(text, sepMatch.end);
+      if (rpps && (c == null || !_nonChiffreApres(text, c.end))) {
+        final coupe = _candidatRppsCoupe.matchAsPrefix(text, sepMatch.end);
+        if (coupe != null &&
+            coupe.group(0)!.replaceAll(_separators, '').length == 11) {
+          c = coupe;
+        }
+      }
       if (c == null) continue;
       final brut = c.group(0)!;
-      if (!_nonAlphanumAvant(text, c.start) || !_nonChiffreApres(text, c.end)) {
+      // Collé au libellé (P2-1518) : « RPPS10… », le « S » n'est pas un bout
+      // de référence.
+      final colle = rpps && c.start == e.end;
+      // Dans les écritures de P2-1518 seulement : un dernier groupe de cinq
+      // chiffres suivi d'un mot se lit aussi « code postal + nom ». Le masquer
+      // comme RPPS ferait écarter cette lecture, et le nom repartirait en
+      // clair (`Ecluse._avecCleInvalide`). On s'abstient.
+      if ((colle ||
+              (rpps && '${sepMatch.group(0)}${c.group(0)}'.contains('\n'))) &&
+          _codePostalEnFin.hasMatch(c.group(0)!) &&
+          _motEnSuite.matchAsPrefix(text, c.end) != null) {
+        continue;
+      }
+      if (!(colle || _nonAlphanumAvant(text, c.start)) ||
+          !_nonChiffreApres(text, c.end)) {
         continue;
       }
       final sansSeparateur = brut.replaceAll(_separators, '');
@@ -362,6 +443,109 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     }
   }
 
+  static final RegExp _cleNommee = RegExp(
+    '(?:$_h|\\r?\\n)*[,;:(.\\-]?(?:$_h|\\r?\\n)*cl[ée](?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// P2-1539 : un NIR sans sa clé, derrière son libellé ou sous une colonne de
+  /// NIR. Il partait en clair (mesure P2-1520). Quinze caractères restent
+  /// l'affaire de [_candidatNir] : la clé, juste ou fausse, part avec eux.
+  static void _detecteNirSansCle(String text, List<DetectedEntity> resultats) {
+    void ajoute(int debut) {
+      if (_candidatNir.matchAsPrefix(text, debut) case final quinze?
+          when _nonChiffreApres(text, quinze.end)) {
+        return;
+      }
+      final m = _candidatNirSansCle.matchAsPrefix(text, debut);
+      // Suivi d'une clé nommée à part, ce n'est pas un NIR sans clé : P2-42
+      // (une clé fausse nommée n'est jamais acceptée) reste entière.
+      if (m == null || _cleNommee.matchAsPrefix(text, m.end) != null) return;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.nir,
+          start: debut,
+          end: m.end,
+          value: text.substring(debut, m.end),
+          confidence: 0.3,
+        ),
+      );
+    }
+
+    for (final e in _etiquetteNirSansCle.allMatches(text)) {
+      final sep = _sepNirSansCle.matchAsPrefix(text, e.end);
+      if (sep == null) continue;
+      if (sep.group(0)!.contains('\n') && _enTete(text, e.start)) continue;
+      ajoute(sep.end);
+    }
+    for (final c in cellulesDeNir(text)) {
+      ajoute(text.startsWith('(', c.start) ? c.start + 1 : c.start);
+    }
+  }
+
+  /// P2-1519 : entre « RPPS » et un numéro écrit avec des barres. Le libellé
+  /// peut être sur la même ligne, à la ligne précédente ou collé, avec ou sans
+  /// parenthèse ouvrante.
+  static final RegExp _avantBarres = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[0-9OoIl])',
+  );
+
+  /// Des groupes de chiffres séparés **seulement** par des barres : un espace
+  /// entre deux groupes ferait lire deux dates comme un numéro.
+  static final RegExp _candidatBarres = RegExp(
+    '$_d+(?:$_h*/$_h*$_d+)+(?![0-9])(?!$_h*/)',
+  );
+
+  /// Un en-tête de tableau à plusieurs colonnes : la ligne suivante commence
+  /// par la première cellule, d'une autre colonne.
+  static final RegExp _colonnes = RegExp(r'[;|\t]|,(?! )|\S {3,}');
+
+  /// Un RPPS écrit avec des barres (« 100/012/345/67 », P2-1519), derrière son
+  /// libellé ou sous une colonne « RPPS » seulement, clé juste ou fausse : le
+  /// détecteur strict ne lit pas cette écriture. Onze chiffres exactement, ce
+  /// qu'aucune date ni fraction ne fait seule.
+  static void _detecteRppsBarres(String text, List<DetectedEntity> resultats) {
+    void ajoute(int debut, Match? c) {
+      if (c == null) return;
+      final brut = c.group(0)!;
+      final chiffres = _chiffres(brut.replaceAll(RegExp('[^0-9OoIl]'), ''));
+      if (chiffres.length != 11) return;
+      // Un dernier groupe de cinq chiffres suivi d'un mot se lit aussi « code
+      // postal + nom » : le masquer comme RPPS ferait écarter cette lecture et
+      // le nom repartirait en clair.
+      if (RegExp(r'[/\s][0-9]{5}$').hasMatch(brut) &&
+          RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true)
+                  .matchAsPrefix(text, c.end) !=
+              null) {
+        return;
+      }
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.rpps,
+          start: debut,
+          end: c.end,
+          value: text.substring(debut, c.end),
+          confidence: 0.3,
+        ),
+      );
+    }
+
+    for (final e in _etiquetteRpps.allMatches(text)) {
+      final avant = _avantBarres.matchAsPrefix(text, e.end);
+      if (avant == null) continue;
+      final ligne = text.lastIndexOf('\n', e.start) + 1;
+      if (avant.group(0)!.contains('\n') &&
+          _colonnes.hasMatch(text.substring(ligne, e.start))) {
+        continue;
+      }
+      ajoute(avant.end, _candidatBarres.matchAsPrefix(text, avant.end));
+    }
+    for (final cellule in cellulesDeRpps(text)) {
+      final c = _candidatBarres.matchAsPrefix(text, cellule.start);
+      if (c != null && c.end == cellule.end) ajoute(cellule.start, c);
+    }
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final resultats = <DetectedEntity>[];
@@ -373,11 +557,13 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
         iban: true);
     _detecteType(text, _etiquetteRpps, _candidatRpps, 11, _cleRppsValide,
         EntityType.rpps, resultats,
-        iban: false);
+        iban: false, rpps: true);
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
+    _detecteNirSansCle(text, resultats);
     _detecteColonneRpps(text, resultats);
+    _detecteRppsBarres(text, resultats);
     _detecteIbanTronque(text, resultats);
     resultats.sort((a, b) => a.start - b.start);
     return resultats;

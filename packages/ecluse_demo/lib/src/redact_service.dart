@@ -24,6 +24,7 @@ final class ProcessResult {
     required this.llmResponse,
     required this.restoredText,
     this.nonRestaures = const [],
+    this.reponseJsonInvalide = false,
     this.warnings = const [],
     this.risque,
     this.simule = false,
@@ -43,6 +44,10 @@ final class ProcessResult {
   /// inventé ou traduit par le LLM) : type et numéro seulement, jamais de
   /// valeur (P2-192).
   final List<JetonNonRestaure> nonRestaures;
+
+  /// La réponse était un JSON valide et une valeur restaurée l'a rendue
+  /// invalide (P2-1516). Ce n'est pas un jeton resté : il est compté à part.
+  final bool reponseJsonInvalide;
 
   /// Avertissements du moteur (secret masqué, texte sans majuscule…), à
   /// montrer à l'utilisateur : ils disent ce que le masquage n'a pas pu
@@ -111,6 +116,29 @@ final class AnalyseOccupeeException implements Exception {
       'fin de l\'une d\'elles, puis recommencez.';
 }
 
+/// Analyse arrêtée à la demande de l'utilisateur (P2-1506), avant tout envoi
+/// au LLM ; le refus est déjà journalisé par le service.
+final class AnalyseAnnuleeException implements Exception {
+  const AnalyseAnnuleeException();
+
+  static const String message =
+      'Analyse annulée : rien n\'a été envoyé à l\'IA.';
+}
+
+/// Une analyse que la page peut encore arrêter.
+final class _Annulable {
+  _Annulable(this.id);
+
+  /// Identifiant tiré par la page ; `null` : rien à annuler.
+  final String? id;
+  FilAnalyse? fil;
+  bool annulee = false;
+
+  void verifie() {
+    if (annulee) throw const AnalyseAnnuleeException();
+  }
+}
+
 /// Orchestre le trajet complet : masquage local, appel LLM, restauration
 /// locale. La table de correspondance jeton ↔ valeur réelle (`mapping`)
 /// ne sort jamais de cette méthode.
@@ -138,6 +166,48 @@ final class RedactService {
   /// Date du jour, lue ici, à la frontière de l'application, et jamais dans
   /// le moteur (P2-475) ; injectable pour des tests reproductibles.
   final DateTime Function() _horloge;
+
+  /// Analyses que l'on peut encore annuler, par identifiant.
+  final Map<String, _Annulable> _annulables = {};
+
+  /// Vrai tant que rien n'est parti vers le LLM pour l'analyse [id].
+  bool annulable(String id) => _annulables.containsKey(id);
+
+  /// Annule l'analyse [id] : son fil est arrêté, avec ses dossiers. Faux si
+  /// elle est inconnue, finie, ou si l'envoi au LLM a commencé : après ce
+  /// point, annuler ne rattraperait rien.
+  bool annule(String id) {
+    final analyse = _annulables.remove(id);
+    if (analyse == null) return false;
+    analyse.annulee = true;
+    analyse.fil?.fermer();
+    return true;
+  }
+
+  _Annulable _suit(String? id) {
+    final analyse = _Annulable(id);
+    if (id != null) _annulables[id] = analyse;
+    return analyse;
+  }
+
+  void _oublie(_Annulable analyse) {
+    if (identical(_annulables[analyse.id], analyse)) {
+      _annulables.remove(analyse.id);
+    }
+  }
+
+  /// Dernier point avant le LLM : ensuite, plus d'annulation.
+  void _engage(_Annulable analyse) {
+    analyse.verifie();
+    _oublie(analyse);
+  }
+
+  /// Ce qu'une erreur devient pour une analyse annulée : un seul refus, au
+  /// journal comme à l'écran, quelle que soit l'étape interrompue.
+  Future<Never> _annulee() async {
+    await journaliseRefusSansLecture();
+    throw const AnalyseAnnuleeException();
+  }
 
   /// Ouvre le fil d'une requête. Avec [datesDeduites], ses dossiers portent la
   /// date du jour, qui vaut pour le texte, la consigne et l'aperçu ; sans,
@@ -260,6 +330,7 @@ final class RedactService {
     LlmClient? llm,
     bool datesDeduites = false,
     Set<FamilleEtendue> etendu = const {},
+    String? annulationId,
   }) async {
     // Le texte et la consigne sont masqués séparément, dans un même
     // `Dossier` : une personne citée dans la consigne (« résume le cas de
@@ -271,14 +342,23 @@ final class RedactService {
     await _refuseNul(text, instruction);
     final familles = Set<FamilleEtendue>.unmodifiable(etendu);
     final libere = await _place();
+    final analyse = _suit(annulationId);
     FilAnalyse? fil;
     try {
-      fil = await _ouvreFil(datesDeduites: datesDeduites);
+      fil = analyse.fil = await _ouvreFil(datesDeduites: datesDeduites);
+      analyse.verifie();
       final redacted = await fil.demande(OrdreMasque(text, familles),
           journal: audit?.journal);
       return await _suite(fil, text, instruction, redacted, llm, familles,
-          finAnalyse: libere);
+          finAnalyse: () {
+        _engage(analyse);
+        libere();
+      });
+    } catch (_) {
+      if (analyse.annulee) await _annulee();
+      rethrow;
     } finally {
+      _oublie(analyse);
       libere();
       // La table de correspondance ne survit pas à la requête.
       fil?.fermer();
@@ -316,8 +396,12 @@ final class RedactService {
       instruction: maskedInstruction,
     );
 
-    final (restoredText, nonRestaures) =
+    final (restoredText, rapport) =
         await fil.demande(OrdreRestaure(llmResponse));
+    final nonRestaures = [
+      for (final j in rapport)
+        if (j != JetonNonRestaure.reponseJsonInvalide) j,
+    ];
     audit?.compteNonRestaures(nonRestaures);
     final warnings = {...redacted.warnings, ...consigne.warnings}.toList();
 
@@ -329,6 +413,7 @@ final class RedactService {
       llmResponse: llmResponse,
       restoredText: restoredText,
       nonRestaures: nonRestaures,
+      reponseJsonInvalide: nonRestaures.length < rapport.length,
       warnings: warnings,
       risque: redacted.risque,
       simule: client is ClientSimule,
@@ -348,14 +433,18 @@ final class RedactService {
     required String instruction,
     bool datesDeduites = false,
     Set<FamilleEtendue> etendu = const {},
+    String? annulationId,
   }) async {
     await _refuseNul(text, instruction);
     final libere = await _place();
+    final analyse = _suit(annulationId);
     FilAnalyse? fil;
     try {
-      fil = await _ouvreFil(datesDeduites: datesDeduites);
+      fil = analyse.fil = await _ouvreFil(datesDeduites: datesDeduites);
+      analyse.verifie();
       final (proposition, consigne) = await fil.demande(OrdrePropose(
           text, instruction, Set<FamilleEtendue>.unmodifiable(etendu)));
+      analyse.verifie();
       final id = apercus.ajoute(proposition, fil, consigne: consigne);
       return ApercuPropose(
         apercuId: id,
@@ -365,8 +454,10 @@ final class RedactService {
       );
     } catch (_) {
       fil?.fermer();
+      if (analyse.annulee) await _annulee();
       rethrow;
     } finally {
+      _oublie(analyse);
       libere();
     }
   }
@@ -440,6 +531,7 @@ final class RedactService {
     required String instruction,
     LlmClient? llm,
     List<AjoutManuel> ajoutsConsigne = const [],
+    String? annulationId,
   }) async {
     final e = apercus.prend(apercuId);
     if (e == null) {
@@ -447,6 +539,7 @@ final class RedactService {
       throw const ApercuException(_apercuInconnu);
     }
     final fil = e.dossier;
+    final analyse = _suit(annulationId)..fil = fil;
     try {
       await _refuseNul(text, instruction);
       _verifieDecision(e.proposition, decision);
@@ -468,8 +561,12 @@ final class RedactService {
           moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
       return await _suite(
           fil, text, instruction, redacted, llm, e.proposition.etendu,
-          ajoutsConsigne: ajoutsConsigne);
+          ajoutsConsigne: ajoutsConsigne, finAnalyse: () => _engage(analyse));
+    } catch (_) {
+      if (analyse.annulee) await _annulee();
+      rethrow;
     } finally {
+      _oublie(analyse);
       fil.fermer();
     }
   }

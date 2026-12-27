@@ -101,8 +101,8 @@ pendant qu'on colle d'autres textes. Ils concernent le fichier d'avant.
 
 - **Aucun vrai document**, même proposé par la personne en face ; aucune photo réelle.
 - **Aucun nom de prospect**, d'établissement ou de personne rencontrée.
-- **Pas de planning en PDF** : 9 sur 30 refusés, et des noms, des matricules et des dates
-  de naissance en clair sur la plupart des autres (mesure P2-1523). Montrer le même en
+- **Pas de planning en PDF** : plus d'un sur deux est refusé, et des matricules restent en
+  clair dans quelques autres (mesure de la décision 366). Montrer le même en
   CSV, ou en Word ou Excel si aucun matricule ne précède le premier jour.
 - **Pas de planning Word ou Excel avec « Nom Prénom » dans une seule colonne** : le code du
   premier jour est masqué avec le nom (mesure P2-1507). « Prénom Nom » convient.

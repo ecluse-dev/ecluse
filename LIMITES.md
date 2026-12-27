@@ -950,6 +950,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
   voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **NIR sans sa clé (P2-1539).** Treize caractères à la forme d'un NIR sont
+  masqués (confiance 0,3, même avertissement) derrière « NIR », « N° SS »,
+  « sécurité sociale » ou « n° d'assuré » — sur la même ligne, collés, entre
+  parenthèses ou à la ligne suivante — et sous une colonne portant l'un de ces
+  libellés. Corse comprise. **Restent en clair** : sans libellé ni colonne ;
+  sous un autre libellé (« N° INSEE », « sécu ») ; quatorze chiffres (une clé à
+  moitié recopiée) derrière les mêmes libellés, comme avant ; treize chiffres
+  suivis d'une « clé » nommée à part et fausse (P2-42). **Coût** : tout
+  autre numéro de treize chiffres commençant par 1 à 8 et annoncé ainsi est
+  masqué.
   **Colonne « RPPS » (P2-1380).** Sous un en-tête « RPPS », « N° RPPS » ou
   « Numéro RPPS » d'un tableau à barres, tabulations, points-virgules ou
   virgules, une cellule qui n'est qu'un nombre à la forme d'un RPPS est masquée,
@@ -969,6 +979,24 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
   l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
   colonne « RPPS » (P2-1380).
+  **Autres écritures du RPPS (P2-1518).** Derrière son libellé, un RPPS à clé
+  fausse est aussi masqué quand le libellé est à la ligne précédente, quand le
+  numéro est collé (« RPPS10… »), entre parenthèses, ou coupé par un retour à la
+  ligne (trois chiffres au moins de chaque côté) : de 200 en clair sur 200 à 0
+  (`Ecluse.redact`, graine 1509). **Restent en clair** : un libellé deux lignes
+  plus haut, ou dans une ligne d'en-tête de tableau à plusieurs colonnes ; sous
+  une colonne « RPPS », un numéro coupé ou entre parenthèses ; une coupure qui
+  laisse moins de trois chiffres d'un côté ; une coupure ou un espace qui laisse
+  un dernier groupe de cinq chiffres suivi d'un mot (lu comme « code postal +
+  nom » : le nom reste masqué, le début du numéro non). **Sur-masquage possible** : onze
+  chiffres d'un autre objet placés juste sous une ligne qui finit par « RPPS ».
+
+  **Barres (P2-1519).** Un RPPS écrit « 100/012/345/67 » est masqué derrière
+  « RPPS » (même ligne, ligne précédente, collé, parenthèse ouvrante) et sous une
+  colonne « RPPS », clé juste ou fausse. **Reste en clair** : sans libellé ; avec
+  des barres mêlées à d'autres séparateurs ; coupé à la ligne ; un dernier groupe
+  de cinq chiffres suivi d'un mot (lu « code postal + nom »). **Sur-masquage
+  possible** : une référence à barres de onze chiffres placée derrière « RPPS ».
   **Lecture par OCR (P2-191).** Derrière le même libellé fort, et là
   seulement, sont aussi acceptés : la lettre O ou o pour 0 et l ou I pour 1
   (corps d'un NIR ou d'un RPPS, clé d'un IBAN : « FRO2… » ; le corps d'un IBAN
@@ -996,10 +1024,11 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   est chiffré.
 
 **Guillemet échappé dans une valeur citée (P2-1503).** `Mot de passe : "Ab\"<1;x"` est masqué en entier, avec les
-guillemets droits et simples, et derrière un libellé de clé. **Restent** : entre accents inverses, à travers
-`Ecluse.redact`, une valeur qui porte un blanc reste en partie en clair, échappée ou non (le sas retire les accents
-inverses comme marques Markdown avant la détection ; le détecteur seul la lit) ; une valeur citée de plus de 512
-caractères s'arrête au premier guillemet. Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
+guillemets droits et simples, et derrière un libellé de clé. Depuis P2-1517, le même mot de
+passe entre accents inverses, blancs compris, est masqué en entier à travers `Ecluse.redact`. **Restent** : un bloc
+``` sur plusieurs lignes ; un code qui porte un blanc et que suit « : » ou « = » (lu comme un libellé) ; une valeur
+citée de plus de 512 caractères s'arrête au premier guillemet. **Masqué plus largement** : derrière un libellé, tout le
+code est pris, y compris une phrase (« Mot de passe : `dans le coffre` »). Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
 est masquée jusqu'à celle-ci.
 
 ### Identifiants lus avec des lettres d'OCR (P2-268)
@@ -1451,8 +1480,9 @@ Limites propres au PDF :
 - **Tableau sur plusieurs pages** (P2-1491). Les pages sont jointes sans ligne
   vide, pour que l'en-tête vaille jusqu'au bout, seulement quand la dernière
   ligne d'une page et la première de la suivante ont autant de colonnes et
-  portent, dans une même colonne, une date en chiffres ou un numéro d'au
-  moins huit chiffres. **Restent séparées**, avec la perte de l'en-tête à
+  portent, dans une même colonne, une date en chiffres, un numéro d'au
+  moins huit chiffres ou un matricule d'une ou deux lettres et d'au moins
+  quatre chiffres (P2-1533). **Restent séparées**, avec la perte de l'en-tête à
   partir de la deuxième page : un tableau sans date ni long numéro (noms et
   services seuls), une page qui finit par un numéro de page ou un pied de
   page, une dernière page d'une seule rangée. Un second tableau dont
@@ -1460,6 +1490,29 @@ Limites propres au PDF :
   à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
   par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
   naissance en clair avant, 0 après.
+- **Dates de naissance sous des colonnes douteuses** (P2-1533). Un PDF dont
+  les colonnes sont douteuses, qui dit « naissance », « né le » ou « DDN » et
+  porte au moins deux rangées tabulées datées, est **refusé** : la date ne se
+  rattache plus à son en-tête. Passent encore : un tableau d'une seule
+  personne, des rangées sans aucune tabulation, une colonne nommée autrement
+  (« DN », « DOB »), et des colonnes mal lues que l'extraction ne juge pas
+  douteuses. Une lettre à deux colonnes qui remplit les trois conditions est
+  refusée à tort.
+- **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
+  reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
+  autres formes de repli referment toujours le tableau. Mesuré sur trente
+  plannings inventés rendus en PDF par LibreOffice (graine 1523) : 75 dates de
+  naissance sur 75, 150 matricules et 23 noms en clair avant ; 0 date, 19
+  matricules et 1 nom après, tous dans des documents qui portent
+  `colonnes_douteuses` ; **16 documents sur 30 refusés** (9 avant).
+
+- **Nom de famille replié** (P2-1543). « Nom⏎Prénom⏎reste de la rangée » est
+  masqué quand le nom est seul sur sa ligne, le prénom connu, et la rangée
+  reprend par un matricule ou une cellule vide devant une tabulation. Restent
+  en clair : un prénom hors des listes, une rangée qui reprend par un mot
+  (« Matin⇥Soir »), un nom coupé sur deux lignes. Mesuré sur 100 plannings
+  étroits inventés (graine 1535) : sur les 34 PDF lus, 60 noms repliés sur 86
+  en clair avant, 0 après ; 66 refusés, inchangé.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
@@ -3652,8 +3705,8 @@ résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non trait�
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
 
-**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation
-seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
+**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. Hors des listes prouvées par
+l’alignement (P2-1511, plus bas), l’espace devient une tabulation seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
 grand blanc à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule
 vide garde sa tabulation. Sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant
 P2-1260, 0 après. **Restent en clair** : colonnes centrées ou alignées à droite, tableau d’une seule rangée, rangée dont
@@ -4534,6 +4587,29 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
   mots est écrit avec sa majuscule ailleurs dans le texte. Reste masqué aussi
   « Bon Courage » seul sur sa ligne sans ponctuation (lu par le détecteur de
   noms, hors de cette fiche).
+- Nom ajouté à la main dans l'aperçu (P2-1546) : le dossier le retient, entier et
+  mot par mot, et le reprend dans les pièces suivantes écrit tel quel, en
+  capitales ou à capitale initiale. **Ne sont pas retenus** : une civilité, un
+  jour, un mois, un mot du vocabulaire courant — donc un patronyme qui est aussi
+  un mot (« Petit ») repart en clair à la pièce suivante, comme un nom écrit
+  autrement (accent ajouté ou retiré). Un mot ordinaire absent de ces listes,
+  ajouté par erreur, sera masqué dans tout le dossier. Sans `Dossier`, rien
+  n'est retenu.
+
+- Reprise d'un nom sans son accent (P2-1547) : dans un dossier, « Lefévre »
+  appris reprend « Lefevre », et l'inverse, pour « é », « è » et « ë »
+  seulement (« ê », « ç », « ô » restent distincts). **Restent en clair** : une
+  variante qui est un mot du vocabulaire courant ou un verbe courant une fois
+  sans accent, et une variante derrière un déterminant (« le Lefevre »). Une
+  variante qui est un mot absent de ces listes (« mare » après « Maré ») est
+  masquée. Sans `Dossier`, rien ne change.
+
+- « Julie de X » dans un dossier (P2-1548) : « X » est appris si « Julie » est un
+  prénom connu et « X » écrit avec sa majuscule. **Non appris** : une commune, un
+  mot courant, un prénom, et « julie de x » en minuscules (que la première pièce
+  ne masque d'ailleurs pas en entier). Une personne nommée comme une commune
+  repart en clair. « D’X » en capitales est repris pour un nom appris, « D’ » reste
+  lisible.
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
@@ -4745,6 +4821,14 @@ local « SAS » suivi d'un mot à majuscule (« SAS Logistique »), un mot de d�
 de phrase collé au nom (« Relancer Toitures … EURL »).
 
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
+
+
+**Année de naissance (P2-1514).** « né en 1944 » ne compte comme un âge qu'avec une date de référence fournie, sous la
+forme des deux âges possibles (81-82), et seulement si aucun autre âge n'est écrit. La règle est étroite : la personne
+doit être désignée juste avant (« homme », « Mme [NOM_1] », « il est ») ou la mention ouvrir la ligne. Ailleurs, et
+sans date, l'année reste signalée non comptée. **Compté à tort** : « elle est née en 1987 » quand une personne a été
+citée plus haut et qu'« elle » désigne autre chose (une association). **Non compté** : « née le… », « de 1944 »,
+« un habitant de Dole né en 1944 ».
 
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,
 « il y a 3 ans ») n'est plus lue comme un âge, et une commune homonyme d'un
@@ -7394,8 +7478,18 @@ Zorbavel ») laisse toujours le nom en clair, comme une civilité en minuscules 
 nom à la ligne suivante. Un nom qui est aussi un mot courant de l'application reste en clair. **Masqué à tort** : un mot à
 majuscule qui ne nomme personne derrière cette forme (« Mme envoie Doliprane »).
 
-**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
-texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
-clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
-document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
-d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
+**Liste à tabulations exportée en PDF (P2-1493, P2-1511).** La valeur commence à un taquet, souvent à moins d'une
+hauteur de texte du nom. Depuis P2-1511 la colonne se prouve aussi par **l'alignement** : au moins trois lignes d'une même
+liste reprennent à la même abscisse, derrière des blancs inégaux dont un d'au moins 0,7 hauteur, avec au plus quatre
+valeurs par ligne. Sur 40 documents inventés « Nom, tabulation, Heures », 224 noms sur 240 étaient en clair, 0 après
+(216 puis 0 à une autre graine). Sur 120 documents d'autres formes (une à dix rangées, deux ou trois colonnes, valeurs en
+mots) : **68 noms restent en clair** (315 avant), tous dans des documents qui portent `colonnes_douteuses`. **Ne sont pas
+prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rangée aux espaces doublées, une ligne de plus
+de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
+PDF produit par Word n'a été essayé.
+
+**Réponse structurée (P2-1516).** La restauration remplace du texte brut : elle n'échappe rien. Une réponse qui était,
+en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par `restoreAvecRapport` (démo et sas :
+champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
+cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
+ne lit pas encore ce champ.
