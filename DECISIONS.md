@@ -3638,3 +3638,9 @@ restent révisables par le mainteneur.
     5. **P2-1495 est abandonnée** (seconde sonde bloquante sur l’idée de P2-1404) : un nom d’objet devant un patronyme déjà désigné le démasque. « Imprimante LEXMARK » reste masqué, c’est un choix.
     6. **P2-1501 est abandonnée** : elle démasquait un RPPS séparé d’une empreinte par un caractère invisible, pour un gain qui ne touche que des empreintes techniques.
     7. **P2-1469 est reprise en P2-1536**, plus étroite : l’accord du mainteneur sur « Poste », « Grade » et « Salaire » exige une sonde sans défaut bloquant.
+
+362. **27 décembre, 22 h (décision du pilote, révisable par le mainteneur).** La démo ne se fige plus pendant une analyse ; un prénom qui signe seul est masqué ; « Ajoute Julie » rend « Ajoute ».
+    1. **P2-1505** : chaque analyse a son propre fil, la page répond pendant qu’elle tourne. Deux analyses au plus à la fois, la troisième est refusée avec un message. La table de correspondance ne sort pas du fil, le journal est écrit avant tout envoi. Mémoire mesurée par le pilote : 276 Mo au plus avec huit aperçus gardés, contre 91. Le message d’interruption ne promet plus que rien n’est parti.
+    2. **P2-1448** : un prénom de l’Insee seul sur la dernière ligne est masqué, 198 sur 200 en clair avant, 0 après. Coût : « Paris », « Santé », « Parfait » à cette place. Les mois restent lisibles (ajout du pilote).
+    3. **P2-1432** : 51 mots (« Ajoute », « Aussi », « Rappelle »…) restent lisibles devant un prénom ; aucun n’est une clé ni une partie de clé de l’Insee. Sonde sans défaut bloquant. Ajout du pilote : rien ne change devant une tabulation, où la grille de contrôle montrait un nom voisin démasqué.
+    4. **P2-1454** : le score rend « non évaluable » quand les indices sont partagés entre la personne et un proche.
