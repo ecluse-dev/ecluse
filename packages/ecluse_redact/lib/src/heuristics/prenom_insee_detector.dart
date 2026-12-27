@@ -11,6 +11,7 @@ import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
+import 'prenoms_autres_langues.dart';
 import 'verbes_conjugues.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
@@ -74,8 +75,11 @@ final class PrenomsInsee {
   /// (« Łukasz », 90) repartaient en clair.
   static const int seuilParDefaut = 20;
 
+  /// Retenu : porté au moins [seuil] fois, ou écrit dans
+  /// [prenomsAutresLangues] (P2-1513), quel que soit le seuil.
   bool _retenu(String nomNormalise) =>
-      effectifs.effectif(nomNormalise) >= seuil;
+      effectifs.effectif(nomNormalise) >= seuil ||
+      prenomsAutresLangues.contains(nomNormalise);
 }
 
 /// Prénom du fichier des prénoms de l'INSEE suivi d'un patronyme (P2-149).
@@ -114,7 +118,8 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
-  /// Vrai si le mot normalisé est un prénom retenu (effectif ≥ seuil).
+  /// Vrai si le mot normalisé est un prénom retenu (effectif ≥ seuil, ou
+  /// liste [prenomsAutresLangues]).
   final bool Function(String nomNormalise) estPrenom;
 
   final PrenomsInsee _prenoms;
