@@ -123,6 +123,12 @@ final class NomMinusculesDetector implements EntityDetector {
     'me', 'mgr', 'prof',
   };
 
+  /// P2-1336 (décision 332) : verbes écrits comme on parle, lus comme verbes
+  /// derrière un prénom seulement (« gauthier veux sortir »). « veux » et
+  /// « peux » sont au fichier des patronymes, d'où la liste fermée ; « bosse »
+  /// reste masqué.
+  static const Set<String> _verbesCommeOnParle = {'veux', 'peux', 'sest'};
+
   /// Civilités de genre : masquées avec la mention (P2-343 ; hors de la mention
   /// avant, P2-145).
   static const Set<String> _genre = {
@@ -1705,6 +1711,11 @@ final class NomMinusculesDetector implements EntityDetector {
           if (!contigu(fin, fin + 1)) break;
           final suivant = mots[fin + 1].group(0)!;
           if (_motDeLaPhrase(suivant)) break;
+          // P2-1336 : le mot tel qu'écrit, pour garder « Paul Veux » masqué.
+          if (_verbesCommeOnParle.contains(
+              original.substring(mots[fin + 1].start, mots[fin + 1].end))) {
+            break;
+          }
           if (!_outil(suivant)) {
             fin++;
             continue;
@@ -1855,7 +1866,10 @@ final class NomMinusculesDetector implements EntityDetector {
         // Verbe conjugué (« sophie rappelle ») : seul le prénom est masqué, le
         // verbe reste lisible (P2-240). Pas de test de faux ami : le sujet
         // d'un verbe est une personne (« rose pousse » : « rose » seul).
-        if (estVerbeConjugue(suivant) || _motDeLaPhrase(suivant)) {
+        if (estVerbeConjugue(suivant) ||
+            _motDeLaPhrase(suivant) ||
+            _verbesCommeOnParle.contains(
+                original.substring(mots[i + 1].start, mots[i + 1].end))) {
           ajoute(i, i, 0.5);
           i += 2;
           continue;
