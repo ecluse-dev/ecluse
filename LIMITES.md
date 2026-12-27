@@ -3103,6 +3103,10 @@ Qualité <…> » (mot-clé d'établissement), « De : <…> », « Voir la note
 **« Nom, Prénom <adresse> a écrit » (P2-1310)** est lu quand le nom ouvre la ligne (citée ou non) ou suit une
 virgule. **Non traité** : « Le 3 mars Zavrillec, Ouandrine » sans virgule après la date, ligne « a écrit » coupée en
 deux, adresse absente, et un patronyme qui est aussi un jour, un mois ou un mot courant.
+
+**Étiquettes d'en-tête et de signature (P2-1311).** « Cc : », « Cci : », « Bcc : » sous un prénom ne sont plus lus
+comme un patronyme ; « Tél. », « Téléphone » et « Fax » suivis d'un numéro ne sont plus pris avec l'établissement de
+la ligne d'avant. **Non traité** : « Tel. », « Port. » et « Mail. » restent masqués avec lui (noms de l'Insee).
 **Traité depuis** : « Cordialement,⏎Zorglub Quenelle » sort `Cordialement,⏎[NOM_1]`, et les deux destinataires
 de « À : Zorglub Quenelle <a@…>, Yaroslav Quorvaux <b@…> » sont masqués (rejoué le 26 décembre 2026).
 **En-tête sans adresse (P2-1309).** « De : ZAVRILLEC Ouandrine » est lu quand la ligne commence par l'étiquette et

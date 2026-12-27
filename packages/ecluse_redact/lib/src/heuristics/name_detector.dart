@@ -5501,6 +5501,9 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _blancsDeNom = RegExp('$_h+');
 
+  static final RegExp _etiquetteCopie =
+      RegExp('(?:Cc|CC|Cci|CCI|Bcc|BCC)$_h*:');
+
   /// Règle additive de P2-1261 : un prénom finit sa ligne, le patronyme ouvre
   /// la suivante (« Vu Josiane⏎Fontaine »), et partait en clair.
   ///
@@ -5551,6 +5554,8 @@ final class NameDetector implements EntityDetector {
       if (rang < noms.length && noms[rang].start < fin) continue;
       final mot = m[2]!;
       if (dernier != null && dernier.end > debut) continue;
+      // P2-1311 : « Cc : » est une étiquette d'en-tête, jamais un patronyme.
+      if (_etiquetteCopie.matchAsPrefix(text, debut) != null) continue;
       if (!_peutOuvrirLaLigne(text, mot, fin - mot.length)) continue;
       ajouts.add(DetectedEntity(
         type: EntityType.nom,

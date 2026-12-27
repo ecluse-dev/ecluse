@@ -1377,7 +1377,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1308 | code | PDF : un tableau dont une cellule passe à la ligne est refusé, 6 sur 10 (décision 328) | - | fusionnée |
 | P2-1309 | code | Fuite : « De : ZAVRILLEC Ouandrine », en-tête de courriel sans adresse (décision 328) | - | fusionnée |
 | P2-1310 | code | Fuite : « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » (décision 328) | - | fusionnée |
-| P2-1311 | code | Sur-masquage : « Cc » lu comme un nom, « Tél » avalé par l’établissement de la ligne d’avant (décision 328) | - | à faire |
+| P2-1311 | code | Sur-masquage : « Cc » lu comme un nom, « Tél » avalé par l’établissement de la ligne d’avant (décision 328) | - | PR ouverte |
 | P2-1312 | code | PDF : nom coupé en deux dans une colonne centrée, à droite, en dernière place ou sur une seule rangée ; faux refus de Chromium (décision 329) | - | fusionnée |
 | P2-1313 | code | Démo : le sas détecte avec un `Dossier` par session, voie B (décision 329) | P2-1291 | fusionnée |
 | P2-1314 | mesure | « Il dit que Soanig DURAND était là » : prénom absent des listes devant un NOM en capitales (décision 329) | - | fusionnée |
