@@ -1522,7 +1522,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1454 | code | Score : deux personnes dans le même texte, « non évaluable » (décision 347) | P2-1452 | à faire |
 | P2-1455 | code | Fuite, avec l’option des dates : « fêtera ses 83 ans le 14/03/2027 » (décision 347) | - | à faire |
 | P2-1456 | mesure | Dates : les sept familles de témoins de l’option, remesurées (décision 347) | - | à faire |
-| P2-1457 | mesure | Un corpus où prénoms rares et marques en capitales se côtoient (décision 347) | - | à faire |
+| P2-1457 | mesure | Un corpus où prénoms rares et marques en capitales se côtoient (décision 347) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
