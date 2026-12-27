@@ -3562,3 +3562,9 @@ restent révisables par le mainteneur.
     1. **P2-1375** : « Réf. 24/0153 » sous « c/ Nom » garde son étiquette, aux trois conditions du mainteneur (accent et point, début de la ligne suivante, numéro juste après). Sonde : 716 cas, rien de bloquant.
     2. **Suite de P2-1429**, après sa sonde : une espace insécable devant « ; » laissait en clair les noms suivants d’une liste de présents ; ils sont masqués. « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne n’annoncent pas des personnes.
     3. **P2-1374** (prénoms d’autres langues) est débloquée : le mainteneur a ouvert l’accès à Wikidata. Mesure d’abord.
+
+352. **27 décembre, 15 h 40 (décision du pilote, révisable par le mainteneur).** Sans code : deux mesures, huit fiches, quatre PR mises de côté.
+    1. **P2-1344 est gardée telle quelle** (P2-1457) : elle gagne 101 noms sur 120 et masque à tort 73 mots sur 120. La restreindre au milieu d’une phrase perdrait 82 noms : piste écartée.
+    2. **Prénoms rares** (P2-1446) : la fuite en casse de titre est sous 20 porteurs ; P2-1466 compile ces prénoms au lieu de deviner. #2071 est fermée : 59 enseignes masquées sur 200, c’est trop.
+    3. **P2-1447 et P2-1444** étaient mal écrites par le pilote (fichiers prévus incomplets, dossier ignoré par git). Reprises en P2-1469 et P2-1473.
+    4. **Troisième sonde**, à la demande du mainteneur : toutes les heures à la minute 33, sur la PR du milieu de la file.

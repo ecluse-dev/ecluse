@@ -1,0 +1,176 @@
+// P2-1446 : R1 de P2-1414 avec un seuil d'effectif Insee. R1 est SIMULÉE, rien n'est corrigé.
+// Aucune correction. Chemin : `Ecluse.redact` seul (texte seul, sans dossier).
+// Données inventées, graine 1446. Usage, racine du dépôt après `melos bootstrap` :
+//   cp agent/specs/P2-1446-mesure.dart.txt /tmp/p2-1446.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1446.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/name_detector.dart';
+
+String plat(String m) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  return [
+    for (final c in m.toLowerCase().split(''))
+      avec.contains(c) ? sans[avec.indexOf(c)] : c
+  ].join();
+}
+
+String titre(String m) => m[0].toUpperCase() + m.substring(1).toLowerCase();
+
+const syl = ['ba', 'vel', 'zor', 'qui', 'nau', 'dri', 'fas', 'gue', 'lom', 'tra'];
+const courants = ['martin', 'petit', 'blanc', 'roux', 'marchand', 'boyer',
+    'lemaire', 'fontaine', 'chevalier', 'masson'];
+
+final places = <String, String Function(String)>{
+  'après une formule': (t) => 'Voici le document demandé.\n\nCordialement,\n\n$t',
+  'après un tiret': (t) => 'Voici le document demandé.\n\n— $t',
+  'en fin de texte': (t) => 'Voici le document demandé.\n\n$t',
+};
+
+const tetes = 'BILAN FICHE PLAN SUIVI PROTOCOLE CONTRAT AVIS MANDAT CLAUSE '
+    'ENTRETIEN CONGÉ BULLETIN NOTE GRILLE REGISTRE LIVRET CAHIER CHARTE '
+    'BARÈME ANNEXE';
+const complements = 'MENSUEL ANNUEL INTERNE COLLECTIF INDIVIDUEL PROVISOIRE '
+    'FINAL GÉNÉRAL QUALITÉ ACCUEIL';
+
+Future<bool> enClair(String texte, String valeur) async {
+  final r = await Ecluse.redact(texte);
+  final d = texte.lastIndexOf(valeur);
+  for (var i = d; i < d + valeur.length; i++) {
+    if (texte[i] == ' ') continue;
+    if (!r.entities.any((e) => e.start <= i && i < e.end)) return true;
+  }
+  return false;
+}
+
+Future<void> main() async {
+  final insee = <String>{};
+  final effectif = <String, int>{};
+  final lignes = utf8.decode(gzip.decode(File(
+          'packages/ecluse_reference/assets/first_names_effectifs.tsv.gz')
+      .readAsBytesSync()));
+  for (final l in lignes.split('\n')) {
+    if (l.startsWith('#') || l.isEmpty) continue;
+    final c = l.split('\t');
+    insee.add(plat(c.first));
+    effectif[plat(c.first)] =
+        (effectif[plat(c.first)] ?? 0) + int.parse(c[1].trim());
+  }
+  final hasard = Random(1446);
+  String invente() => List.generate(3, (_) => syl[hasard.nextInt(10)]).join();
+  final liste = ['julie', 'paul', 'camille', 'hugo', 'sarah', 'louis', 'nadia',
+      'marc', 'claire', 'emma', 'bruno', 'pierre', 'sophie', 'lucas', 'manon',
+      'julien', 'laura', 'thomas', 'alain', 'martine']
+    ..retainWhere(NameDetector.estPrenomConnu);
+  final rares = insee
+      .where((p) => RegExp(r'^[a-z]{4,}$').hasMatch(p) &&
+          !NameDetector.estPrenomConnu(p))
+      .toList()
+    ..sort()
+    ..shuffle(hasard);
+  final hors = rares.toList()..sort();
+  final total = hors.fold<int>(0, (a, p) => a + effectif[p]!);
+  String tire() {
+    var k = hasard.nextInt(total);
+    for (final p in hors) {
+      k -= effectif[p]!;
+      if (k < 0) return p;
+    }
+    return hors.last;
+  }
+
+  final pondere = [for (var i = 0; i < 200; i++) tire()];
+  final inconnus = <String>[];
+  while (inconnus.length < 200) {
+    final p = invente() + 'ix';
+    if (!insee.contains(p) && !NameDetector.estPrenomConnu(p)) inconnus.add(p);
+  }
+  final noms = [for (var i = 0; i < 200; i++) i < 100 ? courants[i % 10] : invente()];
+  final sources = {
+    'liste': [for (var i = 0; i < 200; i++) liste[i % liste.length]],
+    'Insee hors liste, tirage uniforme': rares.sublist(0, 200),
+    'Insee hors liste, pondéré par naissances': pondere,
+    'inconnu': inconnus,
+  };
+
+  const seuils = [5, 20, 100, 500];
+  stdout.writeln('## Signatures en clair sur 200 : sur main, puis restant avec R1 au seuil');
+  for (final casse in ['PRÉNOM NOM', 'Prénom Nom']) {
+    for (final s in sources.entries) {
+      for (final p in places.entries) {
+        var n = 0;
+        final reste = {for (final k in seuils) k: 0};
+        for (var i = 0; i < 200; i++) {
+          final v = casse == 'PRÉNOM NOM'
+              ? '${s.value[i].toUpperCase()} ${noms[i].toUpperCase()}'
+              : '${titre(s.value[i])} ${titre(noms[i])}';
+          if (await enClair(p.value(v), v)) {
+            n++;
+            for (final k in seuils) {
+              if ((effectif[plat(s.value[i])] ?? 0) < k) {
+                reste[k] = reste[k]! + 1;
+              }
+            }
+          }
+        }
+        stdout.writeln('$casse | ${s.key} | ${p.key} | main $n | ${seuils.map((k) => 'seuil $k : ${reste[k]}').join(' | ')}');
+      }
+    }
+  }
+
+  final titres = [
+    for (final a in tetes.split(' '))
+      for (final b in complements.split(' ')) (a, b)
+  ];
+  stdout.writeln('\n## Titres (${titres.length}) : déjà masqués, et masqués en '
+      'plus par chaque règle candidate');
+  final regles = <String, bool Function(String)>{
+    for (final k in seuils)
+      'R1-$k': (a) => (effectif[plat(a)] ?? 0) >= k,
+  };
+  for (final casse in ['PRÉNOM NOM', 'Prénom Nom']) {
+    for (final p in places.entries) {
+      var deja = 0;
+      final en = {for (final r in regles.keys) r: 0};
+      for (final (a, b) in titres) {
+        final v = casse == 'PRÉNOM NOM' ? '$a $b' : '${titre(a)} ${titre(b)}';
+        final r = await Ecluse.redact(p.value(v));
+        if (r.entities.isNotEmpty) {
+          deja++;
+          continue;
+        }
+        for (final regle in regles.entries) {
+          if (regle.value(a)) en[regle.key] = en[regle.key]! + 1;
+        }
+      }
+      stdout.writeln('$casse | ${p.key} | déjà $deja | ${en.entries.map((e) => '${e.key} +${e.value}').join(' | ')}');
+    }
+  }
+  // Deux cents fins de message de deux mots, écrites d'un trait, sans retouche.
+  const fins = """Bonne Journée;Bonne Soirée;Merci Beaucoup;Très Cordialement;Bien Cordialement;Bon Courage;Belle Semaine;Grand Merci;Bon Appétit;Bonne Fête;Joyeux Anniversaire;Bonnes Vacances;Meilleurs Voeux;Bon Rétablissement;Bonne Année;Bon Dimanche;Douce Nuit;Belle Soirée;Bonne Continuation;Vive Reconnaissance;Merci Infiniment;Mille Mercis;Tout Court;Sans Faute;Sans Souci;Pas Grave;Rien Urgent;Affaire Suivre;Dossier Clos;Réponse Attendue;Retour Souhaité;Avis Favorable;Accord Donné;Refus Motivé;Pièce Jointe;Documents Joints;Copie Jointe;Voir Annexe;Lire Attentivement;Urgent Merci;Important Rappel;Dernier Avis;Premier Rappel;Second Envoi;Nouveau Délai;Ancien Format;Version Finale;Version Provisoire;Mise Jour;Fin Message;Suite Demain;Voir Lundi;Retour Mardi;Absent Mercredi;Présent Jeudi;Réunion Vendredi;Fermé Samedi;Ouvert Dimanche;Congés Juillet;Reprise Septembre;Rentrée Scolaire;Pause Estivale;Trêve Hivernale;Jour Férié;Pont Ascension;Lundi Pâques;Fête Nationale;Nuit Blanche;Heure Creuse;Temps Partiel;Plein Temps;Arrêt Maladie;Congé Parental;Formation Continue;Stage Terminé;Poste Vacant;Recrutement Ouvert;Candidature Reçue;Entretien Prévu;Décision Prise;Budget Validé;Devis Accepté;Facture Réglée;Paiement Reçu;Virement Effectué;Solde Restant;Compte Rendu;Ordre Jour;Feuille Route;Point Étape;Objet Trouvé;Clé Perdue;Badge Oublié;Parking Complet;Salle Réservée;Bureau Fermé;Accueil Provisoire;Standard Occupé;Ligne Directe;Numéro Utile;Cordiale Pensée;Amicale Attention;Sincère Gratitude;Profond Respect;Entière Disposition;Parfaite Considération;Respectueuses Salutations;Salutations Distinguées;Fidèlement Vôtre;Chaleureux Remerciements;Gros Bisous;Grosses Bises;Coucou Tous;Salut Tous;Ciao Ciao;Adieu Collègues;Revoir Bientôt;Demain Matin;Ce Soir;Après Midi;Fleur Coupée;Rose Fanée;Lilas Blanc;Olive Verte;Cerise Mûre;Prune Sèche;Ambre Gris;Jade Poli;Perle Rare;Aube Claire;Aurore Boréale;Lune Pleine;Étoile Filante;Soleil Levant;Pluie Fine;Neige Fraîche;Vent Fort;Ciel Dégagé;Brume Matinale;Orage Violent;Pierre Taillée;Roc Solide;Roman Policier;Conte Fées;Ode Joie;Chant Choral;Alto Soliste;Mélodie Douce;Harmonie Municipale;Symphonie Inachevée;Grâce Matinée;Gloire Passée;Charme Discret;Merveille Absolue;Trésor Public;Ange Déchu;Prince Charmant;Reine Mère;César Meilleur;Marquis Vert;Loyal Service;Franc Succès;Franche Comté;Noble Cause;Sage Décision;Brave Homme;Juste Mesure;Claire Vision;Pure Coïncidence;Vive Émotion;Parfait Déroulement;Constant Effort;Modeste Participation;Désiré Retour;Aimable Visite;Clément Hiver;Prosper Commerce;Fortuné Hasard;Heureux Événement;Félix Potin;Encore Bravo;Toutes Félicitations;Sincères Condoléances;Douces Pensées;Bon Séjour;Bonne Route;Bon Voyage;Belle Découverte;Bonne Lecture;Bonne Chance;À Bientôt;Au Plaisir;En Attente;Sous Réserve;Pour Accord;Pour Avis;Pour Suite;Sans Réponse;Avec Plaisir;Avec Gratitude""";
+  for (final casse in ['PRÉNOM NOM', 'Prénom Nom']) {
+    for (final p in ['après un tiret', 'en fin de texte']) {
+      var deja = 0;
+      final plus = {for (final k in seuils) k: 0};
+      final total = fins.split(';').length;
+      for (final f in fins.split(';')) {
+        final v = casse == 'PRÉNOM NOM' ? f.toUpperCase() : f;
+        final r = await Ecluse.redact(places[p]!(v));
+        if (r.entities.isNotEmpty) {
+          deja++;
+          continue;
+        }
+        for (final k in seuils) {
+          if ((effectif[plat(f.split(' ').first)] ?? 0) >= k) {
+            plus[k] = plus[k]! + 1;
+          }
+        }
+      }
+      stdout.writeln('$casse | $p | $total fins | déjà $deja | ${seuils.map((k) => 'seuil $k : +${plus[k]}').join(' | ')}');
+    }
+  }
+}
