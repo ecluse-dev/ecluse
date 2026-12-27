@@ -8,7 +8,7 @@ import 'audit_verifier.dart';
 /// incrémenter à chaque changement d'un texte : la page cite la version qui l'a
 /// produite et le test d'or la compare. Distincte de [versionTextesAipd], dont
 /// la liste de limites est reprise telle quelle (une seule source).
-const int versionTextesDpo = 5;
+const int versionTextesDpo = 6;
 
 /// Contenu de la balise de politique de sécurité : défense en profondeur si la
 /// page était un jour modifiée puis ouverte dans un navigateur.
@@ -21,7 +21,7 @@ const String politiqueSecuriteRapportDpo =
 const Map<String, String> _legendesTypes = {
   'nir': 'numéro de sécurité sociale (NIR)',
   'rpps': 'numéro RPPS de professionnel de santé',
-  'iban': 'IBAN français',
+  'iban': 'IBAN',
   'finess': 'numéro FINESS d\'établissement',
   'secret': 'secret technique (clé, jeton, mot de passe)',
   'adeli': 'numéro ADELI',
@@ -464,11 +464,12 @@ abstract final class RapportDpo {
       ..writeln('<ul>')
       ..writeln('<li><strong>Écluse réduit le risque, elle ne l\'annule '
           'pas.</strong></li>')
-      ..writeln('<li>Numéros à clé de contrôle (NIR, RPPS, IBAN français) : '
+      ..writeln('<li>Numéros à clé de contrôle (NIR, RPPS, IBAN) : '
           'repérés presque à coup sûr ; noms et adresses : estimations.</li>')
-      ..writeln('<li>Non repérés : BIC, IBAN étrangers, mots de passe sans '
-          'préfixe, lieux isolés, maladies courantes (les maladies rares '
-          'seulement si l\'application fournit le catalogue).</li>')
+      ..writeln('<li>Non repérés : IBAN hors espace SEPA, BIC sans libellé ni '
+          'IBAN voisin, mots de passe sans préfixe ni libellé, lieux isolés, '
+          'maladies courantes (les maladies rares seulement si l\'application '
+          'fournit le catalogue).</li>')
       ..writeln('<li>Images, scans, PDF-image et manuscrit : refusés, pas '
           'lus. Taux mesurés sur des textes inventés, pas réels.</li>')
       ..writeln('<li>Le journal n\'est pas une signature : une coupure à sa '
