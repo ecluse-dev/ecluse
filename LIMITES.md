@@ -7311,3 +7311,11 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+## Signature en minuscules après « Cordialement, » (P2-1508)
+
+La ligne de deux mots en minuscules qui suit « Cordialement », « Bien cordialement » ou « Très cordialement » et
+**termine le message** est lue comme un nom si aucun des deux mots n'est courant et si le second peut être un nom. Sur les
+200 signataires inventés et étrangers de P2-1483, 18 restent en clair (tous inventés : le second mot ressemble à un
+verbe ou à un participe). Sur les 200 fins ordinaires, 18 sont masquées (« roman policier », « bon courage »). Ne sont
+pas lus : une autre formule (« Bien à vous »), des coordonnées sous la signature, un seul mot, trois mots.
