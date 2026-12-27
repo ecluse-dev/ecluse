@@ -1,0 +1,195 @@
+// Mesure P2-1499 : ce que coûterait « patronyme de l'Insee, absent du
+// vocabulaire courant », seul. La règle est **simulée** (rien n'est changé dans
+// le moteur) : elle ajoute au masquage d'`Ecluse.redact` chaque mot qu'elle
+// désigne. Chemin de référence : `Ecluse.redact(texte)` seul (ce que reçoit le
+// LLM). Tirage des noms : celui de P2-1475, graine 1475, aucun réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   python3 bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42 --out /tmp/temoin.jsonl
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   cp agent/specs/P2-1499-mesure.dart.txt /tmp/p2-1499.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1499.dart \
+//     /tmp/temoin.jsonl /tmp/travail.jsonl agent/specs/P2-1499-phrases.txt
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+
+const n = 100;
+const seuils = [30, 100, 1000];
+const casses = ['CAPITALES', 'capitale initiale'];
+const tranches = <(String, int, int)>[
+  ('30 à 99', 30, 99),
+  ('100 à 999', 100, 999),
+  ('1 000 à 9 999', 1000, 9999),
+  ('10 000 et plus', 10000, 1 << 40),
+];
+// En milieu de phrase, comme la fiche le demande pour la capitale initiale.
+const places = <String>['La fiche dit ', 'Nous attendons ', 'Voir le courrier de '];
+const accents = 'àâäéèêëîïôöùûüç', plats = 'aaaeeeeiioouuuc';
+
+String plat(String m) {
+  var s = m.toLowerCase();
+  for (var i = 0; i < accents.length; i++) {
+    s = s.replaceAll(accents[i], plats[i]);
+  }
+  return s;
+}
+
+final mot = RegExp(r"(?<![\wÀ-ÿ])[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ]{2,}(?![\wÀ-ÿ])");
+
+Future<void> main(List<String> args) async {
+  Map<String, int> lit(String fichier) {
+    final t = utf8.decode(gzip.decode(
+        File('packages/ecluse_reference/assets/$fichier').readAsBytesSync()));
+    return {
+      for (final l in const LineSplitter().convert(t))
+        if (!l.startsWith('#'))
+          l.split('\t').first:
+              int.tryParse(l.split('\t').elementAtOrNull(1) ?? '') ?? 0,
+    };
+  }
+
+  final patronymes = lit('patronymes_effectifs.tsv.gz');
+  final prenoms = {
+    for (final k in lit('first_names.txt.gz').keys) normName(k),
+    for (final k in lit('first_names_effectifs.tsv.gz').keys) normName(k),
+  };
+  final simple = RegExp(r'^[A-Z]{3,12}$');
+  final alea = Random(1475);
+  String titre(String m) => '${m[0]}${m.substring(1).toLowerCase()}';
+
+  final familles = <String, List<String>>{};
+  final tailles = <String, int>{};
+  for (final (nom, min, max) in tranches) {
+    final tous = [
+      for (final e in patronymes.entries)
+        if (e.value >= min && e.value <= max && simple.hasMatch(e.key)) e.key,
+    ]..sort();
+    tailles[nom] = tous.length;
+    tous.shuffle(alea);
+    familles[nom] = [for (final m in tous.take(n)) titre(m)];
+  }
+  const debuts = ['Zor', 'Quim', 'Vaud', 'Brel', 'Kerv', 'Trav', 'Fauq', 'Lorim', 'Zanb', 'Quorv', 'Ylm', 'Drov'];
+  const milieux = ['ba', 'er', 'ou', 'im', 'av', 'eq', 'ul', 'on'];
+  const fins = ['vel', 'lo', 'rissel', 'aux', 'ec', 'ault', 'ic', 'ouen', 'er', 'and'];
+  final connus = {for (final k in patronymes.keys) normName(k)};
+  final absents = <String>{};
+  while (absents.length < n) {
+    final m = debuts[alea.nextInt(debuts.length)] +
+        milieux[alea.nextInt(milieux.length)] +
+        fins[alea.nextInt(fins.length)];
+    if (!connus.contains(normName(m)) && !prenoms.contains(normName(m))) {
+      absents.add(m);
+    }
+  }
+  familles['absent des fichiers'] = absents.toList();
+
+
+  final effectifs = {
+    for (final e in patronymes.entries) normName(e.key): e.value,
+  };
+
+  // La règle simulée : le mot est désigné si…
+  bool designe(String m, String texte, int debut, int seuil, int casse) {
+    final capitales = m == m.toUpperCase();
+    if (casse == 0 && !capitales) return false;
+    if (casse == 1) {
+      if (capitales) return false;
+      // Milieu de phrase seulement : ni tête de texte ou de ligne, ni après
+      // une ponctuation de fin, deux-points ou tiret.
+      final avant = texte.substring(0, debut).replaceAll(RegExp(r'[ \t]+$'), '');
+      if (avant.isEmpty || RegExp(r'[.!?…:;\n\-–—•«"(]$').hasMatch(avant)) {
+        return false;
+      }
+    }
+    final e = effectifs[normName(m)];
+    return e != null && e >= seuil && !vocabulaireCourant.contains(plat(m));
+  }
+
+  Future<Set<int>> couverts(String t) async {
+    final r = await Ecluse.redact(t);
+    return {
+      for (final e in r.entities)
+        for (var k = e.start; k < e.end; k++) k,
+    };
+  }
+
+  print('## Noms gagnés (100 noms par famille, ${places.length} places, milieu de phrase)\n');
+  print('Case : noms en clair à toutes les places sur `main` → encore en clair avec la règle.\n');
+  print('| Famille | Casse | seuil 30 | seuil 100 | seuil 1000 |');
+  print('|---|---|---:|---:|---:|');
+  for (final f in familles.entries) {
+    for (var c = 0; c < 2; c++) {
+      final clairs = [0, 0, 0];
+      var avantRegle = 0;
+      for (final brut in f.value) {
+        final nom = c == 0 ? brut.toUpperCase() : brut;
+        for (final place in places) {
+          final t = '$place$nom, à la réunion.';
+          final vus = await couverts(t);
+          final enClair = List.generate(nom.length, (k) => place.length + k)
+              .any((k) => !vus.contains(k));
+          if (!enClair) continue;
+          avantRegle++;
+          for (var s = 0; s < 3; s++) {
+            if (!designe(nom, t, place.length, seuils[s], c)) clairs[s]++;
+          }
+        }
+      }
+      print('| ${f.key} | ${casses[c]} | ${[for (final k in clairs) '$avantRegle → $k'].join(' | ')} |');
+    }
+  }
+
+  List<String> textes(String chemin) => [
+        for (final l in File(chemin).readAsLinesSync())
+          if (l.trim().isNotEmpty)
+            chemin.endsWith('.jsonl')
+                ? (jsonDecode(l) as Map<String, dynamic>)['text'] as String
+                : l,
+      ];
+
+  final nomsAnnotes = [
+    for (final l in File(args[1]).readAsLinesSync())
+      if (l.trim().isNotEmpty)
+        [
+          for (final p in (jsonDecode(l) as Map<String, dynamic>)['personnes'] as List)
+            [(p as List)[0] as int, p[1] as int],
+        ],
+  ];
+
+  print('\n## Masqués à tort (mots que la règle ajouterait)\n');
+  print('| Corpus | Casse | seuil | textes touchés | mots ajoutés | mots distincts |');
+  print('|---|---|---:|---:|---:|---:|');
+  final jeux = ['témoin sans PII (480, graine 42)', 'travail (hors noms annotés)', '200 phrases neuves'];
+  for (var j = 0; j < 3; j++) {
+    final liste = textes(args[j]);
+    final lus = [for (final t in liste) await couverts(t)];
+    for (var c = 0; c < 2; c++) {
+      for (final seuil in seuils) {
+        var touches = 0, ajoutes = 0, total = 0;
+        final distincts = <String>{};
+        for (var i = 0; i < liste.length; i++) {
+          final t = liste[i];
+          // Corpus de travail : les personnes sont entre doubles accolades
+          // dans la source ; le fichier écrit donne leurs positions.
+          final noms = j == 1 ? nomsAnnotes[i] : const <List<int>>[];
+          var ici = false;
+          for (final m in mot.allMatches(t)) {
+            total++;
+            if (noms.any((p) => m.start < p[1] && p[0] < m.end)) continue;
+            if (lus[i].contains(m.start)) continue;
+            if (!designe(m[0]!, t, m.start, seuil, c)) continue;
+            ajoutes++;
+            ici = true;
+            distincts.add(plat(m[0]!));
+          }
+          if (ici) touches++;
+        }
+        print('| ${jeux[j]} | ${casses[c]} | $seuil | $touches / ${liste.length} | $ajoutes / $total | ${distincts.length} |');
+      }
+    }
+  }
+}
