@@ -1,0 +1,115 @@
+// Mesure P2-1428 : un patronyme derrière un mot de dossier. Aucune correction.
+// Chemin mesuré : `Ecluse.redact` (ce que reçoit le LLM).
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1428-mesure.dart.txt /tmp/p2-1428.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1428.dart
+// Graine 1428. Patronymes inventés.
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
+
+const _mots = [
+  'dossier', 'succession', 'assignation', 'appel', 'affaire', 'famille', //
+  'consorts', 'divorce', 'tutelle', 'curatelle', 'liquidation', 'requête', //
+  'jugement', 'audience', 'expertise', 'indivision', 'procédure', 'litige', //
+  'contentieux', 'plainte',
+];
+const _debuts = ['Vau', 'Gri', 'Pel', 'Mor', 'Tha', 'Bel', 'Cor', 'Dan',
+  'Fre', 'Hul', 'Jol', 'Lam', 'Nor', 'Ros', 'Sab', 'Ver']; //
+const _milieux = ['bre', 'li', 'mo', 'ne', 'ra', 'ti', 'vo', 'cha', 'du', 'ger'];
+const _fins = ['nt', 'au', 'ix', 'ard', 'ot', 'ey', 'in', 'uc'];
+
+// Suites ordinaires : en minuscules, puis avec une majuscule (le pire cas).
+const _suites = [
+  'médical', 'vacante', 'urgent', 'classée', 'nombreuse', 'complet', //
+  'administratif', 'ouverte', 'prévue', 'judiciaire', 'amiable', 'définitif',
+  'partiel', 'contradictoire', 'simple', 'renforcée', 'annuelle', 'interne',
+  'unique', 'suspendue',
+];
+
+bool _visible(String sortie, String mot) =>
+    RegExp('(?<![A-Za-zÀ-ÿ])${RegExp.escape(mot)}(?![A-Za-zÀ-ÿ])')
+        .hasMatch(sortie);
+
+const _cap = r'([A-ZÀ-Þ][a-zà-öø-ÿ]+(?:-[A-ZÀ-Þ][a-zà-öø-ÿ]+)?)';
+
+RegExp _regle(String mot) => RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:${mot[0].toUpperCase()}|${mot[0]})${mot.substring(1)}'
+    '[ \\u00A0]+$_cap');
+
+Future<void> main() async {
+  final r = Random(1428);
+  final vus = <String>{};
+  String nom() {
+    while (true) {
+      final n = '${_debuts[r.nextInt(_debuts.length)]}'
+          '${_milieux[r.nextInt(_milieux.length)]}'
+          '${_fins[r.nextInt(_fins.length)]}';
+      if (vus.add(n)) return n;
+    }
+  }
+
+  const modeles = [
+    'Merci de me transmettre le point sur la {m} {n} avant vendredi.',
+    'Voir {m} {n}.',
+    '{M} {n} : pièces reçues ce matin.',
+    'Nous avons reçu {m} {n} hier.',
+    'Objet : {m} {n}',
+  ];
+  String forme(int i, String mot, String n) => modeles[i % modeles.length]
+      .replaceAll('{m}', mot)
+      .replaceAll('{M}', mot[0].toUpperCase() + mot.substring(1))
+      .replaceAll('{n}', n);
+
+  final totaux = List<int>.filled(8, 0);
+  print('| Mot | En clair, texte seul | En clair, dossier | Gagnés (brute) | '
+      'Gagnés (filtre) | Coût brute | Coût filtre | Minuscules changées |');
+  print('|---|---:|---:|---:|---:|---:|---:|---:|');
+  for (var k = 0; k < _mots.length; k++) {
+    final mot = _mots[k];
+    var clair = 0, clairD = 0, brut = 0, filtre = 0;
+    var coutB = 0, coutF = 0, bas = 0, temoins = 0;
+    for (var i = 0; i < 10; i++) {
+      final n = nom();
+      final t = forme(i, mot, n);
+      final s = (await Ecluse.redact(t)).maskedText;
+      final d = Dossier();
+      final sd = (await Ecluse.redact(t, dossier: d)).maskedText;
+      d.fermer();
+      if (_visible(sd, n)) clairD++;
+      if (_visible(s, n)) {
+        clair++;
+        if (_regle(mot).allMatches(s).any((m) => m.group(1) == n)) {
+          brut++;
+          if (!vocabulaireCourant.contains(normName(n))) filtre++;
+        }
+      }
+      final suite = _suites[(k + i) % _suites.length];
+      // Témoin en minuscules : la règle, à majuscule, ne le prend pas.
+      final tb = forme(i, mot, suite);
+      if ((await Ecluse.redact(tb)).maskedText != tb) bas++;
+      final maj = suite[0].toUpperCase() + suite.substring(1);
+      final tm = forme(i, mot, maj);
+      final sm = (await Ecluse.redact(tm)).maskedText;
+      if (_visible(sm, maj)) {
+        temoins++;
+        if (_regle(mot).allMatches(sm).any((m) => m.group(1) == maj)) {
+          coutB++;
+          if (!vocabulaireCourant.contains(normName(maj))) coutF++;
+        }
+      }
+    }
+    print('| $mot | $clair / 10 | $clairD / 10 | $brut | $filtre | '
+        '$coutB / $temoins | $coutF / $temoins | $bas / 10 |');
+    final v = [clair, clairD, brut, filtre, coutB, temoins, coutF, bas];
+    for (var j = 0; j < v.length; j++) {
+      totaux[j] += v[j];
+    }
+  }
+  print('| **Total** | ${totaux[0]} / 200 | ${totaux[1]} / 200 | ${totaux[2]} | '
+      '${totaux[3]} | ${totaux[4]} / ${totaux[5]} | '
+      '${totaux[6]} / ${totaux[5]} | ${totaux[7]} / 200 |');
+}

@@ -1450,7 +1450,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1382 | code | Fuite : prénom seul en minuscules, déjà masqué dans le même `Dossier` (décision 337) | - | fusionnée |
 | P2-1383 | mesure | « Ajoute Julie Zorbavel », « Pour Julie, » : quels mots de tête sont avalés, et lesquels sont des noms (décision 337) | - | fusionnée |
 | P2-1384 | code | Heures (masquage étendu) : « toutes les 4 à 6 heures » reste lisible (décision 337) | - | reportée (sonde bloquante, reprise en P2-1413) |
-| P2-1385 | code | Fiche « libellé | valeur » : « Poste », « Grade », « Salaire » lisibles, reprise de P2-1318 (décision 337) | - | à faire |
+| P2-1385 | code | Fiche « libellé | valeur » : « Poste », « Grade », « Salaire » lisibles, reprise de P2-1318 (décision 337) | - | reportée (sonde bloquante, reprise en P2-1447) |
 | P2-1386 | code | « DECT » et « AGENT » dans une signature, reprise de la fiche F3 de P2-1330 (décision 337) | - | à faire |
 | P2-1387 | mesure | Signatures en bas de courriel, bout à bout : ce qui reste après P2-1346 et P2-1348 (décision 337) | - | fusionnée |
 | P2-1388 | mesure | « Imprimante LEXMARK », « Gélule URGO » : mots ordinaires pris pour un prénom inconnu (décision 338) | - | fusionnée |
@@ -1483,17 +1483,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1415 | code | Fuite : « Référent : X » au-dessus de « Tél. : », « Portable : » ou « Mail : » (décision 343) | - | à faire |
 | P2-1416 | code | Longs textes : rendre à la prose son temps d’avant P2-1223, reprise de P2-1394 (décision 343) | - | à faire |
 | P2-1417 | code | Sur-masquage : « Contentieux », « Guichet Unique » sous un formulaire prouvé (décision 343) | - | à faire |
-| P2-1418 | spec | Score de ré-identification : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 343) | - | à faire |
-| P2-1419 | spec | Date de naissance déduite d’un âge : ce qu’il reste à faire (décision 343) | - | à faire |
-| P2-1420 | mesure | Trois formes de fuite du cinquième corpus : relève, prénom seul, liste derrière une semaine (décision 343) | - | à faire |
+| P2-1418 | spec | Score de ré-identification : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 343) | - | fusionnée |
+| P2-1419 | spec | Date de naissance déduite d’un âge : ce qu’il reste à faire (décision 343) | - | fusionnée |
+| P2-1420 | mesure | Trois formes de fuite du cinquième corpus : relève, prénom seul, liste derrière une semaine (décision 343) | - | fusionnée |
 | P2-1421 | code | « MARIE DURAND REFUS » : mots d’une transmission pris pour un troisième nom (décision 343) | - | à faire |
 | P2-1422 | mesure | Démo : combien de temps attend-on chaque document ? (décision 343) | - | fusionnée |
-| P2-1423 | code | La prose à virgules n’est plus refusée comme un tableau, reprise étroite de P2-1338 (décision 344) | - | à faire |
+| P2-1423 | code | La prose à virgules n’est plus refusée comme un tableau, reprise étroite de P2-1338 (décision 344) | - | abandonnée (décision 347) |
 | P2-1424 | mesure | Fichiers hostiles : temps et mémoire de lecture (décision 344) | - | fusionnée |
 | P2-1425 | mesure | Cartes, comptes et pièces d’identité : ce qui reste en clair après P2-1407 à P2-1409 (décision 344) | - | fusionnée |
-| P2-1426 | mesure | P2-1344 : ce que la règle apporte contre ce qu’elle coûte (décision 344) | - | à faire |
+| P2-1426 | mesure | P2-1344 : ce que la règle apporte contre ce qu’elle coûte (décision 344) | - | fusionnée |
 | P2-1427 | mesure | Mots de tête avalés, au milieu d’une phrase et en capitales (décision 344) | - | à faire |
-| P2-1428 | mesure | « le dossier Zelgof », « la succession Zelgof » : un patronyme derrière un mot de dossier (décision 344) | - | à faire |
+| P2-1428 | mesure | « le dossier Zelgof », « la succession Zelgof » : un patronyme derrière un mot de dossier (décision 344) | - | fusionnée |
 | P2-1429 | code | Fuite : « Élus présents : F. Zelgof, S. Quorvaux » (décision 344) | - | à faire |
 | P2-1430 | mesure | Démo sur un écran de téléphone : ce qui déborde ou ne se touche pas (décision 344) | - | fusionnée |
 | P2-1431 | code | « gauthier veux sortir », reprise étroite de P2-1336 (décision 345) | - | à faire |
@@ -1512,6 +1512,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1444 | doc | Déroulé de démonstration de dix minutes, sur textes synthétiques (décision 345) | - | à faire |
 | P2-1445 | mesure | Secrets : quelles clés et quels mots de passe passent encore (décision 345) | - | à faire |
 | P2-1446 | mesure | Signatures : le fichier des prénoms de l’Insee avec un seuil d’effectif (décision 345) | - | à faire |
+| P2-1447 | code | Fiche « libellé | valeur » : la cellule entière, reprise de P2-1385 (décision 347) | - | à faire |
+| P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | à faire |
+| P2-1449 | code | Vocabulaire courant : mots de soin, de planning et épithètes de dossier (décision 347) | - | à faire |
+| P2-1450 | code | Fuite : patronyme seul après « relève … : » et « Transmission : » (décision 347) | P2-1449 | à faire |
+| P2-1451 | code | Fuite : patronyme derrière « affaire », « succession », « divorce » (décision 347) | - | à faire |
+| P2-1452 | code | Score : jamais « faible » quand un indice visible n’est pas compté (décision 347) | - | à faire |
+| P2-1453 | code | Score : code postal et année de naissance comptés (décision 347) | P2-1452 | à faire |
+| P2-1454 | code | Score : deux personnes dans le même texte, « non évaluable » (décision 347) | P2-1452 | à faire |
+| P2-1455 | code | Fuite, avec l’option des dates : « fêtera ses 83 ans le 14/03/2027 » (décision 347) | - | à faire |
+| P2-1456 | mesure | Dates : les sept familles de témoins de l’option, remesurées (décision 347) | - | à faire |
+| P2-1457 | mesure | Un corpus où prénoms rares et marques en capitales se côtoient (décision 347) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8668,3 +8679,47 @@ Agent C. 200 secrets inventés de 20 formes courantes (préfixes connus, jetons 
 ### P2-1446 (décision 345)
 
 Agent A. Fiche 2 de P2-1414. **Fini quand** : part rattrapée et coût par seuil (5, 20, 100, 500), sur les jeux de P2-1414 et 200 fins de message écrites sans les relire. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1447 (décision 347)
+
+Agent B. La sonde de #1998 montre que la comparaison se fait sur une cellule **normalisée**, qui perd les lettres hors du français : « Poste 王伟 », « Service Đỗ », « P. Oste » repartent en clair. Comparer la cellule **brute**, blancs de bord ôtés, à la liste fermée. Accord du mainteneur : la colonne des libellés seulement ; « Signature : Poste » dans la pièce suivante d’un dossier reste donc masqué comme sur `main`. Le tableau de personnes sous « Nom⇥Julie Martin » garde ses noms. Partir de la branche de #1998. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, son test, `LIMITES.md`. **Fini quand** : les 42 cas de la sonde sont aussi masqués que sur `main` ; libellés lisibles sur 200 fiches (graine 1998), chiffre donné. Elle démasque : sonde attendue. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1448 (décision 347)
+
+Agent E. Fiche 1 de P2-1420 : 69 prénoms seuls sur 249 en clair. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 en clair sur 200 signatures à prénom de la table intégrée ; « Bisous », « Demain », « Merci » et 200 dernières lignes ordinaires d’un seul mot inchangées. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1449 (décision 347)
+
+Agent E. Fiches 2 de P2-1420 et de P2-1428, réunies ; préalable à P2-1450. Fichiers prévus : `vocabulaire_courant.dart`, un test, `LIMITES.md`. **Fini quand** : les mots ordinaires des deux mesures y sont ; aucun n’est une clé, ni une **partie** d’une clé, des trois fichiers de l’Insee (test) ; ceux qui le sont restent dehors et sont listés. Elle peut démasquer : sonde attendue. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1450 (décision 347)
+
+Agent E. Fiche 3 de P2-1420 : 120 patronymes sur 200 en clair. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 en clair sur 100 ; coût mesuré sur 200 témoins neufs ; 10 % au plus, sinon s’arrêter et le dire. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1451 (décision 347)
+
+Agent E. Fiche 1 de P2-1428. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 en clair sur 100 ; suites en minuscules inchangées ; coût donné sur 100 témoins neufs (« affaire Classée », « succession Ouverte »), 10 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1452 (décision 347)
+
+Agent F. T1 de P2-1418. Le rapport annonce « risque faible » alors qu’un code postal, un lieu-dit, une année de naissance, un métier hors liste ou une maladie rare restent en clair sans être comptés : c’est une promesse trop forte. Choix du pilote, révisable : rendre « au mieux moyen » avec le motif, sans forcer « élevé » pour une maladie rare. Fichiers prévus : `packages/ecluse_redact/lib/src/risque.dart`, `packages/ecluse_reid/lib/src/evaluation.dart`, un test, `LIMITES.md`. **Fini quand** : les phrases M1 à M5 de la spec ne rendent plus « faible » ; le motif nomme le type de l’indice, jamais sa valeur ; cent phrases sans indice oublié gardent leur bande ; `maskedText` identique.
+
+### P2-1453 (décision 347)
+
+Agent F. T2 de P2-1418. Fichiers prévus : `packages/ecluse_reid/lib/src/qi_extraction.dart`, `birth_dates.dart`, `lieu_population.dart`, un test. **Fini quand** : « 39600 » compte comme un lieu ; « né en 1944 » donne un âge avec une date de référence, et un refus motivé sans elle ; 0 nombre ordinaire à cinq chiffres pris pour un code postal sur 200 témoins.
+
+### P2-1454 (décision 347)
+
+Agent F. T3 de P2-1418. Fichiers prévus : `packages/ecluse_reid/lib/src/evaluation.dart`, un test. **Fini quand** : « La patiente a 92 ans. Son fils habite Besançon. » rend « non évaluable » avec son motif ; le taux de « non évaluable » est donné avant et après sur `generate_corpus_qi.py` (graine 42).
+
+### P2-1455 (décision 347)
+
+Agent F. T1 de P2-1419 : l’âge et le jour d’anniversaire donnent la date de naissance entière, 0 masquée sur 200 même avec l’option. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/date_naissance_detector.dart`, un test, `LIMITES.md`. **Fini quand** : avec l’option, les formes C et D de la spec à 200 sur 200 ; cent anniversaires d’association, d’établissement ou de contrat masqués à dix au plus ; sans l’option, sortie identique.
+
+### P2-1456 (décision 347)
+
+Agent F. T3 de P2-1419. Fichiers prévus : `agent/specs/P2-1456.md` et son script. **Fini quand** : le taux actuel de chaque famille sur `main`. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1457 (décision 347)
+
+Agent B. Fiche 1 de P2-1426 : aucun corpus versionné n’exerce la règle de P2-1344. À écrire **sans lire le code des règles**. **Fini quand** : au moins cent personnes et cent mots ordinaires devant des capitales ; noms gagnés et mots masqués à tort par la règle ; les deux mêmes comptes si elle ne lisait que le milieu d’une phrase. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
