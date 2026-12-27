@@ -75,7 +75,7 @@ final class NomMinusculesDetector implements EntityDetector {
   /// qualificatif n'établit rien.
   static String? patronymeEtabli(String value, double confidence) {
     final mots = [
-      for (final m in _mot.allMatches(value.toLowerCase())) m.group(0)!
+      for (final m in _mot.allMatches(value.toLowerCase())) m.group(0)!,
     ];
     // L'union de deux lectures peut laisser un fragment sans aucun mot (« 24 »
     // dans une cellule « Paul 24 ») : il n'établit rien.
@@ -110,8 +110,10 @@ final class NomMinusculesDetector implements EntityDetector {
   @override
   EntityType get type => EntityType.nom;
 
-  static final RegExp _mot =
-      RegExp(r"\p{Ll}[\p{Ll}'’-]*\p{Ll}|\p{Ll}", unicode: true);
+  static final RegExp _mot = RegExp(
+    r"\p{Ll}[\p{Ll}'’-]*\p{Ll}|\p{Ll}",
+    unicode: true,
+  );
   static final RegExp _blancs = RegExp(r'^[ \t  ]+$');
 
   static const Set<String> _civilites = {
@@ -121,6 +123,14 @@ final class NomMinusculesDetector implements EntityDetector {
     // le pronom et « prof » un mot courant : ils ne valent civilité que
     // sous la garde `titreAdmis` de `detect`.
     'me', 'mgr', 'prof',
+  };
+
+  /// P2-1335 : « pr » tout en minuscules abrège le plus souvent « pour »
+  /// (« ok pr toi »). Liste fermée (décision 332) : « toi » et « moi », et les
+  /// mots relevés à la mesure P2-1282 absents des fichiers de l'Insee. Tout
+  /// autre mot reste masqué (« pr martin », « pr lundi »).
+  static const Set<String> _apresPrPour = {
+    'toi', 'moi', 'eux', 'ça', 'prendre', 'info', 'repas', 'famille', 'rdv', //
   };
 
   /// Civilités de genre : masquées avec la mention (P2-343 ; hors de la mention
@@ -139,8 +149,9 @@ final class NomMinusculesDetector implements EntityDetector {
   static const Set<String> _presentatifs = {"c'est", 'c’est'};
 
   /// Mot élidé par son préfixe et ce qui suit l'apostrophe.
-  static final RegExp _elision =
-      RegExp(r"^(c|s|j|qu|jusqu|lorsqu|puisqu|n|m|t|d|l)['’](.+)$");
+  static final RegExp _elision = RegExp(
+    r"^(c|s|j|qu|jusqu|lorsqu|puisqu|n|m|t|d|l)['’](.+)$",
+  );
 
   /// L'élision française n'a lieu que devant une voyelle ou un « h » :
   /// « n'diaye », « m'barek » sont des noms.
@@ -406,13 +417,15 @@ final class NomMinusculesDetector implements EntityDetector {
 
   /// Verbes qui annoncent une information (« informer mme de la
   /// prolongation ») : la suite y est le plus souvent un complément.
-  static final RegExp _verbeDInformation =
-      RegExp(r'^(?:inform|pr[ée]v[ei]|avis|avert|rappel|demand|propos|annonc)');
+  static final RegExp _verbeDInformation = RegExp(
+    r'^(?:inform|pr[ée]v[ei]|avis|avert|rappel|demand|propos|annonc)',
+  );
 
   /// Terminaisons de noms abstraits, lues seulement derrière
   /// [_verbeDInformation] : « -ment » ou « -ance » finissent aussi des noms.
-  static final RegExp _abstrait =
-      RegExp(r'(?:tion|sion|ment|ité|ance|ence)s?$');
+  static final RegExp _abstrait = RegExp(
+    r'(?:tion|sion|ment|ité|ance|ence)s?$',
+  );
 
   /// Infinitifs courants absents des formes déduites de [estVerbeConjugue]
   /// (formes sans accent), pour « demander à mme de venir ».
@@ -448,15 +461,20 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Indice du nom qui suit la civilité [i] et une à trois particules, ou
   /// `null`. Le mot doit ressembler à un nom : ni mot outil, ni fonction, ni
   /// lieu, ni verbe.
-  int? _nomDerriereParticule(String text, List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+  int? _nomDerriereParticule(
+    String text,
+    List<RegExpMatch> mots,
+    int i,
+    bool Function(int, int, {bool pointAdmis}) contigu,
+  ) {
     final civilite = mots[i].group(0)!;
     // « me le dire » : pronom. « prof de sport » : le mot courant.
     if (civilite == 'me' || civilite == 'prof') return null;
     // « à 5 m de distance » : des mètres.
     if (civilite == 'm' &&
         RegExp(r'\d[ \t\u00A0\u202F]*$').hasMatch(
-            text.substring(i == 0 ? 0 : mots[i - 1].end, mots[i].start))) {
+          text.substring(i == 0 ? 0 : mots[i - 1].end, mots[i].start),
+        )) {
       return null;
     }
     var k = i + 1;
@@ -533,8 +551,9 @@ final class NomMinusculesDetector implements EntityDetector {
   };
 
   /// Ce qui ouvre un nom entre signes, après un éventuel point et des blancs.
-  static final RegExp _signeOuvrant =
-      RegExp(r'^\.?[ \t\u00A0\u202F]*[«"“‘][ \t\u00A0\u202F]*$');
+  static final RegExp _signeOuvrant = RegExp(
+    r'^\.?[ \t\u00A0\u202F]*[«"“‘][ \t\u00A0\u202F]*$',
+  );
 
   /// « mr x », « mr. x » : des blancs, un point admis.
   static final RegExp _pointEtBlancs = RegExp(r'^\.?[ \t\u00A0\u202F]+$');
@@ -555,8 +574,9 @@ final class NomMinusculesDetector implements EntityDetector {
     'votre', 'leur', 'leurs', 'le', 'la',
   };
 
-  static final RegExp _virguleOuBlancs =
-      RegExp(r'^(?:[ \t\u00A0\u202F]*,)?[ \t\u00A0\u202F]+$');
+  static final RegExp _virguleOuBlancs = RegExp(
+    r'^(?:[ \t\u00A0\u202F]*,)?[ \t\u00A0\u202F]+$',
+  );
 
   /// Indice du mot qui suit le lien de parenté [i] et son déterminant, ou
   /// `null` : « sa fille x », « sa petite fille aînée, x ».
@@ -568,8 +588,12 @@ final class NomMinusculesDetector implements EntityDetector {
     }
     var d = i - 1;
     // « sa petite fille yvette ».
-    if (const {'petit', 'petite', 'grand', 'grande'}
-            .contains(mots[d].group(0)) &&
+    if (const {
+          'petit',
+          'petite',
+          'grand',
+          'grande',
+        }.contains(mots[d].group(0)) &&
         d > 0 &&
         blancsAvant(d)) {
       d--;
@@ -577,14 +601,19 @@ final class NomMinusculesDetector implements EntityDetector {
     if (!_determinantsDeProche.contains(mots[d].group(0))) return null;
     var j = i + 1;
     // « sa fille aînée josiane ».
-    if (const {'aine', 'ainee', 'cadet', 'cadette'}
-            .contains(_plie(mots[j].group(0)!)) &&
+    if (const {
+          'aine',
+          'ainee',
+          'cadet',
+          'cadette',
+        }.contains(_plie(mots[j].group(0)!)) &&
         j + 1 < mots.length &&
         blancsAvant(j)) {
       j++;
     }
-    if (!_virguleOuBlancs
-        .hasMatch(text.substring(mots[j - 1].end, mots[j].start))) {
+    if (!_virguleOuBlancs.hasMatch(
+      text.substring(mots[j - 1].end, mots[j].start),
+    )) {
       return null;
     }
     return j;
@@ -723,7 +752,7 @@ final class NomMinusculesDetector implements EntityDetector {
               'fondation association entreprise usine magasin ecole college lunette nouveaux '
               'lycee universite faculte tribunal greffe prison caserne '
               'court grand grande belle croix nouveaux '
-// Ajout du pilote (décision 315), absents du fichier des noms.
+              // Ajout du pilote (décision 315), absents du fichier des noms.
               'appareil arrivee badge classeur compte-rendu courses '
               'deambulatoire document eau evier film formulaire groupe-de- '
               'parole kiosque lavabo lave-linge livre magazine match '
@@ -734,12 +763,14 @@ final class NomMinusculesDetector implements EntityDetector {
           .toSet();
 
   /// Verbes qui ont la personne pour destinataire et « du x » pour objet.
-  static final RegExp _verbeDAnnonce =
-      RegExp(r'^(?:inform|pr[ée]ven|pr[ée]vien|avis|avert|annonc)');
+  static final RegExp _verbeDAnnonce = RegExp(
+    r'^(?:inform|pr[ée]ven|pr[ée]vien|avis|avert|annonc)',
+  );
 
   /// Terminaisons de noms communs abstraits ou de lieu.
   static final RegExp _nomCommun = RegExp(
-      r'(?:tion|sion|ment|ité|ance|ence|erie|thèque|logie|ique|oire)s?$');
+    r'(?:tion|sion|ment|ité|ance|ence|erie|thèque|logie|ique|oire)s?$',
+  );
 
   /// [mot] peut-il être un patronyme derrière « du, des, de la » ?
   bool _nomPossible(String mot) {
@@ -818,8 +849,9 @@ final class NomMinusculesDetector implements EntityDetector {
 
   /// Terminaisons d'adjectif qui ne finissent presque jamais un patronyme.
   /// Pas « -ent » ni « -ant » (Laurent, Durant).
-  static final RegExp _suffixeDAdjectif =
-      RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?)$');
+  static final RegExp _suffixeDAdjectif = RegExp(
+    r'(?:euses?|ibles?|ables?|iques?|ives?)$',
+  );
 
   bool _nomApresAnnonce(String mot) {
     final nu = _plie(mot);
@@ -843,8 +875,11 @@ final class NomMinusculesDetector implements EntityDetector {
   }
 
   /// Bornes du nom qui suit l'annonce au mot [i], ou `null` (P2-1172).
-  ({int debut, int fin})? _nomAnnonce(List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+  ({int debut, int fin})? _nomAnnonce(
+    List<RegExpMatch> mots,
+    int i,
+    bool Function(int, int, {bool pointAdmis}) contigu,
+  ) {
     final annonce = mots[i].group(0)!.replaceFirst(RegExp(r"^l['’]"), '');
     if (!_annoncesDeNom.contains(annonce) || !contigu(i, i + 1)) {
       return null;
@@ -923,8 +958,11 @@ final class NomMinusculesDetector implements EntityDetector {
   }
 
   /// Bornes du nom qui suit l'annonce de famille au mot [i], ou `null`.
-  ({int debut, int fin})? _nomDeLaFamille(List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+  ({int debut, int fin})? _nomDeLaFamille(
+    List<RegExpMatch> mots,
+    int i,
+    bool Function(int, int, {bool pointAdmis}) contigu,
+  ) {
     final annonce = mots[i].group(0)!;
     final pluriel = i > 0 &&
         const {'les', 'des', 'aux', 'ces'}.contains(mots[i - 1].group(0)) &&
@@ -952,8 +990,9 @@ final class NomMinusculesDetector implements EntityDetector {
   };
 
   /// Terminaisons d'adjectif qui ne finissent presque jamais un patronyme.
-  static final RegExp _adjectifDeRole =
-      RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$');
+  static final RegExp _adjectifDeRole = RegExp(
+    r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$',
+  );
 
   bool _nomApresRole(String mot) =>
       mot.length >= 3 &&
@@ -973,8 +1012,11 @@ final class NomMinusculesDetector implements EntityDetector {
       !MetierPatronymeDetector.estOrdinaireDerriereRole(mot);
 
   /// Bornes du nom qui suit le rôle au mot [i], ou `null` (P2-1231).
-  ({int debut, int fin})? _nomDerriereRole(List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+  ({int debut, int fin})? _nomDerriereRole(
+    List<RegExpMatch> mots,
+    int i,
+    bool Function(int, int, {bool pointAdmis}) contigu,
+  ) {
     final role = mots[i].group(0)!.replaceFirst(RegExp(r"^l['’]"), '');
     if (!_rolesDeCasse.contains(_plie(role)) || !contigu(i, i + 1)) return null;
     var k = i + 1;
@@ -997,8 +1039,11 @@ final class NomMinusculesDetector implements EntityDetector {
   }
 
   /// Indice du nom derrière « du », « des » ou « de la » ouvert au mot [p].
-  int? _nomDerriereDu(List<RegExpMatch> mots, int p,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+  int? _nomDerriereDu(
+    List<RegExpMatch> mots,
+    int p,
+    bool Function(int, int, {bool pointAdmis}) contigu,
+  ) {
     final particule = mots[p].group(0);
     var k = p + 1;
     if (particule == 'de') {
@@ -1017,7 +1062,11 @@ final class NomMinusculesDetector implements EntityDetector {
   /// `null` (P2-1146). [entreSignes] : le masque ne prend que le nom, pour ne
   /// pas couper la paire de guillemets.
   ({int nom, bool entreSignes})? _nomColle(
-      String original, String text, List<RegExpMatch> mots, int i) {
+    String original,
+    String text,
+    List<RegExpMatch> mots,
+    int i,
+  ) {
     final civilite = mots[i].group(0)!;
     final signes =
         _civilites.contains(civilite) && civilite != 'me' && civilite != 'prof';
@@ -1042,8 +1091,11 @@ final class NomMinusculesDetector implements EntityDetector {
     if (civilite == 'mr' && _pointEtBlancs.hasMatch(entre)) {
       // « mr le x » : la particule se lit comme derrière « m. ».
       if (_particulesDeNom.contains(mots[k].group(0))) {
-        final n = _nomDerriereParticule(text, mots, i, (a, b,
-            {bool pointAdmis = false}) {
+        final n = _nomDerriereParticule(text, mots, i, (
+          a,
+          b, {
+          bool pointAdmis = false,
+        }) {
           if (b >= mots.length) return false;
           var e = text.substring(mots[a].end, mots[b].start);
           if (a == i && e.startsWith('.')) e = e.substring(1);
@@ -1080,8 +1132,10 @@ final class NomMinusculesDetector implements EntityDetector {
     }
     // « m.quorvaux@… », « dr.quorvaux.fr » : une adresse.
     if (colle &&
-        RegExp(r'^(?:@|\.\p{Ll})', unicode: true)
-            .hasMatch(text.substring(mots[k].end))) {
+        RegExp(
+          r'^(?:@|\.\p{Ll})',
+          unicode: true,
+        ).hasMatch(text.substring(mots[k].end))) {
       return null;
     }
     return (nom: k, entreSignes: entreSignes);
@@ -1358,7 +1412,10 @@ final class NomMinusculesDetector implements EntityDetector {
   /// un texte en casse de phrase (« Le dossier de URSSAF », « de PRADO ») est
   /// l'affaire de `NameDetector`, qui écarte exprès organismes et sigles.
   static bool _ecritSansCapitale(
-      String original, RegExpMatch mot, CasseTexte casse) {
+    String original,
+    RegExpMatch mot,
+    CasseTexte casse,
+  ) {
     if (casse == CasseTexte.capitales) return true;
     final v = original.substring(mot.start, mot.end);
     return v == v.toLowerCase();
@@ -1368,8 +1425,11 @@ final class NomMinusculesDetector implements EntityDetector {
   /// du mot seul ne doit pas couper ? Un prénom connu suivi d'un mot de nom
   /// (« tuteur julien chevrier » : le nom entier ou rien, décision 159) ou un
   /// qualificatif de lieu (« besançon nord », « gray canton »).
-  static bool _devantNomOuLieu(List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+  static bool _devantNomOuLieu(
+    List<RegExpMatch> mots,
+    int i,
+    bool Function(int, int, {bool pointAdmis}) contigu,
+  ) {
     if (i + 1 >= mots.length || !contigu(i, i + 1)) return false;
     return _prenomOuvreLeNom(mots, i + 1, contigu) ||
         _lieuxQualifies.contains(_plie(mots[i + 1].group(0)!));
@@ -1393,8 +1453,9 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Terminaisons d'adjectif ou de participe qui ne finissent presque jamais
   /// un patronyme. « -al » n'y est pas (Duval, Laval), « -ale » si ; « -eux »
   /// non plus (Mérieux : mesure P2-124 sur le corpus adversarial).
-  static final RegExp _suffixeQualificatif =
-      RegExp(r'(?:ée|ées|é|és|ante?s?|ive|ives|ifs?|inte|intes|ale|ales|aux)$');
+  static final RegExp _suffixeQualificatif = RegExp(
+    r'(?:ée|ées|é|és|ante?s?|ive|ives|ifs?|inte|intes|ale|ales|aux)$',
+  );
 
   /// Adjectifs courts de couleur ou d'état, sans terminaison reconnaissable.
   static const Set<String> _adjectifs = {
@@ -1412,8 +1473,9 @@ final class NomMinusculesDetector implements EntityDetector {
   /// « seive », « kersale », P2-799). Un verbe conjugué ne l'écarte pas non
   /// plus : juste derrière « de », il n'y a pas de verbe, et « trouve » est un
   /// patronyme du fichier INSEE.
-  static final RegExp _suffixeParticipe =
-      RegExp(r'(?:ée|ées|é|és|ante?s?|inte|intes)$');
+  static final RegExp _suffixeParticipe = RegExp(
+    r'(?:ée|ées|é|és|ante?s?|inte|intes)$',
+  );
 
   static bool _motPleinSeul(String mot) =>
       mot.length > 1 &&
@@ -1448,17 +1510,20 @@ final class NomMinusculesDetector implements EntityDetector {
       };
 
   static final RegExp _debutCivilite = RegExp(
-      // « M.x » : le point suffit, sans blanc (P2-1146).
-      r'^(\p{L}+)(?:\.[ \t\u00A0\u202F]*|[ \t\u00A0\u202F]+)',
-      unicode: true);
+    // « M.x » : le point suffit, sans blanc (P2-1146).
+    r'^(\p{L}+)(?:\.[ \t\u00A0\u202F]*|[ \t\u00A0\u202F]+)',
+    unicode: true,
+  );
   static final RegExp _motLettres = RegExp(r"\p{L}[\p{L}'’-]*", unicode: true);
 
   /// Capitale qui n'est pas collée à une apostrophe : une capitale après une
   /// élision (« jusqu'Atelier ») est celle du mot, pas celle du nom. Même
   /// lecture que `casseDuTexte` (P2-333) ; pour ce détecteur « jusqu'atelier »
   /// est un seul mot (l'apostrophe en fait partie), que le nom peut absorber.
-  static final RegExp _capitaleDeNom =
-      RegExp(r"(?<!['’])\p{Lu}", unicode: true);
+  static final RegExp _capitaleDeNom = RegExp(
+    r"(?<!['’])\p{Lu}",
+    unicode: true,
+  );
 
   /// Ce qu'un nom écrit en minuscules garde en casse ordinaire (P2-337), ou
   /// `null` s'il est laissé à `NameDetector`.
@@ -1513,9 +1578,13 @@ final class NomMinusculesDetector implements EntityDetector {
   /// sinon elles prenaient « nom + mot suivant » et cassaient le masque que
   /// la base posait sur le reste du nom ou sur l'établissement (sonde, décision
   /// 212 : « l'entretien avec ferrandou clinique mirabeau »).
-  static bool _apresContexteDeNom(List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu,
-      {bool elision = false, List<List<String>> contextes = _contextesDeNom}) {
+  static bool _apresContexteDeNom(
+    List<RegExpMatch> mots,
+    int i,
+    bool Function(int, int, {bool pointAdmis}) contigu, {
+    bool elision = false,
+    List<List<String>> contextes = _contextesDeNom,
+  }) {
     for (final contexte in contextes) {
       final n = contexte.length;
       if (i < n) continue;
@@ -1541,8 +1610,11 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Le mot d'indice [j] est-il un prénom connu suivi, contigu, d'un mot de
   /// nom (ni mot outil ni civilité) ? C'est la condition de la règle « prénom +
   /// mot » de [detect] : elle lira ce couple à son tour (P2-675).
-  static bool _prenomOuvreLeNom(List<RegExpMatch> mots, int j,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+  static bool _prenomOuvreLeNom(
+    List<RegExpMatch> mots,
+    int j,
+    bool Function(int, int, {bool pointAdmis}) contigu,
+  ) {
     if (!_prenom(mots[j].group(0)!) || !contigu(j, j + 1)) return false;
     final suivant = mots[j + 1].group(0)!;
     return !_outil(suivant) && !_civilites.contains(suivant);
@@ -1562,8 +1634,9 @@ final class NomMinusculesDetector implements EntityDetector {
 
   /// Ce qui peut suivre un prénom adressé : une ponctuation ou la fin de ligne.
   /// Un mot qui suit relève de la règle « prénom + mot ».
-  static final RegExp _finDAdresse =
-      RegExp(r'[ \t\u00A0\u202F]*(?:[,;:.!?…\n\r]|$)');
+  static final RegExp _finDAdresse = RegExp(
+    r'[ \t\u00A0\u202F]*(?:[,;:.!?…\n\r]|$)',
+  );
 
   /// Entre la salutation et le prénom : des blancs, une virgule admise
   /// (« bonjour, julien. »).
@@ -1584,13 +1657,14 @@ final class NomMinusculesDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) => [
         for (final e in memoire(
-            'nomsMinuscules:${jsonEncode([
-                  knownSurnames.toList(),
-                  formesVerbales.toList(),
-                ])}',
-            text,
-            () => _lus(text),
-            empreinte: (l) => [for (final e in l) '$e ${e.value}'].join(';')))
+          'nomsMinuscules:${jsonEncode([
+                knownSurnames.toList(),
+                formesVerbales.toList()
+              ])}',
+          text,
+          () => _lus(text),
+          empreinte: (l) => [for (final e in l) '$e ${e.value}'].join(';'),
+        ))
           DetectedEntity(
             type: e.type,
             start: e.start,
@@ -1688,13 +1762,15 @@ final class NomMinusculesDetector implements EntityDetector {
         if (fin >= debut && _presentatifs.contains(mots[fin].group(0))) fin--;
         if (fin < debut) return;
       }
-      trouves.add(DetectedEntity(
-        type: EntityType.nom,
-        start: mots[debut].start,
-        end: mots[fin].end,
-        value: original.substring(mots[debut].start, mots[fin].end),
-        confidence: confiance,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: mots[debut].start,
+          end: mots[fin].end,
+          value: original.substring(mots[debut].start, mots[fin].end),
+          confidence: confiance,
+        ),
+      );
     }
 
     /// Dernier mot du nom qui s'ouvre au mot [tete], derrière une civilité.
@@ -1754,6 +1830,18 @@ final class NomMinusculesDetector implements EntityDetector {
             !_outil(mots[i + 1].group(0)!) &&
             titreAdmis(i)) {
           direct = finDuNom(i + 1);
+          // P2-1335 : seul le mot lui-même est laissé ; « pr » et le mot en
+          // minuscules dans le texte d'origine, sans point d'abréviation.
+          if (direct == i + 1 &&
+              original.substring(mots[i].start, mots[i].end) == 'pr' &&
+              _blancs.hasMatch(
+                text.substring(mots[i].end, mots[i + 1].start),
+              ) &&
+              _apresPrPour.contains(
+                original.substring(mots[i + 1].start, mots[i + 1].end),
+              )) {
+            direct = null;
+          }
         }
         final k = _nomDerriereParticule(text, mots, i, contigu);
         if (k != null) {
@@ -1782,7 +1870,9 @@ final class NomMinusculesDetector implements EntityDetector {
           // « ben » ou « van », établis par la lecture d'avant, restent repris.
           if (direct != null) {
             final avant = original.substring(
-                mots[_genre.contains(mot) ? i : i + 1].start, mots[direct].end);
+              mots[_genre.contains(mot) ? i : i + 1].start,
+              mots[direct].end,
+            );
             if (patronymeEtabli(avant, 0.7) case final p?) etablisAvant.add(p);
           }
           fin = parParticule;
@@ -1836,8 +1926,9 @@ final class NomMinusculesDetector implements EntityDetector {
       if (i > 0 &&
           _prenom(mot) &&
           _salutations.contains(mots[i - 1].group(0)) &&
-          _apresSalutation
-              .hasMatch(text.substring(mots[i - 1].end, mots[i].start)) &&
+          _apresSalutation.hasMatch(
+            text.substring(mots[i - 1].end, mots[i].start),
+          ) &&
           (_finDAdresse.matchAsPrefix(text, mots[i].end) != null ||
               (contigu(i, i + 1) &&
                   _outil(mots[i + 1].group(0)!) &&
@@ -1967,7 +2058,7 @@ final class NomMinusculesDetector implements EntityDetector {
           !_devantNomOuLieu(mots, i, contigu) &&
           _ecritSansCapitale(original, mots[i], casse) &&
           !(ecartes ??= {
-            for (final h in NameDetector.homonymesEcartes(original)) h.start
+            for (final h in NameDetector.homonymesEcartes(original)) h.start,
           })
               .contains(mots[i].start)) {
         ajoute(i, i, 0.5);
@@ -1995,8 +2086,9 @@ final class NomMinusculesDetector implements EntityDetector {
       while (fin > k.nom && estVerbeConjugue(mots[fin].group(0)!)) {
         fin--;
       }
-      if (trouves
-          .any((e) => e.start <= mots[debut].start && e.end >= mots[fin].end)) {
+      if (trouves.any(
+        (e) => e.start <= mots[debut].start && e.end >= mots[fin].end,
+      )) {
         continue;
       }
       ajoute(debut, fin, 0.7, civilite: true);
@@ -2007,8 +2099,9 @@ final class NomMinusculesDetector implements EntityDetector {
     for (var i = 1; i + 1 < mots.length; i++) {
       final j = _prenomDeProche(text, mots, i);
       if (j == null) continue;
-      if (trouves
-          .any((e) => e.start <= mots[j].start && e.end >= mots[j].end)) {
+      if (trouves.any(
+        (e) => e.start <= mots[j].start && e.end >= mots[j].end,
+      )) {
         continue;
       }
       ajoute(j, j, 0.5);
@@ -2079,7 +2172,8 @@ final class NomMinusculesDetector implements EntityDetector {
       final n = _nomAnnonce(mots, i, contigu);
       if (n == null) continue;
       if (trouves.any(
-          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end,
+      )) {
         continue;
       }
       ajoute(n.debut, n.fin, 0.7, civilite: true);
@@ -2089,7 +2183,8 @@ final class NomMinusculesDetector implements EntityDetector {
       final n = _nomDeLaFamille(mots, i, contigu);
       if (n == null) continue;
       if (trouves.any(
-          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end,
+      )) {
         continue;
       }
       ajoute(n.debut, n.fin, 0.7, civilite: true);
@@ -2101,7 +2196,8 @@ final class NomMinusculesDetector implements EntityDetector {
       final n = _nomDerriereRole(mots, i, contigu);
       if (n == null) continue;
       if (trouves.any(
-          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end,
+      )) {
         continue;
       }
       ajoute(n.debut, n.fin, 0.7, civilite: true);
@@ -2125,13 +2221,15 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!connus.contains(mot)) continue;
       final s = mots[k].start, e = mots[k].end;
       if (pris.any((p) => p.$1 < e && p.$2 > s)) continue;
-      trouves.add(DetectedEntity(
-        type: EntityType.nom,
-        start: s,
-        end: e,
-        value: original.substring(s, e),
-        confidence: 0.6,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: s,
+          end: e,
+          value: original.substring(s, e),
+          confidence: 0.6,
+        ),
+      );
     }
     trouves.sort((a, b) => a.start - b.start);
     return _retenus(_avecPrenomsSeuls(original, mots, trouves), ordinaire);
@@ -2145,7 +2243,10 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Confiance 0,55 : le dossier n'en apprend rien, sans quoi « rose » pris une
   /// fois serait masqué dans toutes les pièces.
   static List<DetectedEntity> _avecPrenomsSeuls(
-      String original, List<RegExpMatch> mots, List<DetectedEntity> trouves) {
+    String original,
+    List<RegExpMatch> mots,
+    List<DetectedEntity> trouves,
+  ) {
     if (_uneMajuscule.hasMatch(original)) return trouves;
     final ajouts = <DetectedEntity>[];
     var i = 0;
@@ -2185,13 +2286,15 @@ final class NomMinusculesDetector implements EntityDetector {
         i++;
       }
       if (i < trouves.length && trouves[i].start < fin) continue;
-      ajouts.add(DetectedEntity(
-        type: EntityType.nom,
-        start: debut,
-        end: fin,
-        value: original.substring(debut, fin),
-        confidence: 0.55,
-      ));
+      ajouts.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: original.substring(debut, fin),
+          confidence: 0.55,
+        ),
+      );
     }
     if (ajouts.isEmpty) return trouves;
     return [...trouves, ...ajouts]..sort((a, b) => a.start - b.start);
@@ -2274,7 +2377,10 @@ final class NomMinusculesDetector implements EntityDetector {
   };
 
   static bool _derriereVerbeOuLiaison(
-      String text, List<RegExpMatch> mots, int k) {
+    String text,
+    List<RegExpMatch> mots,
+    int k,
+  ) {
     if (mots[k].group(0)!.startsWith('d')) {
       if (_prenomElide.hasMatch(mots[k].group(0)!)) return true;
     }
@@ -2293,11 +2399,13 @@ final class NomMinusculesDetector implements EntityDetector {
   /// autres : « verdier » repris seul reste à ce détecteur, « Verdier » à
   /// `NameDetector`.
   static List<DetectedEntity> _retenus(
-          List<DetectedEntity> trouves, bool ordinaire) =>
+    List<DetectedEntity> trouves,
+    bool ordinaire,
+  ) =>
       ordinaire
           ? [
               for (final e in trouves)
-                if (_enMinuscules(e) case final gardee?) gardee
+                if (_enMinuscules(e) case final gardee?) gardee,
             ]
           : trouves;
 }
