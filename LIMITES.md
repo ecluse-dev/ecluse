@@ -88,6 +88,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   « prendre », « info », « repas », « famille » et « rdv » restent lisibles. Une personne appelée « Toi » ou « Moi »,
   écrite « pr toi » tout en minuscules, reste donc en clair. Tout autre mot est masqué comme avant (« pr lundi »).
 
+- **« veux », « peux » derrière un prénom (P2-1477)** : en minuscules, après un prénom qui est le **premier mot de sa
+  ligne**, et suivis d'un infinitif connu, d'une négation (« pas », « plus », « rien », « jamais ») ou d'une ponctuation
+  de fin de phrase, ils restent lisibles et un `Dossier` ne les apprend pas. Une personne nommée « Veux » ou « Peux »,
+  écrite ainsi (« paul veux. » en début de ligne), reste donc en clair, y compris ses reprises avec capitale. Précédé
+  d'un autre mot ou d'une puce, ou sous une civilité, le mot reste pris avec le prénom. « sest » n'est pas concerné.
+
 - **Fonction derrière une tabulation (P2-1322)** : « M. X⇥Infirmière » laisse la fonction lisible pour une liste fermée de
   fonctions absentes des fichiers de l'Insee. « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef »,
   « Cuisinier », « Veilleur » et « Jardinier » sont aussi des noms et restent masqués avec le nom.

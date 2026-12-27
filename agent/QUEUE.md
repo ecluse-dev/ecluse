@@ -1542,7 +1542,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1474 | mesure | « Vesoul, 12/03/2016. » : une commune ou un sigle devant une date, lus comme un nom (décision 353) | - | à faire |
 | P2-1475 | mesure | Un nom seul, sans civilité ni prénom : ce qui part en clair (décision 353) | - | à faire |
 | P2-1476 | mesure | Les cent mots de tête derrière une civilité (décision 353) | - | à faire |
-| P2-1477 | code | « gauthier veux sortir » : le prénom en tout début de ligne (décision 353) | - | à faire |
+| P2-1477 | code | « gauthier veux sortir » : le prénom en tout début de ligne (décision 353) | - | PR ouverte |
 | P2-1478 | code | Restauration : un jeton à espace insécable, fichiers élargis (décision 354) | - | à faire |
 | P2-1479 | code | « Cdlt, Julie » : la formule seule sur sa ligne (décision 354) | - | à faire |
 | P2-1480 | code | Fuite : « Prénom Nom - Métier » à prénom rare (décision 354) | P2-1466 | à faire |
