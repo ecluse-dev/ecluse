@@ -2680,6 +2680,14 @@ rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffr
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
 naissance (« 12/03/1950 (73 ans) ») est révisée par P2-474, ci-dessous.
 
+**Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
+chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
+téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
+deux, une année sur deux chiffres, une année hors de 1920 à 2012 (bornes fixes, le détecteur ne lit pas l'horloge :
+une personne née après 2012 n'est pas lue), deux lignes voisines de coordonnées (liste de personnes, où la date peut
+être une entrée en poste), une ligne de tableau commençant par « | », une date en lettres abrégées. Masqué à tort :
+une date de cette époque, sans libellé, seule dans son champ sur la ligne d'un courriel et d'un téléphone.
+
 **Date de naissance implicite « date + âge » (P2-474, révise P2-34 ; décision 90).** Mesure
 P2-470 rejouée (`Ecluse.redact`, 200 phrases par type, graine 42) : « Mme Quenelle, D, N ans »,
 « Le résident (D) a N ans » et formes voisines laissent, par défaut, la date en clair dans
