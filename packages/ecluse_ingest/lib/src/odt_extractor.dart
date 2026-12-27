@@ -210,7 +210,8 @@ IngestResult ingestOdt(List<int> bytes,
     format: IngestFormat.odt,
     warnings: [
       if (text.trim().isEmpty) 'empty',
-      if (nonLu || enTetes.nonLus) 'ignored_parts',
+      if (nonLu || enTetes.nonLus || _objetsAvecTexte(archive, maxEntryBytes))
+        'ignored_parts',
       if (binaire || enTetes.binaire || _hasImage(archive, xml))
         'images_non_traitees',
     ],
@@ -227,6 +228,33 @@ bool _hasImage(Archive archive, String xml) =>
     archive.files
         .any((f) => f.name.startsWith('Pictures/') && !f.name.endsWith('/')) ||
     _imageTag.hasMatch(xml);
+
+/// Partie principale d'un objet incorporé (`Object 1/content.xml`) : graphique,
+/// équation, feuille. Le nom du dossier est libre.
+final RegExp _contenuObjet = RegExp(r'/content\.xml$');
+
+/// Un élément porte un caractère autre qu'un blanc.
+final RegExp _texteXml = RegExp(r'>[ \t\r\n]*[^ \t\r\n<]');
+
+/// `true` si un objet incorporé porte du texte, ou n'a pas pu être vérifié dans
+/// le budget commun [maxBytes]. Il n'est jamais lu (P2-1331).
+bool _objetsAvecTexte(Archive archive, int maxBytes) {
+  var reste = maxBytes;
+  for (final file in archive.files) {
+    if (!_contenuObjet.hasMatch(file.name)) continue;
+    if (file.size > reste) return true;
+    try {
+      final octets = decompressBounded(file, reste);
+      reste -= octets.length;
+      if (_texteXml.hasMatch(utf8.decode(octets, allowMalformed: true))) {
+        return true;
+      }
+    } catch (_) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const String _refusMalforme =
     'Fichier .odt refusé : contenu XML de « content.xml » malformé '
