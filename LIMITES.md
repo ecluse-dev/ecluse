@@ -210,6 +210,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+  Sont aussi **signalés sans être restaurés** (P2-1459) : `[NOM.1]`, `[NOM n°1]`,
+  `[NOM–1]`, `[NOM/1]`, `[NOM, 1]`, `[NOM_]`, `[NOM…]` et un jeton coupé net
+  (`[NOM_`, `[NOM`), libellés en capitales seulement. **Pas signalés** : un
+  jeton coupé après le libellé puis suivi d'un mot, d'un chiffre ou d'une
+  ponctuation (« [NOM a dit ») ; un crochet refermé plus loin sur la même ligne.
 - **Jeton recopié d'un autre dossier** (mesure P2-635 : 658 cas sur 680
   restaurés avec la valeur d'une autre personne, sans signal). Option
   `Dossier(numerotationDecalee: Random)` (P2-652) : les jetons d'un dossier
@@ -644,8 +649,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 - **FINESS de Corse** (préfixes 2A/2B) : le détecteur n'accepte que des
   chiffres.
 - **Secrets.** `SecretDetector` reconnaît des formats à préfixe (jetons
-  GitHub, identifiants d'accès AWS, clés Google `AIza`, Stripe *live*, Slack,
-  Anthropic, OpenAI), les blocs PEM de clé privée, le
+  GitHub et GitLab `glpat-`, identifiants d'accès AWS, clés Google `AIza`,
+  Stripe *live*, Slack, SendGrid `SG.`, Anthropic, OpenAI), les jetons à trois
+  parties (JWT), les blocs PEM de clé privée, le
   `utilisateur:motdepasse` des chaînes de connexion, et les mots de passe et
   codes écrits derrière leur libellé (ci-dessous). **Non détectés** : un
   mot de passe écrit sans libellé ; sans préfixe **ni libellé** (ci-dessous),
@@ -660,6 +666,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   (`RedactResult.warnings`) demande de le révoquer. Les secrets ne sont
   **pas restaurés** par défaut (`restoreSecrets: false`) ; le mode strict
   (`refuseSecrets: true`) refuse le texte au lieu de le masquer.
+  **GitLab, SendGrid, jeton à trois parties** (P2-1460). `glpat-` suivi de 20
+  caractères au moins : le préfixe est documenté par GitLab, la longueur,
+  l'alphabet et le suffixe à points ne sont **pas confirmés**. `SG.` suivi de
+  22 puis 43 caractères : SendGrid documente une longueur de 69 caractères,
+  le préfixe et le découpage ne sont **pas confirmés** ; une clé coupée ou
+  d'une autre longueur reste en clair. Jeton à trois parties : les deux
+  premières doivent se décoder en objets JSON. **Restent en clair** : un jeton
+  coupé, ou à deux parties ; un jeton collé à un mot par `_` ou `-` ; les
+  autres préfixes GitLab (`gldt-`, `glrt-`, `glptt-`…). Un jeton chiffré
+  (JWE, cinq parties) n'est pas reconnu à sa structure.
   **Clé Anthropic** (`sk-ant-api03-…`, P2-425) : reconnue dès 20 caractères
   après le préfixe (les clés émises en font environ 95), pour couvrir une
   clé abrégée ou tronquée. Une clé coupée à moins de 20 caractères reste
@@ -699,6 +715,14 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **`*_PASS` et `Authorization: Basic`** (P2-1461). Un nom de variable qui
+  finit par `_PASS`, suivi de `=` ou `:` (avec `:`, la valeur porte un chiffre
+  ou un signe) ; et la valeur derrière `Authorization: Basic` ou
+  `Proxy-Authorization: Basic`, si elle se décode en « utilisateur:motdepasse ».
+  **Restent en clair** : « PASS= » ou « DBPASS= » sans soulignement ; « Basic X »
+  sans le nom de l'en-tête ; une valeur coupée, repliée à la ligne ou encodée
+  en latin-1. **Masqués à tort** : la valeur d'une variable `_pass=` qui n'est
+  pas un secret (« blur_pass=gauss »).
   **Tournures de conversation** (P2-1263). Derrière un libellé de la liste,
   « c'est », « temporaire » et « provisoire » sont passés (« Le mot de passe
   c'est X », « MDP temporaire X ») ; et « identifiant(s) … : compte / X » est
@@ -1220,6 +1244,21 @@ chronique ») que l'application applique **sur demande**
 adjectivales (« diabétique ») n'en reçoivent pas. Les maladies rares
 ne sont repérées que si l'appelant a chargé `reference.rareDiseases`.
 
+**Jamais « faible » quand un indice visible n'est pas compté (P2-1452).** Quand
+le texte masqué garde un code postal, un lieu-dit (« hameau », « lieu-dit »),
+une année de naissance sans âge (« né en 1944 »), un métier hors de ceux que
+l'estimation compte (liste **fermée**), un ancien métier, une « maladie de X »
+ou un « syndrome de X » (hors Alzheimer, Parkinson, Crohn ; ou une maladie
+d'Orphanet si le catalogue est chargé), ou un indice du médico-social, la bande
+rendue est **au mieux « moyen »**, et le rapport nomme le type de l'indice,
+jamais sa valeur (`RiskReport.evaluation.indicesNonComptes`). F n'est **pas**
+recalculé : il reste surestimé. **Ce que cela ne voit pas** : un métier absent
+de la liste, un employeur, une maladie rare sans nom propre quand le catalogue
+n'est pas chargé, deux personnes dans le même texte, tout indice dit autrement.
+Un « faible » reste donc une estimation sur ce qui a été repéré, pas une
+garantie. Un code à cinq chiffres qui n'est pas un code postal (hors unité,
+« dossier », « n° ») plafonne aussi la bande.
+
 **Fonctions du médico-social et mesure de protection : signalées, jamais
 chiffrées (P2-471, décision 89).** Le rapport de risque
 (`RiskReport.evaluation.indicesNonChiffres`, et une ligne dans `notes`) signale,
@@ -1230,7 +1269,8 @@ féminins) et la mention d'une mesure de protection (tutelle, curatelle,
 sauvegarde de justice, habilitation familiale, « mesure de protection »). Le
 rapport donne le **type** et la position de chaque indice, jamais le texte.
 **Aucun calcul de rareté** (aucune donnée d'effectifs de ces fonctions) : ces
-indices n'entrent pas dans l'estimation, ne changent pas le statut (« aucun
+indices n'entrent pas dans l'estimation (depuis P2-1452 ils interdisent
+seulement la bande « faible »), ne changent pas le statut (« aucun
 quasi-identifiant » reste dit tel quel, avec la note d'indices) et n'agissent
 pas sur le texte envoyé, qui reste identique octet pour octet. Une fonction
 absente de la liste n'est pas vue, et un mot de la liste hors sens médico-social
@@ -2818,6 +2858,17 @@ naissance quand, à la fois :
 - aucune étiquette de durée, de contrat ou d'âge d'une chose ne précède l'âge (« ancienneté »,
   « durée », « garantie », « terme », « délai », « bail », « anniversaire », « âge du »…).
 
+**Anniversaire (P2-1455, même option).** « Mme X fêtera ses 83 ans le 14/03/2027 » donnait la date
+de naissance entière (jour, mois, et l'année par soustraction). Le jour et le mois (avec l'année si
+elle est écrite) sont masqués quand le verbe (« fêtera », « a fêté », « soufflera », « aura »,
+« a eu », « atteindra »), suivi de l'âge et de « ans » ou « bougies », puis de « le » ou « ce », a
+pour sujet une personne désignée juste devant, « il » / « elle », « le résident » ou « la patiente ».
+Une association, un établissement ou un contrat n'est pas lu. **Restent en clair** : les tournures
+sans ces verbes (« les 83 ans de Mme X, le 14 mars », « son anniversaire le 14 mars »), « sa mère
+fêtera », une date écrite avant le verbe, et une personne inconnue du détecteur de noms. **Masqués à
+tort** : « Le chien de Mme X fêtera ses 10 ans le 3 mai » ; « elle » qui désigne un bâtiment nommé
+sans les mots connus (« La caserne… Elle fêtera ses 100 ans le 14 juillet »). L'âge reste en clair.
+
 Avec la référence injectée, la naissance implicite de P2-470 reste en clair dans **50 %** des cas
 (100 sur 200, contre 143 par défaut) avant P2-509. Les deux gabarits qui restaient étaient « Le résident (D) a N ans »
 (nom commun) et « Quenelle Zorglub - D - N ans » (deux mots inconnus du détecteur de noms). **P2-509**
@@ -3361,6 +3412,14 @@ unité (« mm », « mn », « m »…) et, partout, celles qui sont un mot (« 
 fabrication ; une carte d'identité en minuscules faite de lettres puis d'un chiffre, avec deux voyelles ou plus
 (5 sur 200). En contrepartie, derrière ces libellés, une référence de neuf signes à la place d'une carte d'identité,
 ou de la forme d'une plaque, est masquée aussi.
+
+**Permis et CNI derrière leur étiquette (P2-1433).** « Permis » seul, « CNI » et « Carte (nationale) d'identité » sont
+masqués devant douze chiffres (groupés ou non), « 12AB34567 » et derrière « est le ». Sans « : », « n° » ni « est », il faut
+neuf signes au moins ; « a permis 150000 … » (le verbe) reste lisible. Mesuré sur les textes inventés de P2-1425,
+chemin `Ecluse.redact` : avec étiquette, 58 sur 202 en clair avant, 0 après. **Restent en clair** : le numéro sans
+étiquette (89 sur 99 pour la CNI, 86 sur 99 pour le permis, inchangé) ; l'écriture « 12 AB 34567 » (elle relève de
+P2-1408) ; une étiquette séparée du numéro par d'autres mots, hors des cas décrits plus bas. **En contrepartie**, un
+nombre de six chiffres ou plus écrit juste après « CNI : » ou « permis : » sans être un numéro de pièce est masqué.
 
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
@@ -7198,9 +7257,17 @@ Une ligne seule « Prénom de la NOM » ou « Prénom NOM » est masquée quand 
 qu'un téléphone, une adresse, un courriel ou une date de naissance suit dans les quatre lignes.
 Mesure sur `Ecluse.redact`, 200 blocs inventés : 43 pas entièrement masqués avant, 9 après.
 
-- Restent en clair : un prénom absent des listes (« SOANIG DIALLO »), même à particule ; deux mots
+- Restent en clair : un prénom absent des listes en capitales (« SOANIG DIALLO »), même à particule ; deux mots
   tout en capitales sans particule, hors des formes de la signature (P2-1346) ; la même ligne sans
   coordonnées ni naissance dessous.
+
+**Prénom rare en casse de titre (P2-1466).** « Prénom Nom » seul sur sa ligne, ouvrant un bloc, est aussi masqué quand le
+prénom a de 5 à 19 naissances à l'Insee (sous le seuil des listes) : au-dessus d'un téléphone, derrière un tiret, ou en fin de
+texte. Sur `Ecluse.redact`, 200 signatures inventées (graine 1466, prénoms tirés du fichier hors des listes) : 76 pas
+entièrement masquées avant, 0 après, à chacune des trois places. **Restent en clair** : un prénom absent du fichier (moins de
+5 naissances, ou inventé) ; un prénom qui est aussi un mot courant ; au milieu d'un paragraphe ; au-dessus d'un courriel ou
+d'une adresse seuls ; « Prénom Nom - Fonction ». **Masqué à tort** : deux mots dont le premier est un prénom rare, aux mêmes
+places : 3 blocs de plus sur 194 fins de message neuves, aucun sur 184 enseignes neuves.
 - Masqué à tort (restaurable) : une enseigne ou un titre qui commence par un prénom, avec particule,
   au-dessus de coordonnées (« PIERRE DE TAILLE »).
 

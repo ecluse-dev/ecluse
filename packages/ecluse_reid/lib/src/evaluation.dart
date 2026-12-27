@@ -6,6 +6,8 @@ import 'indices_medico_social.dart';
 import 'labels.dart';
 import 'qi.dart';
 import 'qi_extraction.dart';
+import 'pathologie_extraction.dart';
+import 'risk_band.dart';
 
 /// Issue d'une évaluation (P2-03b). Trois états explicites, jamais confondus :
 /// l'absence d'évaluation n'est pas un risque faible (règle 4 de CLAUDE.md).
@@ -20,6 +22,29 @@ enum EvaluationStatut {
   /// Des QI sont présents mais F ne peut pas être estimé : voir
   /// [Evaluation.motifs] (motifs lisibles).
   nonEvaluable,
+}
+
+/// Indice resté dans le texte que l'estimation ne compte pas (P2-1452). Seul
+/// le type sort, jamais la valeur.
+enum TypeNonCompte {
+  codePostal,
+  lieuDit,
+  anneeDeNaissance,
+  metier,
+  metierPasse,
+  maladie,
+  medicoSocial;
+
+  /// Nom du type, à l'usage des notes.
+  String get libelle => switch (this) {
+        codePostal => 'code postal',
+        lieuDit => 'lieu-dit',
+        anneeDeNaissance => 'année de naissance',
+        metier => 'métier hors liste',
+        metierPasse => 'ancien métier',
+        maladie => 'maladie rare ou désignée par un nom propre',
+        medicoSocial => 'fonction ou mesure du médico-social',
+      };
 }
 
 /// Résultat **total** d'une évaluation : produit pour toute entrée, sans
@@ -38,6 +63,7 @@ class Evaluation {
     this.motifs = const [],
     this.avertissements = const [],
     this.indicesNonChiffres = const [],
+    this.indicesNonComptes = const [],
   });
 
   final EvaluationStatut statut;
@@ -66,6 +92,11 @@ class Evaluation {
   /// et position seulement, jamais le texte. Vide pour [evaluateQis].
   final List<IndiceMedicoSocial> indicesNonChiffres;
 
+  /// Types d'indices vus dans le texte et absents de l'estimation (P2-1452).
+  /// Tant qu'il y en a, [estimate] n'est jamais « faible » : au mieux
+  /// « moyen », et la dernière des [notes] le dit.
+  final List<TypeNonCompte> indicesNonComptes;
+
   /// Contrat d'honnêteté (spec §6), **toujours en premier**, quel que soit le
   /// statut.
   final List<String> notes;
@@ -82,21 +113,182 @@ String _libelles(EcluseReference ref, Iterable<Qi> qis) =>
 /// Évalue le risque de ré-identification d'un texte : extrait les QI avec
 /// leur position ([extractQiSpans]) puis les estime ([evaluateQis]).
 ///
+/// Un indice visible mais non compté ([TypeNonCompte]) interdit la bande
+/// « faible » (P2-1452) : F est alors surestimé, et le dire « faible » serait
+/// promettre ce qui n'a pas été vérifié. F, lui, n'est pas modifié.
+///
 /// Ne lève jamais pour une entrée de l'utilisateur (texte quelconque).
 Evaluation evaluateText(EcluseReference ref, String text) {
   final base = _evaluerTexte(ref, text);
   final indices = extraireIndicesMedicoSocial(text);
-  if (indices.isEmpty) return base;
+  final nonComptes = base.statut == EvaluationStatut.evalue
+      ? _nonComptes(ref, text, base.spans, indices)
+      : const <TypeNonCompte>[];
+  if (indices.isEmpty && nonComptes.isEmpty) return base;
   return Evaluation(
     statut: base.statut,
     qis: base.qis,
     spans: base.spans,
-    estimate: base.estimate,
+    estimate: nonComptes.isEmpty ? base.estimate : _sansFaible(base.estimate),
     motifs: base.motifs,
     avertissements: base.avertissements,
     indicesNonChiffres: indices,
-    notes: [...base.notes, noteIndicesNonChiffres(indices)],
+    indicesNonComptes: nonComptes,
+    notes: [
+      ...base.notes,
+      if (indices.isNotEmpty) noteIndicesNonChiffres(indices),
+      if (nonComptes.isNotEmpty)
+        'Resté dans le texte et ce n\'est pas compté : '
+            '${nonComptes.map((t) => t.libelle).join(', ')}. Le risque est '
+            'au mieux « moyen », jamais « faible ».',
+    ],
   );
+}
+
+ReidEstimate? _sansFaible(ReidEstimate? e) =>
+    e == null || e.band != RiskBand.faible
+        ? e
+        : ReidEstimate(e.f, RiskBand.moyen, e.dominant, e.upperBound, e.notes);
+
+const _avantMot = r'(?<![\p{L}\p{N}])';
+const _apresMot = r'(?![\p{L}\p{N}])';
+
+RegExp _motif(String corps, {bool casse = false}) =>
+    RegExp(corps, unicode: true, caseSensitive: casse);
+
+/// Cinq chiffres dont les deux premiers sont un département, ni collés à un
+/// autre nombre, ni suivis d'une unité, ni précédés d'un numéro de pièce.
+final RegExp _codePostal = _motif(
+  r'(?<![\p{L}\p{N}.,/-])(?:0[1-9]|[1-8]\d|9[0-5]|97[1-6]|98\d)\d{2,3}'
+  r'(?<=(?<!\d)\d{5})(?![\p{N}\p{L}]|[.,/-]\d)'
+  '(?![ \\t\\u00A0]*(?:€|(?:euros?|eur|ui|mg|g|kg|ml|cl|l|km|m|h|pas|'
+  'personnes|habitants|exemplaires)$_apresMot))',
+);
+
+final RegExp _numeroDePiece = _motif(
+  r'(?:n°|num[ée]ro|r[ée]f(?:\.|[ée]rence)?|dossier|facture|matricule)'
+  r'[ \t\u00A0:]*$',
+);
+
+final RegExp _lieuDit = _motif(
+  '$_avantMot(?:hameau|lieu[- ]?dit)$_apresMot',
+);
+
+/// « né en 1944 ». Une structure « née en 1987 » n'est pas une personne.
+final RegExp _anneeNaissance = _motif(
+  '$_avantMot(?:née?|né\\(e\\))[ \\t\\u00A0]+en[ \\t\\u00A0]+'
+  '(?:19|20)\\d\\d$_apresMot',
+);
+
+final RegExp _structure = _motif(
+  '(?:association|soci[ée]t[ée]|entreprise|structure|fondation|maison|'
+  'coop[ée]rative|marque)(?:[ \\t\\u00A0]+(?:est|a[ \\t\\u00A0]+[ée]t[ée]))?'
+  '[ \\t\\u00A0]*\$',
+);
+
+/// Liste **fermée** de métiers. Ceux que l'extraction compte déjà (treize
+/// spécialités, quatre professions) y sont aussi : ils ne sont signalés que
+/// s'ils sont anciens, ou si l'extraction ne les a pas retenus.
+final RegExp _metiers = _motif(
+  '$_avantMot(?:'
+  'pharmacien(?:ne)?|boulang(?:er|ère)|instituteur|institutrice|professeure?|'
+  'enseignante?|notaire|avocate?|fact(?:eur|rice)|agricult(?:eur|rice)|'
+  'maçonne?|menuisi(?:er|ère)|plombi(?:er|ère)|[ée]lectricien(?:ne)?|'
+  'bouch(?:er|ère)|coiffeu(?:r|se)|cuisini(?:er|ère)|'
+  'infirmi(?:er|ère)|aide-soignante?|m[ée]decin|chirurgien(?:ne)?|dentiste|'
+  'sage-femme|kin[ée]sith[ée]rapeute|psychologue|orthophoniste|'
+  'ambulanci(?:er|ère)|brancardi(?:er|ère)|gendarme|polici(?:er|ère)|'
+  'pompi(?:er|ère)|maire|cur[ée]|pr[êe]tre|ouvri(?:er|ère)|artisane?|'
+  'commerçante?|comptable|chauffeu(?:r|se)|v[ée]t[ée]rinaire|architecte|'
+  'ing[ée]nieure?|garagiste|m[ée]canicien(?:ne)?|horlog(?:er|ère)|'
+  'fromag(?:er|ère)|vigneronne?|posti(?:er|ère)'
+  ')s?$_apresMot',
+);
+
+/// Le métier d'un tiers (« son médecin », « chez le dentiste »).
+final RegExp _metierDAutrui = _motif(
+  '$_avantMot(?:son|sa|ses|mon|ma|mes|votre|vos|leur|leurs|'
+  '(?:chez|voir|voit|vu|avec)[ \\t\\u00A0]+(?:le|la|un|une|l[’\']))'
+  '[ \\t\\u00A0]*\$',
+);
+
+/// « la cuisinière à gaz », « l'infirmière passe », « l'infirmière de
+/// l'équipe » : un objet, ou un intervenant.
+final RegExp _pasUnePersonneDecrite = _motif(
+  '^[ \\t\\u00A0]+(?:à|au|[àa][ \\t\\u00A0]+gaz|passe|passera|vient|'
+  'viendra|intervient|de[ \\t\\u00A0]+l[’\']équipe)$_apresMot',
+);
+
+final RegExp _metierAncien = _motif(
+  '$_avantMot(?:ancien(?:ne)?|retrait[ée]e?|ex-)[ \\t\\u00A0]*\$',
+);
+
+/// Éponymes courants qui ne désignent pas une maladie rare.
+const _eponymesCourants = {'alzheimer', 'parkinson', 'crohn'};
+
+final RegExp _maladieNommee = _motif(
+  r'(?<![\p{L}\p{N}])(?:[Mm]aladie|[Ss]yndrome|[Mm]yopathie|[Cc]hor[ée]e|'
+  r'[Aa]taxie|[Dd]ystrophie)[ \t\u00A0]+(?:de[ \t\u00A0]+|d'
+  "[’'])"
+  r'(\p{Lu}[\p{L}-]+)',
+  casse: true,
+);
+
+String _avant(String text, int fin) =>
+    text.substring(fin > 40 ? fin - 40 : 0, fin);
+
+List<TypeNonCompte> _nonComptes(EcluseReference ref, String text,
+    List<QiSpan> spans, List<IndiceMedicoSocial> indices) {
+  final vus = <TypeNonCompte>{
+    if (indices.isNotEmpty) TypeNonCompte.medicoSocial,
+  };
+  if (_codePostal
+      .allMatches(text)
+      .any((m) => !_numeroDePiece.hasMatch(_avant(text, m.start)))) {
+    vus.add(TypeNonCompte.codePostal);
+  }
+  if (_lieuDit.hasMatch(text)) vus.add(TypeNonCompte.lieuDit);
+  // Avec un âge compté, l'année de naissance n'apprend presque rien de plus.
+  if (!spans.any((s) => s.type == QiType.age) &&
+      _anneeNaissance
+          .allMatches(text)
+          .any((m) => !_structure.hasMatch(_avant(text, m.start)))) {
+    vus.add(TypeNonCompte.anneeDeNaissance);
+  }
+  // Triés une fois et parcourus avec les métiers : un long texte ne coûte pas
+  // « métiers × quasi-identifiants ».
+  final professions = [
+    for (final s in spans)
+      if (s.type == QiType.profession) s,
+  ]..sort((a, b) => a.start.compareTo(b.start));
+  var i = 0;
+  for (final m in _metiers.allMatches(text)) {
+    final avant = _avant(text, m.start);
+    if (_metierDAutrui.hasMatch(avant)) continue;
+    if (_metierAncien.hasMatch(avant)) {
+      vus.add(TypeNonCompte.metierPasse);
+      continue;
+    }
+    final fin = m.end + 20 < text.length ? m.end + 20 : text.length;
+    if (_pasUnePersonneDecrite.hasMatch(text.substring(m.end, fin))) continue;
+    while (i < professions.length && professions[i].end <= m.start) {
+      i++;
+    }
+    final compte = i < professions.length && professions[i].start < m.end;
+    if (!compte) vus.add(TypeNonCompte.metier);
+  }
+  final catalogue = ref.rareDiseases.isLoaded ? ref.rareDiseases : null;
+  if (_maladieNommee
+          .allMatches(text)
+          .any((m) => !_eponymesCourants.contains(m.group(1)!.toLowerCase())) ||
+      extrairePathologies(text, catalogue: catalogue)
+          .any((p) => p.rattachee && p.source == 'orphanet')) {
+    vus.add(TypeNonCompte.maladie);
+  }
+  return [
+    for (final t in TypeNonCompte.values)
+      if (vus.contains(t)) t,
+  ];
 }
 
 Evaluation _evaluerTexte(EcluseReference ref, String text) {
