@@ -573,6 +573,180 @@ final class NameDetector implements EntityDetector {
     '($_unite(?:$_h+$_unite)?)',
   );
 
+  /// « ME » en capitales puis un ou deux mots (P2-1328, reprise P2-1345) :
+  /// « AYANT POUR AVOCAT ME QUORVAUX » partait en entier en clair, [_civility]
+  /// ne lisant que « Me ». « ME » est aussi le pronom : [_meEstMaitre] exige un
+  /// contexte.
+  static final RegExp _meEnCapitales = RegExp(
+    '(?<![\\wÀ-ÿ])ME$_h+'
+    // Particule en capitales (« ME DE LA QUORVAUX ») ; « LE » et « LA » seuls
+    // n'en sont pas : « ME LE TRANSMETTRE ».
+    '((?:(?:DE|DU|VAN|VON|DI|DA)$_h+(?:(?:LA|DER|DEN)$_h+)?)?$_unite)'
+    '(?:$_h+(?!(?:AU|AUX|ET|CONTRE|AVOCATE?S?|NOTAIRES?|BARREAU|'
+    'CONSEIL|DU$_h+BARREAU)(?![\\wÀ-ÿ]))($_unite))?',
+  );
+
+  /// Ce qui, devant « ME », annonce un avocat ou un notaire.
+  static final RegExp _avantMeProbable = RegExp(
+    '(?<![\\wÀ-ÿ])(?:(?:par|avec|chez)$_h+|'
+    '(?:avocate?s?|notaires?|bâtonnier|conseils?)(?:$_h*[:,])?$_h*|'
+    '(?:assistée?s?|cabinet|étude)$_h+de$_h+)\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _apresMeProbable = RegExp(
+    '$_h*,?$_h*(?:avocate?|notaire|(?:au|du)$_h+barreau)(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// « L’AVOCAT ME… », « SON NOTAIRE ME… » : un sujet, « me » est le pronom.
+  /// Derrière « par », « avec », « chez » ou « pour » (« par son avocat Me X »),
+  /// ce n'en est pas un.
+  static final RegExp _sujetDevantMe = RegExp(
+    '(?<![\\wÀ-ÿ])(?<!(?:par|avec|chez|pour)$_h{1,3})'
+    '(?:l[’\']|(?:le|la|son|sa|mon|ma|notre|votre|leur|un|une|ce|cet)$_h+)'
+    '(?:avocate?|notaire|bâtonnier|conseil)$_h+\$',
+    caseSensitive: false,
+  );
+
+  /// « il finit par me… », « elle commence par me… ».
+  static final RegExp _finirParMe = RegExp(
+    '(?<![\\wÀ-ÿ])(?:fini[a-z]*|commenc[a-zé]*)$_h+par$_h+\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _conseilDevantMe = RegExp(
+    '(?<![\\wÀ-ÿ])conseils?$_h*:$_h*\$',
+    caseSensitive: false,
+  );
+
+  /// Ce qui suit « ME » et qui est aussi un nom de l'Insee, donc absent de
+  /// [vocabulaireCourant]. Sans accent.
+  static const Set<String> _apresPronomMe = {
+    'a', 'appelle', 'rappelle', 'dit', 'fait', 'demande', 'conseille', //
+    'confirme', 'explique', 'indique', 'informe', 'annonce', 'assure',
+    'signale', 'precise', 'propose', 'repond', 'ecrit', 'envoie', 'parle',
+    'donne', 'remet', 'laisse', 'semble', 'parait', 'plait', 'convient',
+    'reste', 'faut', 'manque', 'suffit', 'revient', 'tient', 'rend', 'voit',
+    'doit', 'veut', 'peut', 'va', 'vient', 'dira', 'fera', 'le', 'la', 'les',
+    'l', 'en', 'y', 'et', 'mr', 'mme', 'un', 'une', 'des', 'ce', 'ces', //
+    // Infinitifs : « merci de me dire ».
+    'dire', 'faire', 'communiquer', 'adresser', 'fournir', 'indiquer',
+    'preciser',
+    // « avec Me Demain » n'est pas un notaire.
+    'demain', 'hier', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
+    'samedi', 'dimanche',
+  };
+
+  /// Second mot qui n'est pas la suite du nom : étiquette ou mot d'usage.
+  static const Set<String> _jamaisSecondMot = {
+    'demain', 'hier', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', //
+    'samedi', 'dimanche', 'janvier', 'fevrier', 'mars', 'avril', 'juin',
+    'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre',
+    'depuis', 'tel', 'fax', 'merci', 'cedex', 'signe', 'present', 'ville',
+    'me', 'madame', 'scp', 'selarl', 'tribunal', 'rg', 'cs', 'bp', 'tj', 'cph',
+  };
+
+  /// Vrai si le « ME » de [m] est « Maître ». [apresUnMaitre] : la position qui
+  /// suit le « ME Nom » précédent, pour « PAR ME X ET ME Y ».
+  static bool _meEstMaitre(String text, Match m, int apresUnMaitre) {
+    final cle =
+        _foldAccents(m.group(1)!.split(_blancDansNom).last.toLowerCase());
+    // Le pronom (« PAR ME RAPPELER », « AVOCAT ME DIT ») d'abord.
+    if (_apresPronomMe.contains(cle) || estMotCourant(cle, aussiEs: true)) {
+      return false;
+    }
+    if (apresUnMaitre >= 0 &&
+        apresUnMaitre < m.start &&
+        const {'et', 'ET'}
+            .contains(text.substring(apresUnMaitre, m.start).trim())) {
+      return true;
+    }
+    if (_apresMeProbable.matchAsPrefix(text, m.end) != null) return true;
+    final devant = text.substring(m.start > 40 ? m.start - 40 : 0, m.start);
+    if (!_avantMeProbable.hasMatch(devant) ||
+        _sujetDevantMe.hasMatch(devant) ||
+        _finirParMe.hasMatch(devant)) {
+      return false;
+    }
+    // « CONSEIL : ME HYDRATER » : une consigne à l'infinitif.
+    return !(_conseilDevantMe.hasMatch(devant) && _estInfinitif(cle));
+  }
+
+  /// [cle] sans accent : « reposer », « hydrater », d'un mot connu en « -e ».
+  static bool _estInfinitif(String cle) {
+    if (cle.length < 5 || !cle.endsWith('er')) return false;
+    final base = cle.substring(0, cle.length - 1);
+    return estMotCourant(base) || estVerbeConjugue(base);
+  }
+
+  /// « PAR ME QUORVAUX » (P2-1345). La lecture **complète** [lues] sans rien
+  /// leur prendre : ce qu'elles masquent reste masqué à l'identique, et seuls
+  /// les passages encore libres sont ajoutés.
+  static List<DetectedEntity> _nomsDeMaitre(
+      String text, List<DetectedEntity> lues) {
+    if (!text.contains('ME')) return const [];
+    final ajouts = <DetectedEntity>[];
+    final appris = <String>{};
+    List<bool>? pris;
+    void ajoute(int debut, int fin) {
+      final p = pris ??= () {
+        final libre = List<bool>.filled(text.length, false);
+        for (final e in lues) {
+          libre.fillRange(e.start, e.end, true);
+        }
+        return libre;
+      }();
+      for (var i = debut; i < fin; i++) {
+        if (p[i]) return;
+      }
+      p.fillRange(debut, fin, true);
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.9,
+      ));
+    }
+
+    var apresUnMaitre = -1;
+    for (final match in _meEnCapitales.allMatches(text)) {
+      if (!_meEstMaitre(text, match, apresUnMaitre)) continue;
+      final premier = match.group(1)!;
+      final start = match.start + match.group(0)!.indexOf(premier, 2);
+      // « ME QUORVAUX DEMAIN » : un mot ordinaire ne suit pas dans le nom.
+      final second = match.group(2);
+      final dernier = second == null
+          ? null
+          : _foldAccents(second.split(_blancDansNom).last.toLowerCase());
+      final prendSecond = dernier != null &&
+          !_jamaisSecondMot.contains(dernier) &&
+          !estMotCourant(dernier);
+      final end = prendSecond ? match.end : start + premier.length;
+      apresUnMaitre = end;
+      ajoute(start, end);
+      // Seul le nom certain est repris ailleurs : le premier mot, et le second
+      // derrière un prénom connu.
+      appris.add(premier);
+      if (prendSecond && frenchFirstNames.contains(premier.toLowerCase())) {
+        appris.add(second!);
+      }
+    }
+    for (final nom in appris) {
+      final reprise = RegExp(
+          '(?<![\\p{L}\\p{N}])${RegExp.escape(nom)}(?![\\p{L}\\p{N}])',
+          caseSensitive: false,
+          unicode: true);
+      for (final m in reprise.allMatches(text)) {
+        if (m.group(0)![0] != m.group(0)![0].toLowerCase()) {
+          ajoute(m.start, m.end);
+        }
+      }
+    }
+    return ajouts;
+  }
+
   static final RegExp _complementDeTitre =
       RegExp('^(?:d[eu]s?[ \\t\\u00A0\\u202F]|d[\'’])');
 
@@ -3286,8 +3460,10 @@ final class NameDetector implements EntityDetector {
         ? neuves
         : ([...neuves, ...initiales]..sort((a, b) => a.start - b.start));
     final prouves = _nomsProuvesParCourriel(text, lues);
-    if (prouves.isEmpty) return lues;
-    return [...lues, ...prouves]..sort((a, b) => a.start - b.start);
+    final avecCourriel = prouves.isEmpty ? lues : [...lues, ...prouves];
+    final maitres = _nomsDeMaitre(text, avecCourriel);
+    if (prouves.isEmpty && maitres.isEmpty) return lues;
+    return [...avecCourriel, ...maitres]..sort((a, b) => a.start - b.start);
   }
 
   /// P2-1330 (F1 de P2-1326) : dans une signature, « a.b@… » écrit le nom que
