@@ -1,0 +1,13 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:ecluse_redact/ecluse_redact.dart';
+Future<void> main() async {
+  final docs = jsonDecode(File('d1347.json').readAsStringSync()) as List;
+  for (final d in docs) {
+    final t = d['t'] as String;
+    final r = await Ecluse.redact(t);
+    final a = t.indexOf(d['v'] as String), b = a + (d['v'] as String).length;
+    d['pris'] = r.entities.any((e) => e.start < b && a < e.end);
+  }
+  File('o1347.json').writeAsStringSync(jsonEncode(docs));
+}
