@@ -7156,6 +7156,13 @@ inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee :
 listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
 (le moteur en masquait déjà 428).
 
+**Prénom hors des listes près d'un nom (P2-1437).** « NOM⏎Prénom » ou « Prénom⏎NOM » en signature : le prénom est masqué quand le
+nom l'est déjà ; les deux le sont quand un téléphone suit aussitôt. Sur `Ecluse.redact`, 200 blocs inventés « NOM⏎Prénom » : 39 pas
+entièrement masqués avant, 7 après. **Restent en clair** : les deux mots inconnus au-dessus d'une adresse seule ; un prénom ou un nom
+qui est aussi un mot courant, un mot de service ou une grande commune ; « Prénom⏎NOM » dont le prénom est tout en capitales.
+**Masqué à tort** (restaurable) : deux mots inconnus, l'un en capitales, sur deux lignes juste au-dessus d'un téléphone (une enseigne
+de fantaisie).
+
 **Troisième mot d'un nom en capitales (P2-1376).** Sur une ligne faite de trois mots en capitales dont les deux premiers
 sont déjà masqués, le troisième l'est aussi. **Restent en clair** : un troisième mot de trois lettres ou moins, fini par « É »
 (« ANDRÉ »), ou présent dans les listes de mots courants, de métiers ou de mentions (500 patronymes de l'Insee tirés au
