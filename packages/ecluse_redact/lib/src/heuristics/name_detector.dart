@@ -350,10 +350,17 @@ final class NameDetector implements EntityDetector {
   /// de » (P2-1327) : « l'arrêt maladie de Julie Quorvaux » laissait le
   /// patronyme en clair. Un éponyme d'un seul mot (« Crohn », « Charcot-Marie »)
   /// n'est suivi d'aucun nom et reste lisible.
-  static bool _suiviDUnNom(String text, Match prenom) =>
-      _gillesDeLaTourette.matchAsPrefix(text, prenom.start) == null &&
-      (_matchNextCapitalizedWord(text, prenom.end) != null ||
-          _suiteAParticule.matchAsPrefix(text, prenom.end) != null);
+  static bool _suiviDUnNom(String text, Match prenom) {
+    if (_gillesDeLaTourette.matchAsPrefix(text, prenom.start) != null) {
+      return false;
+    }
+    if (_suiteAParticule.matchAsPrefix(text, prenom.end) != null) return true;
+    final suite = _matchNextCapitalizedWord(text, prenom.end);
+    // « maladie de Marie Depuis 2019 » : un mot ordinaire n'est pas un nom.
+    return suite != null &&
+        !estMotCourant(_foldAccents(
+            suite.group(0)!.split(_blancDansNom).last.toLowerCase()));
+  }
 
   /// Le seul éponyme courant écrit « Prénom de Nom ».
   static final RegExp _gillesDeLaTourette = RegExp(

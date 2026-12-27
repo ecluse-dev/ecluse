@@ -34,6 +34,11 @@ void main() {
     }
   });
 
+  test('un mot ordinaire derrière le prénom ne fait pas un nom', () async {
+    expect(
+        await masque('La maladie de Marie Depuis 2019.'), contains('Depuis'));
+  });
+
   // Les éponymes faits d'un prénom et d'un nom (« Pierre Marie ») étaient déjà
   // masqués avant cette règle : ils ne sont pas vérifiés ici.
   group('les éponymes restent lisibles', () {
