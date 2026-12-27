@@ -7019,7 +7019,7 @@ l'une des parties est un prénom et manque à la liste des mots de service (« C
 d'un prénom, est masquée quand elle ouvre un bloc et qu'un téléphone ou une adresse suit dans les quatre lignes. **Restent en
 clair** : un prénom absent des listes sans « MAÎTRE » ni ligne de fonction sous le nom ; un nom qui est aussi un mot courant dans la
 forme « NOM⏎Prénom » ; « PRÉNOM NOM » sous une autre ligne non close (un nom de service) ; les noms en trois mots. Sur 400 blocs
-inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee : 246 noms de famille en clair avant, 13 après.
+inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee : 246 noms de famille en clair avant, 3 après.
 **Masqué à tort** : une raison sociale de deux mots en capitales qui commence par un prénom, ou faite de deux mots absents des
-listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 1 000 mots d'enseigne des mêmes essais, une douzaine de plus qu'avant
-(le moteur en masquait déjà environ 430).
+listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
+(le moteur en masquait déjà 428).

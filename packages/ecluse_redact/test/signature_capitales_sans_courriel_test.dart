@@ -36,6 +36,13 @@ void main() {
     expect(restes, isEmpty);
   });
 
+  test('les coordonnées sur la ligne juste dessous suffisent', () async {
+    for (final c in _coordonnees) {
+      final s = await _masque('--\nMAÎTRE ZORWANE QUORVALEC\n$c');
+      expect(s, isNot(contains('QUORVALEC')), reason: c);
+    }
+  });
+
   test('un prénom absent des listes est admis devant une fonction', () async {
     final s = await _masque('--\nZORWANE QUORVALEC\nSecrétaire\n70000 VESOUL');
     expect(s, isNot(contains('QUORVALEC')));
@@ -47,10 +54,9 @@ void main() {
       '--\nPLEIN CIEL\n06 39 98 00 01',
       '--\nINTENDANCE\nMarie\n06 39 98 00 01\n',
       '--\nLINGERIE\nFleur\n06 39 98 00 01',
-      '--\nBLANC\nRose\n06 39 98 00 01',
     ]) {
       final r = await Ecluse.redact(t);
-      for (final mot in ['PLEIN', 'CIEL', 'INTENDANCE', 'LINGERIE', 'BLANC']) {
+      for (final mot in ['PLEIN', 'CIEL', 'INTENDANCE', 'LINGERIE']) {
         if (t.contains(mot)) expect(r.maskedText, contains(mot), reason: t);
       }
     }

@@ -3369,19 +3369,37 @@ final class NameDetector implements EntityDetector {
       for (final e in const AdresseDetector().detect(text)) e.start,
       for (final m in _codePostalEtVille.allMatches(text)) m.start,
     ]..sort();
+    // Les noms viennent dans l'ordre du texte : un seul passage sur les
+    // coordonnées et sur les entités déjà lues, triées elles aussi.
+    var coordonnee = 0;
     bool signe(int ligne) {
-      var fin = lignes[ligne].end;
+      final debut = lignes[ligne].end;
+      var fin = debut;
       for (var j = ligne + 1; j < lignes.length && j <= ligne + 4; j++) {
         if (lignes[j].group(0)!.trim().isEmpty) break;
         fin = lignes[j].end;
       }
-      return coordonnees.any((c) => c > lignes[ligne].end && c < fin);
+      while (
+          coordonnee < coordonnees.length && coordonnees[coordonnee] < debut) {
+        coordonnee++;
+      }
+      return coordonnee < coordonnees.length && coordonnees[coordonnee] < fin;
+    }
+
+    var suivante = 0;
+    var finPrise = 0;
+    bool libre(int debut, int fin) {
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        finPrise = max(finPrise, lus[suivante].end);
+        suivante++;
+      }
+      return debut >= finPrise &&
+          (suivante == lus.length || lus[suivante].start >= fin);
     }
 
     return [
       for (var k = 0; k < noms.length; k++)
-        if (signe(ouvertures[k ~/ 2]) &&
-            !lus.any((e) => e.start < noms[k].$2 && noms[k].$1 < e.end))
+        if (signe(ouvertures[k ~/ 2]) && libre(noms[k].$1, noms[k].$2))
           DetectedEntity(
             type: EntityType.nom,
             start: noms[k].$1,
