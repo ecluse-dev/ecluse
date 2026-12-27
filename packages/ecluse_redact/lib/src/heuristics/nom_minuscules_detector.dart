@@ -134,6 +134,16 @@ final class NomMinusculesDetector implements EntityDetector {
     'toi', 'moi', 'eux', 'ça', 'prendre', 'info', 'repas', 'famille', 'rdv', //
   };
 
+  /// P2-1431 : « veux » et « peux » écrits comme on parle (« gauthier veux
+  /// sortir »). Tous deux sont au fichier des patronymes, d'où les gardes de
+  /// [_verbeCommeOnParle] : la sonde de P2-1336 a montré qu'un nom suivant
+  /// repartait en clair sans elles.
+  static const Set<String> _verbesCommeOnParle = {'veux', 'peux'};
+  static const Set<String> _negationsApresVerbe = {
+    'pas', 'plus', 'rien', 'jamais', //
+  };
+  static final RegExp _finDePhrase = RegExp(r'[ \t\u00A0\u202F]*[.!?…](?!\S)');
+
   /// Civilités de genre : masquées avec la mention (P2-343 ; hors de la mention
   /// avant, P2-145).
   static const Set<String> _genre = {
@@ -1764,6 +1774,32 @@ final class NomMinusculesDetector implements EntityDetector {
       };
     }
 
+    /// Le mot qui suit le prénom [i] est-il un « veux » ou « peux » lisible ?
+    /// Écrit tout en minuscules, derrière un prénom qui ouvre sa ligne (jamais
+    /// sous une civilité), et suivi d'un infinitif connu, d'une négation ou d'une ponctuation de fin de phrase.
+    /// La fin du texte ou de la ligne sans ponctuation ne suffit pas : c'est la
+    /// forme d'une signature.
+    bool verbeCommeOnParle(int i) {
+      final verbe = mots[i + 1];
+      if (!_verbesCommeOnParle
+          .contains(original.substring(verbe.start, verbe.end))) {
+        return false;
+      }
+      // P2-1477 : le prénom ouvre sa ligne. « mme quorvaux sophie veux » ou
+      // « melle sophie veux » passaient une garde sur le seul mot d'avant.
+      var debut = mots[i].start;
+      while (debut > 0 && text[debut - 1] != '\n') {
+        debut--;
+      }
+      if (text.substring(debut, mots[i].start).trim().isNotEmpty) return false;
+      // Une civilité seule sur la ligne du dessus.
+      if (i > 0 && _civilites.contains(mots[i - 1].group(0))) return false;
+      if (_finDePhrase.matchAsPrefix(text, verbe.end) != null) return true;
+      if (!contigu(i + 1, i + 2)) return false;
+      final apres = mots[i + 2].group(0)!;
+      return _negationsApresVerbe.contains(apres) || _infinitif(apres);
+    }
+
     /// Le mot [i] suit-il un champ (« : », « , ») ou un mot qui introduit
     /// une personne (« par », « avec »…), sur la même ligne ?
     bool apresIndice(int i) {
@@ -1960,7 +1996,9 @@ final class NomMinusculesDetector implements EntityDetector {
         // Verbe conjugué (« sophie rappelle ») : seul le prénom est masqué, le
         // verbe reste lisible (P2-240). Pas de test de faux ami : le sujet
         // d'un verbe est une personne (« rose pousse » : « rose » seul).
-        if (estVerbeConjugue(suivant) || _motDeLaPhrase(suivant)) {
+        if (estVerbeConjugue(suivant) ||
+            _motDeLaPhrase(suivant) ||
+            verbeCommeOnParle(i)) {
           ajoute(i, i, 0.5);
           i += 2;
           continue;
