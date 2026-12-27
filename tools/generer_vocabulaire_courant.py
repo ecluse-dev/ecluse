@@ -7,6 +7,10 @@ minuscules dans trois fichiers au moins, plus souvent en minuscules qu'avec une
 capitale, et s'il n'est ni un nom de famille ni un prénom des fichiers de
 l'Insee : rendre un tel mot lisible ne peut pas montrer un nom connu.
 
+Un second fichier reçoit les mots retenus par le même filtre mais qui sont
+aussi des noms ou des prénoms (P2-1344) : « Comité », « Bilan ». Une règle qui
+masque davantage les laisse comme ils étaient.
+
 Usage, à la racine : python3 tools/generer_vocabulaire_courant.py
 """
 import collections
@@ -17,6 +21,8 @@ import textwrap
 import unicodedata
 
 SORTIE = 'packages/ecluse_redact/lib/src/heuristics/vocabulaire_courant.dart'
+# P2-1344 : les mots écartés du premier fichier parce qu'ils sont aussi des noms.
+SORTIE_AMBIGUS = 'packages/ecluse_redact/lib/src/heuristics/vocabulaire_ambigu.dart'
 ASSETS = 'packages/ecluse_reference/assets/'
 
 
@@ -128,7 +134,7 @@ def main():
                + glob.glob('packages/*/lib/**/*.dart', recursive=True)
                + glob.glob('bench/*.py'))
     for chemin in sorted(chemins):
-        if chemin == SORTIE:
+        if chemin in (SORTIE, SORTIE_AMBIGUS):
             continue
         with open(chemin, encoding='utf-8') as f:
             texte = f.read()
@@ -139,9 +145,10 @@ def main():
                 fichiers[plie(mot)].add(chemin)
             elif mot[0].isupper():
                 haut[plie(mot.lower())] += 1
-    mots = sorted(m for m in bas
-                  if len(fichiers[m]) >= 3 and haut[m] < bas[m]
-                  and m.upper() not in noms)
+    ordinaires = sorted(m for m in bas
+                        if len(fichiers[m]) >= 3 and haut[m] < bas[m])
+    mots = [m for m in ordinaires if m.upper() not in noms]
+    ambigus = [m for m in ordinaires if m.upper() in noms]
     # Un adjectif s'accorde : « serein », « sereine », « joyeuse ».
     for mot in COMPLEMENT.split():
         formes = {mot, mot + 'e', mot + 's', mot + 'es'}
@@ -155,19 +162,28 @@ def main():
             formes |= {mot[:-2] + 'ère', mot[:-2] + 'ères'}
         mots += [plie(f) for f in formes if plie(f).upper() not in noms]
     mots = sorted(set(mots))
-    lignes = textwrap.wrap(' '.join(mots), 74)
-    with open(SORTIE, 'w', encoding='utf-8') as f:
+    ecrit(SORTIE, 'vocabulaireCourant', mots,
+          '/// Mots ordinaires du français, minuscules sans accent, absents des fichiers\n'
+          "/// des noms et des prénoms de l'Insee (décision 318). Une règle qui masque le\n"
+          "/// mot suivant (« la famille x ») les laisse lisibles.\n")
+    ecrit(SORTIE_AMBIGUS, 'motsOrdinairesAussiNoms', ambigus,
+          '/// Mots que les textes du dépôt écrivent comme des mots ordinaires et qui\n'
+          "/// sont aussi des noms ou des prénoms de l'Insee, minuscules sans accent\n"
+          '/// (P2-1344). Devant un NOM en capitales, ils ne sont pas pris pour un prénom.\n')
+    print(len(mots), 'mots,', len(ambigus), 'mots aussi noms')
+
+
+def ecrit(sortie, variable, mots, doc):
+    lignes = textwrap.wrap(' '.join(mots), 74, break_on_hyphens=True)
+    with open(sortie, 'w', encoding='utf-8') as f:
         f.write('// Fichier fabriqué par `tools/generer_vocabulaire_courant.py` :\n'
                 '// ne pas modifier à la main.\n\n'
-                '/// Mots ordinaires du français, minuscules sans accent, absents des fichiers\n'
-                "/// des noms et des prénoms de l'Insee (décision 318). Une règle qui masque le\n"
-                "/// mot suivant (« la famille x ») les laisse lisibles.\n"
-                'final Set<String> vocabulaireCourant = {\n'
-                "  ...(\n")
+                + doc +
+                'final Set<String> %s = {\n'
+                "  ...(\n" % variable)
         for i, l in enumerate(lignes):
             f.write("    '%s%s'\n" % (l, ' ' if i < len(lignes) - 1 else ''))
         f.write("  )\n      .split(' '),\n};\n")
-    print(len(mots), 'mots')
 
 
 if __name__ == '__main__':
