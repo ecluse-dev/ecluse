@@ -1587,7 +1587,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1519 | code | RPPS écrit avec des barres, derrière un libellé (décision 359) | P2-1518 | à faire |
 | P2-1520 | mesure | NIR : toutes les écritures d’un numéro (décision 359) | - | PR ouverte |
 | P2-1521 | mesure | FINESS, SIRET et SIREN, ADELI : toutes les écritures (décision 359) | - | à faire |
-| P2-1522 | mesure | Signatures : la même mesure à graine neuve, après P2-1480 à P2-1482 et P2-1508 (décision 359) | P2-1508 | à faire |
+| P2-1522 | mesure | Signatures : la même mesure à graine neuve, après P2-1480 à P2-1482 et P2-1508 (décision 359) | P2-1508 | PR ouverte |
 | P2-1523 | mesure | Le même planning en Word, Excel, CSV et PDF (décision 359) | - | fusionnée |
 | P2-1524 | mesure | Démo : dossier de cinq pièces en formats mêlés (décision 359) | - | fusionnée |
 | P2-1525 | mesure | Dates de naissance : toutes les écritures (décision 359) | - | à faire |
