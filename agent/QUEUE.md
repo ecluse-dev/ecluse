@@ -1620,7 +1620,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1552 | mesure | Dossier : huit numéros pour une personne quand une mention partielle vient d’abord (décision 365) | - | à faire |
 | P2-1553 | mesure | Ce qu’un dossier masque à tort dans un texte ordinaire (décision 365) | - | PR ouverte |
 | P2-1554 | mesure | Planning : les formats non joués par P2-1523 (décision 365) | - | à faire |
-| P2-1555 | mesure | Transmissions de soin : un corpus neuf, écrit à l’aveugle (décision 365) | - | à faire |
+| P2-1555 | mesure | Transmissions de soin : un corpus neuf, écrit à l’aveugle (décision 365) | - | PR ouverte |
 | P2-1556 | mesure | Démo : ce que coûte un fil par requête (décision 365) | - | à faire |
 | P2-1557 | code | Prénoms d’autres langues : la liste écrite, sans démasquer « D’Chidi QUILMAR » (décision 366) | - | à faire |
 | P2-1558 | code | PDF : matricules d’une liste à tabulations encore en clair (décision 366) | P2-1533 | à faire |
