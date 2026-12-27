@@ -1,0 +1,183 @@
+// P2-1456 : faux positifs de l'option des dates par famille de témoins, sur
+// `Ecluse.redact`. Rien n'est tiré au sort (aucune graine) : listes fermées.
+// Phrases inventées. Date de référence 31/12/2026 : « 12/03/2016 » + « 10 ans »
+// est cohérent, le cas le plus défavorable.
+//
+// Reproduire, à la racine après `melos bootstrap` :
+//   cp agent/specs/P2-1456-mesure.dart.txt m.dart
+//   dart --packages=.dart_tool/package_config.json m.dart agent/specs/P2-1456-publies.tsv
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const ref = (2026, 12, 31);
+const date = '12/03/2016';
+
+/// Douze témoins par famille, écrits pour cette mesure.
+final familles = <String, List<String>>{
+  'durées': [
+    'Mme Quorvaux, $date, accompagnement maintenu 10 ans.',
+    'M. Zelmande - $date - présence 10 ans',
+    'Mme Drutande ($date), suivi poursuivi 10 ans.',
+    'M. Penvoreau, $date, sans rechute 10 ans.',
+    'Mme Quorvaux, $date, adhésion 10 ans.',
+    'M. Zelmande, $date, pause 10 ans.',
+    'Mme Drutande, $date : traitement pris 10 ans.',
+    'M. Penvoreau, $date, médaille 10 ans.',
+    'Mme Quorvaux, $date, bénévolat 10 ans.',
+    'M. Zelmande, $date, stabilité 10 ans.',
+    'Mme Drutande - $date - hébergement 10 ans',
+    'M. Penvoreau, $date, parrainage 10 ans.',
+  ],
+  'étiquettes de contrat': [
+    'Prêt de M. Zelmande, $date, 10 ans.',
+    'Assurance de Mme Quorvaux, $date, 10 ans.',
+    'Licence de M. Penvoreau, $date, 10 ans.',
+    'Tutelle de Mme Drutande, $date, 10 ans.',
+    'Notification de M. Zelmande, $date, 10 ans.',
+    'Pension de Mme Quorvaux, $date, 10 ans.',
+    'Allocation de M. Penvoreau, $date, 10 ans.',
+    'Location de Mme Drutande, $date, 10 ans.',
+    'Diplôme de M. Zelmande, $date, 10 ans.',
+    'Permis de Mme Quorvaux, $date, 10 ans.',
+    'Contrat de M. Penvoreau, $date, 10 ans.',
+    'Bail de Mme Drutande, $date, 10 ans.',
+  ],
+  'groupes de personnes': [
+    'Famille de Mme Quorvaux, $date, 10 ans.',
+    'Équipe de M. Zelmande, $date, 10 ans.',
+    'M. et Mme Penvoreau, $date, 10 ans.',
+    'M. ou Mme Drutande, $date, 10 ans.',
+    'M./Mme Quorvaux, $date, 10 ans.',
+    'Les enfants de M. Zelmande, $date, 10 ans.',
+    'M. Penvoreau, Mme Drutande, $date, 10 ans.',
+    'Mmes Quorvaux et Zelmande, $date, 10 ans.',
+    'Couple Penvoreau, $date, 10 ans.',
+    'Foyer de Mme Drutande, $date, 10 ans.',
+    'Proches de M. Quorvaux, $date, 10 ans.',
+    'Héritiers de M. Zelmande, $date, 10 ans.',
+  ],
+  "mots d'usage": [
+    'Madame Directrice, $date, 10 ans.',
+    'Monsieur Maire, $date, 10 ans.',
+    'Madame Présidente, $date, 10 ans.',
+    'Madame Chef, $date, 10 ans.',
+    'Docteur honoraire, $date, 10 ans.',
+    'Mme référente, $date, 10 ans.',
+    'Mr Muscle, $date, 10 ans.',
+    'Madame Trésorière, $date, 10 ans.',
+    'Monsieur Loyal, $date, 10 ans.',
+    'Madame Cadre, $date, 10 ans.',
+    'Monsieur Météo, $date, 10 ans.',
+    'Madame Secrétaire, $date, 10 ans.',
+  ],
+  'établissements': [
+    'Cabinet Bernard, $date, 10 ans.',
+    'Boulangerie Dubois, $date, 10 ans.',
+    'Café Louis, $date, 10 ans.',
+    'Villa Sainte Claire, $date, 10 ans.',
+    'Chalet Victor Hugo, $date, 10 ans.',
+    'Pharmacie Moreau, $date, 10 ans.',
+    'Garage Martin, $date, 10 ans.',
+    'Auberge Saint Jacques, $date, 10 ans.',
+    'Librairie Camille, $date, 10 ans.',
+    'Résidence Jeanne Antide, $date, 10 ans.',
+    'École Louise Michel, $date, 10 ans.',
+    'Maison Roux, $date, 10 ans.',
+  ],
+  'étiquettes de formulaire': [
+    'Signature : M. Zelmande, $date, 10 ans',
+    'Référent : Julie Quorvaux, $date, 10 ans',
+    'Rédacteur : Mme Drutande, $date, 10 ans',
+    'Validé par M. Penvoreau - $date - archivage 10 ans',
+    'Destinataire : Mme Quorvaux, $date, conservation 10 ans',
+    'Responsable : M. Zelmande ($date) conservation 10 ans',
+    'Âge : 10 ans, Date : $date, Mme Drutande',
+    'Auteur : M. Penvoreau, $date, 10 ans',
+    'Visa : Mme Quorvaux, $date, 10 ans',
+    'Tuteur : M. Zelmande, $date, 10 ans',
+    'Accueil : Mme Drutande, $date, 10 ans',
+    'Saisi par M. Penvoreau, $date, 10 ans',
+  ],
+  'actes signés': [
+    'M. Zelmande, $date : pièce conservée 10 ans.',
+    'Mme Quorvaux, $date : révision prévue 10 ans.',
+    'M. Penvoreau, $date, interdiction : 10 ans.',
+    'Mme Drutande, $date : retrait 10 ans.',
+    'Procuration de M. Zelmande, $date, 10 ans.',
+    'Mme Quorvaux - $date - archivage 10 ans',
+    'CR M. Penvoreau, $date : objectif fixé, 10 ans.',
+    'Acte de Mme Drutande, $date, 10 ans.',
+    'M. Zelmande, $date : clause valable 10 ans.',
+    'Mme Quorvaux, $date, prescription 10 ans.',
+    'M. Penvoreau, $date : délai 10 ans.',
+    'Mme Drutande, $date, hypothèque 10 ans.',
+  ],
+  "âge d'une chose": [
+    'M. Zelmande a acheté le $date un camion âgé de 10 ans.',
+    'Mme Quorvaux a vu le $date le chat âgé de 10 ans.',
+    'La prothèse de M. Penvoreau, posée le $date, âgée de 10 ans.',
+    'Chaudière changée le $date chez Mme Drutande, âgée de 10 ans.',
+    'M. Zelmande a reçu le $date le fauteuil, âge : 10 ans.',
+    'Mme Quorvaux, lit médicalisé livré le $date, âgé de 10 ans.',
+    'M. Penvoreau, chien adopté le $date, 10 ans.',
+    'Le fauteuil de Mme Drutande, livré le $date, a 10 ans.',
+    'La voiture de M. Zelmande du $date a 10 ans.',
+    'Le dossier de Mme Quorvaux ouvert le $date a 10 ans.',
+    'Le verger de M. Penvoreau, planté le $date, a 10 ans.',
+    "L'appareil de Mme Drutande date du $date : 10 ans.",
+  ],
+  'jours et mois (contrôle)': [
+    for (final m in [
+      'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', //
+      'Dimanche', 'Janvier', 'Mars', 'Septembre', 'Décembre', 'Printemps'
+    ])
+      '$m, $date, 10 ans.',
+  ],
+  'communes (contrôle)': [
+    for (final m in [
+      'Besançon', 'Vesoul', 'Dole', 'Montbéliard', 'Pontarlier', 'Belfort',
+      'Lure', 'Gray', 'Morteau', 'Champagnole', 'Arbois', 'Poligny' //
+    ])
+      '$m, $date, 10 ans.',
+  ],
+  'sigles (contrôle)': [
+    for (final m in [
+      'ESAT', 'SAVS', 'CVS', 'IME', 'MAS', 'FAM', 'SESSAD', 'CCAS', 'CPAM', //
+      'ARS', 'SAMSAH', 'UNESCO'
+    ])
+      '$m, $date, 10 ans.',
+  ],
+};
+
+Future<(int, int)> mesure(List<String> textes) async {
+  var sans = 0, avec = 0;
+  for (final t in textes) {
+    final a = await Ecluse.redact(t);
+    final b = await Ecluse.redact(t, dateDeReference: ref);
+    final ecrite = RegExp(r'\d{2}[/.\-]\d{2}[/.\-]\d{4}').firstMatch(t)!.group(0)!;
+    if (!a.maskedText.contains(ecrite)) sans++;
+    if (a.maskedText.contains(ecrite) && !b.maskedText.contains(ecrite)) avec++;
+  }
+  return (sans, avec);
+}
+
+Future<void> main(List<String> args) async {
+  print('famille | témoins | date masquée sans option | en plus avec option');
+  for (final f in familles.entries) {
+    final (s, a) = await mesure(f.value);
+    print('${f.key} | ${f.value.length} | $s | $a');
+  }
+  if (args.isEmpty) return;
+  final publies = <String, List<String>>{};
+  for (final l in File(args[0]).readAsLinesSync()) {
+    final i = l.indexOf('\t');
+    if (i < 0) continue;
+    publies.putIfAbsent(l.substring(0, i), () => []).add(l.substring(i + 1));
+  }
+  print('faux positifs publiés (#846, second passage) | cas | encore masqués');
+  for (final f in publies.entries) {
+    final (s, a) = await mesure(f.value);
+    print('${f.key} | ${f.value.length} | ${s + a}');
+  }
+}

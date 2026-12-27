@@ -31,6 +31,8 @@
 ///
 /// - `<w:del>` et `<w:moveFrom>` (P2-875) : rien n'y est lu. Le texte supprimé
 ///   n'est plus à l'écran ; le texte déplacé est lu à son arrivée (`w:moveTo`).
+///   Le texte ainsi écarté est rapporté par `surTexteEcarte` (P2-1442) : il
+///   reste dans le fichier, l'utilisateur doit le savoir.
 ///
 /// Tout le reste (mise en forme `w:pPr`/`w:rPr`, styles) est ignoré : ces
 /// balises n'entourent jamais de texte hors `<w:t>` dans un document Word
@@ -128,8 +130,11 @@ const _images = {'w:drawing', 'w:pict', 'w:object'};
 
 /// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
 /// comprise) dépasse [maxChars] caractères (P2-742).
+///
+/// [surTexteEcarte] est appelé quand du texte supprimé ou déplacé est écarté,
+/// sans le recevoir : aucune valeur ne sort d'ici.
 String extractDocxPlainText(String documentXml,
-    {int maxChars = maxSafeExtractedChars}) {
+    {int maxChars = maxSafeExtractedChars, void Function()? surTexteEcarte}) {
   final buffer = StringBuffer();
   // Contenu de la cellule de tableau courante (P2-65) : les paragraphes, tabulations
   // et sauts de ligne d'une cellule deviennent des espaces, pour que la rangée
@@ -172,6 +177,14 @@ String extractDocxPlainText(String documentXml,
 
     final tag = match.group(0)!;
     final nom = _tagName(tag);
+    // Texte d'un passage supprimé (`w:delText`) ou déplacé (`w:t` sous
+    // `w:moveFrom`) : des blancs seuls ne disent rien (P2-1442).
+    if (surTexteEcarte != null &&
+        (_isClosingTag(tag, 'w:delText') ||
+            nonLuDepth > 0 && _isClosingTag(tag, 'w:t')) &&
+        documentXml.substring(cursor, match.start).trim().isNotEmpty) {
+      surTexteEcarte();
+    }
     // La balise vide (`<w:del/>` d'une marque de paragraphe) n'ouvre rien.
     if ((nom == 'w:del' || nom == 'w:moveFrom') && !tag.endsWith('/>')) {
       if (!tag.startsWith('</')) {
