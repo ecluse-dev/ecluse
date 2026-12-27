@@ -7084,3 +7084,12 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
+
+Sous « Juriste », « Avocat », « Gestionnaire », « Collaborateur », « Référent », « Responsable », « Rédacteur », « Chargé de
+dossier », « Suivi par » et les autres libellés de rôle ou de proche, une cellule faite d'**une initiale pointée et d'un
+nom** (« P. Nom », « J.-P. de Nom ») est masquée, même sans colonne « Nom ». Mesure (`Ecluse.redact`, 200 tableaux de trois
+lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 tableaux sans personne inchangés.
+**Coût** : « E. Coli » placé sous un tel en-tête serait masqué (sous « Germe » ou « Molécule », il reste lisible).
+**Pas couvert** : un en-tête hors de la liste, un nom sans initiale sous ces en-têtes, deux personnes dans une cellule.
