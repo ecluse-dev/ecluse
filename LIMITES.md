@@ -950,6 +950,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
   voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **NIR sans sa clé (P2-1539).** Treize caractères à la forme d'un NIR sont
+  masqués (confiance 0,3, même avertissement) derrière « NIR », « N° SS »,
+  « sécurité sociale » ou « n° d'assuré » — sur la même ligne, collés, entre
+  parenthèses ou à la ligne suivante — et sous une colonne portant l'un de ces
+  libellés. Corse comprise. **Restent en clair** : sans libellé ni colonne ;
+  sous un autre libellé (« N° INSEE », « sécu ») ; quatorze chiffres (une clé à
+  moitié recopiée) derrière les mêmes libellés, comme avant ; treize chiffres
+  suivis d'une « clé » nommée à part et fausse (P2-42). **Coût** : tout
+  autre numéro de treize chiffres commençant par 1 à 8 et annoncé ainsi est
+  masqué.
   **Colonne « RPPS » (P2-1380).** Sous un en-tête « RPPS », « N° RPPS » ou
   « Numéro RPPS » d'un tableau à barres, tabulations, points-virgules ou
   virgules, une cellule qui n'est qu'un nombre à la forme d'un RPPS est masquée,

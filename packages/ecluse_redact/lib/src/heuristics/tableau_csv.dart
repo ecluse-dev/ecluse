@@ -1089,6 +1089,30 @@ List<CelluleNom> cellulesDeRpps(String text) {
   }
 }
 
+/// En-têtes d'une colonne de NIR, en forme normalisée (P2-1539). Liste fermée :
+/// les libellés qui, en prose, font masquer un NIR sans sa clé.
+const _colonnesNir = {
+  'nir', 'securitesociale', 'nss', 'noss', 'numss', 'numeross', //
+  'nsecuritesociale', 'nosecuritesociale', 'numerosecuritesociale',
+  'ndesecuritesociale', 'numerodesecuritesociale',
+  'nassure', 'ndassure', 'numeroassure', 'numerodassure',
+};
+
+/// Cellules des colonnes de NIR des tableaux à en-tête de [text] (P2-1539). Ne
+/// lève pas, comme [cellulesDeRpps].
+List<CelluleNom> cellulesDeNir(String text) {
+  try {
+    return _cellulesDeColonnes(
+      text,
+      _colonnesNir.contains,
+      filtrerNoms: false,
+      refuseEntete: _phraseAVirgules,
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+}
+
 /// Cellules des colonnes de date de naissance de tous les tableaux à en-tête de
 /// [text] (P2-78) : le contexte de naissance est l'en-tête de la colonne.
 List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
