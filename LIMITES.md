@@ -135,6 +135,14 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   prénom est masqué à tort à cette place : « Noël », « Santé », « Parfait », « Paris », « Victoire » (14 sur 200
   dernières lignes ordinaires essayées, avant d'écarter les mois, qui restent lisibles : « Planning⏎Avril »).
   Sous une ligne faite d'un seul mot en capitales (« ALLARD⏎Timéo ») ou en sigle connu (« IDE »), rien ne change.
+- **Prénoms d'autres langues** (P2-1557) : une liste écrite de 207 prénoms d'Afrique subsaharienne, de Turquie, du
+  Vietnam, de Chine et d'Europe de l'Est s'ajoute à la table de l'Insee. **Elle est très loin d'être complète** : sur
+  480 prénoms sous le seuil de l'Insee tirés au hasard de Wikidata (graine 42), 1 431 textes sur 1 440 gardaient une
+  lettre du nom en clair (1 434 sans la liste) ; sur les 180 qui ont au moins 10 articles Wikipédia, 519 sur 540 (534
+  sans elle). Ces quatre comptes viennent de la première version de la liste (P2-1513) et n'ont pas été rejoués.
+  Aucun prénom portugais ni arabe n'y est ajouté. Un mot écrit comme l'un de ces prénoms est masqué à tort devant un
+  nom ou au milieu d'une phrase (« Wen », « Tin », « Dong »). La liste ne fait qu'ajouter du masquage : un mot qui y
+  figure et qui est aussi un patronyme reste lu comme avant.
 - **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).

@@ -11,6 +11,7 @@ import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
+import 'prenoms_autres_langues.dart';
 import 'verbes_conjugues.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
@@ -107,15 +108,29 @@ final class PrenomsInsee {
 final class PrenomInseeDetector implements EntityDetector {
   PrenomInseeDetector(PrenomsInsee prenoms)
       : estPrenom = prenoms._retenu,
-        _prenoms = prenoms {
+        _prenoms = prenoms,
+        _avecListe = PrenomInseeDetector._compagnon(prenoms) {
     if (!prenoms.actif || !prenoms.effectifs.isLoaded) {
       throw StateError('PrenomInseeDetector : effectifs des prénoms non '
           'chargés (appeler FirstNameFrequencies.load() avant).');
     }
   }
 
-  /// Vrai si le mot normalisé est un prénom retenu (effectif ≥ seuil).
+  /// Le même détecteur, qui retient aussi [prenomsAutresLangues] (P2-1557).
+  PrenomInseeDetector._compagnon(PrenomsInsee prenoms)
+      : estPrenom = ((nom) =>
+            prenoms._retenu(nom) || prenomsAutresLangues.contains(nom)),
+        _prenoms = prenoms,
+        _avecListe = null;
+
+  /// Vrai si le mot normalisé est un prénom retenu (effectif ≥ seuil). La liste
+  /// [prenomsAutresLangues] n'y est **pas** : les autres détecteurs lisent ce
+  /// prédicat pour écarter un prénom d'un patronyme, et « Karim (YANG) » ou
+  /// « Solène M. Chau » repartaient en clair (sonde de #2179). Elle n'agit que
+  /// par ce qu'elle **ajoute** à [detect].
   final bool Function(String nomNormalise) estPrenom;
+
+  final PrenomInseeDetector? _avecListe;
 
   final PrenomsInsee _prenoms;
 
@@ -900,6 +915,45 @@ final class PrenomInseeDetector implements EntityDetector {
 
   @override
   List<DetectedEntity> detect(String text) {
+    var sortie = _lit(text);
+    if (_porteUnPrenomDeLaListe(text)) {
+      sortie = _ajoutees(text, sortie, _avecListe!._lit(text));
+    }
+    if (sortie.isNotEmpty) signalePrenomsInsee();
+    return sortie;
+  }
+
+  static final RegExp _motDeLettres = RegExp(r'[\p{L}\p{M}]+', unicode: true);
+
+  /// Évite la seconde lecture quand aucun mot du texte n'est dans la liste.
+  bool _porteUnPrenomDeLaListe(String text) =>
+      _avecListe != null &&
+      _motDeLettres
+          .allMatches(text)
+          .any((m) => prenomsAutresLangues.contains(normName(m[0]!)));
+
+  /// [base], intacte, plus ce que [avec] couvre en plus : l'empan entier quand
+  /// il contient tout ce qu'il recoupe (la résolution le préfère alors sans
+  /// rien découvrir), sinon ses seuls restes.
+  List<DetectedEntity> _ajoutees(
+      String text, List<DetectedEntity> base, List<DetectedEntity> avec) {
+    final entieres = <DetectedEntity>[];
+    final partielles = <DetectedEntity>[];
+    for (final e in avec) {
+      final recoupees =
+          base.where((b) => b.start < e.end && e.start < b.end).toList();
+      if (recoupees.any((b) => b.start <= e.start && b.end >= e.end)) continue;
+      (recoupees.every((b) => b.start >= e.start && b.end <= e.end)
+              ? entieres
+              : partielles)
+          .add(e);
+    }
+    final sortie = [...base, ...entieres]..sort((a, b) => a.start - b.start);
+    return partielles.isEmpty ? sortie : _completees(text, sortie, partielles);
+  }
+
+  /// Les lectures du détecteur, avec son [estPrenom].
+  List<DetectedEntity> _lit(String text) {
     final paires = <DetectedEntity>[];
     final enE = <DetectedEntity>[];
     final seuls = <DetectedEntity>[];
@@ -948,7 +1002,6 @@ final class PrenomInseeDetector implements EntityDetector {
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
     final minuscules = _prenomMinusculeNom(text).toList();
     if (minuscules.isNotEmpty) sortie = _completees(text, sortie, minuscules);
-    if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
 
