@@ -4524,6 +4524,13 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
 - Le mode par défaut est automatique et invisible ; l'aperçu avec validation
   manuelle avant envoi est une option de confort, pas une garantie de
   contrôle a priori sur chaque détection.
+- Reprise d'un nom sans son accent (P2-1547) : dans un dossier, « Lefévre »
+  appris reprend « Lefevre », et l'inverse, pour « é », « è » et « ë »
+  seulement (« ê », « ç », « ô » restent distincts). **Restent en clair** : une
+  variante qui est un mot du vocabulaire courant ou un verbe courant une fois
+  sans accent, et une variante derrière un déterminant (« le Lefevre »). Une
+  variante qui est un mot absent de ces listes (« mare » après « Maré ») est
+  masquée. Sans `Dossier`, rien ne change.
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
