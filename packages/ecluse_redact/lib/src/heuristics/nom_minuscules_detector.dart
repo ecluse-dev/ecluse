@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import '../drapeaux.dart';
+import '../ecluse.dart' show seLitCommeUnMot;
 import 'casse.dart';
 import 'communes_par_departement.dart';
 import 'french_first_names.dart';
@@ -1578,6 +1580,72 @@ final class NomMinusculesDetector implements EntityDetector {
       !_qualificatif(mot) &&
       !estVerbeConjugue(mot);
 
+  /// P2-1341 : le nom repris, écrit en minuscules, qui est ici un mot d'un
+  /// groupe nominal désignant une chose : « un petit pain », « le pain blanc »,
+  /// « petit déjeuner ». Le mot doit se lire comme un mot (règle de P2-1279) et
+  /// la chose figurer dans [_choses] : partout ailleurs il peut être le nom, et
+  /// reste masqué (« vu petit », « le petit dort », « les petit »).
+  static bool _motDUneChose(String texte, int debut, int fin) {
+    final mot = texte.substring(debut, fin);
+    if (mot != mot.toLowerCase() || !seLitCommeUnMot(mot)) return false;
+    final avant = texte.substring(debut > 40 ? debut - 40 : 0, debut);
+    final apres = texte.substring(fin, min(fin + 20, texte.length));
+    if (_locutionDerriere[mot]?.matchAsPrefix(apres) != null ||
+        (mot == 'petit' && avant.endsWith('petit à '))) {
+      return true;
+    }
+    final chose = _choseDerriere.matchAsPrefix(apres);
+    final determinant = _determinantSeul.firstMatch(avant);
+    if (chose != null &&
+        determinant != null &&
+        _accorde(determinant.group(1)!, mot)) {
+      return true;
+    }
+    // « un pain blanc. » : la chose devant, et rien qui continue la phrase.
+    final devant = _determinantEtChose.firstMatch(avant);
+    return devant != null &&
+        _finDeGroupe.matchAsPrefix(apres) != null &&
+        _accorde(devant.group(1)!, mot);
+  }
+
+  /// « les petit » peut être la famille Petit.
+  static bool _accorde(String determinant, String mot) =>
+      !const {'les', 'des', 'ces', 'ses', 'mes', 'tes', 'leurs', 'vos', 'nos'}
+          .contains(determinant.toLowerCase()) ||
+      mot.endsWith('s') ||
+      mot.endsWith('x');
+
+  static const String _determinants =
+      r'(un|une|le|la|les|des|du|ce|cet|cette|ces|son|sa|ses|mon|ma|mes|ton|ta|'
+      r'tes|leur|leurs|votre|vos|notre|nos|chaque)';
+
+  /// Des choses, jamais des personnes. Liste fermée, au singulier et au pluriel.
+  static const String _choses =
+      r'(?:pains?|vins?|draps?|linges?|sacs?|gilets?|bonnets?|tabliers?|'
+      r'pansements?|comprimés?|cachets?|yaourts?|fromages?|sucre|riz|'
+      r'papiers?|murs?|chocolats?|repas|peu|déjeuners?|verres?|bouts?|pots?)';
+
+  static final RegExp _determinantSeul = RegExp(
+      '(?<![\\p{L}])$_determinants[ \\t\\u00A0\\u202F]+\$',
+      caseSensitive: false,
+      unicode: true);
+  static final RegExp _determinantEtChose = RegExp(
+      '(?<![\\p{L}])$_determinants[ \\t\\u00A0\\u202F]+'
+      '(?:(?:petit|bon|gros|grand|demi)[ \\t\\u00A0\\u202F-]+)?$_choses'
+      '[ \\t\\u00A0\\u202F]+\$',
+      caseSensitive: false,
+      unicode: true);
+  static final RegExp _choseDerriere =
+      RegExp('[ \\t\\u00A0\\u202F]+$_choses(?![\\p{L}-])', unicode: true);
+  static final RegExp _finDeGroupe =
+      RegExp(r'[ \t\u00A0\u202F]*(?:[.,;!?)]|\r?\n|$)');
+  static final Map<String, RegExp> _locutionDerriere = {
+    'petit': RegExp(
+        r'(?:[ \u00A0-]déjeuners?|[ \u00A0]peu|[ \u00A0]à[ \u00A0]petit)'
+        r'(?![\p{L}-])',
+        unicode: true),
+  };
+
   /// P2-1241 : une même lecture n'est faite qu'une fois par appel à `redact`.
   /// La clé porte les deux réglages de l'instance ; chaque appel rend des
   /// entités neuves, la façade posant des notes sur leur identité.
@@ -2125,6 +2193,8 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!connus.contains(mot)) continue;
       final s = mots[k].start, e = mots[k].end;
       if (pris.any((p) => p.$1 < e && p.$2 > s)) continue;
+      // P2-1341 : « un petit pain » après « Mme Petit ».
+      if (_motDUneChose(original, s, e)) continue;
       trouves.add(DetectedEntity(
         type: EntityType.nom,
         start: s,

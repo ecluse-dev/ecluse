@@ -2747,7 +2747,7 @@ final Set<
     .toSet();
 
 /// Vrai si [bas], nom appris écrit en minuscules, se lit aussi comme un mot.
-bool _seLitCommeUnMot(String bas) {
+bool seLitCommeUnMot(String bas) {
   const avec = 'àâäéèêëîïôöùûüÿç';
   const sans = 'aaaeeeeiioouuuyc';
   final cle = [
@@ -2849,7 +2849,7 @@ List<DetectedEntity> _reprisesEnMinuscules(String vue, Set<String> noms) {
       continue;
     }
     final nom = vue.substring(debut, bout);
-    if (_seLitCommeUnMot(nom) &&
+    if (seLitCommeUnMot(nom) &&
         !_civiliteDevant.hasMatch(avant) &&
         (_determinantDevant.hasMatch(avant) ||
             _verbeApresUnNom.matchAsPrefix(vue, bout) == null)) {

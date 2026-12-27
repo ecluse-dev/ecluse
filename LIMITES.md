@@ -3948,8 +3948,18 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
     un point ou à un trait d'union.
   La liste des noms qui sont aussi des mots est fermée et écrite à la main : un
   mot qui y manque (« lever » y manquait au premier essai) est masqué dans les
-  phrases ordinaires. Le `Dossier` de la bibliothèque, lui, masquait et masque
-  encore « un petit pain » après « Mme Petit ».
+  phrases ordinaires.
+- **Un mot repris dans un groupe qui désigne une chose reste lisible** (P2-1341) :
+  « un petit pain blanc » après « Mme Petit » et « M. Blanc ». Seulement pour un
+  nom qui se lit comme un mot, dans trois formes : déterminant, mot, chose (« un
+  petit pain ») ; déterminant, chose, mot, fin de groupe (« le drap blanc. ») ;
+  « petit déjeuner », « petit peu », « petit à petit ». Les choses sont une liste
+  fermée (pain, vin, drap, linge, sac, gilet, bonnet, tablier, pansement,
+  comprimé, cachet, yaourt, fromage, sucre, riz, papier, mur, chocolat, repas,
+  peu, déjeuner, verre, bout, pot). **Partout ailleurs le mot reste masqué**, y
+  compris à tort (« le petit couloir », « des petit pois »). Coût accepté : une
+  personne écrite en minuscules devant l'une de ces choses, son nom faisant
+  adjectif (« le petit repas » pour le repas de M. Petit), part en clair.
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.

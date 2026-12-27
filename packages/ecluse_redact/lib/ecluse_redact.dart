@@ -12,7 +12,7 @@
 /// ```
 library;
 
-export 'src/ecluse.dart';
+export 'src/ecluse.dart' hide seLitCommeUnMot;
 export 'src/generalisation.dart';
 export 'src/generalisation_dates.dart';
 export 'src/heuristics/adresse_detector.dart';
