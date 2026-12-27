@@ -7169,6 +7169,13 @@ inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee :
 listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseigne des mêmes essais, 21 de plus qu'avant
 (le moteur en masquait déjà 428).
 
+**Prénom hors des listes près d'un nom (P2-1437).** « NOM⏎Prénom » ou « Prénom⏎NOM » en signature : le prénom est masqué quand le
+nom l'est déjà ; les deux le sont quand un téléphone suit aussitôt. Sur `Ecluse.redact`, 200 blocs inventés « NOM⏎Prénom » : 39 pas
+entièrement masqués avant, 7 après. **Restent en clair** : les deux mots inconnus au-dessus d'une adresse seule ; un prénom ou un nom
+qui est aussi un mot courant, un mot de service ou une grande commune ; « Prénom⏎NOM » dont le prénom est tout en capitales.
+**Masqué à tort** (restaurable) : deux mots inconnus, l'un en capitales, sur deux lignes juste au-dessus d'un téléphone (une enseigne
+de fantaisie).
+
 **Troisième mot d'un nom en capitales (P2-1376).** Sur une ligne faite de trois mots en capitales dont les deux premiers
 sont déjà masqués, le troisième l'est aussi. **Restent en clair** : un troisième mot de trois lettres ou moins, fini par « É »
 (« ANDRÉ »), ou présent dans les listes de mots courants, de métiers ou de mentions (500 patronymes de l'Insee tirés au
@@ -7180,6 +7187,10 @@ ces listes écrit après un nom (« PAUL MARTIN CARDIOLOGIE ») ; sur 58 mots ch
 majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
 une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
 en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
+
+**Initiale collée au nom (P2-1436).** « SZorbel » seul sur sa ligne est masqué quand le texte écrit aussi un mot à la même
+initiale suivi de ce nom (« Sophie Zorbel »), ou une adresse « s.zorbel@ » ou « szorbel@ ». **Reste en clair** hors des règles
+plus anciennes : sans l'une de ces deux preuves, ou avec d'autres mots sur la même ligne.
 
 ### Nom à particule ou « Prénom NOM » seul sur sa ligne (P2-1361, décision 336)
 
@@ -7215,6 +7226,11 @@ lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 
 **Coût** : « E. Coli » placé sous un tel en-tête serait masqué (sous « Germe » ou « Molécule », il reste lisible).
 **Pas couvert** : un en-tête hors de la liste, un nom sans initiale sous ces en-têtes, deux personnes dans une cellule.
 
+## Troisième mot d'une ligne en capitales (P2-1421, partiel)
+
+Quinze mots de transmission absents des fichiers de l'Insee restent lisibles derrière les deux noms. « REFUS », « DECES »,
+« SOMMEIL », « BAIN » ou « SALON » y sont portés comme patronymes : ils restent masqués. Sur 152 mots écrits sans relire
+la liste, 26 sont dans ces fichiers (17 %) : la cible de 5 % n'est pas atteignable par une liste.
 ## « J. Nom » avec son métier, et « Appelant : » (P2-1400)
 
 « J. Nom » seul sur sa ligne est masqué quand un métier d'une liste fermée le suit, et derrière « Appelant : »,

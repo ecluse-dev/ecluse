@@ -21,7 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1466, P2-1467, P2-1471, P2-1468
-NOTE DU PILOTE (décision 352) : quatre tâches livrées en une session. #2071 est fermée : ta mesure sur un jeu neuf était la bonne, et ta piste étroite devient P2-1466. Finis les contrôles de #2076 et #2078.
+NOTE DU PILOTE (décision 353) : P2-1436 et P2-1437 sont fusionnées avec les contrôles du pilote, P2-1421 aussi après sa sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1411, P2-1469, P2-1464, P2-1470
-NOTE DU PILOTE (décision 352) : P2-1457 est fusionnée ; ton arrêt sur P2-1447 était juste, ta proposition devient P2-1469. Finis les contrôles de #2075.
+LOT : P2-1411, P2-1469, P2-1477, P2-1475, P2-1474, P2-1476, P2-1470
+NOTE DU PILOTE (décision 353) : P2-1464 est fusionnée. #2075 est fermée après sa sonde : reprise en P2-1477, plus étroite.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
