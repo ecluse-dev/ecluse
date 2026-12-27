@@ -3547,3 +3547,32 @@ restent révisables par le mainteneur.
     1. **P2-1429** : « Élus présents : F. Nom, S. Nom » est masqué ; il fallait que « Présents » ouvre la ligne. Ajout du pilote : « Germes présents : E. Coli » reste lisible.
     2. **P2-1380** : un numéro RPPS à clé fausse sous une colonne « RPPS » est masqué.
     3. **P2-1322** : « M. Nom⇥Infirmière » laisse la fonction lisible, pour 51 fonctions absentes des trois fichiers de l’Insee ; « Cadre », « Médecin » et sept autres restent masqués, à la demande du mainteneur. Sa sonde (5 091 cas) ne trouve aucun nom redevenu lisible.
+
+349. **27 décembre, 13 h 56 (décision du pilote, révisable par le mainteneur).** Sans code : quatre mesures, huit fiches.
+    1. **Restauration** (P2-1441) : sur 300 réponses déformées, une seule a rendu la valeur d’une autre personne du même dossier. Mais avec la numérotation par défaut de la bibliothèque, une réponse venue d’un autre dossier est restaurée à tort 30 fois sur 30, sans signal ; la démo n’est pas touchée. P2-1465 dit que faire.
+    2. **Secrets** (P2-1445) : 149 sur 200 masqués ; P2-1460 et P2-1461 couvrent les 50 qui passent par forme.
+    3. **Mémoire de la démo** (P2-1440) : moins de 500 Mo dans tous les cas ; la page doit dire la taille acceptée (P2-1463).
+    4. **Mots de tête** (P2-1427) : la place ne change rien, la casse décide ; P2-1432 est complétée.
+
+350. **27 décembre, 14 h 20 (décision du pilote, révisable par le mainteneur).** Une fuite fermée, un avertissement ajouté.
+    1. **P2-1408** : un passeport écrit « 24 RT 58317 » et une carte bancaire écrite avec des points sont masqués derrière leur étiquette. La première sonde trouvait 64 compléments de numéro repartis en clair ; l’agent les a corrigés et le pilote les a rejoués : 64 sur 64 comme sur `main`.
+    2. **P2-1442** : un `.docx` dont du texte a été supprimé ou déplacé en suivi des modifications le signale. Ce texte n’est toujours pas envoyé.
+
+351. **27 décembre, 14 h 45 (décision du pilote, révisable par le mainteneur).** Un mot rendu lisible avec l’accord du mainteneur, une fuite refermée.
+    1. **P2-1375** : « Réf. 24/0153 » sous « c/ Nom » garde son étiquette, aux trois conditions du mainteneur (accent et point, début de la ligne suivante, numéro juste après). Sonde : 716 cas, rien de bloquant.
+    2. **Suite de P2-1429**, après sa sonde : une espace insécable devant « ; » laissait en clair les noms suivants d’une liste de présents ; ils sont masqués. « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne n’annoncent pas des personnes.
+    3. **P2-1374** (prénoms d’autres langues) est débloquée : le mainteneur a ouvert l’accès à Wikidata. Mesure d’abord.
+
+352. **27 décembre, 15 h 40 (décision du pilote, révisable par le mainteneur).** Sans code : deux mesures, huit fiches, quatre PR mises de côté.
+    1. **P2-1344 est gardée telle quelle** (P2-1457) : elle gagne 101 noms sur 120 et masque à tort 73 mots sur 120. La restreindre au milieu d’une phrase perdrait 82 noms : piste écartée.
+    2. **Prénoms rares** (P2-1446) : la fuite en casse de titre est sous 20 porteurs ; P2-1466 compile ces prénoms au lieu de deviner. #2071 est fermée : 59 enseignes masquées sur 200, c’est trop.
+    3. **P2-1447 et P2-1444** étaient mal écrites par le pilote (fichiers prévus incomplets, dossier ignoré par git). Reprises en P2-1469 et P2-1473.
+    4. **Troisième sonde**, à la demande du mainteneur : toutes les heures à la minute 33, sur la PR du milieu de la file.
+
+353. **27 décembre, 16 h 25 (décision du pilote, révisable par le mainteneur).** Deux fuites de signature fermées, seize mots rendus lisibles, la démo au doigt.
+    1. **P2-1437** : « NOM⏎Prénom » et « Prénom⏎NOM » au-dessus d’un téléphone, prénom rare compris, sont masqués. Ajout du pilote : « MENU⏎Réservations » et douze mots de vitrine restent lisibles.
+    2. **P2-1436** : « SZorbel », initiale collée au nom, est masqué quand le nom ou l’adresse le prouve.
+    3. **P2-1381** : « RPPS » n’est plus pris pour un nom devant son numéro. Correction du pilote après la sonde : « Ben RPPS » reste masqué.
+    4. **P2-1421** : quinze mots de transmission (« SOIF », « ERRANCE ») lisibles en troisième place ; aucun n’est une clé ni une partie d’une clé des fichiers de l’Insee. « REFUS » et « DECES », qui y sont, restent masqués.
+    5. **P2-1438** : au téléphone, chaque contrôle de la démo fait 44 points au moins.
+    6. **Mesures** : l’option des dates (P2-1456) masque de 50 à 100 % des dates ordinaires de huit familles, elle ne sera pas activée par défaut ; un nom seul, sans civilité ni prénom, part en clair (P2-1464), P2-1475 dit combien.
