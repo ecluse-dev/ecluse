@@ -290,8 +290,9 @@ final class IbanDetector implements EntityDetector {
   /// Voir la doc de la classe.
   final bool cleInvalideFr;
 
-  /// Rend aussi les cartes bancaires ([CarteBancaireDetector], P2-1007) et les
-  /// BIC ([BicDetector], P2-1008, de type [EntityType.identifiant]). Une
+  /// Rend aussi les cartes bancaires ([CarteBancaireDetector], P2-1007), les
+  /// BIC ([BicDetector], P2-1008, de type [EntityType.identifiant]) et les RIB
+  /// français à clé juste (P2-1407, de type [EntityType.iban]). Une
   /// option pour la même raison que [cleInvalideFr] : un détecteur de plus ne
   /// tiendrait plus dans les 200 caractères de la description du moteur.
   final bool cartes;
@@ -325,10 +326,56 @@ final class IbanDetector implements EntityDetector {
 
   static final RegExp _separators = RegExp(r'[ \-./]');
 
+  /// RIB sans IBAN (P2-1407) : banque (5 chiffres), guichet (5 chiffres),
+  /// compte (11 alphanumériques), clé (2 chiffres), collés ou séparés par un
+  /// tiret ou un à trois blancs, jamais par une fin de ligne. Seul ce
+  /// découpage est lu : la clé ne discrimine qu'à un sur 97, un groupement
+  /// quelconque masquerait des suites de chiffres ordinaires.
+  static final RegExp _candidateRib = RegExp(
+    r'(?<![A-Za-z0-9])[0-9]{5}'
+    '$_separateurRib[0-9]{5}'
+    '$_separateurRib[0-9A-Za-z]{11}'
+    '$_separateurRib[0-9]{2}(?![0-9A-Za-z])',
+  );
+
+  static const _separateurRib = r'(?:-|[ \t\u00A0\u202F]{0,3})';
+
+  static final RegExp _separateursRib = RegExp(r'[ \t\u00A0\u202F-]');
+
+  /// Clé RIB : les 23 caractères, lettres du compte remplacées (A et J valent
+  /// 1, B, K et S 2… I, R et Z 9), sont divisibles par 97.
+  static bool _isValidRib(String rib) {
+    var reste = 0;
+    for (final unite in rib.toUpperCase().codeUnits) {
+      var v = unite - 0x30;
+      if (unite >= 0x41) {
+        final rang = unite - 0x41; // A = 0 … Z = 25
+        v = rang < 18 ? rang % 9 + 1 : (rang + 1) % 9 + 1;
+      }
+      reste = (reste * 10 + v) % 97;
+    }
+    return reste == 0;
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final compaction = DigitCompaction(text);
     final results = <DetectedEntity>[];
+    if (cartes) {
+      for (final m in _candidateRib.allMatches(text)) {
+        final brut = m.group(0)!;
+        if (!_isValidRib(brut.replaceAll(_separateursRib, ''))) continue;
+        results.add(
+          DetectedEntity(
+            type: EntityType.iban,
+            start: m.start,
+            end: m.end,
+            value: brut,
+            confidence: 1.0,
+          ),
+        );
+      }
+    }
     if (cleInvalideFr) {
       results.addAll(const IbanCleInvalideDetector().detect(text));
     }
