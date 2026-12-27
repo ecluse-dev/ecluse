@@ -207,22 +207,24 @@ abstract final class Apercu {
           text, entites, dossier, documents, risque, moteur, familles);
     }
 
+    // P2-1490 : la même mémoire des lectures que l'envoi (P2-1082), vidée avec
+    // la détection. Sans elle, une longue prose est relue six fois plus
+    // longtemps que par [Ecluse.redact].
+    Future<List<DetectedEntity>> detecter(_Etat etat) async => Ecluse._etendues(
+        text,
+        await avecMemoire(() => Ecluse._detecter(text, etat, detectors, extra)),
+        familles);
+
     if (dossier == null) {
       final etat = _Etat();
-      return construire(
-          Ecluse._etendues(text,
-              await Ecluse._detecter(text, etat, detectors, extra), familles),
-          0,
-          etat);
+      return construire(await detecter(etat), 0, etat);
     }
     // Détection, lecture du compteur et simulation dans la même section
     // sérialisée.
     return dossier._serialise(() async {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      final entites = Ecluse._etendues(
-          text, await Ecluse._detecter(text, etat, detectors, extra), familles);
-      return construire(entites, etat.documents, etat);
+      return construire(await detecter(etat), etat.documents, etat);
     });
   }
 
