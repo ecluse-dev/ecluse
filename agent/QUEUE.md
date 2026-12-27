@@ -1600,7 +1600,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1532 | code | Planning : « A92734⇥Soir » n’est pas une adresse (décision 361) | - | à faire |
 | P2-1533 | code | Fuite : dates de naissance d’un planning PDF aux colonnes douteuses (décision 361) | P2-1511 | à faire |
 | P2-1534 | mesure | « Mme David marche » : un verbe masqué avec le nom quand la phrase se répète (décision 361) | - | à faire |
-| P2-1535 | mesure | PDF : le nom de famille seul sur sa ligne après une cellule repliée (décision 361) | - | à faire |
+| P2-1535 | mesure | PDF : le nom de famille seul sur sa ligne après une cellule repliée (décision 361) | - | PR ouverte |
 | P2-1536 | code | Fiche « libellé | valeur » : un prénom seul à droite garde le libellé masqué (décision 361) | - | à faire |
 | P2-1537 | spec | Dossier : « Mme Julie Zorbel » et « Julie Zorbel » sont la même personne (décision 361) | - | à faire |
 | P2-1538 | mesure | Démo : ce que gagnerait un dossier entre deux envois (décision 361) | - | à faire |
