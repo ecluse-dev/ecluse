@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1432, P2-1431, P2-1411, P2-1426, P2-1427
-NOTE DU PILOTE (décision 345) : #1973 et #2035 sont fermées après leur sonde. P2-1401, P2-1404, P2-1412 et P2-1413 attendent la leur.
+LOT : P2-1432, P2-1431, P2-1411, P2-1427, P2-1447, P2-1457
+NOTE DU PILOTE (décision 347) : P2-1426 est fusionnée : la règle de P2-1344 est gardée.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -62,7 +62,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-1442, P2-1441, P2-1445, P2-1440
-NOTE DU PILOTE (décision 345) : P2-1424 et P2-1425 sont fusionnées. P2-1392 et P2-1423 attendent leur sonde.
+NOTE DU PILOTE (décision 347) : #2048 est fermée et P2-1423 abandonnée : la sonde montre que ce refus protège des listes de personnes. Ta règle n’est pas en cause, c’est l’idée du pilote qui l’était.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
@@ -101,8 +101,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1433, P2-1434, P2-1380, P2-1429, P2-1420, P2-1428
-NOTE DU PILOTE (décision 345) : P2-1433 et P2-1434 partent de `main` : #2030 (P2-1408) touche le même fichier, le pilote résout le conflit.
+LOT : P2-1433, P2-1434, P2-1451, P2-1449, P2-1448, P2-1450
+NOTE DU PILOTE (décision 347) : P2-1420 et P2-1428 sont fusionnées. Finis d’abord les contrôles et la description de #2053 et #2054.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
 NOTE DU PILOTE (décision 328) : P2-1189 est fusionnée depuis ta branche. Ouvre la PR de P2-1294 : elle démasque, il lui faut une sonde.
@@ -119,8 +119,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1415, P2-1416, P2-1395, P2-1417, P2-1418, P2-1419
-NOTE DU PILOTE (décision 343) : P2-1393 et P2-1402 sont fusionnées. #2018 est fermée après sa sonde : reprise en P2-1416. P2-1403 passe à la prochaine décision avec code.
+LOT : P2-1415, P2-1416, P2-1452, P2-1455, P2-1417, P2-1453, P2-1454, P2-1456, P2-1395
+NOTE DU PILOTE (décision 347) : P2-1418 et P2-1419 sont fusionnées : la première montre une promesse trop forte, P2-1452 la retire.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
 NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.
 NOTE DU PILOTE (décision 329) : P2-1304 et P2-1305 sont fusionnées.

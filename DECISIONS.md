@@ -3534,3 +3534,11 @@ restent révisables par le mainteneur.
     1. **P2-1400** : « J. Nom, IDE » en signature et « Appelant : J. Nom » sont masqués ; un germe (« E. Coli ») reste lisible.
     2. **P2-1392** : dans un tableau, le téléphone ne prend plus la date de la colonne voisine sous son jeton ; aucun chiffre n’est démasqué.
     3. **P2-1397** : après un ajout ou un refus dans l’aperçu, la page propose les autres occurrences du même nom, sans rien changer d’office. **P2-1398** : un mot se masque au clavier seul, et la case « Vérifier » est retenue.
+
+347. **27 décembre, 13 h 55 (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures, deux specs, onze fiches.
+    1. **Score de ré-identification** (P2-1418) : il annonce « faible » quand un code postal, une année de naissance ou une maladie rare restent en clair sans être comptés. P2-1452 retire cette promesse trop forte, avant d’améliorer le compte (P2-1453, P2-1454). Choix du pilote : « au mieux moyen », avec le motif.
+    2. **« fêtera ses 83 ans le 14/03/2027 »** (P2-1419) donne la date de naissance entière, même avec l’option : P2-1455.
+    3. **Patronyme sans titre** (P2-1420, P2-1428) : en clair 120 fois sur 200 après « relève », 180 sur 200 derrière un mot de dossier. Le vocabulaire courant d’abord (P2-1449), les règles ensuite.
+    4. **P2-1344** (P2-1426) : 98 personnes sur 100 masquées en entier avec la règle, 12 sans elle ; elle masque à tort un mot ordinaire dans 16 phrases sur 100, 7 après P2-1404. Elle est gardée.
+    5. **#1998 fermée après sa sonde** (P2-1385) : reprise en P2-1447, sur la cellule brute.
+    6. **#2048 fermée après sa sonde, P2-1423 abandonnée** : le refus de la prose à virgules protège des listes de personnes que rien d’autre ne masque. Un refus de trop vaut mieux que ces 45 fuites.
