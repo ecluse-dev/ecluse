@@ -1,0 +1,40 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+/// Pour chaque mot visé : les lignes de règle qui créent une entité le couvrant.
+Future<void> main(List<String> a) async {
+  final vues = <(int, int, String)>[];
+  String? courant;
+  DetectedEntity.observe = (e) {
+    if (courant == null || courant!.indexOf(e.value) < 0) return;
+    final cadres = [
+      for (final l in StackTrace.current.toString().split('\n'))
+        if (l.contains('ecluse_redact') &&
+            !l.contains('origine.dart'))
+          RegExp(r'/src/(?:heuristics/)?([a-z_]+)\.dart:(\d+)').firstMatch(l)
+    ].whereType<RegExpMatch>().take(2).map((m) => '${m[1]}:${m[2]}').toList();
+    vues.add((e.start, e.end, cadres.isEmpty ? 'core' : cadres.join('<')));
+  };
+  for (final l in File(a[0]).readAsLinesSync()) {
+    final o = jsonDecode(l) as Map<String, dynamic>;
+    final t = o['text'] as String;
+    vues.clear();
+    courant = t;
+    final r = await Ecluse.redact(t);
+    final mots = <List<Object>>[];
+    for (final m in RegExp(r'[\p{L}\p{M}\p{N}_]+', unicode: true).allMatches(t)) {
+      if (!r.entities.any((e) => e.start < m.end && e.end > m.start)) continue;
+      mots.add([
+        m.start,
+        m.end,
+        {
+          for (final (d, f, o) in vues)
+            if (d < m.end && f > m.start) o
+        }.toList()
+      ]);
+    }
+    print(jsonEncode({'id': o['id'], 'mots': mots}));
+  }
+}
