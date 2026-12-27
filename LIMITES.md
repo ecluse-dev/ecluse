@@ -7047,3 +7047,15 @@ listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseign
 majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
 une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
 en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
+
+### Nom à particule ou « Prénom NOM » seul sur sa ligne (P2-1361, décision 336)
+
+Une ligne seule « Prénom de la NOM » ou « Prénom NOM » est masquée quand elle ouvre un bloc et
+qu'un téléphone, une adresse, un courriel ou une date de naissance suit dans les quatre lignes.
+Mesure sur `Ecluse.redact`, 200 blocs inventés : 43 pas entièrement masqués avant, 9 après.
+
+- Restent en clair : un prénom absent des listes (« SOANIG DIALLO »), même à particule ; deux mots
+  tout en capitales sans particule, hors des formes de la signature (P2-1346) ; la même ligne sans
+  coordonnées ni naissance dessous.
+- Masqué à tort (restaurable) : une enseigne ou un titre qui commence par un prénom, avec particule,
+  au-dessus de coordonnées (« PIERRE DE TAILLE »).
