@@ -865,12 +865,20 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   et **fausse** reste intact, conformément à P2-42 (« une clé fausse n'est
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
-  voir pièce jointe », un montant, une date) n'est jamais masqué. Limite
-  assumée : le candidat n'est reconnu qu'avec un séparateur simple (espace,
-  point, tiret) entre groupes de chiffres, sans passer par
-  `DigitCompaction` — un identifiant aux espaces internes insécables ou
-  multiples n'est pas couvert par cette exception (il reste couvert si sa
-  clé est valide, par le détecteur strict correspondant).
+  voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **Blancs (P2-1379).** Pour le NIR, le RPPS et l'ADELI, les groupes de
+  chiffres peuvent être séparés par des blancs en nombre quelconque
+  (insécables, fines, tabulations, espaces doublées), un point ou un trait
+  d'union, même insécable (U+2011). Mesure (`Ecluse.redact`, 200 numéros à clé
+  fausse par forme, fabriqués) : RPPS derrière « RPPS », « RPPS : », « N° RPPS :
+  », « ADELI/RPPS : », avec U+00A0, U+202F ou espaces doublées, 189 en clair et
+  11 en partie → 0 ; avec U+2011, 195 en clair et 5 en partie → 0 ; ADELI et
+  NIR à U+2011 : 200 en clair → 0. **Pas couvert** : l'IBAN garde le séparateur
+  simple entre ses groupes (son corps admet des lettres) ; un tiret entouré
+  d'espaces, un demi-cadratin, une barre oblique entre les groupes ; un
+  **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
+  l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
+  colonne « RPPS » (P2-1380).
   **Lecture par OCR (P2-191).** Derrière le même libellé fort, et là
   seulement, sont aussi acceptés : la lettre O ou o pour 0 et l ou I pour 1
   (corps d'un NIR ou d'un RPPS, clé d'un IBAN : « FRO2… » ; le corps d'un IBAN
