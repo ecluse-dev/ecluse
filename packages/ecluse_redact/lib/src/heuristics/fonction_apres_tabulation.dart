@@ -27,11 +27,14 @@ final RegExp _blancs = RegExp(r'[ \t\u00A0\u202F]+');
 /// dans le nom (200 lignes sur 200, mesure P2-1507). Liste fermée. Plusieurs de
 /// ces mots (« Matin », « Soir ») sont aussi des patronymes : ils ne sont donc
 /// rendus au texte que derrière un nom **déjà complet**, de deux mots au moins.
+/// « N » seul n'y est pas : c'est aussi l'initiale de « Perrusset⇥N. Le Goff »,
+/// qu'il rendrait au texte.
+///
 const Set<String> _codesDePlanning = {
   'matin', 'soir', 'nuit', 'jour', 'journée', 'repos', 'formation', 'congé', //
   'congés', 'ca', 'cp', 'rtt', 'rh', 'récup', 'récupération', 'férié',
   'astreinte', 'maladie', 'absent', 'absente', 'absence',
-  'm1', 'm2', 'j1', 'j2', 's1', 's2', 'n', 'n1', 'n2',
+  'm1', 'm2', 'j1', 'j2', 's1', 's2', 'n1', 'n2',
 };
 
 /// [entite] arrêtée avant la tabulation quand tout ce qui la suit est une

@@ -34,4 +34,9 @@ void main() {
       }
     });
   }
+
+  test('« N. » est une initiale, pas un code : elle reste masquée', () async {
+    final r = await Ecluse.redact('Mme Quorvaux\tN. Brenholec');
+    expect(r.maskedText, isNot(contains('N.')), reason: r.maskedText);
+  });
 }
