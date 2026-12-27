@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1532, P2-1531, P2-1518, P2-1519, P2-1520, P2-1521, P2-1522
-NOTE DU PILOTE (décision 361) : P2-1532 et P2-1531 d’abord : les plannings sont la cible. #2116 attend sa sonde.
+LOT : P2-1539, P2-1532, P2-1531, P2-1542, P2-1549, P2-1540, P2-1541
+NOTE DU PILOTE (décision 363) : **P2-1539 d’abord** : le NIR est la donnée la plus sensible. P2-1520, P2-1521 et P2-1522 sont fusionnées. #2156 (P2-1518) et #2160 (P2-1519) passent à la décision 364 : pars de `main` une fois qu’elles y sont pour P2-1540 et P2-1541.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1526, P2-1536, P2-1529, P2-1498, P2-1530, P2-1411
-NOTE DU PILOTE (décision 361) : #2143 (P2-1495) est abandonnée et #2096 (P2-1469) fermée après leur sonde : P2-1536 la resserre. #2074 passe à la décision 362.
+LOT : P2-1546, P2-1545, P2-1547, P2-1536, P2-1548, P2-1498, P2-1411
+NOTE DU PILOTE (décision 363) : P2-1529 et P2-1530 sont fusionnées. **P2-1546 d’abord** : ce que l’utilisateur a désigné ne doit pas repartir. P2-1545 reprend P2-1526 avec le bon fichier.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1511, P2-1533, P2-1516, P2-1535, P2-1512, P2-1517
-NOTE DU PILOTE (décision 361) : **P2-1511 d’abord**, puis P2-1533. P2-1503 est fusionnée. #2139 (P2-1501) est abandonnée après sa sonde ; #2142 attend la sienne.
+LOT : P2-1533, P2-1543, P2-1544
+NOTE DU PILOTE (décision 363) : P2-1535 et P2-1512 sont fusionnées. #2155 (P2-1511), #2159 (P2-1516) et #2165 (P2-1517) passent à la décision 364 ; P2-1533 et P2-1543 sont prenables dès qu’elle y est. D’ici là, P2-1544. #2142 (P2-1502) est abandonnée après sa sonde.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1506, P2-1538
-NOTE DU PILOTE (décision 361) : P2-1507, P2-1523 et P2-1524 sont fusionnées : trois mesures très utiles. P2-1505 l’est aussi (décision 362) : P2-1506 est prenable.
+LOT : P2-1506, P2-1538, P2-1550
+NOTE DU PILOTE (décision 363) : P2-1505 est fusionnée : P2-1506 est prenable.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.

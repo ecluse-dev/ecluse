@@ -1,0 +1,193 @@
+// P2-1522 : signatures, la même mesure à graine neuve (P2-1471 et P2-1483). Chemin `Ecluse.redact(texte)` seul
+// (texte seul, sans dossier). Graine 1522, personnes inventées ; enseignes, métiers et fins de message neufs, écrits
+// par l'agent. Rien n'est corrigé. Racine du dépôt, après `melos bootstrap` :
+//   cp agent/specs/P2-1522-mesure.dart.txt /tmp/p2-1522.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1522.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/name_detector.dart';
+
+String titre(String m) => m[0].toUpperCase() + m.substring(1).toLowerCase();
+
+String plat(String m) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  return [
+    for (final c in m.toLowerCase().split(''))
+      avec.contains(c) ? sans[avec.indexOf(c)] : c
+  ].join();
+}
+
+
+const syl = ['ko', 'ril', 'maz', 'peu', 'vin', 'tso', 'hel', 'dou', 'gran', 'ys'];
+const courants = ['garnier', 'faure', 'rousseau', 'mercier', 'guerin', 'muller',
+    'henry', 'perrin', 'morin', 'clement'];
+const metiers = ['Diététicienne', 'Kinésithérapeute', 'Psychomotricien',
+    'Aide-soignante', 'Neuropsychologue', 'Pharmacien', 'Animatrice',
+    'Moniteur éducateur', 'Directrice adjointe', 'Agent hôtelier'];
+const tel = '06 39 98 57 03';
+const mail = 'accueil@exemple.test';
+
+const tetes = ['Librairie', 'Menuiserie', 'Fromagerie', 'Conserverie', 'Coopérative',
+    'Mutuelle', 'Fondation', 'Ludothèque', 'Ressourcerie', 'Blanchisserie',
+    'Plateforme', 'Antenne', 'Dispositif', 'Unité', 'Secteur', 'Accueil',
+    'Relais', 'Comptoir', 'Verger', 'Manufacture'];
+const queues = ['Amarante', 'Cascade', 'Tournesol', 'Boussole', 'Passiflore',
+    'Alizé', 'Garance', 'Sittelle', 'Rivage', 'Myrtille'];
+const adjectifs = ['Heureuse', 'Excellente', 'Agréable', 'Joyeuse', 'Paisible',
+    'Studieuse', 'Sereine', 'Radieuse', 'Tranquille', 'Chaleureuse'];
+const moments = ['Rentrée', 'Reprise', 'Trêve', 'Matinée', 'Quinzaine',
+    'Permanence', 'Astreinte', 'Tournée', 'Formation', 'Pause',
+    'Coupure', 'Transition', 'Convalescence', 'Traversée', 'Clôture',
+    'Réunion', 'Visite', 'Escapade', 'Saison', 'Veillée'];
+
+/// [valeurs] : les morceaux qui doivent être masqués.
+typedef Bloc = ({String texte, List<String> valeurs});
+
+final places = <String, String Function(String, String)>{
+  'après « Cordialement, »': (b, c) => 'Le compte rendu est joint.\n\nCordialement,\n\n$b\n$c',
+  'après « -- »': (b, c) => 'Le compte rendu est joint.\n\n--\n$b\n$c',
+  'en tête du message': (b, c) => '$b\n$c',
+  'en fin de texte, sans coordonnées': (b, c) => 'Le compte rendu est joint.\n\n$b',
+};
+
+Future<Set<int>> couverts(String t) async => {
+      for (final e in (await Ecluse.redact(t)).entities)
+        for (var i = e.start; i < e.end; i++) i
+    };
+
+bool masque(Set<int> c, String t, String v) {
+  final d = t.indexOf(v);
+  return [for (var i = 0; i < v.length; i++) i]
+      .every((i) => v[i] == ' ' || c.contains(d + i));
+}
+
+bool touche(Set<int> c, String t, String v) {
+  final d = t.indexOf(v);
+  return [for (var i = 0; i < v.length; i++) i]
+      .any((i) => v[i] != ' ' && v[i] != '\n' && c.contains(d + i));
+}
+
+Future<void> main() async {
+  final rare = <String>{};
+  for (final l in utf8
+      .decode(gzip.decode(File(
+              'packages/ecluse_reference/assets/first_names_effectifs.tsv.gz')
+          .readAsBytesSync()))
+      .split('\n')) {
+    if (l.startsWith('#') || l.isEmpty) continue;
+    final c = l.split('\t');
+    if (int.parse(c[1].trim()) < 20) rare.add(plat(c.first));
+  }
+  final hasard = Random(1522);
+  final connus = ['helene', 'olivier', 'fabien', 'aurelie', 'sandra', 'mathieu',
+      'elodie', 'vincent', 'caroline', 'antoine', 'patrick', 'valerie', 'romain',
+      'celine', 'damien', 'christine', 'jerome', 'audrey', 'michel', 'florence']
+    ..retainWhere(NameDetector.estPrenomConnu);
+  final rares = rare
+      .where((p) => RegExp(r'^[a-z]{4,}$').hasMatch(p) &&
+          !NameDetector.estPrenomConnu(p))
+      .toList()
+    ..sort()
+    ..shuffle(hasard);
+  String nom(int i) => titre(i < 100
+      ? courants[i % 10]
+      : List.generate(3, (_) => syl[hasard.nextInt(10)]).join());
+  final noms = [for (var i = 0; i < 200; i++) nom(i)];
+  final sources = {
+    'connus (${connus.length})': [for (var i = 0; i < 200; i++) titre(connus[i % connus.length])],
+    'rares (5 à 19)': [for (var i = 0; i < 200; i++) titre(rares[i])],
+  };
+  final enseignes = [for (final a in tetes) for (final b in queues) '$a $b'];
+  final fins = [for (final a in adjectifs) for (final b in moments) '$a $b'];
+  final formes = <String, (Bloc Function(List<String>, int), List<String>, String)>{
+    'deux personnes « A B et C D »': (
+      (p, i) {
+        final j = (i + 101) % 200;
+        return (
+          texte: '${p[i]} ${noms[i]} et ${p[j]} ${noms[j]}',
+          valeurs: ['${p[i]} ${noms[i]}', '${p[j]} ${noms[j]}']
+        );
+      },
+      places.keys.toList(),
+      tel
+    ),
+    'prénom et nom sur deux lignes': (
+      (p, i) => (texte: '${p[i]}\n${noms[i]}', valeurs: [p[i], noms[i]]),
+      places.keys.toList(),
+      tel
+    ),
+    'métier au bout « A B - Métier »': (
+      (p, i) => (
+            texte: '${p[i]} ${noms[i]} - ${metiers[i % 10]}',
+            valeurs: ['${p[i]} ${noms[i]}']
+          ),
+      places.keys.toList(),
+      tel
+    ),
+    'courriel seul dessous': (
+      (p, i) => (texte: '${p[i]} ${noms[i]}', valeurs: ['${p[i]} ${noms[i]}']),
+      places.keys.where((k) => !k.startsWith('en fin')).toList(),
+      mail
+    ),
+    'en minuscules « a b »': (
+      (p, i) {
+        final v = '${p[i]} ${noms[i]}'.toLowerCase();
+        return (texte: v, valeurs: [v]);
+      },
+      ['après « Cordialement, »', 'en fin de texte, sans coordonnées'],
+      ''
+    ),
+  };
+
+  String poser(String place, String bloc, String coord) =>
+      places[place]!(bloc, coord).trimRight();
+
+  stdout.writeln('## Blocs sur 200 dont une partie au moins du nom reste en clair');
+  for (final f in formes.entries) {
+    for (final place in f.value.$2) {
+      final res = <String>[];
+      for (final s in sources.entries) {
+        var n = 0, rien = 0;
+        for (var i = 0; i < 200; i++) {
+          final b = f.value.$1(s.value, i);
+          final t = poser(place, b.texte, f.value.$3);
+          final c = await couverts(t);
+          if (!b.valeurs.every((v) => masque(c, t, v))) n++;
+          if (!b.valeurs.any((v) => touche(c, t, v))) rien++;
+        }
+        res.add('${s.key} : $n (dont rien de masqué $rien)');
+      }
+      stdout.writeln('${f.key} | $place | ${res.join(' | ')}');
+    }
+  }
+
+  for (final (titreLot, sp) in [('200 enseignes et services', enseignes), ('200 fins de message', fins)]) {
+    final formesSans = <String, String Function(int)>{
+      'deux personnes « A B et C D »': (i) => '${sp[i]} et ${sp[(i + 101) % 200]}',
+      'prénom et nom sur deux lignes': (i) => sp[i].replaceFirst(' ', '\n'),
+      'métier au bout « A B - Métier »': (i) => '${sp[i]} - ${metiers[i % 10]}',
+      'courriel seul dessous': (i) => sp[i],
+      'en minuscules « a b »': (i) => sp[i].toLowerCase(),
+    };
+    stdout.writeln('\n## $titreLot sans personne : blocs dont un caractère au moins est masqué à tort');
+    for (final f in formes.entries) {
+      for (final place in f.value.$2) {
+        var n = 0;
+        for (var i = 0; i < 200; i++) {
+          final b = formesSans[f.key]!(i);
+          final t = poser(place, b, f.value.$3);
+          final c = await couverts(t);
+          final valeurs = f.key.startsWith('deux personnes')
+              ? [sp[i], sp[(i + 101) % 200]]
+              : [b.split(' - ').first];
+          if (valeurs.any((v) => touche(c, t, v))) n++;
+        }
+        stdout.writeln('${f.key} | $place | $n');
+      }
+    }
+  }
+}

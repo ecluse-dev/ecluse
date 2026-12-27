@@ -3644,3 +3644,12 @@ restent révisables par le mainteneur.
     2. **P2-1448** : un prénom de l’Insee seul sur la dernière ligne est masqué, 198 sur 200 en clair avant, 0 après. Coût : « Paris », « Santé », « Parfait » à cette place. Les mois restent lisibles (ajout du pilote).
     3. **P2-1432** : 51 mots (« Ajoute », « Aussi », « Rappelle »…) restent lisibles devant un prénom ; aucun n’est une clé ni une partie de clé de l’Insee. Sonde sans défaut bloquant. Ajout du pilote : rien ne change devant une tabulation, où la grille de contrôle montrait un nom voisin démasqué.
     4. **P2-1454** : le score rend « non évaluable » quand les indices sont partagés entre la personne et un proche.
+
+363. **27 décembre, 22 h 20 (décision du pilote, révisable par le mainteneur).** Sans code : cinq mesures, deux specs, douze fiches.
+    1. **Un NIR sans sa clé part en clair derrière « NIR : »** (P2-1520), 200 fois sur 200. À clé juste, il est masqué dans presque toutes les écritures. P2-1539 passe devant.
+    2. **Un nom ajouté à la main dans l’aperçu n’est pas appris par le dossier** (P2-1529) : il repart en clair à la pièce suivante. P2-1546.
+    3. **Dossier** (P2-1530) : un accent perdu ou ajouté suffit à démasquer un nom appris. P2-1547.
+    4. **Nom replié dans une cellule PDF** (P2-1535) : 60 sur 86 en clair, P2-1543. **Émoji dans un PDF** (P2-1512) : lisible sans perte sous trois conditions, P2-1544.
+    5. **Signaler un patronyme seul** (P2-1529) : 43 % des textes sans personne seraient signalés au seuil le plus haut. Question posée au mainteneur ; rien n’est codé.
+    6. **P2-1502 est abandonnée** : la sonde trouve 198 cas où un nom ou une voie collé à « ed25519 » repart en clair, pour un gain qui ne touche que des clés techniques.
+    7. **P2-1526 est reprise en P2-1545** : le fichier en cause n’était pas prévu, erreur du pilote.
