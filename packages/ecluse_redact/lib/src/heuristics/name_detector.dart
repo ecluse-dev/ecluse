@@ -4103,6 +4103,9 @@ final class NameDetector implements EntityDetector {
     return _partiesDeService.contains(plat) ||
         _estOrdinaire(plat) ||
         _estMotOrdinaire(plat) ||
+        // « Réservations » : un pluriel dont le singulier est courant.
+        (plat.endsWith('s') &&
+            !_motInconnu(mot.substring(0, mot.length - 1))) ||
         const {'nord', 'sud', 'est', 'ouest'}.contains(plat);
   }
 
@@ -7793,8 +7796,9 @@ final class NameDetector implements EntityDetector {
       if (noyau.isEmpty) continue;
       // P2-1381 : « RPPS : 1-00-00-00-00-08 », dont les trois premiers groupes
       // ont la forme d'une date, faisait du sigle un nom. Seul « RPPS » seul
-      // est écarté : à côté d'un autre mot, ce mot garde sa lecture.
-      if (noyau.every((w) => w.toUpperCase() == 'RPPS')) continue;
+      // est écarté : à côté d'un autre mot, particule comprise (« Ben RPPS »),
+      // l'ensemble garde sa lecture.
+      if (mots.every((w) => w.toUpperCase() == 'RPPS')) continue;
       // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
       // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
       // était lu « nom » : 49 documents du corpus « identifiant suivi »).

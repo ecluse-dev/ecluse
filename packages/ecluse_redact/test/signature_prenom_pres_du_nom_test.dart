@@ -53,6 +53,7 @@ void main() {
       ('MAIRIE', 'Nord'),
       ('CABINET', 'Orientation'),
       ('SECRÉTARIAT', 'Social'),
+      ('MENU', 'Réservations'),
     ]) {
       for (final t in [
         '$a\n$b\n06 39 98 00 01',

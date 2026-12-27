@@ -17,7 +17,10 @@ void main() {
 
     test('un patronyme devant le même numéro reste masqué (« $sep »)',
         () async {
-      for (final nom in ['Zorvan', 'ZORVAN', 'Zorvan RPPS', 'Adeli']) {
+      for (final nom in [
+        'Zorvan', 'ZORVAN', 'Zorvan RPPS', 'Adeli', //
+        'Ben RPPS', 'Al RPPS', 'Da RPPS',
+      ]) {
         final t = '$nom : ${['1', '00', '00'].join(sep)}';
         final r = await Ecluse.redact(t);
         expect(r.maskedText, isNot(contains(nom.split(' ').first)));
