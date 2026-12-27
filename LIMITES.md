@@ -7336,3 +7336,9 @@ partie commence exprès par un mot qui est aussi un prénom rare), 8 de plus son
 Aux places de P2-1466, les deux noms sont lus quand les **deux** prénoms sont au fichier des prénoms. Si l'un d'eux n'y
 est pas, la ligne n'est pas lue et le prénom rare de l'autre part en clair. Trois personnes sur une ligne, « & » et « / »
 ne sont pas lus.
+
+## Courriel seul sous un prénom rare (P2-1482)
+
+Un courriel dans les quatre lignes du bloc prouve un « Prénom Nom » à prénom rare, comme un téléphone. Une adresse
+postale ne suffit pas pour un prénom rare. Sur les 200 fins de message de P2-1446 placées au-dessus d'un courriel
+(dont une partie commence exprès par un mot qui est aussi un prénom rare), 9 de plus sont masquées (63 → 72).
