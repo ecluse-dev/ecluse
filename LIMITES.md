@@ -130,6 +130,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Prénom seul sur la dernière ligne** (P2-1448) : masqué quand il est dans la table intégrée des prénoms de l'Insee
+  (20 naissances au moins). Un diminutif ou un prénom plus rare reste en clair. À l'inverse, un mot qui est aussi un
+  prénom est masqué à tort à cette place : « Noël », « Santé », « Parfait », « Paris », « Victoire » (14 sur 200
+  dernières lignes ordinaires essayées, avant d'écarter les mois, qui restent lisibles : « Planning⏎Avril »).
+  Sous une ligne faite d'un seul mot en capitales (« ALLARD⏎Timéo ») ou en sigle connu (« IDE »), rien ne change.
 - **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
@@ -7309,6 +7314,13 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+**Mot de tête devant un prénom (P2-1432).** Cinquante et un mots qui ne sont ni une clé des fichiers de
+l'Insee ni une partie d'une clé (« Ajoute », « Contacte », « Aussi », « Parmi »…) restent lisibles devant un
+prénom. La liste est fermée : un autre verbe ou adverbe est encore masqué avec le nom. Les 33 mots de la
+mesure P2-1383 qui sont aussi des noms de l'Insee (« Pour », « Appelle », « Note »…) restent masqués, de
+même que « Si », « Mets » et « Et », qui composent des noms (« Si Ahmed », « De Mets »). Une personne dont
+le nom serait un de ces 51 mots, absent de l'Insee, et écrit devant son prénom, garderait ce nom en clair.
 
 ### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
 
