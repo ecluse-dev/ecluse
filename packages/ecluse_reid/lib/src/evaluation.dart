@@ -1,5 +1,6 @@
 import 'package:ecluse_reference/ecluse_reference.dart';
 
+import 'birth_dates.dart';
 import 'estimator.dart';
 import 'honesty.dart';
 import 'indices_medico_social.dart';
@@ -117,9 +118,26 @@ String _libelles(EcluseReference ref, Iterable<Qi> qis) =>
 /// « faible » (P2-1452) : F est alors surestimé, et le dire « faible » serait
 /// promettre ce qui n'a pas été vérifié. F, lui, n'est pas modifié.
 ///
+/// Avec [dateDeReference] (fournie par l'appelant, jamais l'horloge), une
+/// année de naissance donne une tranche d'âge (P2-1514). Sans elle, elle n'est
+/// pas comptée et le résultat le dit.
+///
 /// Ne lève jamais pour une entrée de l'utilisateur (texte quelconque).
-Evaluation evaluateText(EcluseReference ref, String text) {
-  final base = _evaluerTexte(ref, text);
+Evaluation evaluateText(EcluseReference ref, String text,
+    {ReferenceDate? dateDeReference}) {
+  var base = _evaluerTexte(ref, text, dateDeReference);
+  final sansDate = dateDeReference == null;
+  if (sansDate &&
+      base.statut == EvaluationStatut.aucunQi &&
+      ditUneAnneeDeNaissance(text)) {
+    base = Evaluation(
+      statut: EvaluationStatut.nonEvaluable,
+      spans: base.spans,
+      motifs: const [_motifSansDate],
+      avertissements: base.avertissements,
+      notes: honestyNotes(upperBound: false),
+    );
+  }
   final indices = extraireIndicesMedicoSocial(text);
   final nonComptes = base.statut == EvaluationStatut.evalue
       ? _nonComptes(ref, text, base.spans, indices)
@@ -140,7 +158,9 @@ Evaluation evaluateText(EcluseReference ref, String text) {
       if (nonComptes.isNotEmpty)
         'Resté dans le texte et ce n\'est pas compté : '
             '${nonComptes.map((t) => t.libelle).join(', ')}. Le risque est '
-            'au mieux « moyen », jamais « faible ».',
+            'au mieux « moyen », jamais « faible ».'
+            '${sansDate && nonComptes.contains(TypeNonCompte.anneeDeNaissance) ? ' Aucune date de référence fournie : '
+                'aucun âge n\'est tiré d\'une année de naissance.' : ''}',
     ],
   );
 }
@@ -291,8 +311,14 @@ List<TypeNonCompte> _nonComptes(EcluseReference ref, String text,
   ];
 }
 
-Evaluation _evaluerTexte(EcluseReference ref, String text) {
-  final extraction = extractQiSpans(ref, text);
+const String _motifSansDate =
+    'année de naissance repérée, sans date de référence : aucun âge n\'en est '
+    'tiré';
+
+Evaluation _evaluerTexte(
+    EcluseReference ref, String text, ReferenceDate? dateDeReference) {
+  final extraction =
+      extractQiSpans(ref, text, dateDeReference: dateDeReference);
   final inutilisables = extraction.spans.where((s) => s.qi == null).toList();
   return _evaluer(
     ref,

@@ -4731,6 +4731,14 @@ de phrase collé au nom (« Relancer Toitures … EURL »).
 
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
 
+
+**Année de naissance (P2-1514).** « né en 1944 » ne compte comme un âge qu'avec une date de référence fournie, sous la
+forme des deux âges possibles (81-82), et seulement si aucun autre âge n'est écrit. La règle est étroite : la personne
+doit être désignée juste avant (« homme », « Mme [NOM_1] », « il est ») ou la mention ouvrir la ligne. Ailleurs, et
+sans date, l'année reste signalée non comptée. **Compté à tort** : « elle est née en 1987 » quand une personne a été
+citée plus haut et qu'« elle » désigne autre chose (une association). **Non compté** : « née le… », « de 1944 »,
+« un habitant de Dole né en 1944 ».
+
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,
 « il y a 3 ans ») n'est plus lue comme un âge, et une commune homonyme d'un
 mot courant (« Tours de garde ») ne compte comme lieu qu'après une
