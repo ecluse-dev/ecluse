@@ -1,0 +1,67 @@
+# -*- coding: utf-8 -*-
+"""P2-1468 : le premier mot des 101 noms gagnés et des 73 mots masqués à tort,
+croisé avec les fichiers de l'Insee. Aucun tirage propre : corpus de P2-1457
+(graine 1457). Usage, racine du dépôt :
+
+    python3 agent/specs/P2-1468-croise.py.txt corpus.jsonl avec.jsonl sans.jsonl
+"""
+import gzip
+import json
+import sys
+import unicodedata
+
+REF = "packages/ecluse_reference/assets/"
+
+
+def plat(mot):
+    return "".join(c for c in unicodedata.normalize("NFD", mot.lower())
+                   if unicodedata.category(c) != "Mn")
+
+
+def cles(fichier):
+    with gzip.open(REF + fichier, "rt", encoding="utf-8") as f:
+        return {plat(l.rstrip("\n").split("\t")[0]) for l in f
+                if l.strip() and not l.startswith("#")}
+
+
+def couvert(spans, debut, fin):
+    pris = set()
+    for _, a, b in spans:
+        pris.update(range(a, b))
+    return all(i in pris for i in range(debut, fin))
+
+
+prenoms = cles("first_names.txt.gz") | cles("first_names_effectifs.tsv.gz")
+patronymes = cles("patronymes_effectifs.tsv.gz")
+lire = lambda c: [json.loads(l) for l in open(c, encoding="utf-8") if l.strip()]
+docs, avec, sans = (lire(c) for c in sys.argv[1:4])
+assert len(docs) == len(avec) == len(sans), "fichiers de longueurs différentes"
+
+CLASSES = ["prénom seul", "prénom et patronyme", "patronyme seul", "absent"]
+POPS = ["noms gagnés", "mots masqués à tort"]
+croise = {(p, c): 0 for p in POPS for c in CLASSES}
+for d, x, y in zip(docs, avec, sans):
+    entiers = [couvert(p["defaut"], *d["premier"]) and couvert(p["defaut"], *d["second"])
+               for p in (x, y)]
+    if not (entiers[0] and not entiers[1]):
+        continue
+    mot = plat(d["text"][d["premier"][0]:d["premier"][1]])
+    pre, pat = mot in prenoms, mot in patronymes
+    classe = CLASSES[1 if pre and pat else 0 if pre else 2 if pat else 3]
+    croise[(POPS[0] if d["genre"] == "personne" else POPS[1], classe)] += 1
+
+total = {p: sum(croise[(p, c)] for c in CLASSES) for p in POPS}
+print("premier mot | " + " | ".join(POPS))
+for c in CLASSES:
+    print(c, "|", " | ".join(str(croise[(p, c)]) for p in POPS))
+print("total |", " | ".join(str(total[p]) for p in POPS))
+
+print("\nrègle gardée seulement si le premier mot est | noms gardés | mots encore masqués à tort")
+for titre, garde in [
+    ("un prénom (avec ou sans patronyme)", CLASSES[:2]),
+    ("un prénom, ou absent", [CLASSES[0], CLASSES[1], CLASSES[3]]),
+    ("absent des fichiers", CLASSES[3:]),
+    ("un prénom seul, ou absent", [CLASSES[0], CLASSES[3]]),
+    ("dans un fichier (prénom ou patronyme)", CLASSES[:3]),
+]:
+    print(titre, "|", " | ".join(str(sum(croise[(p, c)] for c in garde)) for p in POPS))
