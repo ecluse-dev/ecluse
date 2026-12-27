@@ -1261,8 +1261,11 @@ Test : `formats_en_option_test.dart`.
   l'avertissement `ignored_parts` quand ils portent du texte (P2-1331).
 - **Espaces codées** d'un `.odt` (`text:s`) : rendues par **une** espace, là où il n'y en a pas
   déjà. L'alignement fait d'espaces répétées n'est pas reproduit.
-- **Image entre deux mots** d'un `.odt`, sans espace : les deux mots sortent collés, et un nom
-  peut rester en clair.
+- **Image ou forme entre deux mots** d'un `.docx` ou d'un `.odt`, sans espace : une espace est
+  ajoutée devant un mot à majuscule, ou un nombre qui suit une lettre. Sinon les deux mots sortent
+  collés (deux mots en minuscules, ou en capitales quand le second n'est pas suivi d'une minuscule),
+  pour ne pas couper un nom ou un numéro autour d'une image ancrée au milieu : un nom peut alors
+  rester en clair.
 - **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
   du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
