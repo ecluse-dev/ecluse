@@ -1451,7 +1451,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1383 | mesure | « Ajoute Julie Zorbavel », « Pour Julie, » : quels mots de tête sont avalés, et lesquels sont des noms (décision 337) | - | fusionnée |
 | P2-1384 | code | Heures (masquage étendu) : « toutes les 4 à 6 heures » reste lisible (décision 337) | - | reportée (sonde bloquante, reprise en P2-1413) |
 | P2-1385 | code | Fiche « libellé | valeur » : « Poste », « Grade », « Salaire » lisibles, reprise de P2-1318 (décision 337) | - | reportée (sonde bloquante, reprise en P2-1447) |
-| P2-1386 | code | « DECT » et « AGENT » dans une signature, reprise de la fiche F3 de P2-1330 (décision 337) | - | à faire |
+| P2-1386 | code | « DECT » et « AGENT » dans une signature, reprise de la fiche F3 de P2-1330 (décision 337) | - | abandonnée (décision 357) |
 | P2-1387 | mesure | Signatures en bas de courriel, bout à bout : ce qui reste après P2-1346 et P2-1348 (décision 337) | - | fusionnée |
 | P2-1388 | mesure | « Imprimante LEXMARK », « Gélule URGO » : mots ordinaires pris pour un prénom inconnu (décision 338) | - | fusionnée |
 | P2-1389 | code | Démo : au-delà de 999 personnes, « Erreur interne » au lieu d’un refus (décision 339) | - | fusionnée |
@@ -1469,7 +1469,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1401 | code | « Voyez Julie Quorvaux » : le mot de tête lisible, reprise étroite de P2-1324 (décision 339) | - | à faire |
 | P2-1402 | mesure | « Tél. : », « Portable : », « Mail : » prouvent-ils un formulaire ? (décision 339) | - | fusionnée |
 | P2-1403 | code | Un nom seul derrière « Dossier suivi par : », « Contact : » : signalé « à vérifier » (décision 339) | - | fusionnée |
-| P2-1404 | code | Sur-masquage : « Imprimante LEXMARK », mots ordinaires absents du vocabulaire (décision 340) | - | à faire |
+| P2-1404 | code | Sur-masquage : « Imprimante LEXMARK », mots ordinaires absents du vocabulaire (décision 340) | - | reportée (sonde bloquante, reprise en P2-1495) |
 | P2-1405 | code | Texte hostile : « 12 rue » suivi de 2 000 espaces bloque 53 secondes (décision 340) | - | fusionnée |
 | P2-1406 | code | Texte hostile : une longue suite d’initiales, temps quadratique (décision 340) | - | fusionnée |
 | P2-1407 | code | Fuite : RIB français à clé juste (décision 340) | - | fusionnée |
@@ -1477,7 +1477,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1409 | code | Fuite : titre et carte de séjour derrière leur étiquette (décision 340) | - | fusionnée |
 | P2-1410 | code | Sur-masquage : 54 mots de tête absents des fichiers de noms, avalés devant un prénom (décision 340) | - | reportée (sonde bloquante, reprise en P2-1432) |
 | P2-1411 | code | Sur-masquage : un titre de document après « Cordialement » (décision 340) | - | à faire |
-| P2-1412 | code | Sur-masquage : « l’ESAT trois semaines », reprise de P2-1378 (décision 340) | - | à faire |
+| P2-1412 | code | Sur-masquage : « l’ESAT trois semaines », reprise de P2-1378 (décision 340) | - | abandonnée (décision 357) |
 | P2-1413 | code | Heures (masquage étendu) : posologies lisibles, reprise de P2-1384 (décision 340) | - | abandonnée (décision 355) |
 | P2-1414 | mesure | Signature sans téléphone, à prénom absent de la liste courte (décision 340) | - | fusionnée |
 | P2-1415 | code | Fuite : « Référent : X » au-dessus de « Tél. : », « Portable : » ou « Mail : » (décision 343) | - | à faire |
@@ -1499,7 +1499,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1431 | code | « gauthier veux sortir », reprise étroite de P2-1336 (décision 345) | - | reportée (sonde bloquante, reprise en P2-1477) |
 | P2-1432 | code | « Ajoute Julie » lisible, reprise de P2-1410 (décision 345) | - | à faire |
 | P2-1433 | code | Fuite : permis de conduire et CNI derrière leur étiquette (décision 345) | - | fusionnée |
-| P2-1434 | code | Fuite : BIC et numéro de compte derrière leur étiquette, « est le » compris (décision 345) | - | à faire |
+| P2-1434 | code | Fuite : BIC et numéro de compte derrière leur étiquette, « est le » compris (décision 345) | - | reportée (sonde bloquante, reprise en P2-1496) |
 | P2-1435 | code | Fuite : signature à prénom rare entre une formule de clôture et un téléphone (décision 345) | - | reportée (coût sur les enseignes, reprise en P2-1466) |
 | P2-1436 | code | Fuite : l’initiale collée au nom dans une signature (décision 345) | - | fusionnée |
 | P2-1437 | code | Fuite : le prénom rare au-dessus ou au-dessous d’un nom déjà masqué (décision 345) | - | fusionnée |
@@ -1527,7 +1527,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1459 | code | Restauration : signaler les jetons déformés passés sous silence (décision 349) | - | fusionnée |
 | P2-1460 | code | Secrets : `glpat-`, `SG.` et jeton à trois parties nu (décision 349) | - | fusionnée |
 | P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | fusionnée |
-| P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | à faire |
+| P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | fusionnée |
 | P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | fusionnée |
 | P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | fusionnée |
 | P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | fusionnée |
@@ -1535,31 +1535,47 @@ tâches copiées ici sont prises par l'agent.
 | P2-1467 | mesure | Fins de message ordinaires déjà masquées en casse de titre (décision 352) | - | fusionnée |
 | P2-1468 | mesure | P2-1344 : ce que les fichiers de l’Insee disent du premier mot (décision 352) | - | fusionnée |
 | P2-1469 | code | Fiche « libellé | valeur » : la cellule entière, fichiers élargis (décision 352) | - | à faire |
-| P2-1470 | code | Vocabulaire courant : les mots français devant une marque (décision 352) | P2-1404 | à faire |
+| P2-1470 | code | Vocabulaire courant : les mots français devant une marque (décision 352) | P2-1495 | à faire |
 | P2-1471 | mesure | Signatures : deux personnes, prénom et nom sur deux lignes, métier au bout, courriel seul (décision 352) | - | fusionnée |
 | P2-1472 | code | Démo : le même nombre d’éléments à l’aperçu et après l’envoi (décision 352) | - | fusionnée |
 | P2-1473 | doc | Un seul déroulé de démonstration (décision 352) | - | fusionnée |
-| P2-1474 | mesure | « Vesoul, 12/03/2016. » : une commune ou un sigle devant une date, lus comme un nom (décision 353) | - | à faire |
-| P2-1475 | mesure | Un nom seul, sans civilité ni prénom : ce qui part en clair (décision 353) | - | à faire |
-| P2-1476 | mesure | Les cent mots de tête derrière une civilité (décision 353) | - | à faire |
+| P2-1474 | mesure | « Vesoul, 12/03/2016. » : une commune ou un sigle devant une date, lus comme un nom (décision 353) | - | fusionnée |
+| P2-1475 | mesure | Un nom seul, sans civilité ni prénom : ce qui part en clair (décision 353) | - | fusionnée |
+| P2-1476 | mesure | Les cent mots de tête derrière une civilité (décision 353) | - | fusionnée |
 | P2-1477 | code | « gauthier veux sortir » : le prénom en tout début de ligne (décision 353) | - | à faire |
 | P2-1478 | code | Restauration : un jeton à espace insécable, fichiers élargis (décision 354) | - | à faire |
 | P2-1479 | code | « Cdlt, Julie » : la formule seule sur sa ligne (décision 354) | - | à faire |
 | P2-1480 | code | Fuite : « Prénom Nom - Métier » à prénom rare (décision 354) | P2-1466 | à faire |
 | P2-1481 | code | Fuite : « Prénom Nom et Prénom Nom » à prénoms rares (décision 354) | P2-1466 | à faire |
 | P2-1482 | code | Fuite : signature à prénom rare au-dessus d’un courriel seul (décision 354) | P2-1466 | à faire |
-| P2-1483 | mesure | Fins de message ordinaires, en capitales et en minuscules (décision 354) | - | à faire |
+| P2-1483 | mesure | Fins de message ordinaires, en capitales et en minuscules (décision 354) | - | fusionnée |
 | P2-1484 | code | Démo, thème sombre : compte, refus et survol lisibles (décision 354) | - | à faire |
 | P2-1485 | code | Démo : annoncer le refus, l’attente et le résultat (décision 354) | - | à faire |
 | P2-1486 | code | Démo : page déclarée en français, en mode standard (décision 354) | - | à faire |
-| P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | à faire |
-| P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | à faire |
-| P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | à faire |
+| P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | fusionnée |
+| P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | fusionnée |
+| P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | fusionnée |
 | P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | à faire |
 | P2-1491 | code | Fuite : dates de naissance d’un tableau PDF de plusieurs pages (décision 356) | - | à faire |
 | P2-1492 | code | Exemples et README : la numérotation décalée activée (décision 356) | - | à faire |
 | P2-1493 | mesure | La même prose passe en Word et est refusée en PDF (décision 356) | - | à faire |
-| P2-1494 | spec | Démo : annuler une analyse longue sans bloquer le serveur (décision 356) | - | à faire |
+| P2-1494 | spec | Démo : annuler une analyse longue sans bloquer le serveur (décision 356) | - | fusionnée |
+| P2-1495 | code | Vocabulaire courant : des objets seulement, aucun mot de personne (décision 357) | - | à faire |
+| P2-1496 | code | Fuite : BIC et numéro de compte, sans prendre un nom pour un BIC (décision 357) | - | à faire |
+| P2-1497 | code | Fuite : « Mme appelle Zorbavel », le nom derrière un mot en minuscules (décision 357) | - | à faire |
+| P2-1498 | code | Un sigle d’une liste fermée reste lisible devant une date (décision 357) | - | à faire |
+| P2-1499 | mesure | Un patronyme seul : ce que coûterait de le masquer (décision 357) | - | à faire |
+| P2-1500 | mesure | Le nom seul repris dans un dossier (décision 357) | - | à faire |
+| P2-1501 | code | Une longue empreinte hexadécimale n’est ni un RPPS ni un FINESS (décision 357) | - | à faire |
+| P2-1502 | code | `ssh-ed25519` n’est pas suivi d’un code postal (décision 357) | - | à faire |
+| P2-1503 | code | Fuite : un mot de passe cité qui porte un guillemet échappé (décision 357) | - | à faire |
+| P2-1504 | code | Restauration : signaler un JSON devenu invalide (décision 357) | - | à faire |
+| P2-1505 | code | Démo : l’analyse hors du fil du serveur (décision 357) | - | à faire |
+| P2-1506 | code | Démo : annuler une analyse longue (décision 357) | P2-1505 | à faire |
+| P2-1507 | mesure | Démo : les soixante documents rejoués après les décisions 340 à 357 (décision 357) | - | à faire |
+| P2-1508 | code | Fuite : signature en minuscules après « Cordialement, » (décision 357) | - | à faire |
+| P2-1509 | mesure | RPPS : toutes les écritures d’un numéro (décision 357) | - | à faire |
+| P2-1510 | mesure | Cartes, comptes, pièces, adresses réseau : la couverture d’ensemble, remesurée (décision 357) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8908,3 +8924,67 @@ Agent C. P2-1439 : 48 000 caractères de prose refusés « tableau ambigu » en 
 ### P2-1494 (décision 356)
 
 Agent D. P2-1439 : pendant une analyse longue, le serveur ne répond plus à personne. Fichier prévu : `agent/specs/P2-1494.md`. **Fini quand** : comment l’analyse sort du fil du serveur, ce que la page propose pendant l’attente, le coût, deux tâches au plus. Aucun code, aucune dépendance.
+
+### P2-1495 (décision 357)
+
+Agent B. Reprise de P2-1404. La sonde de #2027 montre que « Victime DUPONT », « Accusé DUPONT », « Héritiers QUORVAUX » repartent en clair. Partir de la branche de #2027 et retirer **tout** mot qui peut désigner une personne, un rôle, un métier ou un groupe de personnes ; dans le doute, retirer. Fichiers prévus : `vocabulaire_courant.dart`, son test, `LIMITES.md`. **Fini quand** : la liste des mots retirés est dans la PR ; les cas de personne de la sonde aussi masqués que sur `main` ; aucun mot n’est une clé ni une partie d’une clé de l’Insee ; « Imprimante LEXMARK » lisible. Elle démasque : sonde attendue. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1496 (décision 357)
+
+Agent E. Reprise de P2-1434. La sonde de #2100 : « Le BIC est le PAUL ROUX. » est lu comme un BIC, et le dossier n’apprend plus ROUX. Partir de la branche de #2100 ; derrière « est le » ou « est la », n’accepter qu’un BIC **sans blanc**, ou dont un groupe porte un chiffre. Ne pas lire « compte » quand c’est le verbe (« Il compte 1500000000 habitants »). Fichiers prévus : `bic_detector.dart`, `identifiant_detector.dart`, un test, `LIMITES.md`. **Fini quand** : les 88 cas de la sonde aussi masqués que sur `main`, dossiers compris ; 0 étiqueté en clair sur les 200 de P2-1425 ; les deux faux positifs de la sonde inchangés.
+
+### P2-1497 (décision 357)
+
+Agent B. Fiche 1 de P2-1476 : 95 mots sur 100 laissent le nom en clair, et c’est le mot qui est masqué à sa place. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 nom en clair sur les 95 mots ; rien n’est démasqué, le mot compris ; « Mme la directrice Durand » et 200 témoins inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1498 (décision 357)
+
+Agent B. Fiche 1 de P2-1474 : « UNESCO, 12/03/2016 » est masqué comme un nom, 68 sigles sur 100. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : lisibles seulement les sigles qui ne sont ni une clé ni une partie d’une clé de l’Insee (test) ; aucun nom rendu en clair. Les communes restent masquées. Elle démasque : sonde attendue. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1499 (décision 357)
+
+Agent B. Fiches 1 et 2 de P2-1475 : un nom seul, sans civilité ni prénom, n’est jamais masqué (303 noms de l’Insee, 0). C’est la plus grande fuite connue des textes. **Fini quand** : pour un patronyme de l’Insee absent du vocabulaire courant, en CAPITALES puis à capitale initiale en milieu de phrase, par seuil d’effectif (30, 100, 1000) : noms gagnés sur le tirage de P2-1475, mots masqués à tort sur le témoin de 480 textes, le corpus de travail et 200 phrases neuves. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1500 (décision 357)
+
+Agent B. Fiche 3 de P2-1475 : vu d’abord avec « M. » ou un prénom, puis seul dans la pièce suivante. **Fini quand** : la part en clair par casse, par place et par tranche d’effectif, sur 300 noms. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1501 (décision 357)
+
+Agent C. Fiche 1 de P2-1462. Fichiers prévus : `rpps_detector.dart`, `finess_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 RPPS ou FINESS dans 2 000 empreintes d’au moins 32 chiffres hexadécimaux **portant une lettre** ; tout numéro collé à son libellé aussi masqué que sur `main`. Elle démasque : sonde attendue.
+
+### P2-1502 (décision 357)
+
+Agent C. Fiche 2 de P2-1462. Fichiers prévus : le détecteur d’adresse, un test. **Fini quand** : 0 adresse dans 200 clés publiques, par une liste fermée d’algorithmes ; « F25000 Besançon » toujours masqué. Elle démasque : sonde attendue.
+
+### P2-1503 (décision 357)
+
+Agent C. P2-1488 : `Mot de passe : "Ab\"<1;x"` laisse la fin du mot de passe en clair. Fichiers prévus : `packages/ecluse_core/lib/src/detectors/secret_detector.dart`, un test, `LIMITES.md`. **Fini quand** : rien en clair derrière un libellé pour les guillemets droits, simples et inverses échappés ; témoins de P2-1445 et P2-1461 inchangés ; coût linéaire.
+
+### P2-1504 (décision 357)
+
+Agent C. Fiches 2 et 3 de P2-1488 : une valeur portant un guillemet casse la réponse sans que rien ne le dise. Fichiers prévus : `restauration.dart`, un test, `LIMITES.md`, `packages/ecluse_redact/README.md`. **Fini quand** : une réponse JSON valide avant et invalide après est signalée, sans aucune valeur ; 0 signalement sur 200 réponses saines ; le texte rendu ne change pas ; le README dit que l’échappement revient à l’intégrateur.
+
+### P2-1505 (décision 357)
+
+Agent D. Première tâche de `agent/specs/P2-1494.md`. Fichiers prévus : ceux de la spec. **Fini quand** : pendant l’analyse de 48 000 caractères, `/api/etat` répond en moins d’une seconde ; les tests du journal, des refus et de l’aperçu passent sans que leurs attentes changent ; rien ne part vers le LLM avant l’entrée du journal ; aucune valeur dans un message d’erreur.
+
+### P2-1506 (décision 357)
+
+Agent D. Seconde tâche de `agent/specs/P2-1494.md`. **Fini quand** : une analyse annulée ne laisse ni appel au LLM ni dossier ; une entrée de journal au motif fixe ; le bouton disparaît dès que l’envoi commence.
+
+### P2-1507 (décision 357)
+
+Agent D. Rejouer P2-1366 (0 nom en clair sur 591, 11 refus sur 60) sur `main`, avec dix documents neufs dont trois PDF de plusieurs pages. **Fini quand** : noms, dates et numéros en clair par document, mots ordinaires masqués à tort, refus et leur motif ; la liste à jour de ce qu’il ne faut pas montrer. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1508 (décision 357)
+
+Agent A. Fiche 1 de P2-1483 : un prénom et un nom absents des fichiers, en minuscules, partent en clair 200 fois sur 200. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/nom_minuscules_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 10 % au plus en clair sur ces 200 ; fins ordinaires en minuscules masquées : 20 au plus sur 200. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1509 (décision 357)
+
+Agent A. Point 4 de la réserve, non revu depuis le 1er décembre. 200 numéros à clé juste et 200 à clé fausse, vingt écritures (groupes, points, tirets, blancs, collés au libellé, en colonne, à la ligne), avec et sans libellé. **Fini quand** : la part en clair par écriture. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1510 (décision 357)
+
+Agent E. P2-1351 donnait 42 % de 2 200 numéros en clair, avant dix corrections. Même script, même graine, puis une graine neuve. **Fini quand** : la part en clair par type, avec et sans étiquette, avant et aujourd’hui. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.

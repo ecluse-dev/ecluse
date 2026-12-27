@@ -1,0 +1,163 @@
+// Mesure P2-1475 : un nom seul, sans civilité ni prénom, par tranche d'effectif
+// de l'Insee et pour des noms absents, avec et sans mot devant, par place et par
+// casse. Aucune correction. Chemin : `Ecluse.redact(texte)` seul (ce que
+// recevrait le LLM ; ni dossier ni option). Graine 1475, aucun réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1475-mesure.dart.txt /tmp/p2-1475.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1475.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+
+const n = 100;
+const tranches = <(String, int, int)>[
+  ('30 à 99', 30, 99),
+  ('100 à 999', 100, 999),
+  ('1 000 à 9 999', 1000, 9999),
+  ('10 000 et plus', 10000, 1 << 40),
+];
+// Cinq mots de P2-1464, un par nom, à tour de rôle.
+const motsDevant = ['Appelle', 'Vois', 'Pour', 'Demain', 'Merci'];
+const places = <(String, String)>[
+  ('tête de texte', ''),
+  ('milieu de phrase', 'La fiche dit '),
+  ('après « : »', 'Suivi : '),
+  ('après un tiret', '- '),
+  ('après un retour à la ligne', 'Compte rendu du jour\n'),
+];
+const casses = ['minuscules', 'capitale initiale', 'CAPITALES'];
+
+Future<void> main() async {
+  Map<String, int> lit(String fichier) {
+    final t = utf8.decode(gzip.decode(
+        File('packages/ecluse_reference/assets/$fichier').readAsBytesSync()));
+    return {
+      for (final l in const LineSplitter().convert(t))
+        if (!l.startsWith('#'))
+          l.split('\t').first:
+              int.tryParse(l.split('\t').elementAtOrNull(1) ?? '') ?? 0,
+    };
+  }
+
+  final patronymes = lit('patronymes_effectifs.tsv.gz');
+  final prenoms = {
+    for (final k in lit('first_names.txt.gz').keys) normName(k),
+    for (final k in lit('first_names_effectifs.tsv.gz').keys) normName(k),
+  };
+  final simple = RegExp(r'^[A-Z]{3,12}$');
+  final alea = Random(1475);
+  String titre(String m) => '${m[0]}${m.substring(1).toLowerCase()}';
+
+  final familles = <String, List<String>>{};
+  final tailles = <String, int>{};
+  for (final (nom, min, max) in tranches) {
+    final tous = [
+      for (final e in patronymes.entries)
+        if (e.value >= min && e.value <= max && simple.hasMatch(e.key)) e.key,
+    ]..sort();
+    tailles[nom] = tous.length;
+    tous.shuffle(alea);
+    familles[nom] = [for (final m in tous.take(n)) titre(m)];
+  }
+  const debuts = ['Zor', 'Quim', 'Vaud', 'Brel', 'Kerv', 'Trav', 'Fauq', 'Lorim', 'Zanb', 'Quorv', 'Ylm', 'Drov'];
+  const milieux = ['ba', 'er', 'ou', 'im', 'av', 'eq', 'ul', 'on'];
+  const fins = ['vel', 'lo', 'rissel', 'aux', 'ec', 'ault', 'ic', 'ouen', 'er', 'and'];
+  final connus = {for (final k in patronymes.keys) normName(k)};
+  final absents = <String>{};
+  while (absents.length < n) {
+    final m = debuts[alea.nextInt(debuts.length)] +
+        milieux[alea.nextInt(milieux.length)] +
+        fins[alea.nextInt(fins.length)];
+    if (!connus.contains(normName(m)) && !prenoms.contains(normName(m))) {
+      absents.add(m);
+    }
+  }
+  familles['absent des fichiers'] = absents.toList();
+
+  // [famille][devant 0 = rien, 1 = mot][casse][place] : noms en clair.
+  final clairs = {
+    for (final f in familles.keys)
+      f: List.generate(2,
+          (_) => List.generate(3, (_) => List.filled(places.length, 0)))
+  };
+  final jamais = <String, int>{}, toujours = <String, int>{};
+  // Essais en clair selon que le patronyme est aussi un prénom ou non.
+  final autres = <String, (int, int, int)>{};
+  final types = <String, int>{};
+  final aussiPrenom = <String, (int, int, int)>{};
+  for (final f in familles.entries) {
+    for (var i = 0; i < f.value.length; i++) {
+      final brut = f.value[i];
+      var essais = 0, enClair = 0;
+      for (var d = 0; d < 2; d++) {
+        for (var c = 0; c < 3; c++) {
+          for (var pl = 0; pl < places.length; pl++) {
+            var avant = places[pl].$2;
+            var apres = ', à la réunion.';
+            var mot = d == 1 ? '${motsDevant[i % motsDevant.length]} ' : '';
+            var nom = brut;
+            if (c == 0) {
+              mot = mot.toLowerCase();
+              nom = nom.toLowerCase();
+            }
+            if (c == 2) {
+              avant = avant.toUpperCase();
+              apres = apres.toUpperCase();
+              mot = mot.toUpperCase();
+              nom = nom.toUpperCase();
+            }
+            final r = await Ecluse.redact('$avant$mot$nom$apres');
+            final debut = avant.length + mot.length;
+            final couverts = <int>{
+              for (final e in r.entities)
+                for (var k = e.start; k < e.end; k++) k,
+            };
+            essais++;
+            for (final e in r.entities) {
+              if (e.start < debut + nom.length && debut < e.end) {
+                types[e.type.name] = (types[e.type.name] ?? 0) + 1;
+              }
+            }
+            if (List.generate(nom.length, (k) => debut + k)
+                .any((k) => !couverts.contains(k))) {
+              clairs[f.key]![d][c][pl]++;
+              enClair++;
+            }
+          }
+        }
+      }
+      if (enClair == essais) jamais[f.key] = (jamais[f.key] ?? 0) + 1;
+      if (enClair == 0) toujours[f.key] = (toujours[f.key] ?? 0) + 1;
+      final p = prenoms.contains(normName(brut));
+      final (nb, e, k) = aussiPrenom[f.key] ?? (0, 0, 0);
+      if (p) aussiPrenom[f.key] = (nb + 1, e + essais, k + enClair);
+      final (nb2, e2, k2) = autres[f.key] ?? (0, 0, 0);
+      if (!p) autres[f.key] = (nb2 + 1, e2 + essais, k2 + enClair);
+    }
+  }
+
+  print('Noms par famille : $n. Essais par case : $n.\n');
+  print('### Essais au nom en clair (au moins un caractère), sur 100\n');
+  for (var c = 0; c < 3; c++) {
+    print('\n**${casses[c]}**\n');
+    print('| Famille | Devant | ${places.map((p) => p.$1).join(' | ')} | total / 500 |');
+    print('|---|---|---:|---:|---:|---:|---:|---:|');
+    for (final f in familles.keys) {
+      for (var d = 0; d < 2; d++) {
+        final l = clairs[f]![d][c];
+        print('| $f | ${d == 0 ? 'rien' : 'un mot'} | ${l.join(' | ')} | ${l.reduce((a, b) => a + b)} |');
+      }
+    }
+  }
+  print('\n### Par nom (30 essais chacun)\n');
+  print('| Famille | noms dans la tranche | jamais masqués | toujours masqués | aussi des prénoms | leurs essais en clair | non prénoms | leurs essais en clair |');
+  print('|---|---:|---:|---:|---:|---:|---:|---:|');
+  for (final f in familles.keys) {
+    final (nb, e, k) = aussiPrenom[f] ?? (0, 0, 0);
+    print('| $f | ${tailles[f] ?? '—'} | ${jamais[f] ?? 0} | ${toujours[f] ?? 0} | $nb | $k / $e | ${autres[f]?.$1 ?? 0} | ${autres[f]?.$3 ?? 0} / ${autres[f]?.$2 ?? 0} |');
+  }
+  print('\nEntités qui couvrent un nom masqué, par type : $types');
+}

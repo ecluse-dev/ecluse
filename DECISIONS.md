@@ -3597,3 +3597,11 @@ restent révisables par le mainteneur.
     1. **Longs documents** (P2-1439) : l’aperçu d’une prose de 48 000 caractères prend quatre minutes (P2-1490), et un tableau PDF de plusieurs pages laisse 67 dates de naissance en clair sur 357 (P2-1491). Les deux passent devant tout.
     2. **Démo** : un seul déroulé de dix minutes, `SCENARIO-10-MIN.md` (P2-1473) ; un fichier de plus de 15 Mio est refusé sans être lu (P2-1463) ; l’aperçu et l’envoi comptent la même chose (P2-1472).
     3. **Réponse venue d’un autre dossier** (P2-1465) : les exemples activent la numérotation décalée tout de suite (P2-1492). La basculer par défaut casserait 83 tests et attend l’essai avec un vrai modèle (P2-636) et l’accord du mainteneur.
+
+357. **27 décembre, 18 h 50 (décision du pilote, révisable par le mainteneur).** Sans code : huit mesures, une spec, seize fiches, quatre PR mises de côté.
+    1. **La plus grande fuite connue des textes** (P2-1475) : un patronyme seul, sans civilité ni prénom, n’est jamais masqué. P2-1499 dit ce que coûterait de le masquer ; rien n’est codé avant.
+    2. **Voies de fuite** (P2-1489) : aucune nouvelle trouvée depuis P2-1278 sur les chemins exécutés.
+    3. **Restauration dans un format** (P2-1488) : une valeur à guillemet casse un JSON sans le dire (P2-1504) ; un mot de passe à guillemet échappé part en partie en clair (P2-1503).
+    4. **« Mme appelle Zorbavel »** (P2-1476) : le nom part en clair pour 95 mots sur 100, P2-1497.
+    5. **P2-1412 et P2-1386 sont abandonnées** : une seconde sonde les bloque, et leur gain est petit. P2-1404 et P2-1434 sont reprises plus étroites (P2-1495, P2-1496).
+    6. **Pistes écartées** : restreindre la règle de P2-1344 par les fichiers de l’Insee (P2-1487) et exiger un mot de ces fichiers dans une signature (P2-1483, 27 signataires étrangers perdus sur 100).
