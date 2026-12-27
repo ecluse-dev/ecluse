@@ -1510,7 +1510,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1442 | code | Texte supprimé ou déplacé d’un `.docx` : le dire (décision 345) | - | à faire |
 | P2-1443 | mesure | Démo : lecteur d’écran, contraste, ordre de lecture (décision 345) | - | à faire |
 | P2-1444 | doc | Déroulé de démonstration de dix minutes, sur textes synthétiques (décision 345) | - | à faire |
-| P2-1445 | mesure | Secrets : quelles clés et quels mots de passe passent encore (décision 345) | - | à faire |
+| P2-1445 | mesure | Secrets : quelles clés et quels mots de passe passent encore (décision 345) | - | PR ouverte |
 | P2-1446 | mesure | Signatures : le fichier des prénoms de l’Insee avec un seuil d’effectif (décision 345) | - | à faire |
 | P2-1447 | code | Fiche « libellé | valeur » : la cellule entière, reprise de P2-1385 (décision 347) | - | à faire |
 | P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | à faire |
