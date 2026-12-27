@@ -1388,7 +1388,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1319 | code | Fuite : numéro de voie en fin de ligne, « 12⏎rue des Lilas » (décision 329) | - | fusionnée |
 | P2-1320 | code | Fuite : deux signataires « X. Nom » sur une même ligne, 31 à 50 sur 50 (décision 329) | - | fusionnée |
 | P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | fusionnée |
-| P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | PR ouverte |
+| P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | fusionnée |
 | P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | fusionnée |
 | P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | reportée (sonde bloquante, reprise en P2-1401) |
 | P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | fusionnée |
@@ -1445,7 +1445,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1377 | code | Sur-masquage : « CDLT, Prénom NOM » (décision 337) | - | à faire |
 | P2-1378 | code | Sur-masquage : « l’ESAT trois semaines », l’établissement avale la durée (décision 337) | - | reportée (cause dans un autre fichier, reprise en P2-1412) |
 | P2-1379 | code | Fuite : RPPS à clé fausse derrière son libellé, blancs insécables ou doublés (décision 337) | - | fusionnée |
-| P2-1380 | code | Fuite : RPPS à clé fausse sous une colonne « RPPS » (décision 337) | P2-1379 | PR ouverte |
+| P2-1380 | code | Fuite : RPPS à clé fausse sous une colonne « RPPS » (décision 337) | P2-1379 | fusionnée |
 | P2-1381 | code | Sur-masquage : « RPPS : » pris pour un nom devant un numéro à tirets ou à points (décision 337) | - | à faire |
 | P2-1382 | code | Fuite : prénom seul en minuscules, déjà masqué dans le même `Dossier` (décision 337) | - | fusionnée |
 | P2-1383 | mesure | « Ajoute Julie Zorbavel », « Pour Julie, » : quels mots de tête sont avalés, et lesquels sont des noms (décision 337) | - | fusionnée |
@@ -1494,7 +1494,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1426 | mesure | P2-1344 : ce que la règle apporte contre ce qu’elle coûte (décision 344) | - | fusionnée |
 | P2-1427 | mesure | Mots de tête avalés, au milieu d’une phrase et en capitales (décision 344) | - | à faire |
 | P2-1428 | mesure | « le dossier Zelgof », « la succession Zelgof » : un patronyme derrière un mot de dossier (décision 344) | - | fusionnée |
-| P2-1429 | code | Fuite : « Élus présents : F. Zelgof, S. Quorvaux » (décision 344) | - | PR ouverte |
+| P2-1429 | code | Fuite : « Élus présents : F. Zelgof, S. Quorvaux » (décision 344) | - | fusionnée |
 | P2-1430 | mesure | Démo sur un écran de téléphone : ce qui déborde ou ne se touche pas (décision 344) | - | fusionnée |
 | P2-1431 | code | « gauthier veux sortir », reprise étroite de P2-1336 (décision 345) | - | à faire |
 | P2-1432 | code | « Ajoute Julie » lisible, reprise de P2-1410 (décision 345) | - | à faire |

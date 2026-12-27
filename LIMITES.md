@@ -101,8 +101,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   renvoyée à la ligne, les noms après un autre séparateur, une liste qui
   commence par autre chose qu'une initiale (« L’EHPAD, J. Zelgof »), et un texte écrit
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
-  une initiale suivie d'un mot à majuscule dans une telle liste (« Germes
-  présents : C. Difficile »).
+  une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
+  absents : T. Fièvre ») ; « Germes », « Bactéries » et « Souches » en tête de ligne sont écartés.
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon

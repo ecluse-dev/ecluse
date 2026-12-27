@@ -3542,3 +3542,8 @@ restent révisables par le mainteneur.
     4. **P2-1344** (P2-1426) : 98 personnes sur 100 masquées en entier avec la règle, 12 sans elle ; elle masque à tort un mot ordinaire dans 16 phrases sur 100, 7 après P2-1404. Elle est gardée.
     5. **#1998 fermée après sa sonde** (P2-1385) : reprise en P2-1447, sur la cellule brute.
     6. **#2048 fermée après sa sonde, P2-1423 abandonnée** : le refus de la prose à virgules protège des listes de personnes que rien d’autre ne masque. Un refus de trop vaut mieux que ces 45 fuites.
+
+348. **27 décembre, 14 h 10 (décision du pilote, révisable par le mainteneur).** Deux fuites fermées, un sur-masquage retiré.
+    1. **P2-1429** : « Élus présents : F. Nom, S. Nom » est masqué ; il fallait que « Présents » ouvre la ligne. Ajout du pilote : « Germes présents : E. Coli » reste lisible.
+    2. **P2-1380** : un numéro RPPS à clé fausse sous une colonne « RPPS » est masqué.
+    3. **P2-1322** : « M. Nom⇥Infirmière » laisse la fonction lisible, pour 51 fonctions absentes des trois fichiers de l’Insee ; « Cadre », « Médecin » et sept autres restent masqués, à la demande du mainteneur. Sa sonde (5 091 cas) ne trouve aucun nom redevenu lisible.

@@ -66,4 +66,13 @@ void main() {
       expect((await Ecluse.redact(texte)).maskedText, texte);
     }
   });
+
+  test('une liste de germes reste lisible', () async {
+    for (final texte in [
+      'Germes présents : E. Coli, C. Difficile',
+      'Bactéries présentes : S. Aureus',
+    ]) {
+      expect((await Ecluse.redact(texte)).maskedText, texte);
+    }
+  });
 }

@@ -63,8 +63,10 @@ final class InitialeLibelleDetector implements EntityDetector {
   /// P2-1429 : « Élus présents : F. Zelgof (maire), S. Quorvaux ». Un libellé
   /// de liste précédé de trois mots au plus, en tête de ligne ; le deux-points
   /// est exigé. Entre deux noms, une parenthèse et le point-virgule sont admis.
+  /// « Germes présents : E. Coli » n'annonce pas des personnes.
   static final RegExp _listeQualifiee = RegExp(
       '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?'
+      '(?!(?:[Gg]ermes?|[Bb]actéries?|[Ss]ouches?)[ \\t\\u00A0])'
       '(?:[A-Za-zÀ-ÖØ-öø-ÿ’\'-]+[ \\t\\u00A0]+){0,3}'
       '(?:[Pp]r[ée]sente?s?|[Ee]xcus[ée]e?s?|[Aa]bsente?s?|'
       '[Pp]articipante?s?|[Dd]estinataires?)'
