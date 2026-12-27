@@ -1470,8 +1470,9 @@ Limites propres au PDF :
 - **Tableau sur plusieurs pages** (P2-1491). Les pages sont jointes sans ligne
   vide, pour que l'en-tête vaille jusqu'au bout, seulement quand la dernière
   ligne d'une page et la première de la suivante ont autant de colonnes et
-  portent, dans une même colonne, une date en chiffres ou un numéro d'au
-  moins huit chiffres. **Restent séparées**, avec la perte de l'en-tête à
+  portent, dans une même colonne, une date en chiffres, un numéro d'au
+  moins huit chiffres ou un matricule d'une ou deux lettres et d'au moins
+  quatre chiffres (P2-1533). **Restent séparées**, avec la perte de l'en-tête à
   partir de la deuxième page : un tableau sans date ni long numéro (noms et
   services seuls), une page qui finit par un numéro de page ou un pied de
   page, une dernière page d'une seule rangée. Un second tableau dont
@@ -1479,6 +1480,21 @@ Limites propres au PDF :
   à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
   par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
   naissance en clair avant, 0 après.
+- **Dates de naissance sous des colonnes douteuses** (P2-1533). Un PDF dont
+  les colonnes sont douteuses, qui dit « naissance », « né le » ou « DDN » et
+  porte au moins deux rangées tabulées datées, est **refusé** : la date ne se
+  rattache plus à son en-tête. Passent encore : un tableau d'une seule
+  personne, des rangées sans aucune tabulation, une colonne nommée autrement
+  (« DN », « DOB »), et des colonnes mal lues que l'extraction ne juge pas
+  douteuses. Une lettre à deux colonnes qui remplit les trois conditions est
+  refusée à tort.
+- **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
+  reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
+  autres formes de repli referment toujours le tableau. Mesuré sur trente
+  plannings inventés rendus en PDF par LibreOffice (graine 1523) : 75 dates de
+  naissance sur 75, 150 matricules et 23 noms en clair avant ; 0 date, 19
+  matricules et 1 nom après, tous dans des documents qui portent
+  `colonnes_douteuses` ; **16 documents sur 30 refusés** (9 avant).
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
