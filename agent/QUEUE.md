@@ -1432,7 +1432,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1363 | code | Fuite : deux adresses sur une même ligne, au-dessus de deux codes postaux (décision 336) | - | à faire |
 | P2-1364 | spec | Un nom seul derrière « Dossier suivi par : », « Référent : », « Contact : » (décision 336) | - | à faire |
 | P2-1366 | mesure | Démo : rejouer les soixante documents après les décisions 333 à 336 (décision 336) | - | à faire |
-| P2-1367 | mesure | Démo : chaque refus dit-il à l’utilisateur quoi faire ? (décision 336) | - | à faire |
+| P2-1367 | mesure | Démo : chaque refus dit-il à l’utilisateur quoi faire ? (décision 336) | - | PR ouverte |
 | P2-1368 | mesure | Voies de fuite hors texte masqué : relire ce qui a changé depuis la décision 320 (décision 336) | - | à faire |
 | P2-1369 | mesure | Textes hostiles : temps de lecture qui croît plus vite que la longueur (décision 336) | - | à faire |
 | P2-1370 | mesure | Export AIPD : ses limites et ses chiffres sont-ils encore ceux de `main` ? (décision 336) | - | à faire |
