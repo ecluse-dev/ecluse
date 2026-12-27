@@ -113,8 +113,9 @@ bool separeImage(String avant, String apres) {
   if (avant.trim().isEmpty || apres[0].trim().isEmpty) return false;
   // Trait d'union ou apostrophe : le mot continue.
   if ('-\u2010\u2011\'\u2019'.contains(avant)) return false;
-  if (_chiffre.hasMatch(apres[0]))
+  if (_chiffre.hasMatch(apres[0])) {
     return _majuscule(avant) || _minuscule(avant);
+  }
   if (!_majuscule(apres[0])) return false;
   return !_majuscule(avant) || apres.length > 1 && _minuscule(apres[1]);
 }
