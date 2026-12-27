@@ -3720,6 +3720,12 @@ final class NameDetector implements EntityDetector {
     return ajouts;
   }
 
+  /// P2-1435 ajoute « Prénom Nom » en casse de titre quand le prénom n'est
+  /// reconnu nulle part (le fichier compilé s'arrête à l'effectif 20) : les
+  /// deux mots doivent être absents du vocabulaire, la preuve est un
+  /// téléphone, et un nom qui est aussi un mot courant n'est accepté que s'il
+  /// est déjà masqué.
+  ///
   /// P2-1361 : « Arjun DE LA ROCHE-AUBERT », « JOSIANE VAN DEN BERGHE » ou
   /// « Soanig DIALLO » seuls sur leur ligne, au-dessus de coordonnées ou d'une
   /// date de naissance. Même exigence que la signature en capitales (P2-1346) :
@@ -3731,7 +3737,9 @@ final class NameDetector implements EntityDetector {
       String text, List<DetectedEntity> lus) {
     if (!text.contains('\n')) return const [];
     final lignes = _ligne.allMatches(text).toList();
-    final noms = <(int, int, int)>[];
+    // La quatrième valeur, non nulle, est le début du nom d'une ligne à
+    // prénom inconnu (P2-1435) ; la cinquième dit si ce nom est courant.
+    final noms = <(int, int, int, int?, bool)>[];
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
       final ligne = brute.trim();
@@ -3750,15 +3758,33 @@ final class NameDetector implements EntityDetector {
       }
       final forme =
           particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
-      if (!forme) continue;
-      if (!_prenomDeSignature(prenom)) continue;
+      final connu = forme && _prenomDeSignature(prenom);
+      if (!connu &&
+          (particule != null ||
+              _enCapitales(prenom) ||
+              _enCapitales(nom) ||
+              !_motInconnu(prenom) ||
+              _motDEnseignePossible(prenom))) {
+        continue;
+      }
       final debut = lignes[i].start + brute.indexOf(ligne);
-      noms.add((debut, debut + ligne.length, i));
+      final fin = debut + ligne.length;
+      noms.add((
+        debut,
+        fin,
+        i,
+        connu ? null : fin - nom.length,
+        !connu && (!_motInconnu(nom) || _motDEnseignePossible(nom)),
+      ));
     }
     if (noms.isEmpty) return const [];
 
-    final preuves = [
+    final telephones = [
       for (final e in const TelephoneDetector().detect(text)) e.start,
+    ]..sort();
+    var telephone = 0;
+    final preuves = [
+      ...telephones,
       for (final e in const AdresseDetector().detect(text)) e.start,
       for (final e in const EmailDetector().detect(text)) e.start,
       for (final m in _codePostalEtVille.allMatches(text)) m.start,
@@ -3767,7 +3793,7 @@ final class NameDetector implements EntityDetector {
     final ajouts = <DetectedEntity>[];
     var preuve = 0;
     var suivante = 0;
-    for (final (debut, fin, i) in noms) {
+    for (final (debut, fin, i, nomInconnu, nomCourant) in noms) {
       var borne = lignes[i].end;
       for (var j = i + 1; j < lignes.length && j <= i + 4; j++) {
         if (lignes[j].group(0)!.trim().isEmpty) break;
@@ -3779,6 +3805,20 @@ final class NameDetector implements EntityDetector {
       if (preuve == preuves.length || preuves[preuve] >= borne) continue;
       while (suivante < lus.length && lus[suivante].end <= debut) {
         suivante++;
+      }
+      if (nomInconnu != null) {
+        while (telephone < telephones.length &&
+            telephones[telephone] < lignes[i].end) {
+          telephone++;
+        }
+        if (telephone == telephones.length || telephones[telephone] >= borne) {
+          continue;
+        }
+        var couvert = false;
+        for (var k = suivante; k < lus.length && lus[k].start < fin; k++) {
+          couvert |= lus[k].start <= nomInconnu && nomInconnu < lus[k].end;
+        }
+        if (nomCourant && !couvert) continue;
       }
       var curseur = debut;
       void ajoute(int jusqua) {
@@ -3804,6 +3844,14 @@ final class NameDetector implements EntityDetector {
   }
 
   static bool _enCapitales(String mot) => mot == mot.toUpperCase();
+
+  /// Mot que les textes écrivent aussi comme un mot ordinaire (« Côte »,
+  /// « Alliance ») ou qui désigne une structure : seul, il ne prouve pas une
+  /// personne (P2-1435).
+  static bool _motDEnseignePossible(String mot) {
+    final plat = _plat(mot);
+    return motsOrdinairesAussiNoms.contains(plat) || motsNeutres.contains(plat);
+  }
 
   static const String _particulesDeNom =
       r'(?:[Dd]e[ \t\u00A0]+[Ll]a|DE[ \t\u00A0]+LA|[Vv]an(?:[ \t\u00A0]+de[nr])?|'
