@@ -42,7 +42,7 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1382, P2-1378, P2-1359, P2-1383, P2-1384
+LOT : P2-1382, P2-1378, P2-1359, P2-1383, P2-1384, P2-1388
 NOTE DU PILOTE (décision 337) : P2-1354 et P2-1355 sont fusionnées. P2-1324, P2-1341, P2-1344 et P2-1356 sont en PR.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
