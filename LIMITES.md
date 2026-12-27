@@ -130,6 +130,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Prénoms d'autres langues** (P2-1513) : une liste écrite de 208 prénoms d'Afrique subsaharienne, de Turquie, du
+  Vietnam, de Chine et d'Europe de l'Est s'ajoute à la table de l'Insee. **Elle est très loin d'être complète** : sur
+  480 prénoms sous le seuil de l'Insee tirés au hasard de Wikidata (graine 42), 1 431 textes sur 1 440 gardent une
+  lettre du nom en clair (1 434 sans la liste) ; sur les 180 qui ont au moins 10 articles Wikipédia, 519 sur
+  540 (534 sans elle). Aucun prénom portugais ni arabe n'y est ajouté. En contrepartie, un mot écrit comme l'un de ces
+  prénoms est masqué à tort devant un nom ou au milieu d'une phrase (« Wen », « Tin », « Dong »).
 - **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
