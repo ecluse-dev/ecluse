@@ -261,6 +261,10 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   static bool _cleRppsValide(String rpps) =>
       _onzeChiffres.hasMatch(rpps) && isLuhnValid(rpps);
 
+  static final RegExp _codePostalEnFin = RegExp(r'\s[0-9]{5}$');
+  static final RegExp _motEnSuite =
+      RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true);
+
   static bool _enTete(String text, int libelle) => _ligneDeTableau
       .hasMatch(text.substring(text.lastIndexOf('\n', libelle) + 1, libelle));
 
@@ -299,6 +303,16 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       // Collé au libellé (P2-1518) : « RPPS10… », le « S » n'est pas un bout
       // de référence.
       final colle = rpps && c.start == e.end;
+      // Dans les écritures de P2-1518 seulement : un dernier groupe de cinq
+      // chiffres suivi d'un mot se lit aussi « code postal + nom ». Le masquer
+      // comme RPPS ferait écarter cette lecture, et le nom repartirait en
+      // clair (`Ecluse._avecCleInvalide`). On s'abstient.
+      if ((colle ||
+              (rpps && '${sepMatch.group(0)}${c.group(0)}'.contains('\n'))) &&
+          _codePostalEnFin.hasMatch(c.group(0)!) &&
+          _motEnSuite.matchAsPrefix(text, c.end) != null) {
+        continue;
+      }
       if (!(colle || _nonAlphanumAvant(text, c.start)) ||
           !_nonChiffreApres(text, c.end)) {
         continue;

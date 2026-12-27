@@ -43,4 +43,14 @@ void main() {
       expect(r.maskedText, t);
     }
   });
+
+  test('cinq chiffres suivis d’un nom : le nom reste masqué', () async {
+    for (final t in [
+      'RPPS : 100000\n00000 Sophie Lambert',
+      'N° RPPS\n100000 00000 Sophie Lambert',
+    ]) {
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText, isNot(contains('Lambert')));
+    }
+  });
 }
