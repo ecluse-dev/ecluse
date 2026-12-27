@@ -1960,7 +1960,8 @@ abstract final class Ecluse {
     await journal?.enregistrerMasquage(
         moteur: moteur, comptes: AuditChain.countsOf(resolved));
     return _appliquer(
-        text, resolved, etat, options.restoreSecrets, options.riskReference);
+        text, resolved, etat, options.restoreSecrets, options.riskReference,
+        dateDeReference: dateDeReference);
   }
 
   /// P2-1195 : vrai si le dernier texte relu pour numéroter les jetons est
@@ -1977,11 +1978,13 @@ abstract final class Ecluse {
     List<DetectedEntity> resolved,
     _Etat etat,
     bool restoreSecrets,
-    EcluseReference? riskReference,
-  ) {
+    EcluseReference? riskReference, {
+    ReferenceDate? dateDeReference,
+  }) {
     try {
-      return _appliquerEtRetenir(
-          text, resolved, etat, restoreSecrets, riskReference);
+      // La date du dossier vaut aussi pour l'aperçu, qui ne passe que l'état.
+      return _appliquerEtRetenir(text, resolved, etat, restoreSecrets,
+          riskReference, dateDeReference ?? _dateDuDossier(etat));
     } finally {
       // P2-1195 : la numérotation des jetons garde le dernier texte relu, ici
       // toutes les valeurs masquées en clair : rien ne reste après l'appel.
@@ -1996,6 +1999,7 @@ abstract final class Ecluse {
     _Etat etat,
     bool restoreSecrets,
     EcluseReference? riskReference,
+    ReferenceDate? dateDeReference,
   ) {
     _verifieMargeDeNumerotation(resolved, etat);
     final secretCount =
@@ -2278,7 +2282,8 @@ abstract final class Ecluse {
       ],
       risque: riskReference == null
           ? null
-          : evaluerRisque(riskReference, maskedText),
+          : evaluerRisque(riskReference, maskedText,
+              dateDeReference: dateDeReference),
     );
   }
 

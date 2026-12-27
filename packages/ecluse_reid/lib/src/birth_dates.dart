@@ -73,6 +73,17 @@ int ageOn(BirthDate birth, ReferenceDate reference) {
   return age;
 }
 
+/// Les deux âges possibles, à la date [reference], de qui est né en [year]
+/// sans que le jour soit connu (P2-1514) : (âge avant l'anniversaire, âge
+/// après). Toujours deux âges, même au 31 décembre : l'année seule ne donne
+/// jamais un âge exact. `null` si [year] est après la référence ou donne un
+/// âge au-delà de [seniorMaxAgeCap].
+AgeRange? agesFromBirthYear(int year, ReferenceDate reference) {
+  final age = reference.$1 - year;
+  if (age < 0 || age > seniorMaxAgeCap) return null;
+  return (age == 0 ? 0 : age - 1, age);
+}
+
 int _compare(BirthDate a, BirthDate b) {
   if (a.year != b.year) return a.year - b.year;
   if (a.month != b.month) return a.month - b.month;
