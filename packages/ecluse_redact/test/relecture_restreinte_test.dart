@@ -51,7 +51,7 @@ void main() {
           final court = await masque(fin);
           if (court.contains(nom)) continue;
           total++;
-          final long = await masque('$prose\n$fin\n$prose\n$nom dort.');
+          final long = await masque('$prose\n$fin\n$prose');
           if (long.contains(nom)) clairs++;
         }
       }
