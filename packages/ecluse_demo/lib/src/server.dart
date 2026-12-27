@@ -538,6 +538,7 @@ Future<Response> _handleProcess(
         for (final j in result.nonRestaures)
           {'type': j.type, 'numero': j.numero},
       ],
+      'reponseJsonInvalide': result.reponseJsonInvalide,
       'warnings': result.warnings,
       'avertissementsMoteur': codesAvertissementsMoteur(result.warnings),
       // L'explication (P2-863) part avec le résultat : la page l'affiche à la

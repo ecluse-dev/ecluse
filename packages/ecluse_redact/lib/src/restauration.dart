@@ -28,6 +28,12 @@ final class JetonNonRestaure {
 
   const JetonNonRestaure(this.type, this.numero, {this.parRepli = false});
 
+  /// Pas un jeton (P2-1504) : la réponse était un JSON valide et ne l'est plus
+  /// une fois restaurée (une valeur porte un guillemet, une barre oblique
+  /// inverse ou un saut de ligne). Le texte rendu n'est pas modifié :
+  /// l'échappement revient à l'intégrateur. Ne porte aucune valeur.
+  static const reponseJsonInvalide = JetonNonRestaure('JSON', 'invalide');
+
   @override
   String toString() => '${type}_$numero';
 
@@ -126,7 +132,27 @@ const _segmentRestaure = '[]';
   final reste = text.substring(fin);
   restaure.write(reste);
   squelette.write(reste);
-  return (restaure.toString(), squelette.toString());
+  final rendu = restaure.toString();
+  if (replis != null &&
+      rendu != text &&
+      _estDuJson(text) &&
+      !_estDuJson(rendu)) {
+    replis.add(JetonNonRestaure.reponseJsonInvalide);
+  }
+  return (rendu, squelette.toString());
+}
+
+/// Vrai si [text], en entier, est un objet ou un tableau JSON.
+bool _estDuJson(String text) {
+  final debut = text.trimLeft();
+  if (!debut.startsWith('{') && !debut.startsWith('[')) return false;
+  try {
+    jsonDecode(text);
+    return true;
+  } on FormatException {
+    // Le message de l'exception cite le texte : jamais relayé.
+    return false;
+  }
 }
 
 /// Valeur de remplacement de [segment] (`[...]`, échappé ou non), ou `null`
