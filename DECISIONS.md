@@ -3629,3 +3629,12 @@ restent révisables par le mainteneur.
     6. **P2-1477** : « gauthier veux sortir » rend « veux » et « peux » lisibles derrière un prénom qui ouvre sa ligne, accord du mainteneur du 27 décembre, sonde sans défaut bloquant.
     7. **P2-1451 est retirée avant fusion** : la sonde montre qu’elle démasquait un troisième nom devant « c/ ». La garde de couverture ne le voyait pas. Reprise en P2-1528.
     8. **Patronyme seul** (P2-1499, P2-1500) : le masquer d’office toucherait 35 % des témoins à capitale initiale au seuil le plus haut ; dans un dossier où il a été présenté une fois, il est déjà masqué (5 essais en clair sur 9 000). Voie retenue : le **signaler** (P2-1529). P2-1470 est abandonnée, ses mots sûrs sont dans P2-1495.
+
+361. **27 décembre, 21 h 30 (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures sur la démo, huit fiches, trois sondes bloquantes tranchées.
+    1. **La démo rejouée** (P2-1507) : 0 nom en clair sur 591, puis 0 sur 832 dans dix documents neufs ; 11 refus sur 70.
+    2. **Le même planning en quatre formats** (P2-1523) : 0 nom, matricule ou date de naissance en clair en Word, Excel et CSV. **En PDF, à ne pas montrer** : 9 refus sur 30, 75 dates de naissance sur 75 en clair, 23 noms sur 895. P2-1511 puis P2-1533.
+    3. **Codes horaires avalés** : le premier jour disparaît quand le nom ou le matricule le précède en Word ou Excel (P2-1531, P2-1532).
+    4. **Dossier** (P2-1524) : la même personne change de numéro d’une pièce à l’autre, la civilité suffit (P2-1537).
+    5. **P2-1495 est abandonnée** (seconde sonde bloquante sur l’idée de P2-1404) : un nom d’objet devant un patronyme déjà désigné le démasque. « Imprimante LEXMARK » reste masqué, c’est un choix.
+    6. **P2-1501 est abandonnée** : elle démasquait un RPPS séparé d’une empreinte par un caractère invisible, pour un gain qui ne touche que des empreintes techniques.
+    7. **P2-1469 est reprise en P2-1536**, plus étroite : l’accord du mainteneur sur « Poste », « Grade » et « Salaire » exige une sonde sans défaut bloquant.
