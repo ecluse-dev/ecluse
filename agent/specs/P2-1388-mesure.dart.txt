@@ -1,0 +1,146 @@
+// Mesure P2-1388 : « Imprimante LEXMARK », un mot ordinaire devant des
+// capitales pris pour un prénom inconnu. Aucune correction. Chemin :
+// `Ecluse.redact(texte)` seul (ce que recevrait le LLM). 500 noms communs écrits
+// par l'agent, cinq marques inventées ; 200 personnes inventées, graine 1388.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1388-mesure.dart.txt /tmp/p2-1388.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1388.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+
+const domaines = {
+  'matériel': 'imprimante scanner clavier écran souris tablette routeur serveur onduleur projecteur '
+      'ramette cartouche agrafeuse perforatrice massicot plastifieuse étiqueteuse calculatrice téléphone casque '
+      'microphone enceinte batterie chargeur rallonge multiprise ampoule néon lampe ventilateur '
+      'radiateur climatiseur humidificateur aspirateur autolaveuse chariot escabeau échelle perceuse visseuse '
+      'tournevis marteau tenaille pince scie ponceuse compresseur groupe pompe vanne '
+      'robinet siphon tuyau joint boulon écrou cheville charnière serrure poignée '
+      'cadenas alarme détecteur extincteur caméra interphone badge lecteur borne portique '
+      'congélateur réfrigérateur lavelinge sèchelinge cafetière bouilloire grille plaque hotte mixeur '
+      'balance toise chronomètre thermomètre hygromètre minuteur sablier horloge réveil pendule '
+      'matelas sommier oreiller traversin couverture drap alèse rideau store tringle',
+  'soin': 'gélule comprimé sachet ampoule seringue aiguille compresse pansement sparadrap bandage '
+      'attelle écharpe béquille déambulateur fauteuil brancard lève-malade verticalisateur guidon coussin '
+      'protection change couche lingette savon gel solution pommade crème lotion '
+      'collyre suppositoire patch inhalateur nébuliseur aérosol sonde poche cathéter perfusion '
+      'transfuseur tubulure valve masque lunette canule embout filtre collecteur conteneur '
+      'tensiomètre oxymètre stéthoscope otoscope glucomètre lancette bandelette électrode défibrillateur aspirateur '
+      'bassin urinal pistolet haricot cupule plateau champ blouse surblouse charlotte '
+      'surchaussure gant tablier antiseptique désinfectant détergent sérum vaccin antalgique antibiotique '
+      'sirop pastille dosette pilulier broyeur paille biberon tétine bavoir serviette '
+      'orthèse prothèse semelle minerve corset ceinture bas chaussette contention genouillère',
+  'bureau': 'classeur intercalaire pochette chemise dossier trieur parapheur registre cahier carnet '
+      'bloc feuille enveloppe timbre tampon encreur stylo crayon feutre surligneur '
+      'marqueur gomme règle équerre compas ciseaux cutter colle ruban adhésif '
+      'trombone agrafe punaise élastique attache pince-notes porte-nom badge étiquette gommette '
+      'tableau paperboard brosse aimant panneau affiche calendrier agenda planning organigramme '
+      'bureau table chaise armoire étagère caisson tiroir vestiaire casier corbeille '
+      'poubelle destructeur relieuse spirale couverture onglet signet marque-page sous-main repose-pieds '
+      'support socle pied bras fixation câble adaptateur clé disque carte '
+      'logiciel licence abonnement forfait contrat devis facture bon reçu bordereau '
+      'courrier colis pli recommandé accusé formulaire imprimé fascicule brochure dépliant',
+  'transport': 'transporteur camion camionnette fourgon minibus autocar ambulance taxi voiture véhicule '
+      'vélo scooter moto remorque semi-remorque citerne benne plateau hayon rampe '
+      'pneu roue jante volant levier pédale frein embrayage moteur radiateur '
+      'bougie courroie alternateur démarreur batterie réservoir bouchon pot silencieux pare-brise '
+      'essuie-glace rétroviseur phare feu clignotant klaxon plaque vignette macaron autocollant '
+      'siège ceinture dossier appui-tête airbag coffre galerie attelage cric manivelle '
+      'gilet triangle trousse constat permis assurance carburant gazole essence huile '
+      'liquide antigel graisse péage parking garage hangar quai dépôt entrepôt '
+      'tournée trajet itinéraire horaire navette ligne arrêt gare station aéroport '
+      'palette caisse carton conteneur bac filet sangle bâche cale diable',
+  'droit': 'jugement arrêt ordonnance décision requête assignation conclusions mémoire plaidoirie audience '
+      'greffe tribunal cour chambre barreau cabinet étude notaire avocat huissier '
+      'expert témoin partie plaignant prévenu accusé victime tuteur curateur mandataire '
+      'mandat procuration pouvoir bail loyer caution gage hypothèque servitude usufruit '
+      'héritage succession testament donation partage indivision copropriété syndic règlement statut '
+      'clause article alinéa annexe avenant protocole accord convention charte pacte '
+      'amende peine sursis astreinte indemnité préjudice dommage intérêt créance dette '
+      'saisie séquestre scellé inventaire procès constat rapport expertise enquête instruction '
+      'appel pourvoi recours référé opposition tierce désistement péremption prescription forclusion '
+      'licence brevet marque dessin modèle dépôt registre extrait copie minute',
+};
+
+const marques = ['ZORVIAL', 'QUENTAX', 'BELMORA', 'DRIVOLT', 'NAUVERIS'];
+const syllabes = [
+  'ba', 'vel', 'zor', 'qui', 'nau', 'dri', 'fas', 'gue', 'lom', 'tra', //
+  'vau', 'mer', 'sil', 'kor', 'pen', 'del', 'rou', 'chaz', 'bri', 'ost',
+];
+
+Future<void> main() async {
+  Set<String> fichier(String nom) => {
+        for (final l in const LineSplitter().convert(utf8.decode(gzip.decode(
+            File('packages/ecluse_reference/assets/$nom').readAsBytesSync()))))
+          normName(l.split('\t').first),
+      };
+  final patronymes = fichier('patronymes_effectifs.tsv.gz');
+  final prenoms = {
+    ...fichier('first_names_effectifs.tsv.gz'),
+    ...fichier('first_names.txt.gz'),
+  };
+  String majuscule(String m) => '${m[0].toUpperCase()}${m.substring(1)}';
+
+  final pris = <String, int>{};
+  final dejaVus = <String>{};
+  var total = 0, essais = 0, essaisPris = 0;
+  print('| Domaine | Mots | Pris à tort au moins une fois |');
+  print('|---|---:|---:|');
+  for (final d in domaines.entries) {
+    var n = 0, p = 0;
+    for (final mot in d.value.split(' ')) {
+      if (!dejaVus.add(mot)) continue;
+      n++;
+      var fois = 0;
+      for (final marque in marques) {
+        essais++;
+        final m = majuscule(mot);
+        final r = await Ecluse.redact(
+            'Nous avons reçu $m $marque ce matin.');
+        if (!r.maskedText.contains(' $m ')) fois++;
+      }
+      essaisPris += fois;
+      if (fois > 0) {
+        p++;
+        pris[mot] = fois;
+      }
+    }
+    total += n;
+    print('| ${d.key} | $n | $p (${(100 * p / n).toStringAsFixed(1)} %) |');
+  }
+  print('| **Total (mots distincts)** | **$total** | **${pris.length} (${(100 * pris.length / total).toStringAsFixed(1)} %)** |');
+  print('\nEssais mot × marque pris à tort : $essaisPris / $essais.');
+
+  final dansNoms = [for (final m in pris.keys) if (patronymes.contains(normName(m))) m];
+  final dansPrenoms = [for (final m in pris.keys) if (prenoms.contains(normName(m))) m];
+  final absents = [
+    for (final m in pris.keys)
+      if (!patronymes.contains(normName(m)) && !prenoms.contains(normName(m))) m
+  ];
+  print('\n## Pris à tort, absents des trois fichiers (${absents.length})\n');
+  print(absents.join(', '));
+  print('\n## Pris à tort et noms de l’Insee (${dansNoms.length})\n');
+  print(dansNoms.join(', '));
+  print('\n## Pris à tort et prénoms (${dansPrenoms.length})\n');
+  print(dansPrenoms.join(', '));
+
+  // Coût d'un ajout au vocabulaire : un nom dont le prénom ou le patronyme
+  // serait un mot ajouté ne serait plus lu par cette règle.
+  final r = Random(1388);
+  String invente() => majuscule(
+      List.generate(2 + r.nextInt(2), (_) => syllabes[r.nextInt(20)]).join());
+  final ajoutes = {for (final m in pris.keys) normName(m)};
+  var masques = 0, perdus = 0;
+  for (var i = 0; i < 200; i++) {
+    final p = invente(), n = invente().toUpperCase();
+    final m = (await Ecluse.redact('Il dit que $p $n était là.')).maskedText;
+    if (m.contains(p) || m.contains(n)) continue;
+    masques++;
+    if (ajoutes.contains(normName(p)) || ajoutes.contains(normName(n))) perdus++;
+  }
+  print('\n200 personnes à prénom et nom inventés : $masques masquées en entier '
+      'sur main ; $perdus dont un des deux mots serait ajouté au vocabulaire.');
+}
