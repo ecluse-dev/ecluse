@@ -107,6 +107,11 @@ const String _noteAucunQi =
     "n'est pas un risque faible, c'est une absence d'évaluation. Un texte peut "
     'rester ré-identifiant par des indices que cette estimation ne couvre pas.';
 
+/// Motif de P2-1454. Fixe : aucune valeur du texte.
+const String motifPlusieursPersonnes =
+    'indices répartis entre plusieurs personnes (la personne décrite et un '
+    'proche) : l\'estimation suppose une seule personne';
+
 String _libelles(EcluseReference ref, Iterable<Qi> qis) =>
     qis.map((q) => qiValueLabel(ref, q)).join(', ');
 
@@ -119,7 +124,18 @@ String _libelles(EcluseReference ref, Iterable<Qi> qis) =>
 ///
 /// Ne lève jamais pour une entrée de l'utilisateur (texte quelconque).
 Evaluation evaluateText(EcluseReference ref, String text) {
-  final base = _evaluerTexte(ref, text);
+  var base = _evaluerTexte(ref, text);
+  if (base.statut == EvaluationStatut.evalue &&
+      _repartisEntrePersonnes(text, base.spans)) {
+    base = Evaluation(
+      statut: EvaluationStatut.nonEvaluable,
+      qis: base.qis,
+      spans: base.spans,
+      motifs: const [motifPlusieursPersonnes],
+      avertissements: base.avertissements,
+      notes: honestyNotes(upperBound: false),
+    );
+  }
   final indices = extraireIndicesMedicoSocial(text);
   final nonComptes = base.statut == EvaluationStatut.evalue
       ? _nonComptes(ref, text, base.spans, indices)
@@ -143,6 +159,67 @@ Evaluation evaluateText(EcluseReference ref, String text) {
             'au mieux « moyen », jamais « faible ».',
     ],
   );
+}
+
+/// Un proche **sujet** de sa phrase : « Son fils habite… », « , et sa femme,
+/// elle, a… ». En tête de phrase ou après « et », « mais », « tandis que »,
+/// puis un verbe de résidence, de métier ou d'âge. « vit avec son fils », « son
+/// fils vit avec elle », « son fils a signalé » ou « voit son fils à Dole » n'en
+/// sont pas : l'indice qui suit peut être celui de la
+/// personne décrite (P2-1454).
+final RegExp _procheSujet = _motif(
+  r'(?:^|[.!?;\n]|,[ \t\u00A0]*(?:et|mais|tandis[ \t\u00A0]+que|alors'
+  r'[ \t\u00A0]+que))[ \t\r\u00A0]*'
+  r'(?:[Ss]on|[Ss]a|[Ll]eur|[Mm]on|[Mm]a)[ \t\u00A0]+'
+  r'(?:fils|fille|mari|femme|[ée]pouse|[ée]poux|conjointe?|compagnon|compagne|'
+  r'p[èe]re|m[èe]re|fr[èe]re|s(?:œ|oe)ur|petit-fils|petite-fille|neveu|'
+  r'ni[èe]ce|voisine?)'
+  r'(?:[ \t\u00A0]+(?:\[[^\]\n]{1,40}\]|\p{Lu}[\p{L}-]{0,40})){0,2}'
+  r'(?:[ \t\u00A0]*,[^,.;!?\n]{1,30},)?'
+  r'[ \t\u00A0]+(?:(?:habite|vit|r[ée]side|demeure|travaille|exerce)'
+  r'(?![ \t\u00A0]+(?:avec|chez)(?![\p{L}]))'
+  r'|a(?=[ \t\u00A0]+\d{1,3}[ \t\u00A0]+ans)'
+  r'|est(?=[ \t\u00A0]+(?:[aâ]g[ée]e?|domicili[ée]e?|install[ée]e?|'
+  r'pharmacien|m[ée]decin|infirmi|aide-soignant|kin[ée]|dentiste|sage-femme|'
+  r'p[ée]diatre|cardiologue|pneumologue|psychiatre)))'
+  r'(?![\p{L}\p{N}-])',
+  casse: true,
+);
+
+/// Ce qui rend la parole à une autre personne : la fin de la phrase, ou
+/// « et elle », « , il ».
+final RegExp _finDuProche = _motif(
+  r'[.!?;\n]|(?:,|[ \t\u00A0]et)[ \t\u00A0]+(?:elle|il)(?![\p{L}\p{N}])',
+);
+
+/// Des indices dans la phrase d'un proche **et** d'autres en dehors : ils ne
+/// décrivent pas une seule personne. Cas sûr seulement : tout du côté du
+/// proche, ou tout de l'autre, reste évalué.
+bool _repartisEntrePersonnes(String text, List<QiSpan> spans) {
+  final segments = <(int, int)>[];
+  for (final m in _procheSujet.allMatches(text)) {
+    if (segments.isNotEmpty && m.end <= segments.last.$2) continue;
+    final suite = _finDuProche.allMatches(text, m.end).iterator;
+    segments
+        .add((m.start, suite.moveNext() ? suite.current.start : text.length));
+  }
+  if (segments.isEmpty) return false;
+  var dedans = false;
+  var dehors = false;
+  var i = 0;
+  // Les QI sont triés par position, les segments aussi : une seule passe.
+  for (final s in spans) {
+    while (i < segments.length && segments[i].$2 <= s.start) {
+      i++;
+    }
+    if (i < segments.length && s.start >= segments[i].$1) {
+      dedans = true;
+    } else {
+      dehors = true;
+    }
+    if (dedans && dehors) return true;
+  }
+  return false;
 }
 
 ReidEstimate? _sansFaible(ReidEstimate? e) =>
