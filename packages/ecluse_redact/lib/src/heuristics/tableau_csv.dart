@@ -316,6 +316,7 @@ List<CelluleNom> _lecturesDeNoms(String text) => [
           refuseLargeur: false),
       ..._valeursDeFormulaire(text),
       ..._cellulesDeRoles(text),
+      ..._cellulesDInitiales(text),
       ..._rolesADeuxPoints(text),
       ..._cellulesSansEntete(text),
     ];
@@ -428,6 +429,60 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
               pourApprendre: pourApprendre,
               proche: !identical(colonnes, _libellesDeRole),
               suite: identical(colonnes, _libellesDeSuite)),
+  ];
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
+
+/// Colonnes qui portent un intervenant d'un dossier, en plus des libellés de
+/// rôle, de proche et de suite (P2-1399). Liste fermée.
+const _colonnesDIntervenants = {
+  'juriste', 'avocat', 'avocate', 'collaborateur', 'collaboratrice', //
+  'gestionnaire', 'instructeur', 'instructrice', 'conseiller', 'conseillere',
+  'assistant', 'assistante', 'magistrat', 'notaire', 'expert', 'experte',
+  'chargededossier', 'chargeededossier', 'chargedaffaires',
+  'chargeedaffaires', 'chargedaffaire', 'chargeedaffaire', 'suivipar',
+};
+
+/// « P. Nom », « J.-P. Nom », « M. de Nom » : la cellule entière.
+final _initialePuisNom = RegExp(
+    r'^\p{Lu}\.(?:-?\p{Lu}\.)?[ \u00A0\u202F]*'
+    r"(?:(?:de|du|des|le|la|van|von)[ \u00A0\u202F]+|[dD]['’])*"
+    r"\p{Lu}[\p{L}\p{M}'’-]+"
+    r"(?:[ \u00A0\u202F]+\p{Lu}[\p{L}\p{M}'’-]+){0,2}$",
+    unicode: true);
+
+/// P2-1399 : « Dossier | Juriste » n'a pas de colonne « Nom », et « P. Nom »
+/// partait en clair sous un en-tête de rôle. La colonne de rôle est lue sans
+/// cette condition, mais **seulement** pour une cellule faite d'une initiale
+/// pointée et d'un nom : un service, un état ou un métier n'a pas cette forme.
+/// Lecture **ajoutée**, sans refus, sous le témoin des en-têtes soudés.
+List<CelluleNom> _cellulesDInitiales(String text) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
+    return const [];
+  }
+  if (!text.contains('.')) return const [];
+  final List<CelluleNom> cellules;
+  try {
+    cellules = _cellulesDeColonnes(
+      text,
+      (n) =>
+          _colonnesDIntervenants.contains(n) ||
+          _libellesDeRole.contains(n) ||
+          _libellesDeProche.contains(n) ||
+          _libellesDeSuite.contains(n),
+      filtrerNoms: false,
+      refuseLargeur: false,
+      refuseEntete: _phraseAVirgules,
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+  final sortie = [
+    for (final c in cellules)
+      if (_initialePuisNom.hasMatch(text.substring(c.start, c.end))) c,
   ];
   if (sortie.isNotEmpty) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
@@ -950,6 +1005,7 @@ Set<String> _patronymesDirects(
       premierSeulement: false);
   lit(() => _cellulesDeRoles(text, pourApprendre: true),
       premierSeulement: false);
+  lit(() => _cellulesDInitiales(text), premierSeulement: false);
   lit(() => _rolesADeuxPoints(text, pourApprendre: true),
       premierSeulement: false);
   return sortie;
