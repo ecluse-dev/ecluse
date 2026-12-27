@@ -1,0 +1,63 @@
+// P2-1346 (F2 de P2-1326) : la ligne de nom d'une signature sans courriel à son
+// nom, au-dessus d'un téléphone ou d'une adresse. Noms et numéros inventés.
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// Patronymes inventés, construits par syllabes.
+final List<String> _noms = [
+  for (final a in ['VAUR', 'KERV', 'QUORV', 'BRISV'])
+    for (final b in ['A', 'E', 'I', 'O', 'U'])
+      for (final c in ['LEC', 'VAULT', 'NEC', 'DRON', 'QUET']) '$a$b$c',
+];
+
+const _coordonnees = [
+  '06 39 98 00 01',
+  '12 rue des Lilas\n25000 Besançon',
+  '70000 VESOUL',
+];
+
+Future<String> _masque(String t) async => (await Ecluse.redact(t)).maskedText;
+
+void main() {
+  test('les trois formes de la fiche sont masquées', () async {
+    final restes = <String>[];
+    for (var i = 0; i < _noms.length; i++) {
+      final n = _noms[i];
+      final ligne = [
+        '$n\nClaire',
+        '$n\nJULIE',
+        'CLAIRE $n',
+        'MAÎTRE JULIE $n',
+      ][i % 4];
+      final t = 'Cordialement,\n\n$ligne\nSecrétaire\n'
+          '${_coordonnees[i % _coordonnees.length]}';
+      if ((await _masque(t)).contains(n)) restes.add(t);
+    }
+    expect(restes, isEmpty);
+  });
+
+  test('un prénom absent des listes est admis devant une fonction', () async {
+    final s = await _masque('--\nZORWANE QUORVALEC\nSecrétaire\n70000 VESOUL');
+    expect(s, isNot(contains('QUORVALEC')));
+    expect(s, isNot(contains('ZORWANE')));
+  });
+
+  test('les enseignes et rubriques ne sont pas lues comme des noms', () async {
+    for (final t in [
+      '--\nPLEIN CIEL\n06 39 98 00 01',
+      '--\nINTENDANCE\nMarie\n06 39 98 00 01\n',
+      '--\nLINGERIE\nFleur\n06 39 98 00 01',
+      '--\nBLANC\nRose\n06 39 98 00 01',
+    ]) {
+      final r = await Ecluse.redact(t);
+      for (final mot in ['PLEIN', 'CIEL', 'INTENDANCE', 'LINGERIE', 'BLANC']) {
+        if (t.contains(mot)) expect(r.maskedText, contains(mot), reason: t);
+      }
+    }
+  });
+
+  test('sans téléphone ni adresse, rien de plus n’est masqué', () async {
+    expect(await _masque('--\nQUORVALEC\nClaire\nSecrétaire'),
+        contains('QUORVALEC'));
+  });
+}

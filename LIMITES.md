@@ -7014,3 +7014,12 @@ capitales avec un prénom absent des listes, un prénom et un nom éloignés l'u
 (« dzannier@ »), un nom en plusieurs mots (« Le Goff »). Sur 400 signatures inventées à prénoms tirés au hasard dans le fichier de
 l'Insee : 178 noms de famille en clair avant, 93 après (`agent/specs/P2-1326.md`). **Masqué à tort** : une adresse de service dont
 l'une des parties est un prénom et manque à la liste des mots de service (« Claire Fontaine » avec `claire.fontaine@`).
+
+**Signature en capitales sans courriel (P2-1346, F2).** Une ligne seule « PRÉNOM NOM » ou « MAÎTRE PRÉNOM NOM », ou « NOM » au-dessus
+d'un prénom, est masquée quand elle ouvre un bloc et qu'un téléphone ou une adresse suit dans les quatre lignes. **Restent en
+clair** : un prénom absent des listes sans « MAÎTRE » ni ligne de fonction sous le nom ; un nom qui est aussi un mot courant dans la
+forme « NOM⏎Prénom » ; « PRÉNOM NOM » sous une autre ligne non close (un nom de service) ; les noms en trois mots. Sur 400 blocs
+inventés à prénoms pour moitié tirés au hasard dans le fichier de l'Insee : 246 noms de famille en clair avant, 13 après.
+**Masqué à tort** : une raison sociale de deux mots en capitales qui commence par un prénom, ou faite de deux mots absents des
+listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 1 000 mots d'enseigne des mêmes essais, une douzaine de plus qu'avant
+(le moteur en masquait déjà environ 430).
