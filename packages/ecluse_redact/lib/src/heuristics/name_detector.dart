@@ -8145,8 +8145,8 @@ final class NameDetector implements EntityDetector {
     'aeruginosa', 'albicans', 'aureus', 'baumannii', 'cloacae', 'coli',
     'difficile', 'epidermidis', 'faecalis', 'faecium', 'influenzae',
     'mirabilis', 'oxytoca', 'pneumoniae', 'pylori', 'pyogenes',
-    // Sigle que les autres listes n'ont pas, relevé par le test.
-    'cada', //
+    // Sigles que les autres listes n'ont pas, relevés par le test.
+    'cada', 'duerp', 'ecbu', //
   };
 
   /// P2-1400 : « Appelant : J. Patronyme ». L'étiquette désigne une personne.
