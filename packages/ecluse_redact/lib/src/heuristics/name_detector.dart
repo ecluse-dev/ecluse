@@ -3501,11 +3501,132 @@ final class NameDetector implements EntityDetector {
     final tout = troisiemes.isEmpty
         ? avecMaitres
         : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+    final dossiers = _nomsApresMotDeDossier(text, tout);
+    final avecDossiers = dossiers.isEmpty
+        ? tout
+        : ([...tout, ...dossiers]..sort((a, b) => a.start - b.start));
     return [
-      for (final e in tout)
+      for (final e in avecDossiers)
         if (!_etiquetteRefSousUnePartie(text, e)) e,
     ];
   }
+
+  /// P2-1451 : « l’affaire Zorvanec », « la succession Quilmarrec », « le
+  /// divorce Brenholec » : le patronyme suit le mot de dossier, sans civilité,
+  /// et partait en clair. Le mot à majuscule qui suit sur la même ligne est
+  /// masqué, avec un second s'il en vient un, sauf mot ordinaire ou épithète
+  /// de dossier. Lecture ajoutée après les autres : elle ne retire rien.
+  static List<DetectedEntity> _nomsApresMotDeDossier(
+      String text, List<DetectedEntity> lus) {
+    final ajouts = <DetectedEntity>[];
+    var suivante = 0;
+    var finPrise = 0;
+    // Les mots de dossier et les entités viennent dans l'ordre du texte.
+    bool libre(int debut, int fin) {
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        finPrise = max(finPrise, lus[suivante++].end);
+      }
+      return finPrise <= debut &&
+          (suivante >= lus.length || lus[suivante].start >= fin);
+    }
+
+    for (final m in _motDeDossier.allMatches(text)) {
+      var debut = m.end;
+      for (var rang = 0; rang < 2; rang++) {
+        final mot = _motApresDossier.matchAsPrefix(text, debut);
+        if (mot == null || !_patronymeDeDossier(mot.group(2)!)) break;
+        final d = mot.end - mot.group(1)!.length;
+        // Déjà lu par une autre règle : rien n'est ajouté ni prolongé.
+        if (!libre(d, mot.end)) break;
+        ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: d,
+          end: mot.end,
+          value: mot.group(1)!,
+          confidence: 0.7,
+        ));
+        debut = mot.end;
+      }
+    }
+    return ajouts;
+  }
+
+  static bool _patronymeDeDossier(String mot) {
+    final bas = mot.toLowerCase();
+    final plat = _foldAccents(bas);
+    return mot.length > 1 &&
+        _estNomDePersonne(mot) &&
+        !epithetesDeDossier.contains(plat) &&
+        !estMotCourant(bas, aussiEs: true) &&
+        !estMotCourant(plat, aussiEs: true) &&
+        !_motsGrammaticaux.contains(plat) &&
+        !_civilitesEtTitres.contains(plat) &&
+        !_particulesCapitales.contains(mot.toUpperCase()) &&
+        !RegExp('^(?:$_moisEtJours)\$').hasMatch(mot) &&
+        !_estStatut(mot) &&
+        !(mot == mot.toUpperCase() && _isExcludedAcronym(mot));
+  }
+
+  static final RegExp _motDeDossier = RegExp(
+      r'(?<![\p{L}\p{N}_-])(?:affaire|succession|divorce)(?![\p{L}\p{N}_-])',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Des blancs sur la même ligne, puis un mot à capitale (particules
+  /// comprises). Le second groupe est le mot sans ses particules.
+  static final RegExp _motApresDossier =
+      RegExp('$_h+((?:$_particules){0,3}($_cap))(?![\\wÀ-ÿ])');
+
+  /// Adjectifs et participes qui qualifient un dossier (« Affaire Classée »).
+  /// Sans accent ; aucun n'est un nom de l'Insee (test) : ceux qui le sont
+  /// (« Grave », « Unique », « Nouvelle »…) restent masqués.
+  static final Set<String> epithetesDeDossier =
+      ('acceleree achevee confuse couteuse embrouillee enlisee finalisee homologuee inachevee lucrative mediatisee negociee relancee rentable retardee rouverte signee suspecte tendue abandonnee active administrative affligeante alimentaire '
+              'amoureuse analogue ancienne annexe annulee anonyme anticipee '
+              'arbitrale archivee artisanale assignee associative attente '
+              'atypique autre banale bancaire beneficiaire bloquee bouclee '
+              'breve brutale cantonale cassation celebre civile classee '
+              'cloturee collective commerciale communale communautaire '
+              'complexe compliquee conclue confidentielle confiee '
+              'conflictuelle conjugale connexe consecutive consensuelle '
+              'consenti consentie conservee contentieuse contentieux contestee '
+              'contradictoire correctionnelle courante criminelle critique '
+              'cruciale cuisante curieuse decidee declaree deficitaire '
+              'definitive delicate demandee departementale deplorable deposee '
+              'derangeante derniere deroutante difficile directe '
+              'disciplinaire discrete disjointe documentee douloureuse '
+              'douteuse dramatique ecartee echue ecrite electorale elucidee '
+              'embarrassante emouvante enorme enregistree enrolee entiere '
+              'envisagee epineuse etouffee etrange etrangere europeenne '
+              'evidente examinee exceptionnelle execution explosive exposee '
+              'fameuse familiale faute fictive financee financiere fiscale '
+              'fonciere fragile frauduleuse geriatrique hospitaliere houleuse '
+              'identique illegale imminente immobiliere importante impossible '
+              'imprevue inactive inattendue incomplete inconnue indivise '
+              'industrielle inedite initiale initiee injuste inquietante '
+              'insoluble instruite interminable internationale interne '
+              'intestat irrecevable jointe judiciaire jugee juridique juteuse '
+              'lamentable lancee legitime limitee liquidee litigieuse locale '
+              'majeure majoritaire maritime mediatique medicale mineure '
+              'minoritaire miserable mysterieuse negligee non notariale '
+              'notariee notoire obscure officielle partagee partielle '
+              'patrimoniale pedagogique penale pendante penible penitentiaire '
+              'perdue personnelle pieuse plaidee pliee politique ponctuelle '
+              'possible precaire precedente premiere prescrite pressante '
+              'prevue principale prioritaire privee probable problematique '
+              'professionnelle prolongee prononcee provisoire prudhomale '
+              'psychiatrique publique radiee rapide rare recente recevable '
+              'recurrente refusee regionale reglee reglementaire rejetee '
+              'renoncee renvoyee reouverte reportee repoussee repudiee '
+              'reservee resolue retentissante retiree revelee ridicule rurale '
+              'scandaleuse scolaire sensationnelle sensible serieuse '
+              'similaire simple singuliere sociale sombre sordide soudaine '
+              'suivante suivie surveillee suspendue tardive tenebreuse '
+              'terminee testamentaire tragique traitee transfrontaliere '
+              'transmise transmissible triste urgente usuelle vacante validee '
+              'veritable virtuelle volontaire')
+          .split(' ')
+          .toSet();
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
   /// deux premiers mots sont déjà masqués, laissait le troisième en clair. Le
