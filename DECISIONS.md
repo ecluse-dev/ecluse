@@ -3576,3 +3576,10 @@ restent révisables par le mainteneur.
     4. **P2-1421** : quinze mots de transmission (« SOIF », « ERRANCE ») lisibles en troisième place ; aucun n’est une clé ni une partie d’une clé des fichiers de l’Insee. « REFUS » et « DECES », qui y sont, restent masqués.
     5. **P2-1438** : au téléphone, chaque contrôle de la démo fait 44 points au moins.
     6. **Mesures** : l’option des dates (P2-1456) masque de 50 à 100 % des dates ordinaires de huit familles, elle ne sera pas activée par défaut ; un nom seul, sans civilité ni prénom, part en clair (P2-1464), P2-1475 dit combien.
+
+354. **27 décembre, 17 h 05 (décision du pilote, révisable par le mainteneur).** Sans code : quatre mesures, douze fiches, deux PR mises de côté.
+    1. **Démo** (P2-1443) : chaque contrôle a un nom, mais trois textes sont presque illisibles en thème sombre et un refus à l’envoi n’est pas annoncé. P2-1484 à P2-1486.
+    2. **Fins de message** (P2-1467) : « Bonne Journée » est masqué 197 fois sur 200 après une formule. Ces mots sont aux fichiers de l’Insee : la liste de paires attend l’accord du mainteneur.
+    3. **Signatures** (P2-1471) : rien en clair à prénom connu ; à prénom rare, quatre formes fuient presque toujours. P2-1480 à P2-1482.
+    4. **P2-1458** : l’agent s’est arrêté à raison, un jeton écrit par l’utilisateur aurait été remplacé par une vraie valeur. Reprise en P2-1478.
+    5. **#2022 fermée après sa sonde** (« Merci. Cdlt DURAND ») : reprise en P2-1479.
