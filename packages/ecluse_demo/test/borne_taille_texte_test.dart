@@ -111,7 +111,9 @@ void main() {
         expect(code, 200);
         expect(r['error'], isNull);
         expect(journal().where((e) => e['op'] == 'ingest_refused'), isEmpty);
-      });
+        // Plus de 30 s sur une machine chargée. Avant P2-1505, l'analyse
+        // bloquait aussi le minuteur du test : la limite ne s'appliquait pas.
+      }, timeout: const Timeout(Duration(minutes: 3)));
     });
   }
 

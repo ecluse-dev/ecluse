@@ -7,8 +7,11 @@ import 'package:ecluse_reference/ecluse_reference.dart';
 
 import 'apercu_store.dart';
 import 'client_simule.dart';
+import 'fil_analyse.dart';
 import 'llm_client.dart';
 import 'session_audit.dart';
+
+export 'fil_analyse.dart' show FilInterrompuException, VueProposition;
 
 /// Résultat complet d'un trajet redact → LLM → restore, tel qu'affiché
 /// dans les 4 panneaux de la démo.
@@ -21,6 +24,7 @@ final class ProcessResult {
     required this.llmResponse,
     required this.restoredText,
     this.nonRestaures = const [],
+    this.reponseJsonInvalide = false,
     this.warnings = const [],
     this.risque,
     this.simule = false,
@@ -40,6 +44,10 @@ final class ProcessResult {
   /// inventé ou traduit par le LLM) : type et numéro seulement, jamais de
   /// valeur (P2-192).
   final List<JetonNonRestaure> nonRestaures;
+
+  /// La réponse était un JSON valide et une valeur restaurée l'a rendue
+  /// invalide (P2-1516). Ce n'est pas un jeton resté : il est compté à part.
+  final bool reponseJsonInvalide;
 
   /// Avertissements du moteur (secret masqué, texte sans majuscule…), à
   /// montrer à l'utilisateur : ils disent ce que le masquage n'a pas pu
@@ -92,11 +100,20 @@ final class ApercuPropose {
   });
 
   final String apercuId;
-  final Proposition proposition;
+  final VueProposition proposition;
 
   /// Ce qui serait masqué dans la consigne, qui part elle aussi (P2-1390).
-  final Proposition consigne;
+  final VueProposition consigne;
   final int expireDansSecondes;
+}
+
+/// Refus d'une analyse de plus : [RedactService.maxAnalyses] sont en cours.
+final class AnalyseOccupeeException implements Exception {
+  const AnalyseOccupeeException();
+
+  static const String message =
+      'Deux analyses sont déjà en cours : rien n\'a été envoyé. Attendez la '
+      'fin de l\'une d\'elles, puis recommencez.';
 }
 
 /// Orchestre le trajet complet : masquage local, appel LLM, restauration
@@ -127,23 +144,39 @@ final class RedactService {
   /// le moteur (P2-475) ; injectable pour des tests reproductibles.
   final DateTime Function() _horloge;
 
-  /// Dossier d'une requête. Avec [datesDeduites], il porte la date du jour,
-  /// qui vaut pour le texte, la consigne et l'aperçu ; sans, l'horloge n'est
-  /// pas lue et la règle « date + âge » reste inactive. Désactivée par
-  /// défaut : elle masque trop de dates qui ne sont pas des naissances
-  /// (décision 94, P2-488).
-  Dossier _nouveauDossier({required bool datesDeduites}) {
-    if (!datesDeduites) {
-      return Dossier(
-          regle: RegleNoms.inclusion,
-          numerotationDecalee: _numerotationDecalee);
+  /// Ouvre le fil d'une requête. Avec [datesDeduites], ses dossiers portent la
+  /// date du jour, qui vaut pour le texte, la consigne et l'aperçu ; sans,
+  /// l'horloge n'est pas lue et la règle « date + âge » reste inactive.
+  /// Désactivée par défaut : elle masque trop de dates qui ne sont pas des
+  /// naissances (décision 94, P2-488).
+  Future<FilAnalyse> _ouvreFil({required bool datesDeduites}) {
+    final jour = datesDeduites ? _horloge() : null;
+    final alea = _numerotationDecalee;
+    return FilAnalyse.ouvre(ContexteAnalyse(
+      reference: reference,
+      dateDeReference: jour == null ? null : (jour.year, jour.month, jour.day),
+      graineTexte: alea?.nextInt(1 << 31),
+      graineConsigne: alea?.nextInt(1 << 31),
+    ));
+  }
+
+  /// Nombre d'analyses faites en même temps, au plus.
+  static const int maxAnalyses = 2;
+  int _analyses = 0;
+
+  /// Prend une place d'analyse ; la fonction rendue la libère, une seule fois.
+  /// Au-delà de [maxAnalyses] : refus journalisé, jamais une file muette.
+  Future<void Function()> _place() async {
+    if (_analyses >= maxAnalyses) {
+      await journaliseRefusSansLecture();
+      throw const AnalyseOccupeeException();
     }
-    final jour = _horloge();
-    return Dossier(
-      regle: RegleNoms.inclusion,
-      dateDeReference: (jour.year, jour.month, jour.day),
-      numerotationDecalee: _numerotationDecalee,
-    );
+    _analyses++;
+    var rendue = false;
+    return () {
+      if (!rendue) _analyses--;
+      rendue = true;
+    };
   }
 
   /// Référence publique chargée (communes, professions, Orphanet, effectifs
@@ -242,42 +275,44 @@ final class RedactService {
     // P2-120) restaient muets et les noms partaient en clair.
     await _refuseNul(text, instruction);
     final familles = Set<FamilleEtendue>.unmodifiable(etendu);
-    final dossier = _nouveauDossier(datesDeduites: datesDeduites);
+    final libere = await _place();
+    FilAnalyse? fil;
     try {
-      final redacted = await Ecluse.redact(text,
-          dossier: dossier,
-          riskReference: reference,
-          journal: audit?.journal,
-          maladiesRares: _rares,
-          prenomsInsee: _prenoms,
-          etendu: familles);
-      return await _suite(dossier, text, instruction, redacted, llm, familles);
+      fil = await _ouvreFil(datesDeduites: datesDeduites);
+      final redacted = await fil.demande(OrdreMasque(text, familles),
+          journal: audit?.journal);
+      return await _suite(fil, text, instruction, redacted, llm, familles,
+          finAnalyse: libere);
     } finally {
+      libere();
       // La table de correspondance ne survit pas à la requête.
-      dossier.fermer();
+      fil?.fermer();
     }
   }
 
   /// Masque la consigne dans le même dossier, appelle le LLM et restaure.
+  /// [finAnalyse] est appelée avant l'appel au LLM : attendre sa réponse n'est
+  /// plus analyser.
   Future<ProcessResult> _suite(
-    Dossier dossier,
+    FilAnalyse fil,
     String text,
     String instruction,
-    RedactResult redacted,
+    Masque redacted,
     LlmClient? llm,
     Set<FamilleEtendue> etendu, {
     List<AjoutManuel> ajoutsConsigne = const [],
+    void Function()? finAnalyse,
   }) async {
     final client = llm ?? _llmClient;
-    final consigne = ajoutsConsigne.isEmpty
-        ? await Ecluse.redact(instruction,
-            dossier: dossier,
-            journal: audit?.journal,
-            maladiesRares: _rares,
-            prenomsInsee: _prenoms,
-            etendu: etendu)
-        : await _masqueConsigneAvecAjouts(
-            dossier, instruction, ajoutsConsigne, etendu);
+    final consigne = await fil.demande(
+        OrdreConsigne(instruction, ajoutsConsigne, etendu),
+        journal: audit?.journal);
+    // Avec des ajouts, la bibliothèque n'écrit pas d'entrée de masquage.
+    if (ajoutsConsigne.isNotEmpty) {
+      await audit?.journal.enregistrerMasquage(
+          moteur: _moteur(), comptes: AuditChain.countsOf(consigne.entities));
+    }
+    finAnalyse?.call();
     final maskedText = redacted.maskedText;
     final maskedInstruction = consigne.maskedText;
 
@@ -286,8 +321,12 @@ final class RedactService {
       instruction: maskedInstruction,
     );
 
-    final (restoredText, nonRestaures) =
-        dossier.restoreAvecRapport(llmResponse);
+    final (restoredText, rapport) =
+        await fil.demande(OrdreRestaure(llmResponse));
+    final nonRestaures = [
+      for (final j in rapport)
+        if (j != JetonNonRestaure.reponseJsonInvalide) j,
+    ];
     audit?.compteNonRestaures(nonRestaures);
     final warnings = {...redacted.warnings, ...consigne.warnings}.toList();
 
@@ -299,46 +338,15 @@ final class RedactService {
       llmResponse: llmResponse,
       restoredText: restoredText,
       nonRestaures: nonRestaures,
+      reponseJsonInvalide: nonRestaures.length < rapport.length,
       warnings: warnings,
       risque: redacted.risque,
       simule: client is ClientSimule,
     );
   }
 
-  /// Consigne complétée à la main dans l'aperçu (P2-1390) : détectée dans le
-  /// dossier du texte déjà masqué, puis masquée avec les ajouts. Aucune de ses
-  /// détections ne se refuse.
-  Future<RedactResult> _masqueConsigneAvecAjouts(
-    Dossier dossier,
-    String instruction,
-    List<AjoutManuel> ajouts,
-    Set<FamilleEtendue> etendu,
-  ) async {
-    final proposition = await Apercu.propose(instruction,
-        dossier: dossier,
-        maladiesRares: _rares,
-        prenomsInsee: _prenoms,
-        etendu: etendu);
-    final r = await Apercu.applique(proposition, DecisionApercu(ajouts: ajouts),
-        texteAEnvoyer: instruction, dossier: dossier);
-    await audit?.journal.enregistrerMasquage(
-        moteur: _moteur(), comptes: AuditChain.countsOf(r.entities));
-    return r;
-  }
-
-  /// Vrai si [instruction] reprend un mot d'une valeur détectée dans le texte :
-  /// à l'envoi, le dossier la reconnaîtra, l'aperçu doit le savoir aussi.
-  static bool _citeUneValeur(String instruction, Proposition texte) {
-    Iterable<String> mots(String s) =>
-        RegExp(r'[\p{L}\p{N}]{2,}', unicode: true)
-            .allMatches(s.toLowerCase())
-            .map((m) => m[0]!);
-    final consigne = mots(instruction).toSet();
-    return texte.entites.any((e) => mots(e.valeur).any(consigne.contains));
-  }
-
   /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans rien
-  /// masquer ni appeler le LLM, et garde le dossier pour le second temps.
+  /// masquer ni appeler le LLM, et garde le fil pour le second temps.
   ///
   /// La consigne part avec le texte : ses détections sont proposées aussi
   /// (P2-1390), dans un dossier à part. Quand elle reprend un mot détecté dans
@@ -352,29 +360,13 @@ final class RedactService {
     Set<FamilleEtendue> etendu = const {},
   }) async {
     await _refuseNul(text, instruction);
-    final dossier = _nouveauDossier(datesDeduites: datesDeduites);
-    final dossierConsigne = _nouveauDossier(datesDeduites: datesDeduites);
+    final libere = await _place();
+    FilAnalyse? fil;
     try {
-      final proposition = await Apercu.propose(text,
-          dossier: dossier,
-          riskReference: reference,
-          maladiesRares: _rares,
-          prenomsInsee: _prenoms,
-          etendu: etendu);
-      if (_citeUneValeur(instruction, proposition)) {
-        await Ecluse.redact(text,
-            dossier: dossierConsigne,
-            maladiesRares: _rares,
-            prenomsInsee: _prenoms,
-            etendu: etendu);
-      }
-      final consigne = await Apercu.propose(instruction,
-          dossier: dossierConsigne,
-          maladiesRares: _rares,
-          prenomsInsee: _prenoms,
-          etendu: etendu);
-      final id = apercus.ajoute(proposition, dossier,
-          consigne: consigne, dossierConsigne: dossierConsigne);
+      fil = await _ouvreFil(datesDeduites: datesDeduites);
+      final (proposition, consigne) = await fil.demande(OrdrePropose(
+          text, instruction, Set<FamilleEtendue>.unmodifiable(etendu)));
+      final id = apercus.ajoute(proposition, fil, consigne: consigne);
       return ApercuPropose(
         apercuId: id,
         proposition: proposition,
@@ -382,9 +374,10 @@ final class RedactService {
         expireDansSecondes: apercus.duree.inSeconds,
       );
     } catch (_) {
-      dossier.fermer();
-      dossierConsigne.fermer();
+      fil?.fermer();
       rethrow;
+    } finally {
+      libere();
     }
   }
 
@@ -395,21 +388,11 @@ final class RedactService {
     DecisionApercu decision, {
     List<AjoutManuel> ajoutsConsigne = const [],
   }) async {
-    final ref = reference;
     final e = apercus.consulte(apercuId);
     if (e == null) throw const ApercuException(_apercuInconnu);
     _verifieDecision(e.proposition, decision);
-    if (ref == null) return null;
-    // Le risque porte sur le texte seul ; la consigne n'est simulée que pour
-    // refuser un ajout invalide tout de suite, et non à l'envoi.
-    if (ajoutsConsigne.isNotEmpty) {
-      await Apercu.risque(e.consigne,
-          decision: DecisionApercu(ajouts: ajoutsConsigne),
-          riskReference: ref,
-          dossier: e.dossierConsigne);
-    }
-    return Apercu.risque(e.proposition,
-        decision: decision, riskReference: ref, dossier: e.dossier);
+    if (reference == null) return null;
+    return e.dossier.demande(OrdreRisque(decision, ajoutsConsigne));
   }
 
   /// Ce que [decision] laisserait en clair chez le tiers : types et nombres
@@ -420,14 +403,14 @@ final class RedactService {
   /// Prudence : une détection refusée puis recouverte par un ajout manuel est
   /// bel et bien masquée à l'envoi, mais reste comptée ici. L'avertissement
   /// peut donc surestimer, jamais sous-estimer.
-  AvertissementRefus? avertissementApercu(
+  Future<AvertissementRefus?> avertissementApercu(
     String apercuId,
     DecisionApercu decision,
-  ) {
+  ) async {
     final e = apercus.consulte(apercuId);
     if (e == null) throw const ApercuException(_apercuInconnu);
     _verifieDecision(e.proposition, decision);
-    return Apercu.avertissement(e.proposition, decision);
+    return e.dossier.demande(OrdreAvertissement(decision));
   }
 
   static const String _apercuInconnu =
@@ -436,7 +419,7 @@ final class RedactService {
   /// Refus propres à la démo, avant ceux du composant : un secret et un
   /// identifiant à clé de contrôle valide ne se laissent jamais en clair
   /// (décision 70, Q1). Les messages ne portent ni valeur ni position.
-  void _verifieDecision(Proposition p, DecisionApercu decision) {
+  void _verifieDecision(VueProposition p, DecisionApercu decision) {
     for (final id in decision.refusees) {
       if (id < 0 || id >= p.entites.length) {
         throw ApercuException('identifiant d\'entité inconnu : $id');
@@ -473,7 +456,7 @@ final class RedactService {
       await journaliseRefusSansLecture();
       throw const ApercuException(_apercuInconnu);
     }
-    final dossier = e.dossier;
+    final fil = e.dossier;
     try {
       await _refuseNul(text, instruction);
       _verifieDecision(e.proposition, decision);
@@ -486,10 +469,7 @@ final class RedactService {
       // compte, jamais la valeur) écrite avant le masquage (P2-679) : une
       // valeur laissée en clair par l'utilisateur ne doit pas manquer au
       // dossier de preuve.
-      final redacted = await Apercu.applique(e.proposition, decision,
-          texteAEnvoyer: text,
-          riskReference: reference,
-          dossier: dossier,
+      final redacted = await fil.demande(OrdreApplique(decision, text),
           journal: audit?.journal);
       // Écrit après le masquage réussi (le journal de `Apercu.applique` ne
       // porte que les refus) : les comptes sont ceux des entités réellement
@@ -497,11 +477,10 @@ final class RedactService {
       await audit?.journal.enregistrerMasquage(
           moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
       return await _suite(
-          dossier, text, instruction, redacted, llm, e.proposition.etendu,
+          fil, text, instruction, redacted, llm, e.proposition.etendu,
           ajoutsConsigne: ajoutsConsigne);
     } finally {
-      dossier.fermer();
-      e.dossierConsigne.fermer();
+      fil.fermer();
     }
   }
 }

@@ -1,0 +1,105 @@
+// P2-1520 : toutes les écritures d'un NIR. Chemin `Ecluse.redact(texte)` seul (texte seul, sans dossier).
+// Graine 1520 ; numéros fabriqués (clé mod 97 calculée, juste ou décalée) ; aucun numéro réel copié.
+// Racine du dépôt :
+//   cp agent/specs/P2-1520-mesure.dart.txt /tmp/p2-1520.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1520.dart
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+int cle(String treize) =>
+    97 - int.parse(treize.replaceFirst('2A', '19').replaceFirst('2B', '18')) % 97;
+
+/// Coupe [n] selon [tailles] ; le reste éventuel (13 caractères sans clé) est ignoré.
+List<String> blocs(String n, List<int> tailles) {
+  var i = 0;
+  return [
+    for (final t in tailles)
+      if (i < n.length) n.substring(i, min(i += t, n.length)),
+  ];
+}
+
+const usuel = [1, 2, 2, 2, 3, 3, 2];
+
+final ecritures = <String, String Function(String)>{
+  'collé': (n) => n,
+  'blancs 1-2-2-2-3-3-2': (n) => blocs(n, usuel).join(' '),
+  'blancs 13-2': (n) => blocs(n, [13, 2]).join(' '),
+  'points 1-2-2-2-3-3-2': (n) => blocs(n, usuel).join('.'),
+  'points 13-2': (n) => blocs(n, [13, 2]).join('.'),
+  'tirets 1-2-2-2-3-3-2': (n) => blocs(n, usuel).join('-'),
+  'tirets 13-2': (n) => blocs(n, [13, 2]).join('-'),
+  'barres 1-2-2-2-3-3-2': (n) => blocs(n, usuel).join('/'),
+  'barres 13-2': (n) => blocs(n, [13, 2]).join('/'),
+  'paires': (n) => blocs(n, List.filled(8, 2)).join(' '),
+  'chiffre par chiffre': (n) => n.split('').join(' '),
+  'blancs 5-5-5': (n) => blocs(n, [5, 5, 5]).join(' '),
+  'insécables': (n) => blocs(n, usuel).join('\u00A0'),
+  'fines insécables': (n) => blocs(n, usuel).join('\u202F'),
+  'blancs doublés': (n) => blocs(n, usuel).join('  '),
+  'tabulations': (n) => blocs(n, usuel).join('\t'),
+  'blancs-tiret-blancs': (n) => blocs(n, usuel).join(' - '),
+  'coupé à la ligne 7-8': (n) => blocs(n, [7, 8]).join('\n'),
+  'coupé à la ligne 13-2': (n) => blocs(n, [13, 2]).join('\n'),
+  '« clé » nommée': (n) => blocs(n, [13, 2]).join(' clé '),
+  'entre parenthèses': (n) => '($n)',
+};
+
+final gabarits = <String, String Function(String)>{
+  'phrase': (x) => 'Merci de noter $x pour le dossier.',
+  'seul à la ligne': (x) => 'Voici la référence.\n$x\nBonne journée.',
+  'colonne « Numéro »': (x) => 'Nom;Numéro\nZorbavel;$x\n',
+  '« NIR : »': (x) => 'NIR : $x',
+  'libellé à la ligne': (x) => 'N° de sécurité sociale\n$x',
+  'collé au libellé': (x) => 'NIR$x',
+  'colonne « NIR »': (x) => 'Nom;NIR\nZorbavel;$x\n',
+};
+
+Future<void> main() async {
+  final alea = Random(1520);
+  String ch(int k) => [for (var i = 0; i < k; i++) alea.nextInt(10)].join();
+  String deux(int min, int max) => (min + alea.nextInt(max - min + 1)).toString().padLeft(2, '0');
+  // 200 numéros par jeu, dont 40 corses.
+  String treize(int i) {
+    final dep = i < 40 ? (alea.nextBool() ? '2A' : '2B') : deux(30, 95);
+    return '${1 + alea.nextInt(2)}${ch(2)}${deux(1, 12)}$dep${deux(1, 99)}${1 + alea.nextInt(9)}${deux(1, 99)}${1 + alea.nextInt(9)}';
+  }
+
+  final jeux = <String, List<String>>{
+    'clé juste': [for (var i = 0; i < 200; i++) (() { final t = treize(i); return '$t${cle(t).toString().padLeft(2, '0')}'; })()],
+    'clé fausse': [for (var i = 0; i < 200; i++) (() { final t = treize(i); return '$t${((cle(t) + alea.nextInt(96)) % 97 + 1).toString().padLeft(2, '0')}'; })()],
+    'sans clé (13 caractères)': [for (var i = 0; i < 200; i++) treize(i)],
+  };
+  assert(jeux['clé fausse']!.every((n) => int.parse(n.substring(13)) != cle(n.substring(0, 13))));
+
+  for (final jeu in jeux.entries) {
+    stdout.writeln('\n## ${jeu.key} : sur 200 (dont 40 corses), numéros dont un chiffre au moins reste en clair (dont : rien de masqué)');
+    stdout.writeln('| Écriture | ${gabarits.keys.join(' | ')} |');
+    stdout.writeln('|---|${'---:|' * gabarits.length}');
+    for (final e in ecritures.entries) {
+      if (jeu.value.first.length == 13 && (e.key.contains('13-2') || e.key.contains('nommée'))) continue;
+      final cases = <String>[];
+      for (final g in gabarits.values) {
+        var clair = 0, rien = 0;
+        for (final n in jeu.value) {
+          final x = e.value(n);
+          final t = g(x);
+          final debut = t.indexOf(x);
+          final pris = <int>{
+            for (final en in (await Ecluse.redact(t)).entities)
+              for (var i = en.start; i < en.end; i++) i
+          };
+          final chiffres = [
+            for (var i = 0; i < x.length; i++)
+              if (RegExp(r'\d').hasMatch(x[i])) debut + i
+          ];
+          if (!chiffres.every(pris.contains)) clair++;
+          if (!chiffres.any(pris.contains)) rien++;
+        }
+        cases.add('$clair ($rien)');
+      }
+      stdout.writeln('| ${e.key} | ${cases.join(' | ')} |');
+    }
+  }
+}

@@ -1,29 +1,27 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:ecluse_redact/ecluse_redact.dart';
+import 'fil_analyse.dart';
 
-/// Un aperçu en attente de décision : la proposition, le dossier qui l'a
-/// produite (il doit **survivre** jusqu'à l'envoi, sinon `Apercu.applique`
-/// refuse la proposition) et le texte analysé.
+/// Un aperçu en attente de décision : ce que la page en montre, et le fil qui
+/// garde les dossiers et les propositions (ils doivent **survivre** jusqu'à
+/// l'envoi, sinon `Apercu.applique` refuse la proposition).
 final class ApercuEnCours {
   ApercuEnCours({
     required this.proposition,
     required this.dossier,
     required this.expire,
     required this.consigne,
-    required this.dossierConsigne,
   });
 
-  final Proposition proposition;
-  final Dossier dossier;
+  final VueProposition proposition;
+
+  /// Le fil des dossiers : le fermer efface la table de correspondance.
+  final FilAnalyse dossier;
   final DateTime expire;
 
-  /// Détections de la consigne montrées à l'utilisateur (P2-1390), et le
-  /// dossier à part qui les a produites : il ne sert qu'à valider les ajouts,
-  /// jamais à masquer ce qui part.
-  final Proposition consigne;
-  final Dossier dossierConsigne;
+  /// Détections de la consigne montrées à l'utilisateur (P2-1390).
+  final VueProposition consigne;
   Timer? _minuteur;
 }
 
@@ -59,10 +57,9 @@ final class ApercuStore {
 
   /// Enregistre un aperçu et renvoie son identifiant.
   String ajoute(
-    Proposition proposition,
-    Dossier dossier, {
-    required Proposition consigne,
-    required Dossier dossierConsigne,
+    VueProposition proposition,
+    FilAnalyse dossier, {
+    required VueProposition consigne,
   }) {
     _purge();
     while (_entrees.length >= maxEntrees) {
@@ -74,7 +71,6 @@ final class ApercuStore {
       dossier: dossier,
       expire: _horloge().add(duree),
       consigne: consigne,
-      dossierConsigne: dossierConsigne,
     );
     // Filet : même sans nouvel appel, le dossier est fermé à l'expiration.
     entree._minuteur = Timer(duree, () => _retire(id));
@@ -117,7 +113,6 @@ final class ApercuStore {
     final e = _entrees.remove(id);
     e?._minuteur?.cancel();
     e?.dossier.fermer();
-    e?.dossierConsigne.fermer();
   }
 
   String _nouvelId() {
