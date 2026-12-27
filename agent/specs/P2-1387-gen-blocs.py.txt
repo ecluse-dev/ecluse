@@ -1,0 +1,36 @@
+"""200 blocs « nom en signature au-dessus d'un téléphone ou d'une adresse » (formes de P2-1346).
+Usage : python3 gen1346bis.py patronymes.tsv.gz prenoms.tsv.gz graine sortie.jsonl"""
+import gzip, json, random, re, sys
+from gen1326 import FEM, MASC, SYL, VOIES, VILLES, lit
+
+def rares_(chemin):
+    with gzip.open(chemin, 'rt', encoding='utf-8') as f:
+        return [n.title() for n in (l.split('\t')[0] for l in f if not l.startswith('#'))
+                if re.fullmatch(r'[A-Za-zÀ-ÿ-]{3,}', n)]
+
+FORMES = ['{NOM_MAJ}\n{PRENOM}\n', '{PRENOM_MAJ} {NOM_MAJ}\n', 'MAÎTRE {PRENOM_MAJ} {NOM_MAJ}\n']
+SUITES = ['{TEL}', '{ADRESSE}\n{CP} {VILLE}', 'Cabinet des Tilleuls\n{CP} {VILLE}', '{TEL}\n{ADRESSE}']
+AVANT = ['', 'Cordialement,\n\n', 'Bonne journée.\n\n', 'Merci de votre retour.\n\n']
+
+noms = lit(sys.argv[1]); connus = {n for n, _ in noms}
+rares = rares_(sys.argv[2]); r = random.Random(int(sys.argv[3]))
+with open(sys.argv[4], 'w', encoding='utf-8') as out:
+    for i in range(200):
+        g = AVANT[r.randrange(len(AVANT))] + FORMES[i % 3] + SUITES[r.randrange(len(SUITES))]
+        if i % 3 == 0: nom = r.choices([n for n, _ in noms], weights=[c for _, c in noms])[0]
+        elif i % 3 == 1: nom = r.choice(noms)[0]
+        else:
+            nom = 'x'
+            while nom == 'x' or nom in connus: nom = ''.join(r.choice(SYL) for _ in range(3))
+        nom = nom.capitalize()
+        prenom = r.choice(rares) if i % 2 else r.choice(FEM + MASC)
+        cp, ville = r.choice(VILLES)
+        v = dict(PRENOM=prenom, NOM_MAJ=nom.upper(), PRENOM_MAJ=prenom.upper(), CP=cp, VILLE=ville,
+                 ADRESSE=r.choice(VOIES), TEL='06 39 98 %02d %02d' % (r.randrange(100), r.randrange(100)))
+        texte, spans, n = [], [], 0
+        for bout in re.split(r'(\{[A-Z_]+\})', g):
+            m = re.fullmatch(r'\{([A-Z_]+)\}', bout)
+            s = v[m.group(1)] if m else bout
+            if m: spans.append([n, n + len(s), m.group(1)])
+            texte.append(s); n += len(s)
+        out.write(json.dumps({'id': i, 'g': i % 3, 'text': ''.join(texte), 'spans': spans}, ensure_ascii=False) + '\n')
