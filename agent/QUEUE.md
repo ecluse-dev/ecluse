@@ -1439,7 +1439,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1371 | mesure | Les 16 mots ordinaires encore masqués à tort, un par un (décision 336) | - | fusionnée |
 | P2-1372 | mesure | Noms en trois mots en capitales, seuls sur une ligne (décision 336) | - | fusionnée |
 | P2-1373 | spec | Aperçu et validation : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 336) | - | fusionnée |
-| P2-1374 | mesure | Prénoms d’autres langues tirés de Wikidata (CC0) : gain et coût, avant toute liste livrée (décision 337) | - | humain (Wikidata injoignable, fichier à fournir par le mainteneur) |
+| P2-1374 | mesure | Prénoms d’autres langues tirés de Wikidata (CC0) : gain et coût, avant toute liste livrée (décision 337) | - | à faire |
 | P2-1375 | code | Sur-masquage : « c/ Nom⏎Réf. 24/0153 », l’étiquette avalée avec le nom (décision 337) | - | fusionnée |
 | P2-1376 | code | Fuite : le troisième mot d’un nom en capitales déjà lu à moitié (décision 337) | - | fusionnée |
 | P2-1377 | code | Sur-masquage : « CDLT, Prénom NOM » (décision 337) | - | à faire |
@@ -8398,7 +8398,7 @@ Agent F. La ligne « aperçu + validation » est en cours depuis novembre. **Fin
 
 ### P2-1374 (décision 337)
 
-Agent F. Tâche P2-1323a de `agent/specs/P2-1323.md` (§ 6), accordée par le mainteneur le 27 décembre. Une requête, résultat gardé hors de `packages/`. Fichiers prévus : `tools/build_prenoms_autres_langues.py`, `agent/specs/P2-1374.md`. **Fini quand** : requête, date, volume et empreinte SHA-256 écrits ; rappel sur `P2-1323-aveugles.json.txt` ; indicateur et témoin ; homonymes de mots courants et de mots outils comptés ; poids compressé. Si Wikidata est injoignable depuis ta session, arrête-toi et écris-le : ne passe par aucun miroir, le mainteneur fournira le fichier.
+Agent F. Tâche P2-1323a de `agent/specs/P2-1323.md` (§ 6), accordée par le mainteneur le 27 décembre. Une requête, résultat gardé hors de `packages/`. Fichiers prévus : `tools/build_prenoms_autres_langues.py`, `agent/specs/P2-1374.md`. **Fini quand** : requête, date, volume et empreinte SHA-256 écrits ; rappel sur `P2-1323-aveugles.json.txt` ; indicateur et témoin ; homonymes de mots courants et de mots outils comptés ; poids compressé. Si Wikidata est injoignable depuis ta session, arrête-toi et écris-le : ne passe par aucun miroir, le mainteneur fournira le fichier. **27 décembre, 14 h 45** : le mainteneur a ouvert l’accès à `query.wikidata.org` ; le pilote l’a vérifié (réponse 200). Garder la requête et son résultat brut hors du dépôt.
 
 ### P2-1375 (décision 337)
 

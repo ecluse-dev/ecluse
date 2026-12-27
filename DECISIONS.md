@@ -3561,3 +3561,4 @@ restent révisables par le mainteneur.
 351. **27 décembre, 14 h 45 (décision du pilote, révisable par le mainteneur).** Un mot rendu lisible avec l’accord du mainteneur, une fuite refermée.
     1. **P2-1375** : « Réf. 24/0153 » sous « c/ Nom » garde son étiquette, aux trois conditions du mainteneur (accent et point, début de la ligne suivante, numéro juste après). Sonde : 716 cas, rien de bloquant.
     2. **Suite de P2-1429**, après sa sonde : une espace insécable devant « ; » laissait en clair les noms suivants d’une liste de présents ; ils sont masqués. « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne n’annoncent pas des personnes.
+    3. **P2-1374** (prénoms d’autres langues) est débloquée : le mainteneur a ouvert l’accès à Wikidata. Mesure d’abord.

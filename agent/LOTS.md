@@ -119,7 +119,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1415, P2-1416, P2-1452, P2-1455, P2-1417, P2-1453, P2-1454, P2-1456, P2-1395
+LOT : P2-1374, P2-1415, P2-1416, P2-1452, P2-1455, P2-1417, P2-1453, P2-1454, P2-1456, P2-1395
+NOTE DU PILOTE (décision 351) : `query.wikidata.org` est ouvert depuis 14 h 45 : P2-1374 passe devant.
 NOTE DU PILOTE (décision 347) : P2-1418 et P2-1419 sont fusionnées : la première montre une promesse trop forte, P2-1452 la retire.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
 NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.
