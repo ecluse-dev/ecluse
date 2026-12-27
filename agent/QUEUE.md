@@ -1490,7 +1490,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1422 | mesure | Démo : combien de temps attend-on chaque document ? (décision 343) | - | à faire |
 | P2-1423 | code | La prose à virgules n’est plus refusée comme un tableau, reprise étroite de P2-1338 (décision 344) | - | à faire |
 | P2-1424 | mesure | Fichiers hostiles : temps et mémoire de lecture (décision 344) | - | PR ouverte |
-| P2-1425 | mesure | Cartes, comptes et pièces d’identité : ce qui reste en clair après P2-1407 à P2-1409 (décision 344) | - | à faire |
+| P2-1425 | mesure | Cartes, comptes et pièces d’identité : ce qui reste en clair après P2-1407 à P2-1409 (décision 344) | - | PR ouverte |
 | P2-1426 | mesure | P2-1344 : ce que la règle apporte contre ce qu’elle coûte (décision 344) | - | à faire |
 | P2-1427 | mesure | Mots de tête avalés, au milieu d’une phrase et en capitales (décision 344) | - | à faire |
 | P2-1428 | mesure | « le dossier Zelgof », « la succession Zelgof » : un patronyme derrière un mot de dossier (décision 344) | - | à faire |
