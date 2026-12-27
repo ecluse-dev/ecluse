@@ -7,7 +7,9 @@ import 'audit_verifier.dart';
 /// pour que le responsable de traitement sache quel texte il a relu.
 /// Version 2 (P2-441) : trois rubriques de la CNIL, textes au conditionnel sur
 /// ce que fait le sas, « appels » pour « entrées ».
-const int versionTextesAipd = 2;
+/// Version 3 (P2-1393) : phrases périmées ou plus rassurantes que
+/// `LIMITES.md` réécrites, et les limites que l'export taisait ajoutées.
+const int versionTextesAipd = 3;
 
 /// Mention qui suit chaque texte type : Écluse est une *mesure* d'un
 /// traitement mené par l'application, pas le traitement lui-même
@@ -30,12 +32,23 @@ const List<String> limitesAipd = [
   'Écluse réduit le risque, il ne l\'annule pas : aucune garantie qu\'une '
       'personne ne puisse plus être identifiée.',
   'Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée '
-      '(NIR, RPPS, IBAN français) est une quasi-certitude ; un nom, une '
+      '(NIR, RPPS, IBAN) est une quasi-certitude ; un nom, une '
       'adresse ou un établissement est une estimation par heuristique.',
-  'Non détectés : le BIC, les IBAN non français, les secrets sans préfixe '
-      'reconnaissable, les lieux isolés sans structure d\'adresse.',
+  'Non détectés : les IBAN hors espace SEPA, un BIC sans libellé ni IBAN '
+      'voisin, les secrets sans préfixe reconnaissable ni libellé, les lieux '
+      'isolés sans structure d\'adresse.',
   'Les pathologies fréquentes restent en clair ; les maladies rares ne sont '
       'masquées que si l\'application fournit le catalogue.',
+  'Une maladie rare qu\'Écluse ne rattache pas à une personne peut partir en '
+      'clair, même avec le catalogue.',
+  'Un nom de famille seul, sans civilité, peut rester en clair à sa première '
+      'mention.',
+  'Un PDF abîmé peut perdre une page sans avertissement.',
+  'Texte dicté : une adresse ou une date de naissance dictée en toutes lettres '
+      'reste en clair.',
+  'Les tableurs et les présentations ne sont lus que si l\'application les '
+      'active ; leurs contenus masqués et les commentaires ne sont pas lus '
+      '(ils sont signalés).',
   'Une généralisation (âge, lieu, pathologie) n\'est appliquée que si '
       'l\'application la demande, et elle est irréversible.',
   'Les images, les scans, les PDF-image et le manuscrit sont refusés '
@@ -417,12 +430,22 @@ abstract final class AipdRendu {
               'des pseudonymes avant l\'envoi. Des généralisations (âge, lieu, pathologie) sont '
               'proposées mais ne sont appliquées que si l\'application les '
               'demande ; les maladies rares ne sont masquées que si le '
-              'catalogue est fourni. Un format illisible, ambigu ou hors '
-              'périmètre est refusé avec un motif, jamais lu à moitié'),
+              'catalogue est fourni. Un format non pris en charge est '
+              'refusé avec un motif. Un fichier pris en charge peut n\'être lu '
+              'qu\'en partie : en-têtes, commentaires et objets non lus '
+              '(avertissement) ; texte d\'une image sur une page PDF non lu '
+              '(avertissement, sauf image atteinte seulement par un formulaire '
+              'PDF) ; métadonnées, annotations et champs d\'un PDF non lus ; '
+              'page d\'un PDF abîmé perdue sans avertissement (6 cas sur 1 500 '
+              'copies abîmées) ; texte supprimé ou déplacé en suivi des '
+              'modifications d\'un .docx écarté sans avertissement'),
       const _Case('2.1', 'Qualité des données', _Origine.t,
           texteType: 'Aucun modèle n\'écrit dans le texte d\'origine : Écluse '
-              'annote, il ne réécrit pas. La restauration est exacte : chaque '
-              'écriture d\'un nom reçoit son propre jeton ([NOM_1], [NOM_1.2]). '
+              'annote, il ne réécrit pas. Le texte masqué non modifié est '
+              'restauré à l\'identique : chaque écriture d\'un nom reçoit son '
+              'propre jeton ([NOM_1], [NOM_1.2]). Dans la réponse du LLM, une '
+              'variante inventée, un jeton déformé ou un jeton d\'un autre '
+              'dossier ne sont pas toujours restaurés à l\'identique. '
               'Limite de lecture : deux personnes de même patronyme peuvent '
               'recevoir des variantes d\'un même numéro ; voir LIMITES.md, '
               '§ 5.3'),
@@ -447,8 +470,11 @@ abstract final class AipdRendu {
               'réduit, il n\'est pas annulé ; voir les limites connues ci-dessous'),
       const _Case('3.1', 'Cloisonnement', _Origine.t,
           texteType: 'Lorsque l\'application utilise un état par dossier, il '
-              'est effacé à la fermeture et les pseudonymes d\'un dossier ne '
-              'servent pas dans un autre'),
+              'est effacé à la fermeture. Les tables sont séparées, mais un '
+              'jeton recopié d\'un autre dossier peut être restauré avec la '
+              'valeur d\'une autre personne, sans signal, sauf avec l\'option '
+              'numerotationDecalee (désactivée par défaut, protection '
+              'probabiliste)'),
       _Case('3.1', 'Traçabilité (journalisation)', _Origine.e,
           faits: faits(() => [
                 'Période couverte : $periode.',
@@ -487,7 +513,8 @@ abstract final class AipdRendu {
           texteType: 'Le texte d\'origine n\'est jamais réécrit (annotation, '
               'pas réécriture) ; une restauration qui ne serait pas identique '
               'à l\'original est signalée par un avertissement, que le journal '
-              'n\'enregistre pas'),
+              'n\'enregistre pas ; un jeton d\'un autre dossier n\'est pas '
+              'signalé par défaut'),
       const _Case('3.2', 'Disparition de données', _Origine.r),
       const _Case('4.1', 'Plan d\'action', _Origine.t,
           texteType: 'Relire avant envoi les textes en minuscules, en '

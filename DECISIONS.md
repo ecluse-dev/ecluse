@@ -3498,3 +3498,15 @@ restent révisables par le mainteneur.
     3. **Couverture élargie** (P2-1351) : 42 % des 2 200 numéros inventés de cartes, comptes et pièces d’identité restent en clair, dans des formes choisies pour être variées. P2-1407 à P2-1409.
     4. **Voies de fuite hors du texte** (P2-1368) : 122 essayées, aucune ne laisse sortir un nom.
     5. **Deux PR fermées après leur sonde** : #1956 (P2-1341, abandonnée : c’est la seconde tentative) et #2006 (P2-1384, reprise en P2-1413). P2-1378 est reprise en P2-1412, avec le bon fichier.
+
+341. **27 décembre, 9 h 15 (décision du pilote, révisable par le mainteneur).** Trois fuites fermées.
+    1. **P2-1382** : un prénom déjà masqué dans un `Dossier` est repris écrit en minuscules. **Coût** : « un tom », « une madeleine » ou « la saint valentin » sont masqués si une personne de ce prénom est nommée dans le dossier.
+    2. **P2-1363** : deux adresses sur une même ligne, au-dessus de deux codes postaux, sont masquées toutes les deux.
+    3. **P2-1362** : une date de naissance sans libellé, seule dans son champ sur la ligne d’un courriel et d’un téléphone, est masquée. Corrigé par le pilote : une longue ligne sans blanc coûtait le carré de sa longueur (4,6 s à 20 000 caractères).
+
+342. **27 décembre, 9 h 40 (décision du pilote, révisable par le mainteneur).** Trois fuites fermées, un sur-masquage levé, la démo et l’export corrigés.
+    1. **P2-1379** : un NIR, un RPPS ou un ADELI à clé fausse derrière son libellé est masqué, même quand ses blancs sont insécables ou doublés.
+    2. **P2-1399** : « P. Nom » sous une colonne « Juriste », « Avocat » ou « Gestionnaire » est masqué. **P2-1376** : le troisième mot d’un nom en capitales déjà lu à moitié l’est aussi ; un mot rare d’une transmission, à cette place, peut l’être à tort.
+    3. **P2-1335** : « ok pr toi » est lisible (accord du mainteneur ; sonde sans défaut bloquant).
+    4. **P2-1389** : au-delà de 999 personnes, la démo refuse et dit d’envoyer le document en plusieurs parties, au lieu d’« Erreur interne ».
+    5. **P2-1393** : l’export AIPD ne dit plus rien de plus rassurant que `LIMITES.md` (textes en version 3, à valider par le responsable de traitement).

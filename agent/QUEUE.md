@@ -1401,7 +1401,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1332 | mesure | La démo rejouée après la décision 331 : les soixante documents de P2-1289 et P2-1303 (décision 331) | - | fusionnée |
 | P2-1333 | mesure | PDF : une seule colonne de noms coupés, coupure après un trait d’union ou une apostrophe (décision 331) | - | fusionnée |
 | P2-1334 | code | En capitales, « MME MARTIN A MAL DORMI » : « A MAL » lisible devant un verbe, reprise de P2-1218 (décision 332) | - | fusionnée |
-| P2-1335 | code | « ok pr toi » : « toi » et « moi » lisibles derrière « pr » en minuscules, reprise de P2-1282 (décision 332) | - | à faire |
+| P2-1335 | code | « ok pr toi » : « toi » et « moi » lisibles derrière « pr » en minuscules, reprise de P2-1282 (décision 332) | - | fusionnée |
 | P2-1336 | code | « gauthier veux sortir » : « veux » et « peux » lisibles derrière un prénom, reprise de P2-1283 (décision 332) | - | à faire |
 | P2-1337 | code | Fuite : téléphone écrit avec des espaces doublées, 50 sur 50 (décision 333) | - | fusionnée |
 | P2-1338 | code | Démo : de la prose à virgules refusée comme un tableau, 50 sur 50 (décision 333) | - | à faire |
@@ -1428,8 +1428,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1359 | mesure | Titres en capitales de deux mots, en tête et au milieu d’un document : masqués à tort (décision 336) | - | fusionnée |
 | P2-1360 | code | Fuite : initiales d’une personne nommée dans le même document (décision 336) | - | fusionnée |
 | P2-1361 | code | Fuite : nom à particule ou à prénom absent des listes, seul sur sa ligne (décision 336) | - | fusionnée |
-| P2-1362 | code | Fuite : date de naissance sans libellé sur la ligne de coordonnées d’un CV (décision 336) | - | à faire |
-| P2-1363 | code | Fuite : deux adresses sur une même ligne, au-dessus de deux codes postaux (décision 336) | - | à faire |
+| P2-1362 | code | Fuite : date de naissance sans libellé sur la ligne de coordonnées d’un CV (décision 336) | - | fusionnée |
+| P2-1363 | code | Fuite : deux adresses sur une même ligne, au-dessus de deux codes postaux (décision 336) | - | fusionnée |
 | P2-1364 | spec | Un nom seul derrière « Dossier suivi par : », « Référent : », « Contact : » (décision 336) | - | fusionnée |
 | P2-1366 | mesure | Démo : rejouer les soixante documents après les décisions 333 à 336 (décision 336) | - | fusionnée |
 | P2-1367 | mesure | Démo : chaque refus dit-il à l’utilisateur quoi faire ? (décision 336) | - | fusionnée |
@@ -1441,30 +1441,30 @@ tâches copiées ici sont prises par l'agent.
 | P2-1373 | spec | Aperçu et validation : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 336) | - | fusionnée |
 | P2-1374 | mesure | Prénoms d’autres langues tirés de Wikidata (CC0) : gain et coût, avant toute liste livrée (décision 337) | - | humain (Wikidata injoignable, fichier à fournir par le mainteneur) |
 | P2-1375 | code | Sur-masquage : « c/ Nom⏎Réf. 24/0153 », l’étiquette avalée avec le nom (décision 337) | - | à faire |
-| P2-1376 | code | Fuite : le troisième mot d’un nom en capitales déjà lu à moitié (décision 337) | - | à faire |
+| P2-1376 | code | Fuite : le troisième mot d’un nom en capitales déjà lu à moitié (décision 337) | - | fusionnée |
 | P2-1377 | code | Sur-masquage : « CDLT, Prénom NOM » (décision 337) | - | à faire |
 | P2-1378 | code | Sur-masquage : « l’ESAT trois semaines », l’établissement avale la durée (décision 337) | - | reportée (cause dans un autre fichier, reprise en P2-1412) |
-| P2-1379 | code | Fuite : RPPS à clé fausse derrière son libellé, blancs insécables ou doublés (décision 337) | - | à faire |
+| P2-1379 | code | Fuite : RPPS à clé fausse derrière son libellé, blancs insécables ou doublés (décision 337) | - | fusionnée |
 | P2-1380 | code | Fuite : RPPS à clé fausse sous une colonne « RPPS » (décision 337) | P2-1379 | à faire |
 | P2-1381 | code | Sur-masquage : « RPPS : » pris pour un nom devant un numéro à tirets ou à points (décision 337) | - | à faire |
-| P2-1382 | code | Fuite : prénom seul en minuscules, déjà masqué dans le même `Dossier` (décision 337) | - | à faire |
+| P2-1382 | code | Fuite : prénom seul en minuscules, déjà masqué dans le même `Dossier` (décision 337) | - | fusionnée |
 | P2-1383 | mesure | « Ajoute Julie Zorbavel », « Pour Julie, » : quels mots de tête sont avalés, et lesquels sont des noms (décision 337) | - | fusionnée |
 | P2-1384 | code | Heures (masquage étendu) : « toutes les 4 à 6 heures » reste lisible (décision 337) | - | reportée (sonde bloquante, reprise en P2-1413) |
 | P2-1385 | code | Fiche « libellé | valeur » : « Poste », « Grade », « Salaire » lisibles, reprise de P2-1318 (décision 337) | - | à faire |
 | P2-1386 | code | « DECT » et « AGENT » dans une signature, reprise de la fiche F3 de P2-1330 (décision 337) | - | à faire |
 | P2-1387 | mesure | Signatures en bas de courriel, bout à bout : ce qui reste après P2-1346 et P2-1348 (décision 337) | - | à faire |
 | P2-1388 | mesure | « Imprimante LEXMARK », « Gélule URGO » : mots ordinaires pris pour un prénom inconnu (décision 338) | - | fusionnée |
-| P2-1389 | code | Démo : au-delà de 999 personnes, « Erreur interne » au lieu d’un refus (décision 339) | - | à faire |
+| P2-1389 | code | Démo : au-delà de 999 personnes, « Erreur interne » au lieu d’un refus (décision 339) | - | fusionnée |
 | P2-1390 | code | Démo : l’aperçu montre aussi la consigne (décision 339) | - | PR ouverte |
 | P2-1391 | code | Fuite : date de naissance sous un en-tête coupé sur deux lignes (décision 339) | - | à faire |
 | P2-1392 | code | Le téléphone avale la date de la colonne voisine, effet de P2-1337 (décision 339) | P2-1391 | à faire |
-| P2-1393 | code | Export AIPD : textes types à jour et limites manquantes (décision 339) | - | à faire |
+| P2-1393 | code | Export AIPD : textes types à jour et limites manquantes (décision 339) | - | fusionnée |
 | P2-1394 | code | Longs textes : rendre à la prose son temps d’avant P2-1223 (décision 339) | - | à faire |
 | P2-1395 | code | Un garde de coût sans horloge : compter les lectures du moteur (décision 339) | - | à faire |
 | P2-1396 | code | Démo et lecture de fichiers : chaque refus dit quoi faire (décision 339) | - | à faire |
 | P2-1397 | code | Démo : après un ajout ou un refus, proposer les autres occurrences (décision 339) | P2-1390 | à faire |
 | P2-1398 | code | Démo : l’aperçu au clavier, et la case « Vérifier » retenue (décision 339) | P2-1390 | à faire |
-| P2-1399 | code | Fuite : la colonne de noms d’un tableau « Dossier | Juriste » (décision 339) | - | à faire |
+| P2-1399 | code | Fuite : la colonne de noms d’un tableau « Dossier | Juriste » (décision 339) | - | fusionnée |
 | P2-1400 | code | Fuite : « J. Nom » en signature et derrière « Appelant : » (décision 339) | - | à faire |
 | P2-1401 | code | « Voyez Julie Quorvaux » : le mot de tête lisible, reprise étroite de P2-1324 (décision 339) | - | à faire |
 | P2-1402 | mesure | « Tél. : », « Portable : », « Mail : » prouvent-ils un formulaire ? (décision 339) | - | à faire |

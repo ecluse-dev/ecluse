@@ -160,6 +160,22 @@ Future<Response> _refusTropLourd(RedactService redactService) async {
   return _errorResponse(413, TexteTropLourdException.message);
 }
 
+/// Motif du refus au-delà de 999 identités d'un même type (P2-1389). Fixe :
+/// ni valeur, ni nombre tiré du document.
+const String messageTropDePersonnes =
+    'Envoi refusé : plus de 999 personnes (ou valeurs d\'un même type) dans '
+    'ce texte, rien n\'a été envoyé. Envoyez le document en plusieurs parties, '
+    'coupées entre deux paragraphes.';
+
+/// Refus (413) journalisé quand le dossier a épuisé ses numéros de jeton.
+/// Sans ce cas, la page affichait « Erreur interne ».
+Future<Response> _refusTropDePersonnes(RedactService redactService) async {
+  stdout.writeln(
+      'Écluse démo : requête refusée (plus de 999 jetons d\'un type).');
+  await redactService.journaliseRefusSansLecture(motif: AuditReason.tooLarge);
+  return _errorResponse(413, messageTropDePersonnes);
+}
+
 /// Motif du refus d'un tableau de noms ambigu (P2-966). Fixe : ni ligne, ni
 /// cellule, ni mot du document.
 const String messageTableauAmbigu =
@@ -534,6 +550,8 @@ Future<Response> _handleProcess(
     return _jsonResponse({'error': 'Aperçu refusé : ${error.message}'});
   } on DossierFermeException {
     return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
+  } on NumerotationEpuiseeException {
+    return _refusTropDePersonnes(redactService);
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
@@ -730,6 +748,8 @@ Future<Response> _handleApercu(
     });
   } on LlmError catch (error) {
     return _jsonResponse({'error': error.message});
+  } on NumerotationEpuiseeException {
+    return _refusTropDePersonnes(redactService);
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
@@ -784,6 +804,8 @@ Future<Response> _handleApercuRisque(
               'message': avertissement.message,
             },
     });
+  } on NumerotationEpuiseeException {
+    return _refusTropDePersonnes(redactService);
   } on FormatException catch (e) {
     return _jsonResponse({'error': e.message});
   } on ApercuException catch (e) {
