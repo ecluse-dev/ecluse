@@ -216,6 +216,13 @@ sans lien avec Écluse, serait aussi signalé. Un jeton correctement
 restauré — y compris `\[NOM_1]`, où la barre oblique est un séparateur
 de chemin conservé à dessein (P2-72) — n'apparaît jamais dans la liste.
 
+**La restauration remplace du texte brut.** Elle n'échappe rien : l'échappement
+JSON, CSV ou HTML revient à l'intégrateur. Une valeur qui porte un guillemet,
+une barre oblique inverse ou un saut de ligne peut casser une réponse
+structurée. Quand la réponse entière était un JSON valide et ne l'est plus,
+`restoreAvecRapport` ajoute `JetonNonRestaure.reponseJsonInvalide` à sa liste ;
+le texte rendu ne change pas.
+
 ## Aperçu avec validation (bibliothèque seulement)
 
 `Apercu` sépare la détection de l'application, pour qu'une interface puisse

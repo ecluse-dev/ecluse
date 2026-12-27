@@ -7411,3 +7411,15 @@ mots) : **68 noms restent en clair** (315 avant), tous dans des documents qui po
 prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rangée aux espaces doublées, une ligne de plus
 de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
 PDF produit par Word n'a été essayé.
+
+**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
+texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
+clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
+document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
+d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
+
+**Réponse structurée (P2-1516).** La restauration remplace du texte brut : elle n'échappe rien. Une réponse qui était,
+en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par `restoreAvecRapport` (démo et sas :
+champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
+cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
+ne lit pas encore ce champ.
