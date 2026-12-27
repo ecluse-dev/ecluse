@@ -72,4 +72,25 @@ void main() {
       expect(sortie, contains('Quorvalec'), reason: texte);
     }
   });
+
+  // Sonde de #1950 : le mot à la place du prénom est un mot courant.
+  for (final t in [
+    'Carte SCOLAIRE⏎carte.scolaire@exemple.fr',
+    'Portage REPAS⏎portage.repas@exemple.fr',
+    'Objets TROUVÉS⏎objets.trouves@exemple.fr',
+    'La BRESSE⏎la.bresse@exemple.fr',
+    'Semaine BLEUE⏎semaine.bleue@exemple.fr',
+    'Prénom NOM⏎prenom.nom@exemple.fr',
+  ]) {
+    test('adresse de service : $t', () async {
+      final texte = t.replaceAll('⏎', '\n');
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText.split('\n').first, texte.split('\n').first);
+    });
+  }
+
+  test('« J. Nom » au tout début du texte', () async {
+    final r = await Ecluse.redact('(J. Quorvalec)\njulie.quorvalec@exemple.fr');
+    expect(r.maskedText, isNot(contains('Quorvalec')));
+  });
 }

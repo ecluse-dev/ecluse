@@ -3386,8 +3386,29 @@ final class NameDetector implements EntityDetector {
 
   /// « Dorlan ZANNIER » ou « ZANNIER, Dorlan » : un mot en capitales à côté
   /// d'un mot à simple majuscule. Un nom de service s'écrit d'une seule casse.
-  static bool _prenomPuisNomEnCapitales(String a, String b) =>
-      (a == a.toUpperCase()) != (b == b.toUpperCase());
+  ///
+  /// Le mot à simple majuscule tient la place du prénom : un mot courant
+  /// (« Carte SCOLAIRE », « La BRESSE », « Octobre ROSE ») n'en est pas un.
+  static bool _prenomPuisNomEnCapitales(String a, String b) {
+    final aEnCapitales = a == a.toUpperCase();
+    if (aEnCapitales == (b == b.toUpperCase())) return false;
+    final prenom = _plat(aEnCapitales ? b : a);
+    return prenom.length > 2 &&
+        !_jamaisPrenom.contains(prenom) &&
+        !estMotCourant(prenom) &&
+        !estMotCourant((aEnCapitales ? b : a).toLowerCase());
+  }
+
+  /// Mots absents du vocabulaire courant parce qu'ils sont aussi des noms de
+  /// famille, mais qui ne sont pas des prénoms (sonde de #1950).
+  static final Set<String> _jamaisPrenom =
+      ('les aux des petite petites petits grande grandes carte cartes marches '
+              'loisirs bourse bourses semaine mois journee fete fetes taxe '
+              'taxes eaux aire aires ruban val vals mont ile janvier fevrier '
+              'mars avril mai juin juillet aout septembre octobre novembre '
+              'decembre lundi mardi mercredi jeudi vendredi samedi dimanche')
+          .split(' ')
+          .toSet();
 
   static final RegExp _motAMajuscule = RegExp(
     r'(?<![\p{L}\p{M}\p{N}_@])\p{Lu}[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*'
@@ -3407,36 +3428,36 @@ final class NameDetector implements EntityDetector {
 
   /// Parties d'adresses de service, sans accents. Une adresse qui en porte une
   /// ne prouve aucun nom.
-  static final Set<String> _partiesDeService =
-      ('accueil achat achats adjoint admin administration admission '
-              'admissions agence agent aide alerte allocations amicale '
-              'animation annuaire appel archives artisanale assistance '
-              'assistant association astreinte atelier avis banque '
-              'bibliotheque billetterie bloc boite boutique bureau cabinet '
-              'cadre caisse camping cantine centrale centre chambre chef chu '
-              'cimetiere cite clinique club collectif college comite '
-              'commercial commune communication compta comptabilite '
-              'conciergerie conseil contact coordination cour courrier creche '
-              'crise croix cse dg dgs dir direction do drh dsi ecole ehpad '
-              'entreprise epicerie equipe equipes espace etablissement etat '
-              'etude etudes facturation federation finance foot formation '
-              'foyer france garderie gestion gite greffe groupe guichet '
-              'gymnase habitat hopital hotel hotline ide infirmerie info '
-              'informatique infos inscription intendance internat jardin '
-              'juridique laboratoire lettre librairie livraison logistique '
-              'lycee mail mailing maintenance mairie maison marche medecin '
-              'mediatheque mediation medical mission musee ne news newsletter '
-              'no noreply not office paie parking paroisse patient patients '
-              'permanence pharmacie piscine planning point pole police '
-              'portail poste presidence president qualite ramassage reception '
-              'recrutement referent regie relais reply residence responsable '
-              'ressources restaurant restos rh salle sante scolarite sec '
-              'secretariat securite service services siege social soins '
-              'solidarite sport standard station suivi support syndicat '
-              'technique tennis theatre tourisme transport travail union '
-              'unite urgences usagers vente ventes vie village ville web zone')
-          .split(' ')
-          .toSet();
+  static final Set<
+      String> _partiesDeService = ('accueil achat achats adjoint admin administration admission '
+          'admissions agence agent aide alerte allocations amicale '
+          'animation annuaire appel archives artisanale assistance '
+          'assistant association astreinte atelier avis banque '
+          'bibliotheque billetterie bloc boite boutique bureau cabinet caf '
+          'cadre caisse camping cantine centrale centre chambre chef chu '
+          'cimetiere cite clinique club collectif college comite '
+          'commercial commune communication compta comptabilite cpam '
+          'conciergerie conseil contact coordination cour courrier creche '
+          'crise croix cse dg dgs domaine dir direction do drh dsi ecole ehpad '
+          'entreprise epicerie equipe equipes espace etablissement etat '
+          'etude etudes facturation federation finance foot formation '
+          'foyer france garderie gestion gite greffe groupe guichet '
+          'gymnase habitat hopital hotel hotline ide infirmerie info '
+          'informatique infos inscription institut intendance internat jardin '
+          'juridique laboratoire lettre librairie livraison logistique login '
+          'lycee mail mailing maintenance mairie maison marche mdph medecin '
+          'mediatheque mediation medical mission musee ne nom news newsletter '
+          'no noreply not office paie parking paroisse patient patients '
+          'permanence pharmacie piscine planning point pole police '
+          'portail poste prenom presidence president qualite ramassage reception '
+          'recrutement referent regie relais reply residence responsable '
+          'ressources restaurant restos rh salle sante scolarite sec '
+          'secretariat securite service services siege social soins '
+          'solidarite sport standard station suivi support syndicat '
+          'technique tennis theatre tourisme transport travail union '
+          'unite urgences urssaf usagers vente ventes vie village ville web zone')
+      .split(' ')
+      .toSet();
 
   /// P2-1198 : « J. X » et « X P. » en capitales partaient en clair. Le mot et
   /// une lettre suivie d'un point ne prouvent rien (« VITAMINE D. », « A. ORDRE
