@@ -1,0 +1,45 @@
+import gzip, json, random, sys
+# usage : gen.py <assets ecluse_reference> <blocs.jsonl> <temoins.jsonl> ; graine 1372
+R = random.Random(1372)
+def charge(f, seuil):
+    out = []
+    with gzip.open(f, "rt") as h:
+        for l in h:
+            p = l.rstrip("\n").split("\t")
+            if not l.startswith("#") and len(p) == 2 and p[1].isdigit() and int(p[1]) >= seuil and p[0].isalpha() and len(p[0]) > 3:
+                out.append(p[0].upper())
+    return out
+PRENOMS = charge(sys.argv[1] + "/first_names_effectifs.tsv.gz", 500)
+NOMS = charge(sys.argv[1] + "/patronymes_effectifs.tsv.gz", 200)
+COURANTS = ["MARIE","JEAN","SOPHIE","KARIM","NADIA","PAUL","CLAIRE","THOMAS","JULIE","PIERRE","LUCIE","HUGO","CAMILLE","ARNAUD","INÈS"]
+def prenom(): return R.choice(COURANTS) if R.random() < 0.5 else R.choice(PRENOMS)
+def nom(): return R.choice(NOMS)
+COORD = ["06 12 34 56 {n}", "12 rue des Lilas\n25000 Besançon", "Tél : 03 81 00 12 {n}", "25200 Montbéliard"]
+SANS = ["Merci de votre lecture.", "Bien à vous.", "Comptable", "Réunion du mois"]
+FORMES = {"PRÉNOM NOM NOM": lambda: f"{prenom()} {nom()} {nom()}",
+          "PRÉNOM PRÉNOM NOM": lambda: f"{prenom()} {prenom()} {nom()}",
+          "PRÉNOM LE NOM": lambda: f"{prenom()} {R.choice(['LE','LA','DE','DU'])} {nom()}"}
+def bloc(v, coord):
+    sous = R.choice(COORD).format(n=R.randint(10, 99)) if coord else R.choice(SANS)
+    tete = R.choice(["", "Cordialement,\n\n", "Dans l'attente de votre retour.\n\n"])
+    return f"{tete}{v}\n{sous}\n"
+blocs = []
+for i in range(200):
+    forme = list(FORMES)[i % 3]
+    coord = (i // 3) % 2 == 0
+    v = FORMES[forme]()
+    blocs.append({"forme": forme, "coord": coord, "val": v, "text": bloc(v, coord)})
+TEMOINS = """BOULANGERIE DU CENTRE|GARAGE DE LA GARE|PHARMACIE DU MARCHÉ|CHEF DE PROJET|AGENT DE SERVICE|CHARGÉ DE MISSION|
+AIDE DE CUISINE|MAISON DE RETRAITE|LICENCE DE DROIT|OFFRE D'EMPLOI PERMANENT|COMPTE RENDU HEBDOMADAIRE|BILAN ANNUEL SERVICE|
+ATELIER BOIS NATURE|FOYER LES TILLEULS|SERVICE DES URGENCES|PÔLE ENFANCE JEUNESSE|TRANSPORTS MARTIN FRÈRES|CAFÉ DE PARIS|
+MENUISERIE PAUL BERNARD|TABLEAU DE BORD|NOTE DE SERVICE|PLAN DE FORMATION|SAINT JEAN BAPTISTE|MARIE CLAIRE MAISON|
+PIERRE ET VACANCES|JEAN LOUIS DAVID|CLOS SAINT MARTIN|BRASSERIE LE CENTRAL|HÔTEL DE VILLE|CENTRE MÉDICO SOCIAL|
+AUTO ÉCOLE VICTOIRE|INSTITUT DE BEAUTÉ|LIBRAIRIE LA PLUME|CABINET DE KINÉSITHÉRAPIE|ASSOCIATION LES AMIS|RÉSIDENCE LE PARC|
+FLEURS DE ROSE|OPTIQUE DE FRANCE|TRAITEUR AU GOURMET|VILLA DES ROSES""".replace("\n", "").split("|")
+temoins = []
+for i in range(200):
+    v = TEMOINS[i % len(TEMOINS)]
+    coord = (i // len(TEMOINS)) % 2 == 0
+    temoins.append({"forme": "témoin", "coord": coord, "val": v, "text": bloc(v, coord)})
+for f, l in ((sys.argv[2], blocs), (sys.argv[3], temoins)):
+    open(f, "w").write("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in l))
