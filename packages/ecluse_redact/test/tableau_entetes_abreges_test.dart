@@ -77,5 +77,15 @@ void main() {
           'Second écran de 27" attendu, sans date.';
       expect(await masque(t), t);
     });
+
+    // Chaque ligne à cellule coupée ouvrait un bloc relu, qui en ouvrait
+    // d'autres : le temps doublait à chaque ligne.
+    test('beaucoup de cellules de données coupées : temps borné', () async {
+      final t = [
+        'Réf;Commentaire',
+        for (var i = 0; i < 40; i++) '$i;"reçu le matin,\nposé le soir"',
+      ].join('\n');
+      expect(await masque(t), t);
+    }, timeout: const Timeout(Duration(seconds: 20)));
   });
 }

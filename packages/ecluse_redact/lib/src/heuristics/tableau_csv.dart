@@ -296,8 +296,12 @@ List<CelluleNom> cellulesDeNoms(String text) =>
 List<CelluleNom> _cellulesDeNomsLues(String text) => [
       // P2-1296 : sous un en-tête coupé en deux lignes entre guillemets.
       for (final (debut, bloc) in _blocsAEnteteCoupe(text))
-        for (final c in sansRefusDeRang(() => _cellulesDeNomsLues(bloc)))
+        for (final c in sansRefusDeRang(() => _lecturesDeNoms(bloc)))
           (start: debut + c.start, end: debut + c.end),
+      ..._lecturesDeNoms(text),
+    ];
+
+List<CelluleNom> _lecturesDeNoms(String text) => [
       ..._cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true),
       ..._cellulesDePersonnes(text),
       ..._cellulesSoudees(
@@ -316,9 +320,10 @@ List<CelluleNom> _cellulesDeNomsLues(String text) => [
 /// les fins de ligne de l'en-tête remplacées par des blancs : les positions
 /// restent celles de [text], à `debut` près. Lecture **ajoutée** aux autres.
 ///
-/// L'en-tête tient en trois lignes au plus, et chaque ligne coupée laisse un
-/// guillemet ouvert en tête de cellule (« 24" » au fil d'une phrase n'en ouvre
-/// pas).
+/// L'en-tête tient en trois lignes au plus, sa première ligne laisse un
+/// guillemet ouvert en tête de cellule, et il porte une colonne de noms connue :
+/// des cellules de données coupées ne forment pas de bloc. Les blocs ne se
+/// chevauchent pas et ne sont pas redécoupés : le coût reste linéaire.
 List<(int, String)> _blocsAEnteteCoupe(String text) {
   if (!text.contains('"')) return const [];
   final lignes = _lignes(text);
@@ -336,20 +341,35 @@ List<(int, String)> _blocsAEnteteCoupe(String text) {
       total += guillemets(lignes[++j]);
     }
     if (total.isOdd) continue;
+    final debut = lignes[i].start;
+    final entete =
+        text.substring(debut, lignes[j].start).replaceAll(_finDeLigne, ' ');
+    if (!_porteUneColonneDeNoms(
+        '$entete${text.substring(lignes[j].start, lignes[j].end)}')) {
+      continue;
+    }
     var k = j;
     while (k + 1 < lignes.length && lignes[k + 1].end > lignes[k + 1].start) {
       k++;
     }
     if (k == j) continue;
-    final debut = lignes[i].start;
-    final entete =
-        text.substring(debut, lignes[j].start).replaceAll(_finDeLigne, ' ');
     sortie.add(
         (debut, '$entete${text.substring(lignes[j].start, lignes[k].end)}'));
-    i = j;
+    i = k;
   }
   return sortie;
 }
+
+bool _porteUneColonneDeNoms(String ligne) => _separateursSeuls.any(
+      (sep) =>
+          _cellules(ligne, 0, ligne.length, sep)?.any((c) {
+            final n = _normalise(ligne.substring(c.start, c.end));
+            return _estLibelleDePersonne(n) ||
+                _nomsAbreges.contains(n) ||
+                _prenomsAbreges.contains(n);
+          }) ??
+          false,
+    );
 
 /// Un guillemet en tête de cellule, resté ouvert jusqu'à la fin de la ligne.
 final _ouvreUneCellule = RegExp('(?:^|[;\t|,])[ \u00A0\u202F]*"[^"]*\\r?\$');
@@ -836,8 +856,18 @@ Set<String> _patronymesLus(
   final sortie = <String>{
     for (final (_, bloc) in _blocsAEnteteCoupe(text))
       ...sansRefusDeRang(
-          () => _patronymesLus(bloc, ecarte: ecarte, marqueurs: marqueurs)),
+          () => _patronymesDirects(bloc, ecarte: ecarte, marqueurs: marqueurs)),
+    ..._patronymesDirects(text, ecarte: ecarte, marqueurs: marqueurs),
   };
+  return sortie;
+}
+
+Set<String> _patronymesDirects(
+  String text, {
+  required bool Function(String mot)? ecarte,
+  required Set<String> marqueurs,
+}) {
+  final sortie = <String>{};
   void ajoute(String valeur, {required bool premierSeulement}) {
     final mots = valeur.split(RegExp(r'[ \t\u00A0\u202F]+'));
     final noms = mots.where(_motDeNom.hasMatch).toList();
