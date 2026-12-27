@@ -7330,3 +7330,9 @@ Aux places de P2-1466 (au-dessus d'un téléphone, derrière un tiret, en fin de
 est lue et seul le nom est masqué. Le métier vient d'une **liste fermée** (soin, social, encadrement) : « Famata
 Drizorba - Chargée de mission » reste en clair. Sur les 200 fins de message de P2-1446 suivies d'un métier (dont une
 partie commence exprès par un mot qui est aussi un prénom rare), 8 de plus sont masquées (63 → 71).
+
+## « Prénom Nom et Prénom Nom » à prénoms rares (P2-1481)
+
+Aux places de P2-1466, les deux noms sont lus quand les **deux** prénoms sont au fichier des prénoms. Si l'un d'eux n'y
+est pas, la ligne n'est pas lue et le prénom rare de l'autre part en clair. Trois personnes sur une ligne, « & » et « / »
+ne sont pas lus.

@@ -1546,7 +1546,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1478 | code | Restauration : un jeton à espace insécable, fichiers élargis (décision 354) | - | fusionnée |
 | P2-1479 | code | « Cdlt, Julie » : la formule seule sur sa ligne (décision 354) | - | à faire |
 | P2-1480 | code | Fuite : « Prénom Nom - Métier » à prénom rare (décision 354) | P2-1466 | PR ouverte |
-| P2-1481 | code | Fuite : « Prénom Nom et Prénom Nom » à prénoms rares (décision 354) | P2-1466 | à faire |
+| P2-1481 | code | Fuite : « Prénom Nom et Prénom Nom » à prénoms rares (décision 354) | P2-1466 | PR ouverte |
 | P2-1482 | code | Fuite : signature à prénom rare au-dessus d’un courriel seul (décision 354) | P2-1466 | à faire |
 | P2-1483 | mesure | Fins de message ordinaires, en capitales et en minuscules (décision 354) | - | fusionnée |
 | P2-1484 | code | Démo, thème sombre : compte, refus et survol lisibles (décision 354) | - | fusionnée |
