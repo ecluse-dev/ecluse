@@ -27,6 +27,7 @@ import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
+import 'vocabulaire_ambigu.dart';
 import '../drapeaux.dart';
 import '../prolongation_particule.dart';
 import 'vocabulaire_courant.dart';
@@ -3286,8 +3287,119 @@ final class NameDetector implements EntityDetector {
         ? neuves
         : ([...neuves, ...initiales]..sort((a, b) => a.start - b.start));
     final prouves = _nomsProuvesParCourriel(text, lues);
-    if (prouves.isEmpty) return lues;
-    return [...lues, ...prouves]..sort((a, b) => a.start - b.start);
+    final avecProuves = prouves.isEmpty
+        ? lues
+        : ([...lues, ...prouves]..sort((a, b) => a.start - b.start));
+    final inconnus = _prenomsInconnusDevantCapitales(text, avecProuves);
+    if (inconnus.isEmpty) return avecProuves;
+    return [...avecProuves, ...inconnus]..sort((a, b) => a.start - b.start);
+  }
+
+  /// Un mot à capitale initiale, puis un NOM en capitales (particules et second
+  /// nom compris). Quatre lettres au moins pour le premier : le vocabulaire
+  /// courant n'en a pas de plus court (« Réf », « Lit », « Loi »).
+  static final RegExp _motPuisCapitales = RegExp(
+    r'(?<![\p{L}\p{M}\p{N}_@])'
+    r'(\p{Lu}[\p{Ll}\p{M}]{3,}(?:-\p{Lu}[\p{Ll}\p{M}]+)*)'
+    r'[ \u00A0\u202F]+'
+    r'((?:(?:DE|DU|DES|LE|LA|VAN|VON|BEN|EL|AL)[ \u00A0\u202F]+){0,2}'
+    r"(?:[DL]['’])?\p{Lu}[\p{Lu}\p{M}]{2,}(?:-\p{Lu}[\p{Lu}\p{M}]+)*)"
+    r"(?![\p{L}\p{M}\p{N}_@]|['’-]\p{L})",
+    unicode: true,
+  );
+
+  /// Les lieux et services qui s'écrivent devant un nom en capitales
+  /// (« Unité TILLEUL ») : jamais un prénom (P2-1329, P2-1325).
+  static const Set<String> _motsDeLieuDevantCapitales = {
+    'unite', 'pole', 'residence', 'batiment', 'salle', 'aile', 'zone', //
+    'foyer', 'pavillon', 'place', 'espace', 'centre', 'villa', 'service',
+    'secteur',
+  };
+
+  /// [mot], écrit à capitale devant un NOM en capitales, peut-il être un prénom
+  /// que les listes ne connaissent pas ?
+  static bool _peutEtrePrenomInconnu(String mot) {
+    final bas = mot.toLowerCase();
+    final plat = _plat(mot);
+    if (_motsDeLieuDevantCapitales.contains(plat) ||
+        motsOrdinairesAussiNoms.contains(plat) ||
+        _motsGrammaticaux.contains(plat) ||
+        _civilitesEtTitres.contains(plat) ||
+        _motsVoisinsNeutres.contains(bas) ||
+        _salutations.contains(mot) ||
+        _prepositionsDeTete.contains(bas) ||
+        _prepositionsHomonymes.contains(bas) ||
+        verbesDeConsigne.contains(bas) ||
+        estMotNeutre(bas) ||
+        _debutsDePhraseSansCasse.hasMatch(mot)) {
+      return false;
+    }
+    // « Sous-Directeur » : chaque partie est un mot ordinaire.
+    return !plat.split('-').every(estMotCourant);
+  }
+
+  static bool _peutEtrePatronymeEnCapitales(String nom) {
+    final dernier = nom.split(_blancDansNom).last;
+    return !_isExcludedAcronym(dernier) && !estMotCourant(_plat(dernier));
+  }
+
+  /// P2-1344 (voie C de P2-1329) : « Il dit que Soanig DURAND était là ». Le
+  /// prénom est absent des listes, donc aucune règle ne lisait la paire. Elle
+  /// est masquée quand aucun des deux mots n'est un mot ordinaire ; un mot qui
+  /// est à la fois ordinaire et un nom ([motsOrdinairesAussiNoms]) ne tient pas
+  /// lieu de prénom.
+  ///
+  /// Lecture ajoutée après les autres : elle ne retire ni ne déplace rien, et la
+  /// confiance 0,5 n'apprend rien au dossier (un logiciel pris à tort ne doit
+  /// pas être masqué ailleurs).
+  static List<DetectedEntity> _prenomsInconnusDevantCapitales(
+      String text, List<DetectedEntity> lus) {
+    final paires = _motPuisCapitales.allMatches(text).toList();
+    if (paires.isEmpty) return const [];
+    final courriels = const EmailDetector().detect(text);
+    // Les places prises, triées : un seul passage sur elles.
+    final pris = [
+      for (final e in [...lus, ...courriels]) (e.start, e.end)
+    ]..sort((a, b) => a.$1 - b.$1);
+    var suivante = 0;
+    var finPrise = 0;
+    bool libre(int debut, int fin) {
+      while (suivante < pris.length && pris[suivante].$1 <= debut) {
+        finPrise = max(finPrise, pris[suivante].$2);
+        suivante++;
+      }
+      return debut >= finPrise &&
+          (suivante == pris.length || pris[suivante].$1 >= fin);
+    }
+
+    final ajouts = <DetectedEntity>[];
+    void ajoute(int debut, int fin) => ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.5,
+        ));
+    for (final m in paires) {
+      final prenom = m.group(1)!;
+      final nom = m.group(2)!;
+      if (!_peutEtrePrenomInconnu(prenom) ||
+          !_peutEtrePatronymeEnCapitales(nom)) {
+        continue;
+      }
+      final finPrenom = m.start + prenom.length;
+      final debutNom = m.end - nom.length;
+      final prenomLibre = libre(m.start, finPrenom);
+      final nomLibre = libre(debutNom, m.end);
+      if (prenomLibre && nomLibre) {
+        ajoute(m.start, m.end);
+      } else if (prenomLibre) {
+        ajoute(m.start, finPrenom);
+      } else if (nomLibre) {
+        ajoute(debutNom, m.end);
+      }
+    }
+    return ajouts;
   }
 
   /// P2-1330 (F1 de P2-1326) : dans une signature, « a.b@… » écrit le nom que

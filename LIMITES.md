@@ -1637,6 +1637,18 @@ de cette protection la coupe avec `prenomsInsee: PrenomsInsee.desactive` (la sor
 une liste `detectors` fournie par l'appelant n'est jamais complétée à son insu. Test : `prenoms_insee_defaut_test.dart`.
 Mesures : `agent/specs/P2-148.md` § 6 ; mesure de P2-615 au § 5.2.
 
+**Prénom inconnu devant un NOM en capitales (P2-1344).** « Il dit que Soanig DURAND était
+là » est masqué quand aucun des deux mots n'est un mot ordinaire : c'est la seule forme du
+prénom (quatre lettres au moins) et du nom (trois lettres au moins) qui compte, pas les
+listes de prénoms. **Sur-masquage accepté** (réponse du pilote) : un logiciel, un projet ou
+un produit inconnu devant des capitales est masqué avec elles (« Orbis PHOENIX »), de même
+qu'un mot ordinaire que le vocabulaire courant ne connaît pas (« Antenne CURIE »). La
+restauration rend le texte ; rien n'est appris au dossier. **Restent en clair** : un prénom
+qui est aussi un mot ordinaire ou un mot de lieu, un prénom de trois lettres ou un nom de
+deux lettres absents des listes, et le nom seul repris plus loin ou dans la pièce suivante. Le
+second fichier généré, `vocabulaire_ambigu.dart`, dépend des textes du dépôt. Test :
+`nom_prenom_inconnu_capitales_test.dart`.
+
 Le détecteur d'établissement peut, lui, absorber un mot capitalisé isolé
 qui suit immédiatement un nom d'établissement, sans ponctuation ni mot
 minuscule pour l'arrêter (« Hôpital Saint-Louis Réunion » où « Réunion »
