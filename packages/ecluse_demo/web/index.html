@@ -1780,6 +1780,17 @@
     return `${total} élément${plural} protégé${plural} : ${parts.join(', ')}`;
   }
 
+  // P2-1472 : le texte est compté comme après l'envoi (mêmes mots, même
+  // nombre) ; la consigne, que le compteur d'après ne compte pas, est à part.
+  function resumeApercu(duTexte, deLaConsigne) {
+    if (deLaConsigne.length === 0) {
+      return duTexte.length > 0 ? countsSentence(duTexte) : 'Rien ne sera masqué.';
+    }
+    const texte = duTexte.length > 0 ? countsSentence(duTexte) : 'Rien ne sera masqué dans le texte';
+    const consigne = countsSentence(deLaConsigne).split(' : ')[1];
+    return `${texte}. Consigne, comptée à part : ${consigne}.`;
+  }
+
   function renderLegend() {
     const legend = document.getElementById('legend');
     // « dates » et « communes » ne sont annoncées que case cochée : les lister
@@ -2317,9 +2328,8 @@
     });
 
     const masquees = apercu.entites.filter((e) => !apercu.decochees.has(e.id));
-    const proteges = masquees.concat(apercu.ajouts, consigneGardee(), apercu.ajoutsConsigne);
     document.getElementById('apercu-resume').textContent =
-      proteges.length > 0 ? countsSentence(proteges) : 'Rien ne sera masqué.';
+      resumeApercu(masquees.concat(apercu.ajouts), consigneGardee().concat(apercu.ajoutsConsigne));
     renderOccurrences();
     document.getElementById('apercu').hidden = false;
     renderAvertissement();
