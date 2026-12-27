@@ -21,6 +21,8 @@
 ///   séparé de ce qui précède son ancre. La séparation n'est posée que si la
 ///   zone porte du texte ou un tableau : une zone vide ancrée au milieu d'un
 ///   mot ne doit pas le couper.
+/// - Image ou dessin (`w:drawing`, `w:pict`, `w:object`) entre deux mots sans
+///   espace (P2-1339) : voir [separeImage].
 ///
 /// - Tableaux (P2-65) : `</w:tc>` -> tabulation entre cellules, `</w:tr>` -> `\n` ;
 ///   dans une cellule, paragraphes, tabulations et sauts de ligne deviennent des
@@ -99,6 +101,31 @@ void verifieLongueur(String brut, int reste) {
   if (longueur > reste) throw const ExtractedTextTooLong();
 }
 
+/// Faut-il une espace entre [avant] (dernier caractère écrit) et [apres], de
+/// part et d'autre d'une image (P2-1339) ?
+///
+/// Une image, en ligne ou flottante, peut être ancrée au milieu d'un mot : on
+/// ne sépare que devant un mot à majuscule, ou un nombre qui suit une lettre,
+/// pour ne pas couper un nom ou un numéro en deux (sa seconde moitié partirait
+/// en clair). Deux mots en minuscules restent donc collés.
+bool separeImage(String avant, String apres) {
+  if (avant.isEmpty || apres.isEmpty) return false;
+  if (avant.trim().isEmpty || apres[0].trim().isEmpty) return false;
+  // Trait d'union ou apostrophe : le mot continue.
+  if ('-\u2010\u2011\'\u2019'.contains(avant)) return false;
+  if (_chiffre.hasMatch(apres[0])) {
+    return _majuscule(avant) || _minuscule(avant);
+  }
+  if (!_majuscule(apres[0])) return false;
+  return !_majuscule(avant) || apres.length > 1 && _minuscule(apres[1]);
+}
+
+final RegExp _chiffre = RegExp('[0-9]');
+bool _majuscule(String c) => c != c.toLowerCase();
+bool _minuscule(String c) => c != c.toUpperCase();
+
+const _images = {'w:drawing', 'w:pict', 'w:object'};
+
 /// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
 /// comprise) dépasse [maxChars] caractères (P2-742).
 String extractDocxPlainText(String documentXml,
@@ -116,6 +143,10 @@ String extractDocxPlainText(String documentXml,
   var nonLuDepth = 0;
   // Zone de texte ouverte dont rien n'est encore écrit (P2-1315).
   var zoneASeparer = false;
+  // Image rencontrée depuis le dernier texte (P2-1339), et dernier caractère de
+  // ce texte, vide après un blanc.
+  var image = false;
+  var dernier = '';
 
   for (final match in balisesXml(documentXml)) {
     if (inTextRun && nonLuDepth == 0) {
@@ -126,8 +157,17 @@ String extractDocxPlainText(String documentXml,
       if (zoneASeparer && brut.isNotEmpty) {
         cible.write(celluleDepth > 0 ? ' ' : '\n');
         zoneASeparer = false;
+        dernier = '';
       }
-      cible.write(_decodeXmlEntities(brut));
+      final lu = _decodeXmlEntities(brut);
+      if (lu.isNotEmpty) {
+        if (image && separeImage(dernier, lu)) {
+          cible.write(' ');
+        }
+        image = false;
+        dernier = lu[lu.length - 1].trim().isEmpty ? '' : lu[lu.length - 1];
+      }
+      cible.write(lu);
     }
 
     final tag = match.group(0)!;
@@ -148,20 +188,26 @@ String extractDocxPlainText(String documentXml,
       inTextRun = true;
     } else if (_isClosingTag(tag, 'w:t')) {
       inTextRun = false;
+    } else if (_images.contains(nom)) {
+      image = true;
     } else if (nom == 'w:txbxContent') {
       zoneASeparer = !tag.startsWith('</') && !tag.endsWith('/>');
     } else if (_isStandaloneTag(tag, 'w:noBreakHyphen')) {
       (celluleDepth > 0 ? cellule : buffer).write('-');
+      dernier = '-';
     } else if (_isStandaloneTag(tag, 'w:tab') ||
         _isStandaloneTag(tag, 'w:ptab')) {
       (celluleDepth > 0 ? cellule : buffer)
           .write(celluleDepth > 0 ? ' ' : '\t');
+      dernier = '';
     } else if (_isStandaloneTag(tag, 'w:br') || _isStandaloneTag(tag, 'w:cr')) {
       (celluleDepth > 0 ? cellule : buffer)
           .write(celluleDepth > 0 ? ' ' : '\n');
+      dernier = '';
     } else if (_isClosingTag(tag, 'w:p')) {
       (celluleDepth > 0 ? cellule : buffer)
           .write(celluleDepth > 0 ? ' ' : '\n');
+      dernier = '';
     } else if (_tagName(tag) == 'w:tc' && !tag.startsWith('</')) {
       final vide = tag.endsWith('/>');
       if (celluleDepth == 0) {

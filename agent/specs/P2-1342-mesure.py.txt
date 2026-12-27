@@ -1,0 +1,46 @@
+# usage: m1342.py prep|compte <dossier>
+import json,re,sys,collections
+mode,S=sys.argv[1],sys.argv[2]
+bal=re.compile(r'⟦([A-Z]+)\|([a-z]+)\|([^⟧]*)⟧')
+docs=[json.loads(l) for l in open(S+'/rh/corpus.jsonl')]
+def plat(t):
+    out=[];ent=[];pos=0;n=0
+    for m in bal.finditer(t):
+        out.append(t[pos:m.start()]); n+=len(out[-1])
+        ent.append((m.group(1),m.group(2),n,n+len(m.group(3))))
+        out.append(m.group(3)); n+=len(m.group(3)); pos=m.end()
+    out.append(t[pos:]); return ''.join(out),ent
+def u16(t,i): return len(t[:i].encode('utf-16-le'))//2
+if mode=='prep':
+    open(S+'/rh/in.jsonl','w').write(''.join(json.dumps({'text':plat(d['text'])[0]},ensure_ascii=False)+'\n' for d in docs))
+    sys.exit()
+res=[json.loads(l) for l in open(S+'/rh/out.jsonl')]
+C=collections.defaultdict(lambda:[0,0,0]); tort=collections.Counter(); nt=0; ko=0; cas=[]; dc=collections.defaultdict(set)
+for d,r in zip(docs,res):
+    t,ent=plat(d['text']); c=r['c']; ko+=not r['r']
+    cov=lambda i:c[u16(t,i)]=='1'
+    for ty,z,a,b in ent:
+        car=[i for i in range(a,b) if t[i].isalnum()]
+        libres=sum(not cov(i) for i in car)
+        k=C[(d['genre'],z,ty)]; k[0]+=1
+        if libres==len(car): k[1]+=1
+        elif libres: k[2]+=1
+        if libres and ty in('NOM','TEL','NAIS'):
+            dc[(ty)].add(d['id']); cas.append((d['genre'],z,ty,'entier' if libres==len(car) else 'partiel',t[a:b],t[max(0,a-40):b+25].replace('\n','⏎')))
+    for m in re.finditer(r'[^\W\d_]{2,}',t):
+        a,b=m.span()
+        if any(x<b and a<y for _,_,x,y in ent): continue
+        nt+=1
+        if cov(a): tort[(d['genre'],m.group(0))]+=1
+print('restaurations fausses',ko)
+print('genre | emplacement | type | total | entier en clair | en partie')
+for k in sorted(C): print(' | '.join(k),'|',' | '.join(map(str,C[k])))
+tot=collections.defaultdict(lambda:[0,0,0])
+for (g,z,ty),v in C.items():
+    for i in range(3): tot[ty][i]+=v[i]
+print('TOTAUX',dict(tot))
+print('documents avec au moins un en clair',{k:len(v) for k,v in dc.items()})
+print('mots hors balises',nt,'masqués',sum(tort.values()))
+for g in ('cv','lettre','entretien'): print(' masqués',g,sum(v for (gg,_),v in tort.items() if gg==g))
+open(S+'/rh/cas.tsv','w').write(''.join('\t'.join(x)+'\n' for x in cas))
+open(S+'/rh/tort.tsv','w').write(''.join(f'{g}\t{m}\t{n}\n' for (g,m),n in tort.most_common()))
