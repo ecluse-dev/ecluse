@@ -964,6 +964,12 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
   l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
   colonne « RPPS » (P2-1380).
+  **Barres (P2-1519).** Un RPPS écrit « 100/012/345/67 » est masqué derrière
+  « RPPS » (même ligne, ligne précédente, collé, parenthèse ouvrante) et sous une
+  colonne « RPPS », clé juste ou fausse. **Reste en clair** : sans libellé ; avec
+  des barres mêlées à d'autres séparateurs ; coupé à la ligne ; un dernier groupe
+  de cinq chiffres suivi d'un mot (lu « code postal + nom »). **Sur-masquage
+  possible** : une référence à barres de onze chiffres placée derrière « RPPS ».
   **Lecture par OCR (P2-191).** Derrière le même libellé fort, et là
   seulement, sont aussi acceptés : la lettre O ou o pour 0 et l ou I pour 1
   (corps d'un NIR ou d'un RPPS, clé d'un IBAN : « FRO2… » ; le corps d'un IBAN

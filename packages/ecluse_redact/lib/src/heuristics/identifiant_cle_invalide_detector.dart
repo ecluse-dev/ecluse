@@ -362,6 +362,69 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     }
   }
 
+  /// P2-1519 : entre « RPPS » et un numéro écrit avec des barres. Le libellé
+  /// peut être sur la même ligne, à la ligne précédente ou collé, avec ou sans
+  /// parenthèse ouvrante.
+  static final RegExp _avantBarres = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[0-9OoIl])',
+  );
+
+  /// Des groupes de chiffres séparés **seulement** par des barres : un espace
+  /// entre deux groupes ferait lire deux dates comme un numéro.
+  static final RegExp _candidatBarres = RegExp(
+    '$_d+(?:$_h*/$_h*$_d+)+(?![0-9])(?!$_h*/)',
+  );
+
+  /// Un en-tête de tableau à plusieurs colonnes : la ligne suivante commence
+  /// par la première cellule, d'une autre colonne.
+  static final RegExp _colonnes = RegExp(r'[;|\t]|,(?! )|\S {3,}');
+
+  /// Un RPPS écrit avec des barres (« 100/012/345/67 », P2-1519), derrière son
+  /// libellé ou sous une colonne « RPPS » seulement, clé juste ou fausse : le
+  /// détecteur strict ne lit pas cette écriture. Onze chiffres exactement, ce
+  /// qu'aucune date ni fraction ne fait seule.
+  static void _detecteRppsBarres(String text, List<DetectedEntity> resultats) {
+    void ajoute(int debut, Match? c) {
+      if (c == null) return;
+      final brut = c.group(0)!;
+      final chiffres = _chiffres(brut.replaceAll(RegExp('[^0-9OoIl]'), ''));
+      if (chiffres.length != 11) return;
+      // Un dernier groupe de cinq chiffres suivi d'un mot se lit aussi « code
+      // postal + nom » : le masquer comme RPPS ferait écarter cette lecture et
+      // le nom repartirait en clair.
+      if (RegExp(r'[/\s][0-9]{5}$').hasMatch(brut) &&
+          RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true)
+                  .matchAsPrefix(text, c.end) !=
+              null) {
+        return;
+      }
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.rpps,
+          start: debut,
+          end: c.end,
+          value: text.substring(debut, c.end),
+          confidence: 0.3,
+        ),
+      );
+    }
+
+    for (final e in _etiquetteRpps.allMatches(text)) {
+      final avant = _avantBarres.matchAsPrefix(text, e.end);
+      if (avant == null) continue;
+      final ligne = text.lastIndexOf('\n', e.start) + 1;
+      if (avant.group(0)!.contains('\n') &&
+          _colonnes.hasMatch(text.substring(ligne, e.start))) {
+        continue;
+      }
+      ajoute(avant.end, _candidatBarres.matchAsPrefix(text, avant.end));
+    }
+    for (final cellule in cellulesDeRpps(text)) {
+      final c = _candidatBarres.matchAsPrefix(text, cellule.start);
+      if (c != null && c.end == cellule.end) ajoute(cellule.start, c);
+    }
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final resultats = <DetectedEntity>[];
@@ -378,6 +441,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
         EntityType.adeli, resultats,
         iban: false);
     _detecteColonneRpps(text, resultats);
+    _detecteRppsBarres(text, resultats);
     _detecteIbanTronque(text, resultats);
     resultats.sort((a, b) => a.start - b.start);
     return resultats;
