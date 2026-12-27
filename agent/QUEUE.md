@@ -1615,7 +1615,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1547 | code | Dossier : la reprise d’un nom ignore l’accent (décision 363) | - | fusionnée |
 | P2-1548 | code | Dossier : « Julie de X » apprend « X » (décision 363) | P2-1547 | fusionnée |
 | P2-1549 | code | Fuite : prénom rare et nom sur deux lignes en signature (décision 363) | - | à faire |
-| P2-1550 | mesure | Démo : les trente plannings rejoués après P2-1511 (décision 363) | P2-1511 | à faire |
+| P2-1550 | mesure | Démo : les trente plannings rejoués après P2-1511 (décision 363) | P2-1511 | PR ouverte |
 | P2-1551 | spec | Démo : une conversation qui garde son dossier (décision 365) | - | à faire |
 | P2-1552 | mesure | Dossier : huit numéros pour une personne quand une mention partielle vient d’abord (décision 365) | - | à faire |
 | P2-1553 | mesure | Ce qu’un dossier masque à tort dans un texte ordinaire (décision 365) | - | à faire |
