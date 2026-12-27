@@ -1613,7 +1613,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1545 | code | Les souhaits lisibles, fichiers élargis (décision 363) | - | à faire |
 | P2-1546 | code | Fuite : un nom ajouté à la main dans l’aperçu n’est pas appris par le dossier (décision 363) | - | à faire |
 | P2-1547 | code | Dossier : la reprise d’un nom ignore l’accent (décision 363) | - | à faire |
-| P2-1548 | code | Dossier : « Julie de X » apprend « X » (décision 363) | P2-1547 | à faire |
+| P2-1548 | code | Dossier : « Julie de X » apprend « X » (décision 363) | P2-1547 | PR ouverte |
 | P2-1549 | code | Fuite : prénom rare et nom sur deux lignes en signature (décision 363) | - | à faire |
 | P2-1550 | mesure | Démo : les trente plannings rejoués après P2-1511 (décision 363) | P2-1511 | à faire |
 

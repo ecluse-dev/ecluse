@@ -4524,6 +4524,12 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
 - Le mode par défaut est automatique et invisible ; l'aperçu avec validation
   manuelle avant envoi est une option de confort, pas une garantie de
   contrôle a priori sur chaque détection.
+- « Julie de X » dans un dossier (P2-1548) : « X » est appris si « Julie » est un
+  prénom connu et « X » écrit avec sa majuscule. **Non appris** : une commune, un
+  mot courant, un prénom, et « julie de x » en minuscules (que la première pièce
+  ne masque d'ailleurs pas en entier). Une personne nommée comme une commune
+  repart en clair. « D’X » en capitales est repris pour un nom appris, « D’ » reste
+  lisible.
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
