@@ -1419,7 +1419,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1350 | doc | Résumé en tête de `LIMITES.md` : le remettre d’accord avec le corps du fichier (décision 335) | - | à faire |
 | P2-1351 | mesure | Couverture élargie (cartes bancaires, BIC, pièces d’identité, comptes, adresses IP) : taux de fuite d’ensemble (décision 335) | - | à faire |
 | P2-1352 | mesure | Temps de traitement des longs textes après P2-1081 à P2-1083 (décision 335) | - | à faire |
-| P2-1353 | mesure | Détecteur RPPS : variantes d’écriture (décision 335) | - | à faire |
+| P2-1353 | mesure | Détecteur RPPS : variantes d’écriture (décision 335) | - | PR ouverte |
 | P2-1354 | mesure | Rejouer `bench/etat.sh` en entier et lister les écarts avec `bench/ETAT.md` (décision 335) | - | à faire |
 | P2-1355 | mesure | Heures (masquage étendu) : 6,0 % de faux positifs pour un budget de 3 % (décision 335) | - | à faire |
 | P2-1356 | code | Fuite : en-têtes « Patient Name », « Job Title », « Full Name » d’un tableau (décision 335) | - | à faire |
