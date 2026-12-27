@@ -1,0 +1,145 @@
+// P2-1483 : fins de P2-1446 en trois casses, et les signataires qu'une restriction aux fichiers perdrait.
+// Signataires inventés : graine 1483. Base : la mesure de P2-1467 (chemin `Ecluse.redact(texte)` seul. Trace de la règle : copie locale instrumentée
+// (voir P2-1467-instrumenter.py.txt). Aucun tirage : textes fixes, pas de graine.
+// Usage, à la racine de la copie instrumentée :
+//   cp agent/specs/P2-1467-mesure.dart.txt /tmp/p2-1467.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1467.dart fins.txt
+// « fins.txt » : les 200 fins de `const fins` de P2-1446-mesure.dart.txt, une par ligne.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/trace_p1467.dart';
+
+String plat(String m) {
+  const avec = 'àâäéèêëîïôöùûüÿçáíóúñőğış';
+  const sans = 'aaaeeeeiioouuuycaiounogis';
+  return [
+    for (final c in m.toLowerCase().split(''))
+      avec.contains(c) ? sans[avec.indexOf(c)] : c
+  ].join();
+}
+
+Set<String> cles(String f) => {
+      for (final l in utf8
+          .decode(gzip.decode(
+              File('packages/ecluse_reference/assets/$f').readAsBytesSync()))
+          .split('\n'))
+        if (l.isNotEmpty && !l.startsWith('#')) plat(l.split('\t').first)
+    };
+
+Future<void> main(List<String> args) async {
+  final fichiers = {
+    'liste des prénoms': cles('first_names.txt.gz'),
+    'prénoms à effectif': cles('first_names_effectifs.tsv.gz'),
+    'patronymes': cles('patronymes_effectifs.tsv.gz'),
+  };
+  final places = <String, String Function(String)>{
+    'après une formule': (t) => 'Voici le document demandé.\n\nCordialement,\n\n$t',
+    'après un tiret': (t) => 'Voici le document demandé.\n\n— $t',
+    'en fin de texte': (t) => 'Voici le document demandé.\n\n$t',
+  };
+  final titre =
+      File(args.first).readAsLinesSync().where((l) => l.isNotEmpty).toList();
+  final casses = <String, String Function(String)>{
+    'casse de titre': (f) => f,
+    'capitales': (f) => f.toUpperCase(),
+    'minuscules': (f) => f.toLowerCase(),
+  };
+  for (final c in casses.entries) {
+   final fins = [for (final f in titre) c.value(f)];
+   stdout.writeln('\n# ${c.key}');
+   for (final p in places.entries) {
+    final regles = <String, List<String>>{};
+    var blocs = 0, mots = 0, absents = 0, blocsAbsents = 0;
+    for (final f in fins) {
+      final texte = p.value(f);
+      traces.clear();
+      final r = await Ecluse.redact(texte);
+      final base = texte.lastIndexOf(f);
+      final es = [for (final e in r.entities) if (e.end > base && e.start < base + f.length) e];
+      if (es.isEmpty) continue;
+      blocs++;
+      var d = base;
+      var tousAbsents = true;
+      for (final mot in f.split(' ')) {
+        final a = d, b = d + mot.length;
+        d = b + 1;
+        if (!es.any((e) => e.start < b && a < e.end)) continue;
+        mots++;
+        if (fichiers.values.every((s) => !s.contains(plat(mot)))) {
+          absents++;
+        } else {
+          tousAbsents = false;
+        }
+      }
+      if (tousAbsents) blocsAbsents++;
+      final cle = es.map((e) {
+        var t = traces['${e.start}:${e.end}'];
+        t ??= 'autre (copie ou fusion) ${e.type.name} ${e.confidence}';
+        return '${e.type.name} : $t';
+      }).toSet().join(' + ');
+      (regles[cle] ??= []).add(f);
+    }
+    stdout.writeln('## ${p.key} : $blocs / ${fins.length} fins masquées ; $mots mots masqués, dont $absents absents des trois fichiers ($blocsAbsents fins dont tous les mots masqués sont absents)');
+    final tri = regles.entries.toList()..sort((a, b) => b.value.length - a.value.length);
+    for (final e in tri) {
+      stdout.writeln('- ${e.value.length} | ${e.key} | ${e.value.take(4).join(', ')}');
+    }
+   }
+  }
+  await signataires(fichiers, casses);
+}
+
+/// Signataires « Prénom Nom » après une formule : inventés (syllabes) ou
+/// étrangers (listes écrites à la main, combinées au hasard).
+Future<void> signataires(Map<String, Set<String>> fichiers,
+    Map<String, String Function(String)> casses) async {
+  final alea = Random(1483);
+  const syl = ['ba', 'ké', 'lo', 'mi', 'nu', 'ra', 'sé', 'to', 'vi', 'zo',
+    'dra', 'lan', 'mé', 'rio', 'sha', 'tè', 'ylo', 'quin'];
+  String mot(int n) {
+    final s = [for (var i = 0; i < n; i++) syl[alea.nextInt(syl.length)]].join();
+    return s[0].toUpperCase() + s.substring(1);
+  }
+  const prenoms = ['Oluwaseun', 'Thandiwe', 'Priyanka', 'Jarkko', 'Nkechi',
+    'Tsegaye', 'Batbayar', 'Ngozi', 'Eerika', 'Kwabena', 'Zsófia', 'Arsalan',
+    'Haruto', 'Mehwish', 'Siddharth', 'Iwona', 'Tuğba', 'Chidubem', 'Anselm', 'Raelene'];
+  const noms = ['Adeyemi', 'Mbatha', 'Venkataraman', 'Hyvönen', 'Okwuosa',
+    'Weldemariam', 'Ganbold', 'Nwachukwu', 'Kallioinen', 'Owusuansah',
+    'Szentgyörgyi', 'Qureshi', 'Takahashi', 'Siddiqui', 'Raghunathan',
+    'Wojciechowska', 'Yıldırım', 'Anyanwu', 'Oberhuber', 'Featherstone'];
+  const courantsP = ['Julie', 'Nathalie', 'Sophie', 'Camille', 'Julien',
+    'Nicolas', 'Sandrine', 'Thomas', 'Isabelle', 'Karim'];
+  const courantsN = ['Martin', 'Bernard', 'Dubois', 'Durand', 'Moreau',
+    'Lefebvre', 'Girard', 'Roux', 'Fournier', 'Mercier'];
+  final jeux = <String, List<String>>{
+    'courants': [for (final a in courantsP) for (final b in courantsN) '$a $b'],
+    'inventés': [for (var i = 0; i < 100; i++) '${mot(2)} ${mot(3)}'],
+    'étrangers': () {
+      final paires = [for (final a in prenoms) for (final b in noms) '$a $b']
+        ..shuffle(alea);
+      return paires.take(100).toList();
+    }(),
+  };
+  stdout.writeln('\n# signataires après une formule');
+  for (final c in casses.entries) {
+    for (final j in jeux.entries) {
+      var entiers = 0, touches = 0, perdus = 0;
+      for (final nom in j.value) {
+        final n = c.value(nom);
+        final texte = 'Voici le document demandé.\n\nCordialement,\n\n$n';
+        final r = await Ecluse.redact(texte);
+        if (n.split(' ').every((m) => !r.maskedText.contains(m))) entiers++;
+        if (r.maskedText == texte) continue;
+        touches++;
+        if (n.split(' ').every(
+            (m) => fichiers.values.every((s) => !s.contains(plat(m))))) {
+          perdus++;
+        }
+      }
+      stdout.writeln('${c.key} | ${j.key} : ${j.value.length} ; masqués en entier $entiers ; touchés $touches ; dont aucun mot dans les fichiers $perdus');
+    }
+  }
+}
