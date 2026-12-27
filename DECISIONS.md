@@ -3510,3 +3510,8 @@ restent révisables par le mainteneur.
     3. **P2-1335** : « ok pr toi » est lisible (accord du mainteneur ; sonde sans défaut bloquant).
     4. **P2-1389** : au-delà de 999 personnes, la démo refuse et dit d’envoyer le document en plusieurs parties, au lieu d’« Erreur interne ».
     5. **P2-1393** : l’export AIPD ne dit plus rien de plus rassurant que `LIMITES.md` (textes en version 3, à valider par le responsable de traitement).
+
+343. **27 décembre, 9 h 50 (décision du pilote, révisable par le mainteneur).** Sans code : une mesure, huit fiches.
+    1. **P2-1402** : « Tél. : », « Portable : » et « Mail : » prouvent un formulaire aussi bien que « Téléphone : », au même coût. P2-1415 le fait.
+    2. **P2-1394 est mise de côté** : sa sonde montre des dates et des téléphones repartis en clair. Reprise en P2-1416, sans renoncer à la relecture.
+    3. Deux specs pour fermer des lignes de la feuille de route : score de ré-identification (P2-1418), date de naissance déduite (P2-1419).
