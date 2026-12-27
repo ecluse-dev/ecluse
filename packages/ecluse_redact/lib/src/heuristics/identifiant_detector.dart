@@ -603,6 +603,15 @@ final class IdentifiantDetector implements EntityDetector {
   static const String
       _valeurPiece = // Assurance nationale britannique, lettre finale comprise.
       '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
+      // P2-1408 : passeport écrit par groupes, « 24 RT 58317 ». Aucune paire
+      // de lettres n'est écartée : « LA » ou « DE » sont aussi des séries. Les
+      // deux séparateurs sont exigés, et de même nature : collée d'un côté
+      // (« 12 AB34567 8901 »), la forme générale plus bas masque plus loin, et
+      // elle doit passer ; mêlée (« 38_NY-46092 », lue « 38 NY-46092 » par une
+      // vue sans « _ »), elle retirerait au nom un fragment sans le masquer.
+      // Le complément collé au numéro (« -8901 », « /12 ») part avec lui.
+      '|[0-9]{2}(?:$_h[A-Za-z]{2}$_h|-[A-Za-z]{2}-)[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
+      '(?:[.\\-/](?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
       // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
       '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
       // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un
@@ -624,7 +633,8 @@ final class IdentifiantDetector implements EntityDetector {
     '(?:$_h+(?:est|is)(?![A-Za-zÀ-ÿ]))?'
     '["\']?$_h*(?:(?:[:=>#,\\u001F]|[–—-](?=$_h))$_h*)?'
     '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
-    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Deux fois au plus : « passeport n° n° 46 AB 27335 » (P2-1408).
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*){0,2}'
     '($_valeurPiece)',
     caseSensitive: false,
   );

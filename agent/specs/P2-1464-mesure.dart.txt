@@ -1,0 +1,138 @@
+// Mesure P2-1464 : les cent mots de P2-1383 après « : », un tiret, un retour à
+// la ligne, et devant un nom seul. Aucune correction. Chemin : `Ecluse.redact(texte)` seul (ce que recevrait
+// le LLM). Noms inventés, aucune graine (aucun tirage), aucun réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1464-mesure.dart.txt /tmp/p2-1464.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1464.dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+
+const mots = {
+  'impératif': 'Ajoute Appelle Contacte Préviens Vois Informe Relance Note '
+      'Inscris Retire Invite Rappelle Prévois Envoie Transmets Demande Joins '
+      'Accompagne Reçois Oriente Signale Vérifie Ajoutez Appelez Contactez '
+      'Prévenez Voyez Notez Merci Confirme Planifie Convoque Raye Mets Cite',
+  'préposition ou conjonction': 'Pour Avec Sans Chez Vers Selon Après Avant '
+      'Depuis Pendant Entre Contre Sous Sur Par Envers Malgré Parmi Devant '
+      'Derrière Comme Puis Et Ou Mais Car Donc Si Quand Lorsque',
+  'adverbe ou locution': 'Aussi Ensuite Enfin Demain Hier Aujourd’hui Ainsi '
+      'Alors Encore Déjà Bientôt Toujours Jamais Souvent Parfois Surtout '
+      'Seulement Seul Même Ici Là Peut-être Vraiment Également Notamment '
+      'Exceptionnellement Désormais Maintenant Autrement Cependant Pourtant '
+      'Finalement Vite Bien Voici',
+};
+
+const prenoms = ['Julie', 'Karim', 'Sophie'];
+const noms = ['Zorbavel', 'Quimerlo', 'Vaudrissel'];
+
+Future<void> main() async {
+  Map<String, int> effectifs(String fichier) {
+    final t = utf8.decode(gzip.decode(
+        File('packages/ecluse_reference/assets/$fichier').readAsBytesSync()));
+    return {
+      for (final l in const LineSplitter().convert(t))
+        normName(l.split('\t').first):
+            int.tryParse(l.split('\t').elementAtOrNull(1) ?? '') ?? 0,
+    };
+  }
+
+  final patronymes = effectifs('patronymes_effectifs.tsv.gz');
+  final prenomsInsee = effectifs('first_names_effectifs.tsv.gz');
+  final liste = effectifs('first_names.txt.gz');
+
+  String insee(String mot) {
+    final k = normName(mot);
+    return [
+      if (patronymes.containsKey(k)) 'nom ${patronymes[k]}',
+      if (prenomsInsee.containsKey(k)) 'prénom ${prenomsInsee[k]}',
+      if (liste.containsKey(k)) 'liste des prénoms',
+    ].join(', ');
+  }
+
+  const places = <(String, String)>[
+    ('tête de texte', ''),
+    ('milieu de phrase', 'La fiche dit '),
+    ('après « : »', 'Suivi : '),
+    ('après un tiret', '- '),
+    ('après un retour à la ligne', 'Compte rendu du jour\n'),
+  ];
+  const casses = ['minuscules', 'capitale initiale', 'CAPITALES'];
+  const cibles = ['prénom', 'prénom et nom', 'nom seul'];
+  // [casse][cible][place] : mots avalés ; essais au nom resté en clair.
+  List<List<List<int>>> zero() => List.generate(
+      3, (_) => List.generate(3, (_) => List.filled(places.length, 0)));
+  final avales = zero(), clairs = zero();
+  final lignes = <String>[];
+  var total = 0;
+  for (final famille in mots.entries) {
+    for (final mot in famille.value.split(' ')) {
+      total++;
+      final cases = <String>[];
+      for (var c = 0; c < 3; c++) {
+        for (var d = 0; d < 3; d++) {
+          final code = StringBuffer();
+          for (var pl = 0; pl < places.length; pl++) {
+            var a = false, cl = false;
+            for (var i = 0; i < 3; i++) {
+              final nom = [prenoms[i], '${prenoms[i]} ${noms[i]}', noms[i]][d];
+              var avant = places[pl].$2;
+              var apres = ', à la réunion.';
+              var m = mot, p = nom;
+              if (c == 0) m = mot.toLowerCase();
+              if (c == 2) {
+                avant = avant.toUpperCase();
+                apres = apres.toUpperCase();
+                m = mot.toUpperCase();
+                p = nom.toUpperCase();
+              }
+              final r = await Ecluse.redact('$avant$m $p$apres');
+              final couverts = <int>{
+                for (final e in r.entities)
+                  for (var k = e.start; k < e.end; k++) k,
+              };
+              final dm = avant.length, dn = dm + m.length + 1;
+              if (List.generate(m.length, (k) => dm + k)
+                  .any(couverts.contains)) {
+                a = true;
+              }
+              if (List.generate(p.length, (k) => k)
+                  .any((k) => p[k] != ' ' && !couverts.contains(dn + k))) {
+                cl = true;
+                clairs[c][d][pl]++;
+              }
+            }
+            if (a) avales[c][d][pl]++;
+            code.write(a ? (cl ? 'B' : 'A') : (cl ? 'c' : '.'));
+          }
+          cases.add(code.toString());
+        }
+      }
+      final f = insee(mot);
+      lignes.add('| $mot | ${cases.join(' | ')} | ${f.isEmpty ? 'absent' : f} |');
+    }
+  }
+  print('Mots mesurés : $total\n');
+  print('### Mots avalés (sur $total) ; entre parenthèses, essais au nom resté en clair (sur ${total * 3})\n');
+  print('| Casse du mot | Devant | ${places.map((p) => p.$1).join(' | ')} |');
+  print('|---|---|---:|---:|---:|---:|---:|');
+  for (var c = 0; c < 3; c++) {
+    for (var d = 0; d < 3; d++) {
+      print('| ${casses[c]} | ${cibles[d]} | ${[
+        for (var pl = 0; pl < places.length; pl++)
+          '${avales[c][d][pl]} (${clairs[c][d][pl]})'
+      ].join(' | ')} |');
+    }
+  }
+  print('\n### Tous les mots\n');
+  print('Cinq signes par case, dans l’ordre des places : tête, milieu, « : », tiret, ligne. '
+      '`A` : mot avalé ; `c` : nom en clair ; `B` : les deux ; `.` : ni l’un ni l’autre.\n');
+  print('| Mot | ${[
+    for (final c in ['min', 'Cap', 'CAP'])
+      for (final d in ['prénom', 'prénom nom', 'nom']) '$c $d'
+  ].join(' | ')} | Insee |');
+  print('|---|---|---|---|---|---|---|---|---|---|---|');
+  lignes.forEach(print);
+}
