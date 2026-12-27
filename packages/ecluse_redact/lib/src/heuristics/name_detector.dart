@@ -3555,8 +3555,6 @@ final class NameDetector implements EntityDetector {
         !_estMotDEtablissement(mot);
   }
 
-  static final RegExp _chiffre = RegExp(r'[0-9]');
-
   /// Ce qu'on « appelle » sans que ce soit une personne, et ce qui ouvre un
   /// courriel ou un champ.
   static const Set<String> _appelsDeService = {
