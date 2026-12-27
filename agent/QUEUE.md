@@ -1513,7 +1513,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1445 | mesure | Secrets : quelles clés et quels mots de passe passent encore (décision 345) | - | fusionnée |
 | P2-1446 | mesure | Signatures : le fichier des prénoms de l’Insee avec un seuil d’effectif (décision 345) | - | fusionnée |
 | P2-1447 | code | Fiche « libellé | valeur » : la cellule entière, reprise de P2-1385 (décision 347) | - | reportée (fichiers à élargir, reprise en P2-1469) |
-| P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | à faire |
+| P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | PR ouverte |
 | P2-1449 | code | Vocabulaire courant : mots de soin, de planning et épithètes de dossier (décision 347) | - | à faire |
 | P2-1450 | code | Fuite : patronyme seul après « relève … : » et « Transmission : » (décision 347) | P2-1449 | à faire |
 | P2-1451 | code | Fuite : patronyme derrière « affaire », « succession », « divorce » (décision 347) | - | à faire |
