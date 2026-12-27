@@ -3505,11 +3505,64 @@ final class NameDetector implements EntityDetector {
     final tout = derriere.isEmpty
         ? avecTroisiemes
         : ([...avecTroisiemes, ...derriere]..sort((a, b) => a.start - b.start));
+    final signature = _prenomSeulEnDerniereLigne(text, tout);
+    final avecSignature = signature == null
+        ? tout
+        : ([...tout, signature]..sort((a, b) => a.start - b.start));
     return [
-      for (final e in tout)
+      for (final e in avecSignature)
         if (!_etiquetteRefSousUnePartie(text, e)) e,
     ];
   }
+
+  /// P2-1448 : « Merci.⏎Timéo » signe un message ; la liste écrite à la main
+  /// ignore ce prénom, et un mot seul en tête de ligne n'est lu par aucune
+  /// autre règle. La dernière ligne écrite, réduite à un prénom de la table
+  /// intégrée de l'Insee, est masquée. Elle doit suivre une autre ligne. Les
+  /// prénoms qui sont aussi des mots (« Santé », « Parfait », « Mars ») le sont
+  /// aussi : un mot de trop vaut mieux qu'une signature en clair. La confiance
+  /// 0,5 n'apprend rien au dossier.
+  static DetectedEntity? _prenomSeulEnDerniereLigne(
+      String text, List<DetectedEntity> lus) {
+    final ecrit = text.trimRight();
+    final saut = ecrit.lastIndexOf('\n');
+    if (saut < 0 || ecrit.substring(0, saut).trim().isEmpty) return null;
+    final m = _signatureDUnMot.firstMatch(ecrit.substring(saut + 1));
+    if (m == null) return null;
+    final mot = m.group(2)!;
+    final debut = saut + 1 + m.group(1)!.length;
+    final fin = debut + mot.length;
+    final avant = ecrit.substring(0, saut).trimRight();
+    // « ALLARD⏎Solène » : un nom puis un prénom coupés en deux lignes, forme
+    // que la règle ne lit pas. « IDE », « EHPAD » : un sigle, pas un prénom.
+    if (_motEnCapitales
+            .hasMatch(avant.substring(avant.lastIndexOf('\n') + 1).trim()) ||
+        (mot == mot.toUpperCase() && _isExcludedAcronym(mot)) ||
+        _estStatut(mot) ||
+        // « 39100 Dole⏎France » : le pays qui finit une adresse.
+        (_plat(mot) == 'france' &&
+            _codePostalDansLaLigne
+                .hasMatch(avant.substring(avant.lastIndexOf('\n') + 1))) ||
+        !_prenomsDeReference.estPrenom(normName(mot)) ||
+        lus.any((e) => e.start < fin && e.end > debut)) {
+      return null;
+    }
+    return DetectedEntity(
+      type: EntityType.nom,
+      start: debut,
+      end: fin,
+      value: mot,
+      confidence: 0.5,
+    );
+  }
+
+  static final RegExp _codePostalDansLaLigne =
+      RegExp(r'(?<![0-9])[0-9]{5}(?![0-9])');
+
+  static final RegExp _signatureDUnMot = RegExp(
+      r'^([ \t\u00A0\u202F]*(?:[—–-][ \t\u00A0\u202F]*)?)'
+      r"(\p{Lu}[\p{L}\p{M}'’-]+)[ \t\u00A0\u202F]*[.!]?$",
+      unicode: true);
 
   /// Les mots de tête de la mesure P2-1476 (impératifs, prépositions,
   /// conjonctions, adverbes). Liste **fermée** : derrière une civilité, un mot
