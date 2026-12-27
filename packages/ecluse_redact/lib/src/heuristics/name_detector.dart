@@ -3251,9 +3251,162 @@ final class NameDetector implements EntityDetector {
         ),
     ];
     final initiales = _initialesEnCapitales(text, neuves);
-    if (initiales.isEmpty) return neuves;
-    return [...neuves, ...initiales]..sort((a, b) => a.start - b.start);
+    final lues = initiales.isEmpty
+        ? neuves
+        : ([...neuves, ...initiales]..sort((a, b) => a.start - b.start));
+    final prouves = _nomsProuvesParCourriel(text, lues);
+    if (prouves.isEmpty) return lues;
+    return [...lues, ...prouves]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-1330 (F1 de P2-1326) : dans une signature, « a.b@… » écrit le nom que
+  /// la ligne du dessus porte (« ZAVRILLEC, Ouandrine »). Les deux parties de
+  /// l'adresse doivent se retrouver côte à côte, chacune à majuscule : une
+  /// seule, ou deux mots éloignés, ne prouvent rien (« Contact » … « Mairie »).
+  /// Aucune ne doit être un mot de service, pour que « accueil.secretariat@ »
+  /// ne masque pas « Accueil Secrétariat », et il faut un prénom reconnu ou la
+  /// casse « Prénom NOM » : sans cela « Carte Grise » passerait pour un nom.
+  /// Lecture
+  /// ajoutée après les autres : elle ne retire ni ne déplace rien.
+  static List<DetectedEntity> _nomsProuvesParCourriel(
+      String text, List<DetectedEntity> lus) {
+    if (!text.contains('@')) return const [];
+    final courriels = const EmailDetector().detect(text);
+    final paires = <String, Set<String>>{};
+    for (final courriel in courriels) {
+      final adresse = courriel.value;
+      final arobase = adresse.indexOf('@');
+      if (arobase < 0) continue;
+      final parties = adresse
+          .substring(0, arobase)
+          .split(RegExp(r'[._]'))
+          .map((p) => _plat(p.replaceAll(RegExp(r'\d+$'), '')))
+          .toList();
+      if (parties.length != 2) continue;
+      final [a, b] = parties;
+      if (a.length < 2 || b.length < 2 || a == b) continue;
+      if (_partiesDeService.contains(a) || _partiesDeService.contains(b)) {
+        continue;
+      }
+      (paires[a] ??= {}).add(b);
+      (paires[b] ??= {}).add(a);
+    }
+    if (paires.isEmpty) return const [];
+
+    // « J. ZAVRILLEC » : l'initiale de l'une devant l'autre suffit.
+    final initiales = <String, Set<String>>{
+      for (final e in paires.entries) e.key: {for (final v in e.value) v[0]},
+    };
+
+    // Les places prises, fusionnées et triées : un seul passage sur elles.
+    final pris = [
+      for (final e in [...lus, ...courriels]) (e.start, e.end)
+    ]..sort((a, b) => a.$1 - b.$1);
+    var suivante = 0;
+    var finPrise = 0;
+    bool libre(int debut, int fin) {
+      while (suivante < pris.length && pris[suivante].$1 <= debut) {
+        finPrise = max(finPrise, pris[suivante].$2);
+        suivante++;
+      }
+      return debut >= finPrise &&
+          (suivante == pris.length || pris[suivante].$1 >= fin);
+    }
+
+    final mots = _motAMajuscule.allMatches(text).toList();
+    final plats = [for (final m in mots) _plat(m.group(0)!)];
+    final prouves = List<bool>.filled(mots.length, false);
+    for (var i = 0; i < mots.length; i++) {
+      final avant = i > 0 ? text.substring(0, mots[i].start) : '';
+      if (i + 1 < mots.length &&
+          (paires[plats[i]]?.contains(plats[i + 1]) ?? false) &&
+          _entreDeuxParties
+              .hasMatch(text.substring(mots[i].end, mots[i + 1].start)) &&
+          (_estPrenomDeCellule(plats[i]) ||
+              _estPrenomDeCellule(plats[i + 1]) ||
+              _prenomPuisNomEnCapitales(
+                  mots[i].group(0)!, mots[i + 1].group(0)!))) {
+        prouves[i] = prouves[i + 1] = true;
+      }
+      final devant = initiales[plats[i]];
+      if (devant == null) continue;
+      final initiale =
+          _initialeDevant.firstMatch(avant.substring(max(0, avant.length - 5)));
+      if (initiale != null &&
+          devant.contains(_plat(initiale.group(1)!)) &&
+          paires[plats[i]]!.any(_estPrenomDeCellule)) {
+        prouves[i] = true;
+      }
+    }
+
+    return [
+      for (var i = 0; i < mots.length; i++)
+        if (prouves[i] && libre(mots[i].start, mots[i].end))
+          DetectedEntity(
+            type: EntityType.nom,
+            start: mots[i].start,
+            end: mots[i].end,
+            value: mots[i].group(0)!,
+            confidence: 0.5,
+          ),
+    ];
+  }
+
+  static String _plat(String mot) => _foldAccents(mot.toLowerCase());
+
+  /// « Dorlan ZANNIER » ou « ZANNIER, Dorlan » : un mot en capitales à côté
+  /// d'un mot à simple majuscule. Un nom de service s'écrit d'une seule casse.
+  static bool _prenomPuisNomEnCapitales(String a, String b) =>
+      (a == a.toUpperCase()) != (b == b.toUpperCase());
+
+  static final RegExp _motAMajuscule = RegExp(
+    r'(?<![\p{L}\p{M}\p{N}_@])\p{Lu}[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*'
+    r'(?![\p{L}\p{M}\p{N}_@])',
+    unicode: true,
+  );
+
+  /// Entre le prénom et le nom : des blancs, une virgule ou un seul saut de
+  /// ligne.
+  static final RegExp _entreDeuxParties =
+      RegExp(r'^(?:[ \t\u00A0\u202F]*,[ \t\u00A0\u202F]*|'
+          r'[ \t\u00A0\u202F]*\r?\n[ \t]*|[ \t\u00A0\u202F]+)$');
+
+  static final RegExp _initialeDevant = RegExp(
+      r'(?:^|[^\p{L}\p{N}])(\p{Lu})\.[ \t\u00A0\u202F]*$',
+      unicode: true);
+
+  /// Parties d'adresses de service, sans accents. Une adresse qui en porte une
+  /// ne prouve aucun nom.
+  static final Set<String> _partiesDeService =
+      ('accueil achat achats adjoint admin administration admission '
+              'admissions agence agent aide alerte allocations amicale '
+              'animation annuaire appel archives artisanale assistance '
+              'assistant association astreinte atelier avis banque '
+              'bibliotheque billetterie bloc boite boutique bureau cabinet '
+              'cadre caisse camping cantine centrale centre chambre chef chu '
+              'cimetiere cite clinique club collectif college comite '
+              'commercial commune communication compta comptabilite '
+              'conciergerie conseil contact coordination cour courrier creche '
+              'crise croix cse dg dgs dir direction do drh dsi ecole ehpad '
+              'entreprise epicerie equipe equipes espace etablissement etat '
+              'etude etudes facturation federation finance foot formation '
+              'foyer france garderie gestion gite greffe groupe guichet '
+              'gymnase habitat hopital hotel hotline ide infirmerie info '
+              'informatique infos inscription intendance internat jardin '
+              'juridique laboratoire lettre librairie livraison logistique '
+              'lycee mail mailing maintenance mairie maison marche medecin '
+              'mediatheque mediation medical mission musee ne news newsletter '
+              'no noreply not office paie parking paroisse patient patients '
+              'permanence pharmacie piscine planning point pole police '
+              'portail poste presidence president qualite ramassage reception '
+              'recrutement referent regie relais reply residence responsable '
+              'ressources restaurant restos rh salle sante scolarite sec '
+              'secretariat securite service services siege social soins '
+              'solidarite sport standard station suivi support syndicat '
+              'technique tennis theatre tourisme transport travail union '
+              'unite urgences usagers vente ventes vie village ville web zone')
+          .split(' ')
+          .toSet();
 
   /// P2-1198 : « J. X » et « X P. » en capitales partaient en clair. Le mot et
   /// une lettre suivie d'un point ne prouvent rien (« VITAMINE D. », « A. ORDRE

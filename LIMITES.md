@@ -6987,3 +6987,11 @@ liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prê
 « Dossier MDPH n° », « projet personnalisé n° 2026-156-D » sont masqués. **Restent en clair** : moins de trois chiffres, une année seule
 (« Dossier MDPH 2026 »), « MDPH » ou « projet » sans « réf. », « n° », « numéro » ni « dossier », une demande d’ACTP sans libellé
 listé, une valeur à la ligne suivante. **Masqué à tort** : un autre nombre de cinq à neuf chiffres écrit juste derrière « allocataire ».
+
+**Signature avec « prénom.nom@ » (P2-1330, F1).** Quand le texte porte une adresse `a.b@…`, les deux parties écrites côte à côte avec
+une majuscule (« Dorlan ZANNIER », « ZANNIER, Dorlan », « Zannier⏎Dorlan ») ou derrière une initiale sont masquées, si l'une est un
+prénom connu ou si une seule des deux est tout en capitales. **Restent en clair** : « Dorlan Zannier » en casse ordinaire ou tout en
+capitales avec un prénom absent des listes, un prénom et un nom éloignés l'un de l'autre, une adresse sans point ni souligné
+(« dzannier@ »), un nom en plusieurs mots (« Le Goff »). Sur 400 signatures inventées à prénoms tirés au hasard dans le fichier de
+l'Insee : 178 noms de famille en clair avant, 93 après (`agent/specs/P2-1326.md`). **Masqué à tort** : une adresse de service dont
+l'une des parties est un prénom et manque à la liste des mots de service (« Claire Fontaine » avec `claire.fontaine@`).
