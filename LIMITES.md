@@ -1379,6 +1379,11 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
   « PRENPAT », « PAT_NOM » et une cellule d'en-tête passée à la ligne sont lus, par listes fermées.
   Un tableau mal formé sous un tel en-tête n'est pas refusé. Une colonne unique (« NOM_PAT » puis des
   noms) reste en clair. « Patient Name » et « Job Title » en en-tête restent masqués à tort.
+- **En-têtes anglais** (P2-1356). « Full Name », « Patient Name », « Resident Name », « Client Name »,
+  « Customer Name », « Employee », « Employee Name », « Staff Name », « Contact Name », « Tenant Name »,
+  « Guardian Name », « Beneficiary Name », « Legal Name » et « Maiden Name » désignent une colonne de
+  personnes. Liste fermée : sous « Name » seul, « Display Name », « Manager » ou « Next of Kin », un
+  patronyme que rien d'autre ne reconnaît reste en clair.
 - **Une valeur cachée par le format `"";"";"";""` dans un `.xlsx`.** Elle est lue comme une valeur
   visible, sans le signalement des cases masquées (essai du 20 décembre 2026). Celle que cache le
   format `;;;` ne l'est pas. LibreOffice écrit la première forme quand il convertit la seconde. Le
@@ -1649,6 +1654,18 @@ masquée. Une autre paire de ce genre serait masquée à tort. L'application qui
 de cette protection la coupe avec `prenomsInsee: PrenomsInsee.desactive` (la sortie est alors celle d'avant P2-615) ;
 une liste `detectors` fournie par l'appelant n'est jamais complétée à son insu. Test : `prenoms_insee_defaut_test.dart`.
 Mesures : `agent/specs/P2-148.md` § 6 ; mesure de P2-615 au § 5.2.
+
+**Prénom inconnu devant un NOM en capitales (P2-1344).** « Il dit que Soanig DURAND était
+là » est masqué quand aucun des deux mots n'est un mot ordinaire : c'est la seule forme du
+prénom et du nom (quatre lettres au moins chacun) qui compte. Un prénom des listes garde
+ses propres règles. **Sur-masquage accepté** (réponse du pilote) : un logiciel, un projet ou
+un produit inconnu devant des capitales est masqué avec elles (« Orbis PHOENIX »), de même
+qu'un mot ordinaire que le vocabulaire courant ne connaît pas (« Antenne CURIE »). La
+restauration rend le texte ; rien n'est appris au dossier. **Restent en clair** : un prénom
+qui est aussi un mot ordinaire ou un mot de lieu, un prénom écrit derrière une initiale, un prénom ou un nom de
+trois lettres ou moins, et le nom seul repris plus loin ou dans la pièce suivante. Le
+second fichier généré, `vocabulaire_ambigu.dart`, dépend des textes du dépôt. Test :
+`nom_prenom_inconnu_capitales_test.dart`.
 
 Le détecteur d'établissement peut, lui, absorber un mot capitalisé isolé
 qui suit immédiatement un nom d'établissement, sans ponctuation ni mot
@@ -7042,3 +7059,28 @@ listes suivis d'une ligne de texte (« LEROY MERLIN ») ; sur 976 mots d'enseign
 majuscule (« Merci à Zavrillec. »). **Restent en clair** : la reprise d'un nom qui est aussi un mot courant, sauf si une autre règle la lit,
 une reprise en minuscules, et toute reprise d'un nom prouvé autrement que par l'adresse. Sur 400 courriels inventés : 112 reprises
 en clair avant, 1 après ; 200 témoins à adresses de service, aucun caractère masqué de plus.
+
+### Nom à particule ou « Prénom NOM » seul sur sa ligne (P2-1361, décision 336)
+
+Une ligne seule « Prénom de la NOM » ou « Prénom NOM » est masquée quand elle ouvre un bloc et
+qu'un téléphone, une adresse, un courriel ou une date de naissance suit dans les quatre lignes.
+Mesure sur `Ecluse.redact`, 200 blocs inventés : 43 pas entièrement masqués avant, 9 après.
+
+- Restent en clair : un prénom absent des listes (« SOANIG DIALLO »), même à particule ; deux mots
+  tout en capitales sans particule, hors des formes de la signature (P2-1346) ; la même ligne sans
+  coordonnées ni naissance dessous.
+- Masqué à tort (restaurable) : une enseigne ou un titre qui commence par un prénom, avec particule,
+  au-dessus de coordonnées (« PIERRE DE TAILLE »).
+
+### Initiales d'une personne (P2-1360, décision 336)
+
+« O.L.G. = salariée » n'est masqué que si les lettres sont, dans l'ordre, les initiales d'un nom
+d'au moins deux mots déjà lu dans le texte ou dans le dossier (« NOM Prénom » est aussi lu à
+l'endroit). Mesure sur `Ecluse.redact`, 200 textes synthétiques : 472 jeux d'initiales sur 487 en
+clair avant, 5 après.
+
+- Restent en clair : des initiales sans point (« OLG ») ou d'une seule lettre, de quatre lettres ou
+  plus (« O.V.D.B. »), et celles d'une personne que rien ne nomme ou nommée par son seul nom de
+  famille (« M. Durand »).
+- Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
+  CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
