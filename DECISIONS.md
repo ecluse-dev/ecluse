@@ -3659,3 +3659,8 @@ restent révisables par le mainteneur.
     2. **RPPS** (P2-1518, P2-1519) : à clé fausse, masqué quand le libellé est à la ligne précédente, collé, ou le numéro entre parenthèses ; écrit avec des barres, masqué derrière un libellé.
     3. **P2-1517** : un mot de passe entre accents inverses qui porte un blanc est masqué en entier.
     4. **P2-1516** : une réponse JSON que la restauration rend invalide est signalée, dans la démo et le sas, sans aucune valeur.
+
+365. **27 décembre, 23 h 40 (décision du pilote, révisable par le mainteneur).** Sans code : une mesure, six fiches.
+    1. **Un dossier dans la démo** (P2-1538) fermerait la fuite du nom seul entre deux envois (15 sur 60 à 0), si la personne a été présentée avant. Il demande de garder une table entre deux envois : spec P2-1551, décision au mainteneur.
+    2. **P2-1479 est abandonnée** : seconde sonde bloquante, un patronyme « Bav » ou « Cordlt » seul sur sa ligne repartait en clair.
+    3. **P2-1498 attend le mainteneur** : la sonde trouve vingt-quatre cas où une personne absente de l’Insee, dont le nom est un sigle de la liste (« ONU, 12/03/1950 »), n’est plus masquée. C’est la limite écrite par la tâche ; elle n’est pas fusionnée sans son accord.
