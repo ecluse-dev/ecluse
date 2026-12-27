@@ -3467,3 +3467,11 @@ restent révisables par le mainteneur.
     5. **P2-1340 est reportée** : l’arrêt de l’agent était juste, 116 listes ordinaires sur 200 auraient été masquées.
     6. Mesures et specs versées : P2-1342 (ressources humaines), P2-1343 (Excel), P2-1347 (mots de poste), P2-1349 (PDF de courrier), P2-1323 (prénoms d’autres langues, trois questions au mainteneur).
     7. Les PR qui rendent un mot lisible attendent leur sonde : P2-1318, P2-1324, P2-1334, P2-1335, P2-1341, et P2-1338, qui lève un refus.
+
+337. **27 décembre, 7 h (décision du pilote, révisable par le mainteneur).** Sans code : réponses du mainteneur, mesures, files refaites.
+    1. **Réponses du mainteneur (27 décembre)**. Restent masqués : « Avocat » sous « Me Nom » ; « GÉRANT » dans une signature ; « Salle » et « Place » devant un prénom et un nom, pour l’instant ; « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef », « Cuisinier », « Veilleur » et « Jardinier » derrière une tabulation.
+    2. **« Réf. » : accordé**, avec son accent et son point, au début de la ligne qui suit « c/ Nom », si un numéro vient juste après, bien que « REF » soit au fichier des prénoms (P2-1375).
+    3. **Prénoms d’autres langues : accord pour une mesure** sur une liste tirée de Wikidata (CC0), P2-1374. Rien dans `packages/` avant son résultat.
+    4. **Trois PR fermées après leur sonde** : #1915 (P2-1294, abandonnée), #1934 (P2-1318, reprise en P2-1385), #1953 (P2-1330 F3, reprise en P2-1386). P2-1213 est abandonnée : la règle dont elle dépend l’est.
+    5. Mesures versées : P2-1353 (RPPS), P2-1354 (`etat.sh` : aucun écart sans explication), P2-1355 (heures), P2-1357 (conversation), P2-1371 (les 16 mots), P2-1372 (noms en trois mots). P2-1350 : le résumé de `LIMITES.md` suit de nouveau le corps du fichier.
+    6. **P2-1353 montre une fuite** : un RPPS à clé fausse, derrière son libellé, reste en clair quand ses blancs sont insécables ou doublés. P2-1379 passe en tête du lot de l’agent E.
