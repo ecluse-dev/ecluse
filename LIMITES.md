@@ -7427,13 +7427,11 @@ ne lit pas encore ce champ.
 
 ## Matricule puis code horaire (P2-1532)
 
-Sur un planning, « A92734⇥Soir » était lu comme un code postal et sa commune. L'« adresse » à cheval sur une tabulation
-est écartée quand ses cinq chiffres ont une lettre collée devant eux, ou ferment une cellule d'une colonne
-d'identifiant, **et** que le mot qui suit n'est pas une commune du département du nombre. « 39100⇥Dole » reste masqué.
+Sur un planning, « A92734⇥Soir » était lu comme un code postal et sa commune. Cette « adresse » est écartée quand le mot
+après la tabulation est un **code de planning d'une liste fermée** (Matin, Soir, Nuit, Jour, Repos, Formation, Congé, CA,
+CP, RTT, RH, RC, Récup, Férié, Astreinte, Maladie, Absent, M1, J2, S1, N…) et que les cinq chiffres ont une lettre collée
+devant eux ou ferment une cellule d'une colonne d'identifiant. « 39100⇥Dole » reste masqué.
 
-**Restent masqués à tort** : un matricule tout en chiffres sans en-tête de colonne ; un matricule à lettre suivi d'un
-mot qui est aussi le nom d'une commune de ce département ; un code séparé du matricule par une espace ; un horaire
-partiellement lu comme un téléphone (« 14h-21h », 3 cas sur 4 444 dans la mesure P2-1523).
-
-**Coût** : une commune d'un **autre** département, ou hors référentiel, écrite après une tabulation derrière une
-référence à lettre collée ou sous une colonne d'identifiant, n'est plus masquée par cette règle.
+**Restent masqués à tort** : un code hors de cette liste ; un matricule tout en chiffres sans en-tête de colonne ; un code
+séparé du matricule par une espace ; un horaire partiellement lu comme un téléphone (« 14h-21h », 3 cas sur 4 444 dans la
+mesure P2-1523).

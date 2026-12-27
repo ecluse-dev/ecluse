@@ -1499,34 +1499,35 @@ final class AdresseDetector implements EntityDetector {
     }
   }
 
-  /// Cinq chiffres, une tabulation, puis ce qui serait la commune.
-  static final RegExp _cinqChiffresPuisCellule =
-      RegExp('^([0-9]{5})[ \\u00A0\\u202F]*\\t[ \\t\\u00A0\\u202F]*(.+)\$');
+  /// Cinq chiffres, une tabulation, puis **un code de planning et rien
+  /// d'autre**. Liste fermée : un mot hors liste peut être un patronyme
+  /// (« A92734⇥Durand »), que l'« adresse » est alors seule à masquer.
+  static final RegExp _cinqChiffresPuisCode = RegExp(
+    '^[0-9]{5}[ \\u00A0\\u202F]*\\t[ \\t\\u00A0\\u202F]*'
+    '(?:matin|soir|nuit|jour(?:née)?|repos|formation|cong[ée]s?|ca|cp|rtt|rh|rc'
+    '|récup(?:ération)?|férié|astreinte|maladie|absente?|absence'
+    '|[mjsn][0-9]?)\$',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   /// P2-1532 : sur un planning, « A92734⇥Soir » est un matricule et un code
   /// horaire, pas un code postal et sa commune (358 codes masqués sur 375,
-  /// mesure P2-1523). Une « adresse » à cheval sur une tabulation est écartée
-  /// quand ses cinq chiffres sont la fin d'une référence — une lettre leur est
-  /// collée, ou ils ferment une cellule d'une colonne d'identifiant — **et** que
-  /// le mot qui suit n'est pas une commune de ce département : « 39100⇥Dole »
-  /// reste masqué, même sous ces deux formes.
+  /// mesure P2-1523). Une « adresse » faite de cinq chiffres et d'un code de
+  /// planning est écartée quand les chiffres sont la fin d'une référence : une
+  /// lettre leur est collée, ou ils ferment une cellule d'une colonne
+  /// d'identifiant.
   static List<DetectedEntity> _sansMatricules(
       String text, List<DetectedEntity> entites) {
     if (!text.contains('\t')) return entites;
     Set<int>? finsDeMatricules;
     bool matricule(DetectedEntity e) {
-      final m = _cinqChiffresPuisCellule.firstMatch(e.value);
-      if (m == null) return false;
-      final colle = e.start > 0 && _lettre.hasMatch(text[e.start - 1]);
-      if (!colle) {
-        finsDeMatricules ??= {
-          for (final c in cellulesDIdentifiants(text)) c.end,
-        };
-        if (!finsDeMatricules!.contains(e.start + 5)) return false;
-      }
-      final departement = _departementDuCodePostal(m[1]!);
-      return departement == null ||
-          !_estCommuneDuDepartement(m[2]!, departement);
+      if (!_cinqChiffresPuisCode.hasMatch(e.value)) return false;
+      if (e.start > 0 && _lettre.hasMatch(text[e.start - 1])) return true;
+      finsDeMatricules ??= {
+        for (final c in cellulesDIdentifiants(text)) c.end,
+      };
+      return finsDeMatricules!.contains(e.start + 5);
     }
 
     return [

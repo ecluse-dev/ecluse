@@ -31,6 +31,9 @@ void main() {
     ('Matricule\tVille\nA25000\tBesançon\n', ['25000', 'Besançon']),
     ('Matricule\tVille\n39100\tDole\n', ['39100', 'Dole']),
     ('Réf A92734 Soir', ['92734']),
+    // Un mot hors de la liste des codes peut être un patronyme.
+    ('A92734\tDurand', ['92734', 'Durand']),
+    ('Matricule\tNom\n12345\tKervadec\n', ['12345', 'Kervadec']),
   ]) {
     test('reste masqué : ${texte.replaceAll('\n', '⏎')}', () async {
       final r = await Ecluse.redact(texte);
