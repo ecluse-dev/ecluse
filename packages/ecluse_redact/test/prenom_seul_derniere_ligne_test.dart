@@ -24,6 +24,8 @@ void main() {
     'Merci pour tout.\nBisous',
     'On se voit.\nDemain',
     'Bien reçu.\nMerci',
+    'Planning\nAvril',
+    'Planning\nMars.',
     'Timéo', // un mot seul n'est pas une signature
     'Merci pour tout.\nTiméo est là',
     'Nom;Poste\nIDE',

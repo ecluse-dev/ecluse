@@ -3536,8 +3536,8 @@ final class NameDetector implements EntityDetector {
   /// ignore ce prénom, et un mot seul en tête de ligne n'est lu par aucune
   /// autre règle. La dernière ligne écrite, réduite à un prénom de la table
   /// intégrée de l'Insee, est masquée. Elle doit suivre une autre ligne. Les
-  /// prénoms qui sont aussi des mots (« Santé », « Parfait », « Mars ») le sont
-  /// aussi : un mot de trop vaut mieux qu'une signature en clair. La confiance
+  /// prénoms qui sont aussi des mots (« Santé », « Parfait ») le sont aussi, sauf
+  /// les mois : un mot de trop vaut mieux qu'une signature en clair. La confiance
   /// 0,5 n'apprend rien au dossier.
   static DetectedEntity? _prenomSeulEnDerniereLigne(
       String text, List<DetectedEntity> lus) {
@@ -3560,6 +3560,8 @@ final class NameDetector implements EntityDetector {
         (_plat(mot) == 'france' &&
             _codePostalDansLaLigne
                 .hasMatch(avant.substring(avant.lastIndexOf('\n') + 1))) ||
+        // « Avril », « Mars » : un titre de planning plus souvent qu'un nom.
+        _joursEtMoisPlats.contains(_plat(mot)) ||
         !_prenomsDeReference.estPrenom(normName(mot)) ||
         lus.any((e) => e.start < fin && e.end > debut)) {
       return null;

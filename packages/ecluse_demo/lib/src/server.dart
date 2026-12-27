@@ -202,9 +202,12 @@ Response _refusOccupe() {
   return _errorResponse(429, AnalyseOccupeeException.message);
 }
 
-/// Motif du refus quand le fil d'analyse s'arrête sans répondre. Fixe.
+/// Motif du refus quand le fil d'analyse s'arrête sans répondre. Fixe. Il peut
+/// s'arrêter à la restauration, après l'envoi : le message ne promet donc pas
+/// que rien n'est parti.
 const String messageAnalyseInterrompue =
-    'Analyse interrompue : rien n\'a été envoyé à l\'IA. Recommencez.';
+    'Analyse interrompue : aucune réponse à montrer. Si l\'envoi avait commencé, '
+    'seul le texte masqué est parti. Recommencez.';
 
 /// Refus (500) journalisé d'un fil d'analyse mort ou en échec (P2-1505).
 Future<Response> _refusInterrompu(RedactService redactService) async {
