@@ -7377,3 +7377,18 @@ texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents invent�
 clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
 document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
 d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
+
+## Patronyme derrière « affaire », « succession », « divorce » (P2-1528)
+
+Jusqu'à deux mots à majuscule de la même ligne sont masqués, seulement s'ils
+étaient encore en clair. **Restent en clair** : derrière « de », « du »,
+« des », « d’ » ; un mot suivi de « : » (« Affaire Zorvanec : renvoi ») ; une
+ligne qui contient « c/ » plus loin (sa propre lecture) ; un patronyme qui est
+aussi une commune, un nom commun de dossier ou un sigle court ; les pluriels
+« affaires », « successions » ; le mot à la ligne suivante. Le dossier
+n'apprend pas ce nom.
+
+**Masqués à tort.** Le coût demandé (10 % au plus) n'est **pas** tenu : sur 100
+témoins neufs écrits sans lire le code, 23 mots ordinaires derrière ces trois
+mots sont masqués (« affaire Débours », « succession FICOBA »).
+

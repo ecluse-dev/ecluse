@@ -1593,7 +1593,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1525 | mesure | Dates de naissance : toutes les écritures (décision 359) | - | à faire |
 | P2-1526 | code | « Bonne journée », « Bon courage » : les souhaits lisibles (décision 360) | - | à faire |
 | P2-1527 | code | Numérotation décalée par défaut dans la bibliothèque (décision 360) | P2-636 | à faire |
-| P2-1528 | code | Fuite : patronyme derrière « affaire », « succession », « divorce », sans casser « c/ » (décision 360) | - | à faire |
+| P2-1528 | code | Fuite : patronyme derrière « affaire », « succession », « divorce », sans casser « c/ » (décision 360) | - | PR ouverte |
 | P2-1529 | spec | Un patronyme seul : le signaler plutôt que le masquer (décision 360) | - | à faire |
 | P2-1530 | mesure | Dossier : le nom seul vient avant sa présentation (décision 360) | - | à faire |
 | P2-1531 | code | Planning : un nom n’avale pas la cellule suivante, derrière une tabulation (décision 361) | - | à faire |
