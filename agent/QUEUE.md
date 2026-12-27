@@ -1442,7 +1442,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1374 | mesure | Prénoms d’autres langues tirés de Wikidata (CC0) : gain et coût, avant toute liste livrée (décision 337) | - | à faire |
 | P2-1375 | code | Sur-masquage : « c/ Nom⏎Réf. 24/0153 », l’étiquette avalée avec le nom (décision 337) | - | à faire |
 | P2-1376 | code | Fuite : le troisième mot d’un nom en capitales déjà lu à moitié (décision 337) | - | à faire |
-| P2-1377 | code | Sur-masquage : « CDLT, Prénom NOM » (décision 337) | - | à faire |
+| P2-1377 | code | Sur-masquage : « CDLT, Prénom NOM » (décision 337) | - | PR ouverte |
 | P2-1378 | code | Sur-masquage : « l’ESAT trois semaines », l’établissement avale la durée (décision 337) | - | à faire |
 | P2-1379 | code | Fuite : RPPS à clé fausse derrière son libellé, blancs insécables ou doublés (décision 337) | - | à faire |
 | P2-1380 | code | Fuite : RPPS à clé fausse sous une colonne « RPPS » (décision 337) | P2-1379 | à faire |
