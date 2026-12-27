@@ -598,6 +598,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
   de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
+- **Passeport écrit par groupes** (P2-1408). Masqué : deux chiffres, deux
+  lettres, cinq chiffres, collés, ou séparés par deux blancs ou deux traits
+  d'union (un seul séparateur, ou deux différents : forme générale, comme avant),
+  derrière « passeport », « passport » ou un autre libellé de pièce. **La forme
+  est supposée.** **Restent en clair** : la même forme sans étiquette, écrite
+  avec des points entre les trois parties, ou groupée autrement. **Masqué à
+  tort** : derrière ces libellés, « nombre à deux chiffres, mot de deux lettres,
+  nombre à cinq chiffres » (« 12 ou 13000 », « 25 BP 10000 ») ; derrière
+  « carte » ou « CB », des nombres pointés en groupes de quatre
+  (« carte 2023.2024.2025.2026 »).
 - **Titre et carte de séjour** (P2-1409). Masqués (`[PIECE_IDENTITE_n]`) : un
   numéro de six signes au moins derrière « titre de séjour » ou « carte de
   séjour ». **Le format est supposé** (dix chiffres, ou deux lettres et sept
@@ -610,7 +620,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
   (avertissement « à vérifier ») ; la date d'expiration et le cryptogramme qui
   suivent une carte masquée, à 90 caractères au plus. **Restent en clair** : un
-  numéro coupé par une fin de ligne, écrit avec des points ou des barres, ou
+  numéro coupé par une fin de ligne, écrit avec des barres, avec des points
+  ailleurs que collé à son étiquette (P2-1408 : « carte », « CB », « Visa »… puis
+  au besoin « n° », « : », « est le »), ou
   dicté ; un réseau non listé ; un numéro à clé fausse sans libellé ; un
   numéro sans libellé précédé d'un autre nombre et d'un blanc (pris pour la
   fin d'une suite) ; quatorze chiffres collés commençant par 3 qui ont la
