@@ -15,6 +15,7 @@ import 'name_detector.dart';
 import 'nom_minuscules_detector.dart';
 import 'noms_communs_sujet.dart';
 import 'mots_neutres.dart';
+import 'tableau_csv.dart';
 import 'telephone_detector.dart';
 
 /// Détecteur heuristique d'adresses postales simples — **v0 de
@@ -1482,17 +1483,59 @@ final class AdresseDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     try {
-      return _avecColonnes(
+      return _sansMatricules(
           text,
-          _avecNumeroAvant(
+          _avecColonnes(
               text,
-              _sansCodes(text,
-                  _avecEtrangeres(text, _avecComplements(text, _lues(text))))));
+              _avecNumeroAvant(
+                  text,
+                  _sansCodes(
+                      text,
+                      _avecEtrangeres(
+                          text, _avecComplements(text, _lues(text)))))));
     } finally {
       // P2-1217 : les clés disent les départements des adresses lues.
       _communesLues.clear();
     }
   }
+
+  /// Cinq chiffres, une tabulation, puis ce qui serait la commune.
+  static final RegExp _cinqChiffresPuisCellule =
+      RegExp('^([0-9]{5})[ \\u00A0\\u202F]*\\t[ \\t\\u00A0\\u202F]*(.+)\$');
+
+  /// P2-1532 : sur un planning, « A92734⇥Soir » est un matricule et un code
+  /// horaire, pas un code postal et sa commune (358 codes masqués sur 375,
+  /// mesure P2-1523). Une « adresse » à cheval sur une tabulation est écartée
+  /// quand ses cinq chiffres sont la fin d'une référence — une lettre leur est
+  /// collée, ou ils ferment une cellule d'une colonne d'identifiant — **et** que
+  /// le mot qui suit n'est pas une commune de ce département : « 39100⇥Dole »
+  /// reste masqué, même sous ces deux formes.
+  static List<DetectedEntity> _sansMatricules(
+      String text, List<DetectedEntity> entites) {
+    if (!text.contains('\t')) return entites;
+    Set<int>? finsDeMatricules;
+    bool matricule(DetectedEntity e) {
+      final m = _cinqChiffresPuisCellule.firstMatch(e.value);
+      if (m == null) return false;
+      final colle = e.start > 0 && _lettre.hasMatch(text[e.start - 1]);
+      if (!colle) {
+        finsDeMatricules ??= {
+          for (final c in cellulesDIdentifiants(text)) c.end,
+        };
+        if (!finsDeMatricules!.contains(e.start + 5)) return false;
+      }
+      final departement = _departementDuCodePostal(m[1]!);
+      return departement == null ||
+          !_estCommuneDuDepartement(m[2]!, departement);
+    }
+
+    return [
+      for (final e in entites)
+        if (!matricule(e)) e,
+    ];
+  }
+
+  static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
 
   /// Numéro de voie coupé de sa voie par une fin de ligne (P2-1319). Ni une
   /// année (19xx, 20xx), ni un morceau de nombre, de date ou de référence.
