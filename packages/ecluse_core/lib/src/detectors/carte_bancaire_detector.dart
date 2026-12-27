@@ -93,6 +93,21 @@ final class CarteBancaireDetector implements EntityDetector {
   /// lettres, et exigé entre deux mots : le coût reste linéaire.
   static const String _entreMots = r'[^\p{L}\p{N}\r\n.!?;+]';
 
+  /// P2-1408 : une carte écrite avec des points, collée à son étiquette. Sans
+  /// elle, des nombres pointés sont un numéro de version ou de rubrique. La
+  /// valeur est le groupe 1 ; 13 à 19 chiffres, clé juste ou non.
+  static final RegExp _cartePointee = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:carte(?:$_blanc+(?:bancaire|bleue|visa|mastercard'
+    '|de$_blanc+cr[ée]dit|de$_blanc+paiement))?|CB|mastercard|visa|amex)'
+    '(?![\\p{L}\\p{N}])'
+    '(?:$_blanc*(?:n[°o]\\.?|num[ée]ro))?'
+    '(?:$_blanc*(?:[:=]|est(?:$_blanc+le)?(?![\\p{L}])))?$_blanc*'
+    r'(\d{4}(?:\.\d{4}){2,3}(?:\.\d{1,3})?|\d{4}\.\d{6}\.\d{4,5})'
+    r'(?![A-Za-z0-9]|\.\d)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   /// Six mots au plus, puis 13 à 19 chiffres en groupes quelconques. Le point
   /// d'une civilité (« M. ») ne finit pas la phrase (P2-1092).
   static final RegExp _valeurLointaine = RegExp(
@@ -328,6 +343,17 @@ final class CarteBancaireDetector implements EntityDetector {
         resultats.add(
             entite(m.start, m.end, juste ? confiance : confianceCleFausse));
       }
+    }
+
+    for (final m in _cartePointee.allMatches(text)) {
+      final fin = m.end;
+      final debut = fin - m[1]!.length;
+      if (pris(debut, fin)) continue;
+      final chiffres = m[1]!.replaceAll(_nonChiffres, '');
+      if (chiffres.length < 13 || chiffres.length > 19) continue;
+      final juste = _reseauConnu(chiffres) && isLuhnValid(chiffres);
+      cartes.add((debut, fin));
+      resultats.add(entite(debut, fin, juste ? confiance : confianceCleFausse));
     }
 
     for (final libelle in _libelleLointain.allMatches(text)) {
