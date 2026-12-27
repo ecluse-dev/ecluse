@@ -1557,7 +1557,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | à faire |
 | P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | à faire |
 | P2-1491 | code | Fuite : dates de naissance d’un tableau PDF de plusieurs pages (décision 356) | - | à faire |
-| P2-1492 | code | Exemples et README : la numérotation décalée activée (décision 356) | - | à faire |
+| P2-1492 | code | Exemples et README : la numérotation décalée activée (décision 356) | - | PR ouverte |
 | P2-1493 | mesure | La même prose passe en Word et est refusée en PDF (décision 356) | - | à faire |
 | P2-1494 | spec | Démo : annuler une analyse longue sans bloquer le serveur (décision 356) | - | à faire |
 
