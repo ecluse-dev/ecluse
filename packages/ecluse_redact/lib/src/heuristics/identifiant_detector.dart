@@ -565,7 +565,7 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// Catégorie de l'identifiant d'après son étiquette (P2-59).
   static final RegExp _etiquettePiece = RegExp(
-    'passeport|CNI|permis|identité',
+    'passeport|CNI|permis|identité|(?:titre|carte)$_h+de$_h+s[ée]jour',
     caseSensitive: false,
   );
   static final RegExp _etiquetteVehicule =
@@ -587,6 +587,8 @@ final class IdentifiantDetector implements EntityDetector {
       'assurance$_h+(?:sociale|nationale|maladie)|titre$_h+de$_h+séjour|'
       '(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
       '|passeport|permis$_h+de$_h+conduire|(?:carte|pièce)$_h+d[\'’]identité'
+      // P2-1409 : « titre de séjour », « carte de séjour » sans « numéro ».
+      '|(?:titre|carte)$_h+de$_h+s[ée]jour'
       '|passport(?:$_joint(?:number|num\\.?|no\\.?|#))?'
       '|(?:driver|driving)(?:[\'’]?s)?$_joint?licen[cs]e'
       '(?:$_joint(?:number|no\\.?|#))?'
