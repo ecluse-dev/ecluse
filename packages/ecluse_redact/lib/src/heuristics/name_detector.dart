@@ -3790,9 +3790,13 @@ final class NameDetector implements EntityDetector {
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
       var ligne = brute.trim();
-      if (ligne.isEmpty || ligne.length > 60) continue;
+      if (ligne.isEmpty) continue;
       final tiret = _tiretDeSignature.firstMatch(ligne);
       if (tiret != null) ligne = ligne.substring(tiret.end);
+      // P2-1480 : « Prénom Nom - Métier », le métier reste hors du nom.
+      final metier = _metierAuBout.firstMatch(ligne);
+      if (metier != null) ligne = ligne.substring(0, metier.start);
+      if (ligne.length > 60) continue;
       final m = _prenomParticuleNom.firstMatch(ligne);
       if (m == null) continue;
       final avant = i == 0 ? '' : lignes[i - 1].group(0)!.trim();
@@ -3807,8 +3811,12 @@ final class NameDetector implements EntityDetector {
       }
       final forme =
           particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
-      // Derrière un tiret, seule la règle du prénom rare lit la ligne.
-      final connu = tiret == null && forme && _prenomDeSignature(prenom);
+      // Derrière un tiret ou devant un métier, seule la règle du prénom rare
+      // lit la ligne.
+      final connu = tiret == null &&
+          metier == null &&
+          forme &&
+          _prenomDeSignature(prenom);
       if (!connu &&
           (particule != null ||
               _enCapitales(prenom) ||
@@ -3955,6 +3963,21 @@ final class NameDetector implements EntityDetector {
   static bool _prenomRare(String mot) => _prenomsRares.contains(normName(mot));
 
   static final RegExp _tiretDeSignature = RegExp('^[—–-][ \t\u00A0]+');
+
+  /// P2-1480 : un tiret puis un métier au bout de la ligne de signature. Liste
+  /// fermée : « Verte Rive - Prêt-à-porter » reste une enseigne.
+  static final RegExp _metierAuBout = RegExp(
+      '[ \t\u00A0]+[—–-][ \t\u00A0]+'
+      '(?:infirmi(?:er|ère)|aide-soignante?|auxiliaire|médecin|psychologue|'
+      'psychiatre|gériatre|neuropsychologue|kinésithérapeute|ergothérapeute|'
+      'orthophoniste|psychomotricien(?:ne)?|diététicien(?:ne)?|'
+      'pharmacien(?:ne)?|sage-femme|cadre|chef(?:fe)?|direct(?:eur|rice)|'
+      'secrétaire|comptable|éducat(?:eur|rice)|monit(?:eur|rice)|'
+      'animat(?:eur|rice)|assistante?|coordinat(?:eur|rice)|gestionnaire|'
+      'responsable|stagiaire|IDEC?|ASH)'
+      r'(?![\p{L}-]).*$',
+      caseSensitive: false,
+      unicode: true);
 
   /// Mot que les textes écrivent aussi comme un mot ordinaire (« Côte »,
   /// « Alliance ») ou qui désigne une structure : seul, il ne prouve pas une

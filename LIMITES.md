@@ -7323,3 +7323,10 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+## « Prénom Nom - Métier » à prénom rare (P2-1480)
+
+Aux places de P2-1466 (au-dessus d'un téléphone, derrière un tiret, en fin de texte), la ligne « Prénom Nom - Métier »
+est lue et seul le nom est masqué. Le métier vient d'une **liste fermée** (soin, social, encadrement) : « Famata
+Drizorba - Chargée de mission » reste en clair. Sur les 200 fins de message de P2-1446 suivies d'un métier (dont une
+partie commence exprès par un mot qui est aussi un prénom rare), 8 de plus sont masquées (63 → 71).
