@@ -1428,8 +1428,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1359 | mesure | Titres en capitales de deux mots, en tête et au milieu d’un document : masqués à tort (décision 336) | - | fusionnée |
 | P2-1360 | code | Fuite : initiales d’une personne nommée dans le même document (décision 336) | - | fusionnée |
 | P2-1361 | code | Fuite : nom à particule ou à prénom absent des listes, seul sur sa ligne (décision 336) | - | fusionnée |
-| P2-1362 | code | Fuite : date de naissance sans libellé sur la ligne de coordonnées d’un CV (décision 336) | - | à faire |
-| P2-1363 | code | Fuite : deux adresses sur une même ligne, au-dessus de deux codes postaux (décision 336) | - | à faire |
+| P2-1362 | code | Fuite : date de naissance sans libellé sur la ligne de coordonnées d’un CV (décision 336) | - | fusionnée |
+| P2-1363 | code | Fuite : deux adresses sur une même ligne, au-dessus de deux codes postaux (décision 336) | - | fusionnée |
 | P2-1364 | spec | Un nom seul derrière « Dossier suivi par : », « Référent : », « Contact : » (décision 336) | - | fusionnée |
 | P2-1366 | mesure | Démo : rejouer les soixante documents après les décisions 333 à 336 (décision 336) | - | fusionnée |
 | P2-1367 | mesure | Démo : chaque refus dit-il à l’utilisateur quoi faire ? (décision 336) | - | fusionnée |
@@ -1447,7 +1447,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1379 | code | Fuite : RPPS à clé fausse derrière son libellé, blancs insécables ou doublés (décision 337) | - | à faire |
 | P2-1380 | code | Fuite : RPPS à clé fausse sous une colonne « RPPS » (décision 337) | P2-1379 | à faire |
 | P2-1381 | code | Sur-masquage : « RPPS : » pris pour un nom devant un numéro à tirets ou à points (décision 337) | - | à faire |
-| P2-1382 | code | Fuite : prénom seul en minuscules, déjà masqué dans le même `Dossier` (décision 337) | - | à faire |
+| P2-1382 | code | Fuite : prénom seul en minuscules, déjà masqué dans le même `Dossier` (décision 337) | - | fusionnée |
 | P2-1383 | mesure | « Ajoute Julie Zorbavel », « Pour Julie, » : quels mots de tête sont avalés, et lesquels sont des noms (décision 337) | - | fusionnée |
 | P2-1384 | code | Heures (masquage étendu) : « toutes les 4 à 6 heures » reste lisible (décision 337) | - | reportée (sonde bloquante, reprise en P2-1413) |
 | P2-1385 | code | Fiche « libellé | valeur » : « Poste », « Grade », « Salaire » lisibles, reprise de P2-1318 (décision 337) | - | à faire |

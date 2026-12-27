@@ -107,7 +107,31 @@ final class Dossier {
     final fin = Completer<void>();
     final precedent = _file;
     _file = fin.future;
-    return precedent.then((_) => action()).whenComplete(fin.complete);
+    return precedent.then((_) => action()).then((resultat) {
+      _retiensPrenoms();
+      return resultat;
+    }).whenComplete(fin.complete);
+  }
+
+  /// P2-1382 : « julie a mal dormi » après « Mme Julie Zorbavel ». Le dossier
+  /// n'établissait que le patronyme ; les prénoms des noms qu'il a masqués sont
+  /// repris eux aussi écrits **tout en minuscules** (les autres casses le sont
+  /// déjà). Lus dans la table, après chaque pièce : un prénom qui est aussi un
+  /// mot garde la règle de ces mots (civilité, ou verbe de personne sans
+  /// déterminant).
+  void _retiensPrenoms() {
+    final etat = _etat;
+    if (etat == null) return;
+    for (final entree in etat.mapping.entries) {
+      if (!entree.key.startsWith('[NOM_')) continue;
+      for (final m in _motEcrit.allMatches(entree.value)) {
+        final bas = m[0]!.toLowerCase();
+        if (NameDetector.estPrenomConnu(bas) &&
+            !_prenomsGardesLisibles.contains(_sansAccent(bas))) {
+          etat.nomsDejaMasques.add(bas);
+        }
+      }
+    }
   }
 
   /// Ne montre ni jeton ni valeur.
@@ -148,6 +172,25 @@ enum RegleNoms {
   /// `[NOM_1.2]`), le LLM les lit comme une seule personne, mais chaque
   /// écriture garde son jeton et se restaure exactement (P2-400).
   inclusion,
+}
+
+/// P2-1382 : prénoms du gazetteer qui sont aussi des mots (fleurs, pierres,
+/// couleurs, fêtes, adjectifs, villes) et que la règle de reprise ne tient pas
+/// déjà pour tels : écrits en minuscules, ils restent lisibles. Sans accents.
+const _prenomsGardesLisibles = {
+  'agathe', 'amandine', 'ambre', 'angelique', 'aurore', 'capucine', //
+  'clementine', 'colette', 'come', 'constance', 'fleur', 'florence', 'germain',
+  'honore', 'hortense', 'iris', 'jade', 'line', 'loup', 'marguerite', 'marine',
+  'maxime', 'noel', 'octave', 'olivier', 'romane', 'serge', 'victoire',
+  'violette',
+};
+
+String _sansAccent(String mot) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  return [
+    for (final c in mot.split('')) avec.contains(c) ? sans[avec.indexOf(c)] : c,
+  ].join();
 }
 
 const int _decalageMinimal = 1000;
