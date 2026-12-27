@@ -3619,3 +3619,13 @@ restent révisables par le mainteneur.
     3. **RPPS** (P2-1509) : à clé juste, seule l’écriture à barres fuit ; à clé fausse, le libellé à la ligne précédente ou collé ne protège pas (P2-1518, P2-1519).
     4. **P2-1401 est abandonnée** : sa sonde trouve trente régressions, et c’est la seconde tentative après P2-1324. L’accord du mainteneur sur « Voyez », « Voir », « Bilan », « Dossier » et « Copie » reste valable si une autre voie apparaît.
     5. **Trois tâches bloquées par des fichiers prévus incomplets** (P2-1449, P2-1453, P2-1504), erreur du pilote : reprises en P2-1515, P2-1514 et P2-1516. Le vocabulaire courant n’est **pas** régénéré : cela rendrait lisibles des mots sans rapport.
+
+360. **27 décembre, 21 h (décision du pilote, révisable par le mainteneur ; points 1 à 3 : réponses du mainteneur de 19 h 59).** Signatures à prénom rare, « Mme appelle Nom », mots de passe à guillemet échappé.
+    1. **Souhaits lisibles** : « Bonne journée », « Bonne soirée », « Belle soirée », « Bonne année » et « Bon courage » peuvent redevenir lisibles, seulement quand les deux mots se suivent (P2-1526, sonde exigée). « Dossier suivi par », « Affaire suivie par » et « Suivi par » : non pour l’instant.
+    2. **Numérotation décalée par défaut** : oui sur le principe, avant la première version publiée, après P2-636 seulement (P2-1527).
+    3. **Sondes au tableau de bord** : chacune y écrit son départ, son arrêt et son verdict.
+    4. **Signatures** (P2-1480, P2-1481, P2-1482, P2-1508) : prénom rare suivi d’un métier, deux personnes sur une ligne, courriel seul dessous, nom en minuscules après « Cordialement, » ; chacune de 100 % à moins de 10 % en clair sur ses 200 cas. « bon courage » et « bon weekend » restent lisibles, le métier peut être au pluriel (ajouts du pilote).
+    5. **P2-1497** : « Mme appelle Zorbavel », le nom est masqué. **P2-1503** : un mot de passe cité avec un guillemet échappé est masqué en entier ; entre accents inverses, P2-1517.
+    6. **P2-1477** : « gauthier veux sortir » rend « veux » et « peux » lisibles derrière un prénom qui ouvre sa ligne, accord du mainteneur du 27 décembre, sonde sans défaut bloquant.
+    7. **P2-1451 est retirée avant fusion** : la sonde montre qu’elle démasquait un troisième nom devant « c/ ». La garde de couverture ne le voyait pas. Reprise en P2-1528.
+    8. **Patronyme seul** (P2-1499, P2-1500) : le masquer d’office toucherait 35 % des témoins à capitale initiale au seuil le plus haut ; dans un dossier où il a été présenté une fois, il est déjà masqué (5 essais en clair sur 9 000). Voie retenue : le **signaler** (P2-1529). P2-1470 est abandonnée, ses mots sûrs sont dans P2-1495.

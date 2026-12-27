@@ -3498,13 +3498,109 @@ final class NameDetector implements EntityDetector {
         ? avecCollees
         : ([...avecCollees, ...maitres]..sort((a, b) => a.start - b.start));
     final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
-    final tout = troisiemes.isEmpty
+    final avecTroisiemes = troisiemes.isEmpty
         ? avecMaitres
         : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+    final derriere = _nomsDerriereMotDeTete(text, avecTroisiemes);
+    final tout = derriere.isEmpty
+        ? avecTroisiemes
+        : ([...avecTroisiemes, ...derriere]..sort((a, b) => a.start - b.start));
     return [
       for (final e in tout)
         if (!_etiquetteRefSousUnePartie(text, e)) e,
     ];
+  }
+
+  /// Les mots de tête de la mesure P2-1476 (impératifs, prépositions,
+  /// conjonctions, adverbes). Liste **fermée** : derrière une civilité, un mot
+  /// en minuscules quelconque (« Madame la Directrice ») n'ouvre rien.
+  static const String _motsDeTete =
+      'ajoute|appelle|contacte|préviens|vois|informe|relance|note|inscris|'
+      'retire|invite|rappelle|prévois|envoie|transmets|demande|joins|'
+      'accompagne|reçois|oriente|signale|vérifie|ajoutez|appelez|contactez|'
+      'prévenez|voyez|notez|merci|confirme|planifie|convoque|raye|mets|cite|'
+      'pour|avec|sans|chez|vers|selon|après|avant|depuis|pendant|entre|contre|'
+      'sous|sur|par|envers|malgré|parmi|devant|derrière|comme|puis|et|ou|mais|'
+      'car|donc|si|quand|lorsque|aussi|ensuite|enfin|demain|hier|'
+      'aujourd[\'’]hui|ainsi|alors|encore|déjà|bientôt|toujours|jamais|'
+      'souvent|parfois|surtout|seulement|seul|même|ici|là|peut-être|vraiment|'
+      'également|notamment|exceptionnellement|désormais|maintenant|autrement|'
+      'cependant|pourtant|finalement|vite|bien|voici';
+
+  /// « Mme appelle Zorbavel » (P2-1497) : civilité, mot de tête en minuscules,
+  /// puis le nom à majuscule. La civilité a sa majuscule, le mot non ; tout sur
+  /// la même ligne. Le second mot du nom est facultatif.
+  static final RegExp _civilitePuisMotDeTete = RegExp(
+    r'(?<![\wÀ-ÿ-])(?:M\.|Mr\.?|Mme\.?|Mlle\.?|Madame|Monsieur|Mademoiselle|'
+    r'Dre?\.?|Docteure?|Pr\.?|Professeure?)'
+    '$_h+(?:$_motsDeTete)$_h+'
+    '($_unite)(?:$_h+($_unite))?'
+    r"(?![\wÀ-ÿ'’-])",
+  );
+
+  /// Vrai si [unite], derrière un mot de tête, peut être un nom : ni jour, ni
+  /// mois, ni civilité, ni mot grammatical ou courant, ni sigle, ni
+  /// établissement.
+  static bool _nomDerriereMotDeTete(String unite) {
+    final mot = unite.split(_blancDansNom).last;
+    final cle = _foldAccents(mot.toLowerCase()).replaceAll('’', "'");
+    return !_joursEtMoisPlats.contains(cle) &&
+        !_civilitesEtTitres.contains(cle) &&
+        !_motsGrammaticaux.contains(cle) &&
+        !vocabulaireCourant.contains(cle) &&
+        !_excludedAcronyms.contains(mot) &&
+        !_siglesOrganismes.contains(mot) &&
+        !_appelsDeService.contains(cle) &&
+        !_estMotDEtablissement(mot);
+  }
+
+  /// Ce qu'on « appelle » sans que ce soit une personne.
+  static const Set<String> _appelsDeService = {
+    'merci', 'samu', 'smur', 'sdis', 'chu', 'chs', 'cmp', 'ssiad', 'esat', //
+  };
+
+  static const Set<String> _joursEtMoisPlats = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre', //
+  };
+
+  /// P2-1497 : le mot de tête était lu comme le nom et masqué à sa place, le
+  /// nom partait en clair. Cette lecture **ajoute** le nom ; elle ne retire rien.
+  static List<DetectedEntity> _nomsDerriereMotDeTete(
+      String text, List<DetectedEntity> lus) {
+    final ajouts = <DetectedEntity>[];
+    var suivante = 0;
+    var finPrise = 0;
+    for (final m in _civilitePuisMotDeTete.allMatches(text)) {
+      final premier = m.group(1)!;
+      if (!_nomDerriereMotDeTete(premier)) continue;
+      final second = m.group(2);
+      final debut = second == null
+          ? m.end - premier.length
+          : text.lastIndexOf(premier, m.end - second.length - 1);
+      final fin = second != null && _nomDerriereMotDeTete(second)
+          ? m.end
+          : debut + premier.length;
+      // Entités et lectures viennent dans l'ordre du texte : un seul passage.
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        if (lus[suivante].type == EntityType.nom) {
+          finPrise = max(finPrise, lus[suivante].end);
+        }
+        suivante++;
+      }
+      final debutNom = max(debut, finPrise);
+      if (debutNom >= fin) continue;
+      final valeur = text.substring(debutNom, fin).trimLeft();
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: fin - valeur.length,
+        end: fin,
+        value: valeur,
+        confidence: 0.6,
+      ));
+    }
+    return ajouts;
   }
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
@@ -3765,7 +3861,8 @@ final class NameDetector implements EntityDetector {
 
   /// P2-1466 ajoute « Prénom Nom » en casse de titre quand le prénom est rare
   /// (5 à 19 naissances à l'Insee, sous le seuil des listes), seul sur sa
-  /// ligne : au-dessus d'un téléphone, derrière un tiret, ou en fin de texte.
+  /// ligne : au-dessus d'un téléphone ou d'un courriel (P2-1482), derrière un
+  /// tiret, ou en fin de texte.
   /// Le fichier est la preuve : sans lui, deux mots inconnus font aussi bien
   /// une enseigne (P2-1435, fermée pour ce coût).
   ///
@@ -3790,53 +3887,92 @@ final class NameDetector implements EntityDetector {
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
       var ligne = brute.trim();
-      if (ligne.isEmpty || ligne.length > 60) continue;
+      if (ligne.isEmpty) continue;
       final tiret = _tiretDeSignature.firstMatch(ligne);
       if (tiret != null) ligne = ligne.substring(tiret.end);
-      final m = _prenomParticuleNom.firstMatch(ligne);
-      if (m == null) continue;
+      // P2-1480 : « Prénom Nom - Métier », le métier reste hors du nom.
+      final metier = _metierAuBout.firstMatch(ligne);
+      if (metier != null) ligne = ligne.substring(0, metier.start);
+      if (ligne.length > 60) continue;
+      // P2-1481 : « A B et C D », deux personnes sur une ligne.
+      final deux = _deuxPersonnes.firstMatch(ligne);
+      final segments = <(RegExpMatch, int)>[];
+      if (deux != null) {
+        final a = _prenomParticuleNom.firstMatch(deux.group(1)!);
+        final b = _prenomParticuleNom.firstMatch(deux.group(2)!);
+        // Les deux prénoms doivent être au fichier : sinon la ligne n'est pas
+        // lue.
+        if (a != null && b != null) {
+          segments
+            ..add((a, 0))
+            ..add((b, ligne.length - deux.group(2)!.length));
+        }
+      } else {
+        final m = _prenomParticuleNom.firstMatch(ligne);
+        if (m != null) segments.add((m, 0));
+      }
+      if (segments.isEmpty) continue;
       final avant = i == 0 ? '' : lignes[i - 1].group(0)!.trim();
       if (avant.isNotEmpty && !_finDeBloc.hasMatch(avant)) continue;
-      final prenom = m.group(1)!;
-      final particule = m.group(2);
-      final nom = m.group(3)!;
-      if (!_patronymeDeSignature(nom) ||
-          motsDeDocument.contains(_plat(nom)) ||
-          motsDeDocument.contains(_plat(prenom))) {
-        continue;
+      final debutLigne = lignes[i].start + brute.indexOf(ligne);
+      final lus2 = <(int, int, int, bool, bool)>[];
+      for (final (m, decalage) in segments) {
+        final prenom = m.group(1)!;
+        final particule = m.group(2);
+        final nom = m.group(3)!;
+        if (!_patronymeDeSignature(nom) ||
+            motsDeDocument.contains(_plat(nom)) ||
+            motsDeDocument.contains(_plat(prenom))) {
+          break;
+        }
+        final forme =
+            particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
+        // Derrière un tiret ou devant un métier, seule la règle du prénom rare
+        // lit la ligne.
+        final connu = tiret == null &&
+            metier == null &&
+            forme &&
+            _prenomDeSignature(prenom);
+        final rare = particule == null &&
+            !_enCapitales(prenom) &&
+            !_enCapitales(nom) &&
+            _prenomRare(prenom) &&
+            _motInconnu(prenom) &&
+            !_motDEnseignePossible(prenom);
+        // Dans une paire, un prénom courant compte aussi : l'autre est rare
+        // ou la ligne est déjà lue.
+        final courant = deux != null &&
+            particule == null &&
+            !_enCapitales(prenom) &&
+            !_enCapitales(nom) &&
+            _prenomDeSignature(prenom);
+        if (!connu && !rare && !courant) break;
+        final debut = debutLigne + decalage;
+        lus2.add((
+          debut,
+          debut + m.group(0)!.length,
+          i,
+          !connu,
+          !connu && (tiret != null || i == derniere),
+        ));
       }
-      final forme =
-          particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
-      // Derrière un tiret, seule la règle du prénom rare lit la ligne.
-      final connu = tiret == null && forme && _prenomDeSignature(prenom);
-      if (!connu &&
-          (particule != null ||
-              _enCapitales(prenom) ||
-              _enCapitales(nom) ||
-              !_prenomRare(prenom) ||
-              !_motInconnu(prenom) ||
-              _motDEnseignePossible(prenom))) {
-        continue;
-      }
-      final debut = lignes[i].start + brute.indexOf(ligne);
-      noms.add((
-        debut,
-        debut + ligne.length,
-        i,
-        !connu,
-        !connu && (tiret != null || i == derniere),
-      ));
+      if (lus2.length == segments.length) noms.addAll(lus2);
     }
     if (noms.isEmpty) return const [];
 
     final telephones = [
       for (final e in const TelephoneDetector().detect(text)) e.start,
-    ]..sort();
+    ];
+    final courriels = [
+      for (final e in const EmailDetector().detect(text)) e.start,
+    ];
+    // P2-1482 : un courriel seul prouve un prénom rare comme un téléphone.
+    final preuvesDeRare = [...telephones, ...courriels]..sort();
     var telephone = 0;
     final preuves = [
       ...telephones,
       for (final e in const AdresseDetector().detect(text)) e.start,
-      for (final e in const EmailDetector().detect(text)) e.start,
+      ...courriels,
       for (final m in _codePostalEtVille.allMatches(text)) m.start,
       for (final m in _ligneDeNaissance.allMatches(text)) m.start,
     ]..sort();
@@ -3854,12 +3990,12 @@ final class NameDetector implements EntityDetector {
       }
       if (!placeSuffit) {
         if (rare) {
-          while (telephone < telephones.length &&
-              telephones[telephone] < lignes[i].end) {
+          while (telephone < preuvesDeRare.length &&
+              preuvesDeRare[telephone] < lignes[i].end) {
             telephone++;
           }
-          if (telephone == telephones.length ||
-              telephones[telephone] >= borne) {
+          if (telephone == preuvesDeRare.length ||
+              preuvesDeRare[telephone] >= borne) {
             continue;
           }
         } else {
@@ -3955,6 +4091,24 @@ final class NameDetector implements EntityDetector {
   static bool _prenomRare(String mot) => _prenomsRares.contains(normName(mot));
 
   static final RegExp _tiretDeSignature = RegExp('^[—–-][ \t\u00A0]+');
+
+  /// P2-1480 : un tiret puis un métier au bout de la ligne de signature. Liste
+  /// fermée : « Verte Rive - Prêt-à-porter » reste une enseigne.
+  static final RegExp _metierAuBout = RegExp(
+      '[ \t\u00A0]+[—–-][ \t\u00A0]+'
+      '(?:infirmi(?:er|ère)|aide-soignante?|auxiliaire|médecin|psychologue|'
+      'psychiatre|gériatre|neuropsychologue|kinésithérapeute|ergothérapeute|'
+      'orthophoniste|psychomotricien(?:ne)?|diététicien(?:ne)?|'
+      'pharmacien(?:ne)?|sage-femme|cadre|chef(?:fe)?|direct(?:eur|rice)|'
+      'secrétaire|comptable|éducat(?:eur|rice)|monit(?:eur|rice)|'
+      'animat(?:eur|rice)|assistante?|coordinat(?:eur|rice)|gestionnaire|'
+      'responsable|stagiaire|IDEC?|ASH)s?'
+      r'(?![\p{L}-]).*$',
+      caseSensitive: false,
+      unicode: true);
+
+  static final RegExp _deuxPersonnes =
+      RegExp('^(.+?)[ \t\u00A0]+et[ \t\u00A0]+(.+)\$');
 
   /// Mot que les textes écrivent aussi comme un mot ordinaire (« Côte »,
   /// « Alliance ») ou qui désigne une structure : seul, il ne prouve pas une
