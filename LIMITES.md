@@ -81,6 +81,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **« veux », « peux », « sest » derrière un prénom (P2-1336, décision 332)** : en minuscules, ces trois formes sont
   lues comme des verbes : le prénom est masqué, le verbe reste lisible et un `Dossier` ne l'apprend pas. Une personne
   nommée « Veux » ou « Peux », écrite tout en minuscules derrière son prénom, reste donc en clair. « bosse » reste masqué.
+- **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
+  masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
+  d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
+  J. Nom », initiale lisible), une liste sans titre, un autre rôle, et sous un relevé une liste qui commence par
+  « A. » puis « B. », lue comme une liste lettrée.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
   introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
@@ -1255,6 +1260,12 @@ Test : `formats_en_option_test.dart`.
   le texte supprimé ou déplacé est écarté sans le dire.
 - **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
   Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
+- **Graphiques, équations et autres objets incorporés** d'un `.odt` : non lus, avec
+  l'avertissement `ignored_parts` quand ils portent du texte (P2-1331).
+- **Espaces codées** d'un `.odt` (`text:s`) : rendues par **une** espace, là où il n'y en a pas
+  déjà. L'alignement fait d'espaces répétées n'est pas reproduit.
+- **Image entre deux mots** d'un `.odt`, sans espace : les deux mots sortent collés, et un nom
+  peut rester en clair.
 - **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
   du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
@@ -1354,6 +1365,10 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
   sans en-tête, la valeur peut partir en clair.
 - **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
   `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
+- **En-têtes abrégés ou coupés entre guillemets** (P2-1296). « NOM_PAT », « PRE_PAT », « NOMPAT »,
+  « PRENPAT », « PAT_NOM » et une cellule d'en-tête passée à la ligne sont lus, par listes fermées.
+  Un tableau mal formé sous un tel en-tête n'est pas refusé. Une colonne unique (« NOM_PAT » puis des
+  noms) reste en clair. « Patient Name » et « Job Title » en en-tête restent masqués à tort.
 - **Une valeur cachée par le format `"";"";"";""` dans un `.xlsx`.** Elle est lue comme une valeur
   visible, sans le signalement des cases masquées (essai du 20 décembre 2026). Celle que cache le
   format `;;;` ne l'est pas. LibreOffice écrit la première forme quand il convertit la seconde. Le
@@ -1376,8 +1391,8 @@ tableaux et notes du présentateur.
   Relisez l'aperçu avant l'envoi.
 - **Non lus, signalés** : diapositives, formes et cases masquées (comptées),
   commentaires, texte des masques et dispositions, pieds de page déclarés d'un
-  `.odp`, texte de remplacement des images, graphiques, SmartArt, objets
-  incorporés ; les images ont leur avertissement.
+  `.odp`, texte de remplacement des images, graphiques, SmartArt, équations,
+  objets incorporés ; les images ont leur avertissement.
 - **Refusés** : mot de passe, XML douteux, archive trop dense, présentation
   sans texte faite d'images ou d'objets ; `.ppt`, `.pptm`, `.ppsx`, `.potx`.
 - **Non vérifié** : aucun fichier écrit par Microsoft PowerPoint n'a été
@@ -3106,6 +3121,10 @@ Qualité <…> » (mot-clé d'établissement), « De : <…> », « Voir la note
 **« Nom, Prénom <adresse> a écrit » (P2-1310)** est lu quand le nom ouvre la ligne (citée ou non) ou suit une
 virgule. **Non traité** : « Le 3 mars Zavrillec, Ouandrine » sans virgule après la date, ligne « a écrit » coupée en
 deux, adresse absente, et un patronyme qui est aussi un jour, un mois ou un mot courant.
+
+**Étiquettes d'en-tête et de signature (P2-1311).** « Cc : », « Cci : », « Bcc : » sous un prénom ne sont plus lus
+comme un patronyme ; « Tél. », « Téléphone » et « Fax » suivis d'un numéro ne sont plus pris avec l'établissement de
+la ligne d'avant. **Non traité** : « Tel. », « Port. » et « Mail. » restent masqués avec lui (noms de l'Insee).
 **Traité depuis** : « Cordialement,⏎Zorglub Quenelle » sort `Cordialement,⏎[NOM_1]`, et les deux destinataires
 de « À : Zorglub Quenelle <a@…>, Yaroslav Quorvaux <b@…> » sont masqués (rejoué le 26 décembre 2026).
 **En-tête sans adresse (P2-1309).** « De : ZAVRILLEC Ouandrine » est lu quand la ligne commence par l'étiquette et
@@ -6990,3 +7009,11 @@ liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prê
 « Dossier MDPH n° », « projet personnalisé n° 2026-156-D » sont masqués. **Restent en clair** : moins de trois chiffres, une année seule
 (« Dossier MDPH 2026 »), « MDPH » ou « projet » sans « réf. », « n° », « numéro » ni « dossier », une demande d’ACTP sans libellé
 listé, une valeur à la ligne suivante. **Masqué à tort** : un autre nombre de cinq à neuf chiffres écrit juste derrière « allocataire ».
+
+**Signature avec « prénom.nom@ » (P2-1330, F1).** Quand le texte porte une adresse `a.b@…`, les deux parties écrites côte à côte avec
+une majuscule (« Dorlan ZANNIER », « ZANNIER, Dorlan », « Zannier⏎Dorlan ») ou derrière une initiale sont masquées, si l'une est un
+prénom connu ou si une seule des deux est tout en capitales. **Restent en clair** : « Dorlan Zannier » en casse ordinaire ou tout en
+capitales avec un prénom absent des listes, un prénom et un nom éloignés l'un de l'autre, une adresse sans point ni souligné
+(« dzannier@ »), un nom en plusieurs mots (« Le Goff »). Sur 400 signatures inventées à prénoms tirés au hasard dans le fichier de
+l'Insee : 178 noms de famille en clair avant, 93 après (`agent/specs/P2-1326.md`). **Masqué à tort** : une adresse de service dont
+l'une des parties est un prénom et manque à la liste des mots de service (« Claire Fontaine » avec `claire.fontaine@`).

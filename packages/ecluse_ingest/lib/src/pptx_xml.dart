@@ -180,7 +180,7 @@ final class ContexteDiapositives {
     while (pile.isNotEmpty) {
       final e = pile.removeLast();
       if (_reservee(e, null)) continue;
-      if (e.nom == 'a:t' && e.texte.trim().isNotEmpty) return true;
+      if (_texteAffiche(e)) return true;
       pile.addAll(e.enfants);
     }
     return false;
@@ -216,5 +216,8 @@ bool _cherche(ElementXml racine, bool Function(ElementXml) convient) {
 
 bool _contientNom(ElementXml e, String nom) => _cherche(e, (x) => x.nom == nom);
 
-bool _porteDuTexte(ElementXml e) =>
-    _cherche(e, (x) => x.nom == 'a:t' && x.texte.trim().isNotEmpty);
+bool _porteDuTexte(ElementXml e) => _cherche(e, _texteAffiche);
+
+/// Texte d'une forme (`a:t`) ou d'une équation (`m:t`, jamais lue : P2-1331).
+bool _texteAffiche(ElementXml e) =>
+    (e.nom == 'a:t' || e.nom == 'm:t') && e.texte.trim().isNotEmpty;
