@@ -1021,6 +1021,21 @@ final class NomMinusculesDetector implements EntityDetector {
     return k;
   }
 
+  static final RegExp _signeColleDevant =
+      RegExp(r'[\p{N}./@_\\-]$', unicode: true);
+
+  /// Un chiffre précède-t-il [fin], à des blancs près ? Lu à rebours : le coût
+  /// ne dépend pas de la longueur du texte (P2-1406).
+  static bool _chiffreAvant(String text, int fin) {
+    var j = fin;
+    while (j > 0 && ' \t\u00A0\u202F'.contains(text[j - 1])) {
+      j--;
+    }
+    if (j == 0) return false;
+    final c = text.codeUnitAt(j - 1);
+    return c >= 0x30 && c <= 0x39;
+  }
+
   /// Indice du nom que la civilité [i] introduit sans le blanc attendu, ou
   /// `null` (P2-1146). [entreSignes] : le masque ne prend que le nom, pour ne
   /// pas couper la paire de guillemets.
@@ -1030,17 +1045,19 @@ final class NomMinusculesDetector implements EntityDetector {
     final signes =
         _civilites.contains(civilite) && civilite != 'me' && civilite != 'prof';
     if (!signes && civilite != 'mr') return null;
-    final avant = text.substring(0, mots[i].start);
     // « 3m.x » : des mètres ; « www.dr.x », « a_m.x » : une adresse, un nom de
-    // fichier.
-    if (avant.isNotEmpty &&
-        RegExp(r'[\p{N}./@_\\-]$', unicode: true).hasMatch(avant)) {
+    // fichier. Seul le dernier caractère compte (deux unités pour un caractère
+    // hors du plan de base) : relire tout ce qui précède rendait le détecteur
+    // quadratique sur une suite d'initiales (P2-1406).
+    final debut = mots[i].start;
+    if (_signeColleDevant
+        .hasMatch(text.substring(debut < 2 ? 0 : debut - 2, debut))) {
       return null;
     }
     // « à 5 m.environ » : des mètres ; « Ch 12 M.x » : la civilité.
     if (civilite == 'm' &&
-        original[mots[i].start] != 'M' &&
-        RegExp(r'\d[ \t\u00A0\u202F]*$').hasMatch(avant)) {
+        original[debut] != 'M' &&
+        _chiffreAvant(text, debut)) {
       return null;
     }
     final entre = text.substring(mots[i].end, mots[i + 1].start);
@@ -2057,9 +2074,7 @@ final class NomMinusculesDetector implements EntityDetector {
           civilite == 'me' ||
           civilite == 'prof' ||
           !contigu(i, i + 1, pointAdmis: _abregees.contains(civilite)) ||
-          (civilite == 'm' &&
-              RegExp(r'\d[ \t\u00A0\u202F]*$')
-                  .hasMatch(text.substring(0, mots[i].start)))) {
+          (civilite == 'm' && _chiffreAvant(text, mots[i].start))) {
         continue;
       }
       bool couvert(int k) =>

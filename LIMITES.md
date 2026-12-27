@@ -582,6 +582,13 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
   de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
+- **Titre et carte de séjour** (P2-1409). Masqués (`[PIECE_IDENTITE_n]`) : un
+  numéro de six signes au moins derrière « titre de séjour » ou « carte de
+  séjour ». **Le format est supposé** (dix chiffres, ou deux lettres et sept
+  chiffres) : il n'a été vérifié contre aucune source officielle. **Restent en
+  clair** : le numéro sans libellé, derrière « récépissé », « visa » ou « carte
+  de résident », ou séparé du libellé par une phrase sans « : » ni « est ».
+  **Masqué à tort** : un autre nombre assez long écrit juste derrière le libellé.
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
@@ -1136,6 +1143,16 @@ Un âge dit ou écrit en toutes lettres (« quarante-cinq ans ») n'est ni masqu
 signalé : il est hors lot depuis P2-155. Un âge seul n'identifie pas une
 personne ; il compte dans un faisceau d'indices, que mesure le rapport de
 ré-identification (§ 7), pas la détection.
+
+### RIB sans IBAN (P2-1407)
+
+Un RIB français écrit seul (banque 5, guichet 5, compte 11, clé 2) est masqué quand sa clé est juste :
+collé, à blancs ou à tirets (mesure synthétique : 160 à 180 sur 200 en clair avant, 0 après). Restent en
+clair : un RIB à clé fausse ou mal recopié (aucun avertissement), un autre découpage (groupes de quatre,
+points, barres, chiffres répartis sur plusieurs lignes ou cellules séparées par des barres). La clé ne
+discrimine qu'à un sur 97 : une référence de 23 chiffres de la même forme est masquée à tort dans
+environ 1 cas sur 97.
+
 
 ## 3. Lieux et quasi-identifiants
 
@@ -3760,6 +3777,14 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
 
+**En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
+à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
+téléphone à côté, qui masquait les autres par hasard, 200 sans elle). Depuis P2-1391, « Date de⏎naissance » et
+« Date⏎de naissance » sont lus quand la première moitié occupe une cellule entière et que la ligne suivante porte la
+seconde : 0 en clair. Restent hors de cette lecture : une coupure au milieu d'un mot (« nais⏎sance »), un autre intitulé
+coupé (« Né(e)⏎le »), un en-tête éclaté sur plus de deux moitiés, des colonnes séparées par des blancs et non par des
+tabulations, barres, virgules ou points-virgules, et un tableau interrompu par une ligne vide.
+
 **Colonne « Date » nue d'un tableau : en clair, par choix (P2-473, décision 90).** Une colonne intitulée seulement « Date »
 (`Date⇥Acte` / `12/03/2026⇥Pansement`) n'est **pas** lue comme une date de naissance : c'est une date d'événement (visite, admission, rendez-vous, échéance), et les dates
 d'événement sont **hors périmètre** (décision P2-07 n° 7), comme les colonnes « Date de visite », « Date d'entrée » ou « Date de péremption » de P2-78. Elle reste donc **en
@@ -4354,6 +4379,15 @@ hors d'une ressource de personne ; dans `PV1`, un nom écrit seul, sans « ^ »
 (la norme y met un identifiant : un code de service reste ainsi lisible).
 **Masqué à tort** : un libellé qui n'est pas un nom dans le `display` d'une
 référence à une personne.
+
+### Longue suite de blancs derrière un début d'adresse (P2-1405)
+
+Jusqu'à P2-1405, « 12 rue » suivi de 2 000 espaces bloquait la lecture 53 s (mesure
+P2-1369). Ce cas se lit maintenant en moins d'une seconde, sans changer ce qui est
+masqué. Il reste une croissance plus rapide que la longueur, faible, quand les espaces
+de la suite sont séparées par plus de 80 tabulations ou espaces insécables. Cette
+correction ne borne pas le temps des autres textes hostiles : un plafond de taille et
+de durée reste à la charge de l'application qui expose Écluse à des textes non choisis.
 
 ## 6. Hors périmètre v0
 
@@ -6913,6 +6947,14 @@ naissance, le nom est masqué. **Restent en clair** : une valeur toute en minusc
 aussi un métier, un état ou un mot grammatical des listes fermées (« Juge », « Absent », « Sans ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
 la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville »).
 
+**Nom seul derrière un libellé de suivi (P2-1403).** « Dossier suivi par : X », « Référent : X », « Contact : X »… sans rien qui prouve
+un formulaire : le nom **part en clair**. Il est signalé « à vérifier » (compte et positions, jamais la valeur), en tête de ligne, pour
+un seul mot à majuscule derrière « Dossier suivi par », « Affaire suivie par », « Suivi par », « Référent(e) », « Contact », « Interlocuteur »,
+« Interlocutrice » ou « Correspondant(e) ». Mesure sur textes inventés (graine 42, `Ecluse.redact`) : les 164 noms restés en clair sur
+200 sont signalés ; 13 valeurs ordinaires sur 200 (services, métiers) le sont aussi, à tort. **Non signalés** : un nom de deux mots, un
+nom tout en minuscules, un libellé au milieu d'une ligne, un nom qui est aussi un métier ou un mot des listes fermées. La démo affiche
+pour ce signalement son message générique.
+
 **Noms de famille qui sont des mots grammaticaux (P2-1105).** « Sans », « Deux », « Celle », « Pas »… sont aussi des noms. Masqués derrière
 une civilité, ils ne sont repris dans la suite du texte et du dossier qu'avec leur capitale (« Sans refuse le repas »). **Restent en
 clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« VOIR DEUX
@@ -7144,3 +7186,9 @@ lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 
 « Prénom NOM » au prénom connu, et si toutes leurs mentions dans le texte ont cette forme. Restent masqués à tort :
 « DECT 4521 » ou « Agent technique » sous un prénom. **Passe en clair** : un patronyme « Agent » ou « Dect » écrit
 seul à la ligne sous le prénom, sans autre mention ni civilité.
+## « J. Nom » avec son métier, et « Appelant : » (P2-1400)
+
+« J. Nom » seul sur sa ligne est masqué quand un métier d'une liste fermée le suit, et derrière « Appelant : »,
+« Appelante : » ou « Rédigé par : ». **Restent en clair** : au milieu d'une phrase (« Bonne journée. J. Nom »), derrière un
+tiret sans métier (« — J. Nom »), suivi d'un métier absent de la liste, et un patronyme qui est aussi un mot courant ou
+une grande commune. **Masqué à tort** : un sigle inconnu des listes, précédé d'une initiale et suivi d'un métier.

@@ -250,8 +250,8 @@ Objectif : occuper le coin vide de la carte.
   **démo en a une interface**, `api/apercu`, mais aucun test avec des
   utilisateurs) : avant l'envoi à l'IA, l'utilisateur voit ce qui a été détecté
   et sera masqué (« 2 noms, 1 NIR repérés »), et valide d'un clic. Reste pour le
-  vert : un test avec de vrais utilisateurs ; l'aperçu ne laisse aucune entrée
-  dans le journal (décision P2-08, à revoir seulement après ce test).
+  vert : un test avec de vrais utilisateurs. L'aperçu de la démo montre aussi la
+  consigne, et un refus y laisse une entrée dans le journal (P2-637, P2-679).
   **⚠️ C'est une OPTION de confort, PAS le mode par défaut** (arbitrage
   issu de l'entretien #2 : « il faut que ce soit embarqué, que ce soit
   transparent… on ne se pose pas de questions, et go »). Le défaut est

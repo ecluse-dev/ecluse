@@ -8190,6 +8190,39 @@ final class NameDetector implements EntityDetector {
       multiLine: true,
       unicode: true);
 
+  /// P2-1400 : la même signature suivie du métier (« J. Patronyme, MKDE »),
+  /// avec ou sans tiret devant. Le métier, pris dans une liste fermée, est ce
+  /// qui distingue un signataire d'un germe (« E. Coli, sensible »).
+  static final RegExp _signatureInitialeMetier = RegExp(
+      '^$_h*(?:[—–-]$_h*)?'
+      '(?<nom>[A-ZÀ-Þ]\\.$_h*(?<patronyme>$_motCapital))'
+      '(?:$_h*[,—–]$_h*|$_h+(?:-$_h+)?)'
+      '(?:MKDE|IDEC|IDEL|IDE|AS|ASH|ASG|AES|AMP|AVS|ASV|IPA|MK|'
+      '[Ii]nfirmi(?:er|ère)(?:$_h+coordina(?:teur|trice))?|'
+      '[Kk]inésithérapeute|[Ee]rgothérapeute|[Oo]rthophoniste|[Pp]sychologue|'
+      '[Pp]sychomotricien(?:ne)?|[Dd]iététicien(?:ne)?|[Aa]ide[- ]soignante?|'
+      '[Mm]édecin(?:$_h+coordonnateur)?|[Ss]ecrétaire(?:$_h+médicale?)?|'
+      '[Éé]ducat(?:eur|rice)(?:$_h+spécialisée?)?|'
+      '[Aa]ssistante?$_h+sociale?|[Cc]adre(?:$_h+de$_h+santé)?)'
+      '$_h*\\.?$_h*(?=\\r?\$)',
+      multiLine: true,
+      unicode: true);
+
+  /// « S. Aureus », « E. Coli » : une espèce, jamais un signataire (P2-1400).
+  static const Set<String> _especesDeGermes = {
+    'aeruginosa', 'albicans', 'aureus', 'baumannii', 'cloacae', 'coli',
+    'difficile', 'epidermidis', 'faecalis', 'faecium', 'influenzae',
+    'mirabilis', 'oxytoca', 'pneumoniae', 'pylori', 'pyogenes',
+    // Sigles que les autres listes n'ont pas, relevés par le test.
+    'cada', 'duerp', 'ecbu', //
+  };
+
+  /// P2-1400 : « Appelant : J. Patronyme ». L'étiquette désigne une personne.
+  static final RegExp _appelantInitiale = RegExp(
+      '(?<![\\p{L}\\p{M}])(?:Appelante?|APPELANTE?|Rédigée?$_h+par)$_h*:$_h*'
+      '(?<nom>[A-ZÀ-Þ]\\.$_h*(?<patronyme>$_motCapital))',
+      unicode: true);
+
   /// P2-1320 : deux signataires « X. Patronyme » ou plus sur une même ligne,
   /// séparés par un tiret entouré de blancs, « / », « , » ou « ; ». La ligne ne
   /// porte rien d'autre qu'eux et un libellé de signature facultatif.
@@ -8323,6 +8356,19 @@ final class NameDetector implements EntityDetector {
         !communesGrandes.contains(_cleCommune(patronyme));
     for (final m in _signatureInitiale.allMatches(text)) {
       if (!signataire(m.namedGroup('patronyme')!)) continue;
+      final nom = m.namedGroup('nom')!;
+      final debut = m.start + m.group(0)!.indexOf(nom);
+      ajouts.add((debut, debut + nom.length));
+    }
+    for (final m in [
+      ..._signatureInitialeMetier.allMatches(text),
+      ..._appelantInitiale.allMatches(text),
+    ]) {
+      final patronyme = m.namedGroup('patronyme')!;
+      if (!signataire(patronyme) ||
+          _especesDeGermes.contains(_foldAccents(patronyme.toLowerCase()))) {
+        continue;
+      }
       final nom = m.namedGroup('nom')!;
       final debut = m.start + m.group(0)!.indexOf(nom);
       ajouts.add((debut, debut + nom.length));
