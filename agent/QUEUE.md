@@ -1417,7 +1417,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1348 | code | Le nom prouvé par la signature est repris ailleurs dans le même texte (décision 334) | - | fusionnée |
 | P2-1349 | mesure | PDF de courrier (en-tête, bloc adresse, pied de page, notes de bas de page) : noms et numéros en clair ou texte mélangé (décision 334) | - | fusionnée |
 | P2-1350 | doc | Résumé en tête de `LIMITES.md` : le remettre d’accord avec le corps du fichier (décision 335) | - | à faire |
-| P2-1351 | mesure | Couverture élargie (cartes bancaires, BIC, pièces d’identité, comptes, adresses IP) : taux de fuite d’ensemble (décision 335) | - | à faire |
+| P2-1351 | mesure | Couverture élargie (cartes bancaires, BIC, pièces d’identité, comptes, adresses IP) : taux de fuite d’ensemble (décision 335) | - | PR ouverte |
 | P2-1352 | mesure | Temps de traitement des longs textes après P2-1081 à P2-1083 (décision 335) | - | à faire |
 | P2-1353 | mesure | Détecteur RPPS : variantes d’écriture (décision 335) | - | à faire |
 | P2-1354 | mesure | Rejouer `bench/etat.sh` en entier et lister les écarts avec `bench/ETAT.md` (décision 335) | - | à faire |
