@@ -4,7 +4,6 @@
 // produit par LibreOffice.
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
-import 'package:ecluse_redact/src/heuristics/date_naissance_detector.dart';
 import 'package:test/test.dart';
 
 void main() {
