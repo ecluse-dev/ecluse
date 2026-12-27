@@ -3545,7 +3545,8 @@ final class NameDetector implements EntityDetector {
     final mot = unite.split(_blancDansNom).last;
     final cle = _foldAccents(mot.toLowerCase()).replaceAll('’', "'");
     return !_joursEtMoisPlats.contains(cle) &&
-        !_civilitesEtTitres.contains(cle) &&
+        !_civilitesEtTitres.contains(cle.split('-').first) &&
+        !_chiffre.hasMatch(mot) &&
         !_motsGrammaticaux.contains(cle) &&
         !vocabulaireCourant.contains(cle) &&
         !_excludedAcronyms.contains(mot) &&
@@ -3554,9 +3555,13 @@ final class NameDetector implements EntityDetector {
         !_estMotDEtablissement(mot);
   }
 
-  /// Ce qu'on « appelle » sans que ce soit une personne.
+  static final RegExp _chiffre = RegExp(r'[0-9]');
+
+  /// Ce qu'on « appelle » sans que ce soit une personne, et ce qui ouvre un
+  /// courriel ou un champ.
   static const Set<String> _appelsDeService = {
-    'merci', 'samu', 'smur', 'sdis', 'chu', 'chs', 'cmp', 'ssiad', 'esat', //
+    'bonjour', 'bonsoir', 'nom', 'prenom', 'merci', 'samu', 'smur', 'sdis',
+    'chu', 'chs', 'cmp', 'ssiad', 'esat', //
   };
 
   static const Set<String> _joursEtMoisPlats = {

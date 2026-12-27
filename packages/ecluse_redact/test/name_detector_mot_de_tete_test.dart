@@ -60,6 +60,8 @@ void main() {
       'Mme chez Elle ce soir.',
       'Mme pour SAMU, à voir.',
       'Mme chez Merci, à voir.',
+      'Mme chez Bonjour, à voir.',
+      'Mme et Dr-FR96, à voir.',
     ]) {
       final r = await Ecluse.redact(t);
       final dernier = t.split(' ')[2].replaceAll(RegExp(r'[.,]'), '');
