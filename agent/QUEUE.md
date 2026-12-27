@@ -1562,7 +1562,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1494 | spec | Démo : annuler une analyse longue sans bloquer le serveur (décision 356) | - | fusionnée |
 | P2-1495 | code | Vocabulaire courant : des objets seulement, aucun mot de personne (décision 357) | - | à faire |
 | P2-1496 | code | Fuite : BIC et numéro de compte, sans prendre un nom pour un BIC (décision 357) | - | à faire |
-| P2-1497 | code | Fuite : « Mme appelle Zorbavel », le nom derrière un mot en minuscules (décision 357) | - | à faire |
+| P2-1497 | code | Fuite : « Mme appelle Zorbavel », le nom derrière un mot en minuscules (décision 357) | - | PR ouverte |
 | P2-1498 | code | Un sigle d’une liste fermée reste lisible devant une date (décision 357) | - | à faire |
 | P2-1499 | mesure | Un patronyme seul : ce que coûterait de le masquer (décision 357) | - | à faire |
 | P2-1500 | mesure | Le nom seul repris dans un dossier (décision 357) | - | à faire |

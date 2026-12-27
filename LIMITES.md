@@ -7358,3 +7358,11 @@ La ligne de deux mots en minuscules qui suit « Cordialement », « Bien cordial
 200 signataires inventés et étrangers de P2-1483, 18 restent en clair (tous inventés : le second mot ressemble à un
 verbe ou à un participe). Sur les 200 fins ordinaires, 18 sont masquées (« roman policier », « bon courage »). Ne sont
 pas lus : une autre formule (« Bien à vous »), des coordonnées sous la signature, un seul mot, trois mots.
+
+### Civilité, mot de tête en minuscules, puis le nom (P2-1497)
+
+« Mme appelle Zorbavel » masque maintenant le nom, en plus du mot (déjà masqué pour 75 des 100 mots mesurés). La liste
+des cent mots de tête est **fermée** (P2-1476) : un autre mot en minuscules entre la civilité et le nom (« Mme téléphonera
+Zorbavel ») laisse toujours le nom en clair, comme une civilité en minuscules (« mme appelle Zorbavel »), « Me », et un
+nom à la ligne suivante. Un nom qui est aussi un mot courant de l'application reste en clair. **Masqué à tort** : un mot à
+majuscule qui ne nomme personne derrière cette forme (« Mme envoie Doliprane »).
