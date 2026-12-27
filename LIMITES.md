@@ -7328,3 +7328,9 @@ point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. �
 (MD5, SHA-1, SHA-256, SHA-512) ne sont plus lus comme un RPPS ou un FINESS. **Contrepartie** : un numéro collé, sans
 aucun séparateur, à au moins autant de lettres de « a » à « f » et de chiffres qu'il en faut pour atteindre 32 reste en
 clair.
+
+**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
+texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
+clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
+document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
+d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
