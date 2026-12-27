@@ -3349,6 +3349,13 @@ fabrication ; une carte d'identité en minuscules faite de lettres puis d'un chi
 (5 sur 200). En contrepartie, derrière ces libellés, une référence de neuf signes à la place d'une carte d'identité,
 ou de la forme d'une plaque, est masquée aussi.
 
+**BIC et « Compte » seul (P2-1434).** « Son BIC est le … » est lu comme « BIC est … ». « Compte » seul est suivi d'un
+numéro masqué s'il a dix chiffres ou plus, les quatre premiers d'un tenant. Mesuré sur les textes inventés de P2-1425,
+chemin `Ecluse.redact`, avec étiquette : 26 BIC et 18 comptes en clair sur 101 avant, 0 après. **Restent en clair** : un
+BIC ou un numéro de compte sans étiquette ; un BIC en minuscules ; « Compte » suivi de moins de dix chiffres (la forme
+d'une écriture comptable) ; une étiquette séparée du numéro par d'autres mots, hors des cas décrits plus bas. **En
+contrepartie**, une écriture comptable de dix chiffres ou plus derrière « Compte » est masquée.
+
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
 d'un libellé de pièce d'identité, de compte, de routage, de client ou de salarié, et que ces mots finissent par « est »,

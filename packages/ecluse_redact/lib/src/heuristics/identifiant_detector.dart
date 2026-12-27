@@ -162,6 +162,19 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1434 : « Compte 1234567890 », « son compte est le … » restaient en
+  /// clair. « compte » seul désigne aussi une écriture comptable (huit chiffres
+  /// au plus) et un verbe : il faut dix chiffres, les quatre premiers d'un
+  /// tenant (« il compte 1 500 000 000 habitants » reste).
+  static final RegExp _compteNu = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])compte(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))?'
+    '$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '(?=[0-9]{4})($_valeurCompte)',
+    caseSensitive: false,
+  );
+
   static final RegExp _motOutil =
       RegExp(r'^(?![A-Z]{2}[ \u00A0\u202F])[A-Za-z]{2}[ \u00A0\u202F]');
   static final RegExp _codePays = RegExp(r'^[A-Za-z]{2}[ \u00A0\u202F]');
@@ -1772,6 +1785,20 @@ final class IdentifiantDetector implements EntityDetector {
         end: debut + valeur.length,
         value: valeur,
         confidence: 0.6,
+      ));
+    }
+    for (final match in _compteNu.allMatches(text)) {
+      final compte = _compteLu(text, match.group(1)!, match.end);
+      if (compte == null) continue;
+      final (debut, valeur) = compte;
+      if (_chiffres.allMatches(valeur).length < 10) continue;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        // Sous tous les autres : un téléphone ou un NIR garde son type.
+        confidence: 0.25,
       ));
     }
     for (final match in _ibanTronque.allMatches(text)) {

@@ -68,7 +68,8 @@ final class BicDetector implements EntityDetector {
 
   static final RegExp _separator = RegExp(
     r'(?:[^\S\r\n]*(?:[/()&-]|code\b|n°|bic\b|swift\b|de la banque\b))*'
-    r'[^\S\r\n]*(?:[:=]|est\b)?[^\S\r\n]*(?:\r?\n[^\S\r\n]*)?["«]?[^\S\r\n]*',
+    r'[^\S\r\n]*(?:[:=]|est\b(?:[^\S\r\n]+(?:le|la)\b)?)?'
+    r'[^\S\r\n]*(?:\r?\n[^\S\r\n]*)?["«]?[^\S\r\n]*',
     caseSensitive: false,
   );
 
