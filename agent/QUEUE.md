@@ -1465,7 +1465,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1397 | code | Démo : après un ajout ou un refus, proposer les autres occurrences (décision 339) | P2-1390 | à faire |
 | P2-1398 | code | Démo : l’aperçu au clavier, et la case « Vérifier » retenue (décision 339) | P2-1390 | à faire |
 | P2-1399 | code | Fuite : la colonne de noms d’un tableau « Dossier | Juriste » (décision 339) | - | fusionnée |
-| P2-1400 | code | Fuite : « J. Nom » en signature et derrière « Appelant : » (décision 339) | - | à faire |
+| P2-1400 | code | Fuite : « J. Nom » en signature et derrière « Appelant : » (décision 339) | - | PR ouverte |
 | P2-1401 | code | « Voyez Julie Quorvaux » : le mot de tête lisible, reprise étroite de P2-1324 (décision 339) | - | à faire |
 | P2-1402 | mesure | « Tél. : », « Portable : », « Mail : » prouvent-ils un formulaire ? (décision 339) | - | fusionnée |
 | P2-1403 | code | Un nom seul derrière « Dossier suivi par : », « Contact : » : signalé « à vérifier » (décision 339) | - | à faire |
