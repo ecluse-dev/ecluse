@@ -2295,6 +2295,60 @@ final class NameDetector implements EntityDetector {
     'best regards', 'kind regards', 'regards', 'sincerely', //
   ];
 
+  /// Genres de documents qui ouvrent un titre en capitales (P2-1411), clés sans
+  /// accent. Liste fermée, au singulier et sans les pluriels en « s ».
+  static const Set<String> _tetesDeDocument = {
+    'accord', 'acte', 'affiche', 'agenda', 'annexe', 'appel', 'arret', //
+    'arrete', 'assignation', 'attestation', 'audit', 'autorisation',
+    'avenant', //
+    'avis', 'bail', 'bareme', 'bilan', 'billet', 'bon', 'bordereau',
+    'brevet', //
+    'brochure', 'budget', 'bulletin', 'cahier', 'calendrier', 'carnet', //
+    'carte', 'catalogue', 'certificat', 'charte', 'circulaire', 'clause', //
+    'code', 'compte', 'conclusions', 'conge', 'consigne', 'constat', //
+    'contrat', 'convention', 'convocation', 'courrier', 'cumul',
+    'declaration', //
+    'decision', 'decompte', 'delegation', 'demande', 'depot', 'devis', //
+    'diagnostic', 'diplome', 'directive', 'dossier', 'echeancier', 'enquete', //
+    'entretien', 'etat', 'evaluation', 'expertise', 'facture', 'feuille', //
+    'fiche', 'formulaire', 'grille', 'guide', 'historique', 'inscription', //
+    'inventaire', 'journal', 'jugement', 'justificatif', 'lettre', 'liste', //
+    'livret', 'mandat', 'manuel', 'memoire', 'memo', 'mise', 'mode',
+    'motion', //
+    'note', 'notice', 'notification', 'offre', 'ordonnance', 'ordre', //
+    'planning', 'plan', 'pouvoir', 'preavis', 'prescription', 'prime', //
+    'proces', 'procedure', 'procuration', 'programme', 'projet', 'promesse', //
+    'proposition', 'protocole', 'quittance', 'rapport', 'recapitulatif', //
+    'recours', 'recu', 'registre', 'reglement', 'releve', 'reponse', //
+    'requete', 'resiliation', 'resume', 'saisie', 'schema', 'signalement', //
+    'solde', 'sommation', 'statut', 'suivi', 'synthese', 'tableau', 'tarif', //
+    'ticket', 'titre', 'transmission', 'validation', 'bibliographie', //
+    'consentement', 'questionnaire', 'reclamation', 'recommandation', //
+    'absence', 'accident', 'acompte', 'alerte', 'amendement', 'analyse', //
+    'annuaire', 'assurance', 'avance', 'avertissement', 'balance', //
+    'cession', 'compromis', 'decret', 'depliant', 'diagramme', 'donation', //
+    'etude', 'fichier', 'frais', 'garantie', 'horaire', 'incident', 'index', //
+    'licence', 'memento', 'menu', 'methode', 'modele', //
+    'objectif', 'organigramme', 'passeport', 'permis', 'plainte', //
+    'plaquette', 'preconisation', 'provision', 'rappel', 'recueil', //
+    'referentiel', 'relance', 'remise', 'repertoire', 'reunion', //
+    'roulement', 'seance', 'sinistre', 'situation', 'sommaire', //
+    'testament', 'trame',
+  };
+
+  /// Vrai si [nom], en capitales, se lit comme un titre (« DEVIS ANNUEL ») : un
+  /// genre de document en tête, et aucun prénom connu à sa suite.
+  static bool _estUnTitreDeDocument(String nom) {
+    if (nom != nom.toUpperCase()) return false;
+    final mots = nom.split(_blancDansNom);
+    if (mots.length < 2) return false;
+    var tete = _foldAccents(mots.first.toLowerCase());
+    if (!_tetesDeDocument.contains(tete) && tete.endsWith('s')) {
+      tete = tete.substring(0, tete.length - 1);
+    }
+    return _tetesDeDocument.contains(tete) && !mots.skip(1).any(estPrenomConnu);
+  }
+
   /// Début de ligne de signature qui désigne une structure, non une personne.
   static const List<String> _motsStructure = [
     'Service', 'SERVICE', 'Pôle', 'Direction', 'DIRECTION', 'Équipe',
@@ -8859,6 +8913,11 @@ final class NameDetector implements EntityDetector {
         if ((identical(re, _signature) || identical(re, _signatureSuite)) &&
             name == name.toUpperCase() &&
             name.split(RegExp(r'\s+')).length > 2) {
+          continue;
+        }
+        // P2-1411 : « Cordialement, / DEVIS ANNUEL » est un titre.
+        if ((identical(re, _signature) || identical(re, _signatureSuite)) &&
+            _estUnTitreDeDocument(name)) {
           continue;
         }
         // L'étiquette précède le nom (dernière occurrence : « De : D ») ; la

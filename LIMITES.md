@@ -7110,3 +7110,9 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+**Titre après une formule de politesse (P2-1411).** Sous « Cordialement », une ligne en capitales qui
+commence par un genre de document d'une liste fermée (« DEVIS ANNUEL ») et ne contient aucun prénom connu
+reste lisible. Sur 200 titres écrits à l'aveugle, 29 (14,5 %) sont encore masqués : la liste n'est pas
+complète. **Risque** : une signature en capitales « NOM PRÉNOM » dont le nom est un de ces genres (« Carte »,
+« Bail ») et le prénom inconnu d'Écluse reste en clair.
