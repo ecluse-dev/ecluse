@@ -3501,11 +3501,199 @@ final class NameDetector implements EntityDetector {
     final tout = troisiemes.isEmpty
         ? avecMaitres
         : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+    final dossiers = _nomsApresMotDeDossier(text, tout);
+    final avecDossiers = dossiers.isEmpty
+        ? tout
+        : ([...tout, ...dossiers]..sort((a, b) => a.start - b.start));
     return [
-      for (final e in tout)
+      for (final e in avecDossiers)
         if (!_etiquetteRefSousUnePartie(text, e)) e,
     ];
   }
+
+  /// P2-1451 : « l’affaire Zorvanec », « la succession Quilmarrec », « le
+  /// divorce Brenholec » : le patronyme suit le mot de dossier, sans civilité,
+  /// et partait en clair. Le mot à majuscule qui suit sur la même ligne est
+  /// masqué, avec un second s'il en vient un, sauf mot ordinaire ou épithète
+  /// de dossier. Lecture ajoutée après les autres : elle ne retire rien.
+  static List<DetectedEntity> _nomsApresMotDeDossier(
+      String text, List<DetectedEntity> lus) {
+    final ajouts = <DetectedEntity>[];
+    var suivante = 0;
+    var finPrise = 0;
+    // Les mots de dossier et les entités viennent dans l'ordre du texte.
+    bool libre(int debut, int fin) {
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        finPrise = max(finPrise, lus[suivante++].end);
+      }
+      return finPrise <= debut &&
+          (suivante >= lus.length || lus[suivante].start >= fin);
+    }
+
+    for (final m in _motDeDossier.allMatches(text)) {
+      var debut = m.end;
+      for (var rang = 0; rang < 2; rang++) {
+        final mot = _motApresDossier.matchAsPrefix(text, debut);
+        if (mot == null || !_patronymeDeDossier(mot.group(2)!)) break;
+        final d = mot.end - mot.group(1)!.length;
+        // Déjà lu par une autre règle : rien n'est ajouté ni prolongé.
+        if (!libre(d, mot.end)) break;
+        ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: d,
+          end: mot.end,
+          value: mot.group(1)!,
+          confidence: 0.7,
+        ));
+        debut = mot.end;
+      }
+    }
+    return ajouts;
+  }
+
+  static bool _patronymeDeDossier(String mot) {
+    final bas = mot.toLowerCase();
+    final plat = _foldAccents(bas);
+    return mot.length > 1 &&
+        !epithetesDeDossier.contains(plat) &&
+        !estMotCourant(bas, aussiEs: true) &&
+        !estMotCourant(plat, aussiEs: true) &&
+        !_motsGrammaticaux.contains(plat) &&
+        !_civilitesEtTitres.contains(plat) &&
+        !_particulesCapitales.contains(mot.toUpperCase()) &&
+        !RegExp('^(?:$_moisEtJours)\$').hasMatch(mot) &&
+        !_estStatut(mot) &&
+        !(mot == mot.toUpperCase() && _isExcludedAcronym(mot));
+  }
+
+  static final RegExp _motDeDossier = RegExp(
+      r'(?<![\p{L}\p{N}_-])(?:affaire|succession|divorce)(?![\p{L}\p{N}_-])',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Des blancs sur la même ligne, puis un mot à capitale (particules
+  /// comprises). Le second groupe est le mot sans ses particules.
+  static final RegExp _motApresDossier =
+      RegExp('$_h+((?:$_particules){0,3}($_cap))(?![\\wÀ-ÿ])');
+
+  /// Adjectifs et participes qui qualifient un dossier (« Affaire Classée »).
+  /// Sans accent ; aucun n'est un nom de l'Insee (test) : ceux qui le sont
+  /// (« Grave », « Unique », « Nouvelle »…) restent masqués.
+  static const Set<String> epithetesDeDossier = {
+    'abandonnee',
+    'active',
+    'administrative',
+    'ancienne',
+    'annexe',
+    'annulee',
+    'arbitrale',
+    'archivee',
+    'assignee',
+    'attente',
+    'autre',
+    'bloquee',
+    'cassation',
+    'civile',
+    'classee',
+    'cloturee',
+    'commerciale',
+    'complexe',
+    'conclue',
+    'confidentielle',
+    'conflictuelle',
+    'conjugale',
+    'connexe',
+    'consecutive',
+    'conservee',
+    'contentieuse',
+    'contentieux',
+    'contestee',
+    'contradictoire',
+    'correctionnelle',
+    'courante',
+    'criminelle',
+    'definitive',
+    'delicate',
+    'deposee',
+    'derniere',
+    'difficile',
+    'directe',
+    'disjointe',
+    'enregistree',
+    'enrolee',
+    'entiere',
+    'envisagee',
+    'examinee',
+    'exceptionnelle',
+    'execution',
+    'faute',
+    'fiscale',
+    'fonciere',
+    'houleuse',
+    'immobiliere',
+    'importante',
+    'impossible',
+    'inactive',
+    'inconnue',
+    'initiale',
+    'instruite',
+    'interne',
+    'internationale',
+    'irrecevable',
+    'jointe',
+    'judiciaire',
+    'jugee',
+    'juridique',
+    'legitime',
+    'liquidee',
+    'litigieuse',
+    'majeure',
+    'mineure',
+    'non',
+    'partagee',
+    'partielle',
+    'patrimoniale',
+    'penale',
+    'pendante',
+    'perdue',
+    'plaidee',
+    'pliee',
+    'precedente',
+    'premiere',
+    'prescrite',
+    'principale',
+    'prioritaire',
+    'privee',
+    'prononcee',
+    'provisoire',
+    'publique',
+    'radiee',
+    'recente',
+    'recevable',
+    'refusee',
+    'reglee',
+    'rejetee',
+    'renvoyee',
+    'reouverte',
+    'reportee',
+    'reservee',
+    'resolue',
+    'retiree',
+    'sensible',
+    'simple',
+    'sociale',
+    'suivante',
+    'suivie',
+    'suspendue',
+    'terminee',
+    'testamentaire',
+    'traitee',
+    'transmise',
+    'urgente',
+    'vacante',
+    'validee',
+    'volontaire',
+  };
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
   /// deux premiers mots sont déjà masqués, laissait le troisième en clair. Le

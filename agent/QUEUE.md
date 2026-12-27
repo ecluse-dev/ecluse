@@ -1516,7 +1516,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | à faire |
 | P2-1449 | code | Vocabulaire courant : mots de soin, de planning et épithètes de dossier (décision 347) | - | à faire |
 | P2-1450 | code | Fuite : patronyme seul après « relève … : » et « Transmission : » (décision 347) | P2-1449 | à faire |
-| P2-1451 | code | Fuite : patronyme derrière « affaire », « succession », « divorce » (décision 347) | - | à faire |
+| P2-1451 | code | Fuite : patronyme derrière « affaire », « succession », « divorce » (décision 347) | - | PR ouverte |
 | P2-1452 | code | Score : jamais « faible » quand un indice visible n’est pas compté (décision 347) | - | fusionnée |
 | P2-1453 | code | Score : code postal et année de naissance comptés (décision 347) | P2-1452 | à faire |
 | P2-1454 | code | Score : deux personnes dans le même texte, « non évaluable » (décision 347) | P2-1452 | à faire |
