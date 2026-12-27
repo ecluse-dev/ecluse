@@ -35,8 +35,8 @@ void main() {
   });
 
   test('un mot ordinaire derrière le prénom ne fait pas un nom', () async {
-    expect(
-        await masque('La maladie de Marie Depuis 2019.'), contains('Depuis'));
+    expect(await masque('La maladie de Marie Actuellement stable.'),
+        contains('Actuellement'));
   });
 
   // Les éponymes faits d'un prénom et d'un nom (« Pierre Marie ») étaient déjà

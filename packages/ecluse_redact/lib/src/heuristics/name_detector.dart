@@ -341,8 +341,8 @@ final class NameDetector implements EntityDetector {
   /// Particule en minuscules puis capitale : « Julie de Fabre », « Julie
   /// d'Orval », « Julie van der Zelgof ».
   static final RegExp _suiteAParticule = RegExp(
-    r"[ \t\u00A0\u202F]+(?:(?:de|du|des|van|von|del|della|di|da|ben|el)"
-    r"(?:[ \t\u00A0\u202F]+(?:la|der|den))?[ \t\u00A0\u202F]+|d['’])"
+    r'[ \t\u00A0\u202F]+(?:(?:de|du|des|van|von|del|della|di|da|ben|el)'
+    r'(?:[ \t\u00A0\u202F]+(?:la|der|den))?[ \t\u00A0\u202F]+|d[\'’])'
     r'(?=[A-ZÀ-Þ])',
   );
 
@@ -356,7 +356,7 @@ final class NameDetector implements EntityDetector {
     }
     if (_suiteAParticule.matchAsPrefix(text, prenom.end) != null) return true;
     final suite = _matchNextCapitalizedWord(text, prenom.end);
-    // « maladie de Marie Depuis 2019 » : un mot ordinaire n'est pas un nom.
+    // « maladie de Marie Actuellement » : un mot ordinaire n'est pas un nom.
     return suite != null &&
         !estMotCourant(_foldAccents(
             suite.group(0)!.split(_blancDansNom).last.toLowerCase()));
