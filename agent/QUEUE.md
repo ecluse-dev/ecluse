@@ -1500,7 +1500,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1432 | code | « Ajoute Julie » lisible, reprise de P2-1410 (décision 345) | - | à faire |
 | P2-1433 | code | Fuite : permis de conduire et CNI derrière leur étiquette (décision 345) | - | à faire |
 | P2-1434 | code | Fuite : BIC et numéro de compte derrière leur étiquette, « est le » compris (décision 345) | - | à faire |
-| P2-1435 | code | Fuite : signature à prénom rare entre une formule de clôture et un téléphone (décision 345) | - | à faire |
+| P2-1435 | code | Fuite : signature à prénom rare entre une formule de clôture et un téléphone (décision 345) | - | PR ouverte |
 | P2-1436 | code | Fuite : l’initiale collée au nom dans une signature (décision 345) | - | à faire |
 | P2-1437 | code | Fuite : le prénom rare au-dessus ou au-dessous d’un nom déjà masqué (décision 345) | - | à faire |
 | P2-1438 | code | Démo au téléphone : cases, boutons et liens à 44 points (décision 345) | - | à faire |
