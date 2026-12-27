@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1360, P2-1361, P2-1371, P2-1372
-NOTE DU PILOTE (décision 336) : P2-1346, P2-1347 et P2-1348 sont fusionnées. P2-1334 attend sa sonde. La fiche proposée par P2-1347 attend le sort de #1953.
+LOT : P2-1376, P2-1377, P2-1386, P2-1387
+NOTE DU PILOTE (décision 337) : P2-1371 et P2-1372 sont fusionnées. #1978 (P2-1360) : le pilote corrige « deux personnes côte à côte » après sa sonde, n’y reviens pas. #1979 et #1952 passent à la décision suivante.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1356, P2-1359, P2-1355, P2-1354
-NOTE DU PILOTE (décision 336) : P2-1324, P2-1344 et P2-1341 attendent la leur.
+LOT : P2-1382, P2-1378, P2-1359, P2-1383, P2-1384
+NOTE DU PILOTE (décision 337) : P2-1354 et P2-1355 sont fusionnées. P2-1324, P2-1341, P2-1344 et P2-1356 sont en PR.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -62,7 +62,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-1363, P2-1351, P2-1368, P2-1369
-NOTE DU PILOTE (décision 336) : P2-1349 est fusionnée. Ton arrêt sur P2-1340 était juste. P2-1338 lève un refus : elle attend sa sonde.
+NOTE DU PILOTE (décision 337) : P2-1338 attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
@@ -81,8 +81,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1350, P2-1352, P2-1366, P2-1367
-NOTE DU PILOTE (décision 336) : P2-1339 et P2-1343 sont fusionnées. P2-1318 attend sa sonde.
+LOT : P2-1352, P2-1366, P2-1367, P2-1385
+NOTE DU PILOTE (décision 337) : P2-1350 est fusionnée. #1934 est fermée après sa sonde : reprise en P2-1385.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
 NOTE DU PILOTE (décision 329) : P2-1302 et P2-1303 sont fusionnées : deux mesures très utiles.
@@ -101,8 +101,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1353, P2-1362, P2-1357, P2-1358
-NOTE DU PILOTE (décision 336) : P2-1337 et P2-1342 sont fusionnées. P2-1345 (#1960), corrigée après sa sonde, en attend une seconde. P2-1294 (#1915) attend l’accord du mainteneur.
+LOT : P2-1379, P2-1362, P2-1358, P2-1375, P2-1381, P2-1380
+NOTE DU PILOTE (décision 337) : P2-1353 et P2-1357 sont fusionnées. P2-1379 passe devant : c’est une fuite. P2-1380 attend que P2-1379 soit fusionnée.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
 NOTE DU PILOTE (décision 328) : P2-1189 est fusionnée depuis ta branche. Ouvre la PR de P2-1294 : elle démasque, il lui faut une sonde.
@@ -119,8 +119,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1336, P2-1322, P2-1213, P2-1364, P2-1370, P2-1373
-NOTE DU PILOTE (décision 336) : P2-1323 est fusionnée, ses trois questions vont au mainteneur. P2-1335 attend sa sonde.
+LOT : P2-1374, P2-1364, P2-1370, P2-1373
+NOTE DU PILOTE (décision 337) : P2-1213 est abandonnée, ton arrêt était juste. P2-1322, P2-1335 et P2-1336 attendent leur sonde.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
 NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.
 NOTE DU PILOTE (décision 329) : P2-1304 et P2-1305 sont fusionnées.
