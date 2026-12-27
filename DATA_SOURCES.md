@@ -78,13 +78,6 @@ Licence DREES : voir plus bas (lue sur la page du jeu).
 | `rarity_professions.json` | `Pharmaciens_RPPS_2012-2026.xlsx`, `Chirurgiens-dentistes_RPPS_2012-2026.xlsx`, `Sages-femmes_RPPS_2012-2026.xlsx`, `Pédicures-podologues_RPPS_2018-2026.xlsx` | même jeu DREES/OSAM ; pièces jointes de mêmes noms (`Pharmaciens RPPS 2012-2026.xlsx`, `Chirurgiens-dentistes RPPS 2012-2026.xlsx`, `Sages-femmes RPPS 2012-2026.xlsx`, `Pédicures-podologues RPPS 2018-2026.xlsx`) : présentes dans la liste de la page | idem | idem | idem | idem |
 | `reference_meta.json` | produit par le script | Écluse | sans objet | sans objet | sans objet | sans objet |
 
-## Prénoms d'autres langues : liste écrite par le projet
-
-`packages/ecluse_redact/lib/src/heuristics/prenoms_autres_langues.dart` (P2-1513, décision 359) : 208 prénoms écrits
-par le projet, tirés de `agent/specs/P2-1323-candidats.json.txt` (liste rédigée de mémoire par un modèle, sans source
-extérieure), réduits à ceux que la table de l'Insee ne retient pas au seuil 20. **Aucune donnée tierce** : ni
-Wikidata, ni fichier de personnes. Aucune licence à citer.
-
 ## Identification par le contenu (trois cas qui étaient incertains)
 
 Les fichiers ont été retéléchargés le 25 octobre 2026 depuis les pages ci-dessus
