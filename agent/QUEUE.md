@@ -1552,7 +1552,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1484 | code | Démo, thème sombre : compte, refus et survol lisibles (décision 354) | - | à faire |
 | P2-1485 | code | Démo : annoncer le refus, l’attente et le résultat (décision 354) | - | à faire |
 | P2-1486 | code | Démo : page déclarée en français, en mode standard (décision 354) | - | à faire |
-| P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | à faire |
+| P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | PR ouverte |
 | P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | à faire |
 | P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | à faire |
 | P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | à faire |
