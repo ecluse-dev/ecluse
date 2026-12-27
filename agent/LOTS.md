@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1479, P2-1483, P2-1487, P2-1480, P2-1481, P2-1482
-NOTE DU PILOTE (décision 354) : P2-1467, P2-1468 et P2-1471 sont fusionnées. #2087 (P2-1466) passe à la prochaine décision avec code ; P2-1480 à P2-1482 en dépendent. #2022 est fermée après sa sonde.
+LOT : P2-1480, P2-1481, P2-1482, P2-1508, P2-1509
+NOTE DU PILOTE (décision 357) : P2-1483 et P2-1487 sont fusionnées ; P2-1466 aussi, P2-1480 à P2-1482 sont prenables. #2116 (P2-1479) attend sa sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1411, P2-1469, P2-1477, P2-1475, P2-1474, P2-1476, P2-1470
-NOTE DU PILOTE (décision 353) : P2-1464 est fusionnée. #2075 est fermée après sa sonde : reprise en P2-1477, plus étroite.
+LOT : P2-1497, P2-1495, P2-1499, P2-1498, P2-1500, P2-1411, P2-1470
+NOTE DU PILOTE (décision 357) : P2-1474, P2-1475 et P2-1476 sont fusionnées. #2027 et #2028 sont fermées après leur sonde. P2-1497 d’abord, c’est une fuite.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -61,7 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1491, P2-1492, P2-1478, P2-1488, P2-1489, P2-1493, P2-1462
+LOT : P2-1503, P2-1504, P2-1501, P2-1502, P2-1493
+NOTE DU PILOTE (décision 357) : P2-1462, P2-1488 et P2-1489 sont fusionnées. #2119 (P2-1491), #2108 et #2122 passent à la prochaine décision avec code.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -81,7 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1490, P2-1484, P2-1485, P2-1486, P2-1494
+LOT : P2-1505, P2-1507, P2-1506
+NOTE DU PILOTE (décision 357) : P2-1494 est fusionnée. #2115, #2117, #2118 et #2121 passent à la prochaine décision avec code : pars de `main` une fois qu’elles y sont pour P2-1507.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
@@ -101,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1433, P2-1434, P2-1451, P2-1449, P2-1448, P2-1450
-NOTE DU PILOTE (décision 347) : P2-1420 et P2-1428 sont fusionnées. Finis d’abord les contrôles et la description de #2053 et #2054.
+LOT : P2-1496, P2-1451, P2-1449, P2-1448, P2-1450, P2-1510
+NOTE DU PILOTE (décision 357) : P2-1433 est fusionnée. #2100 est fermée après sa sonde : P2-1496 la resserre.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
 NOTE DU PILOTE (décision 328) : P2-1189 est fusionnée depuis ta branche. Ouvre la PR de P2-1294 : elle démasque, il lui faut une sonde.
