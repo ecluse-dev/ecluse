@@ -68,6 +68,10 @@
       --muted: color-mix(in srgb, var(--c-blanc) 62%, var(--c-marine) 38%);
       --border: color-mix(in srgb, var(--c-blanc) 20%, var(--c-marine) 80%);
 
+      /* P2-1484 : sans ces deux valeurs, le compte, le refus de dépôt et les
+         boutons survolés gardaient leur encre foncée sur fond foncé. */
+      --teal-dark: color-mix(in srgb, var(--c-teal) 45%, var(--c-blanc) 55%);
+      --counter-fg: var(--c-blanc);
       --teal-light: color-mix(in srgb, var(--c-teal) 22%, var(--c-marine) 78%);
       --vert-light: color-mix(in srgb, var(--c-vert) 22%, var(--c-marine) 78%);
 
@@ -328,6 +332,8 @@
     color: var(--accent-contrast);
     border-color: var(--accent);
   }
+
+  .dial-stop.active:hover:not(:disabled) { color: var(--accent-contrast); }
 
   .dial-stop .dot {
     display: inline-block;
