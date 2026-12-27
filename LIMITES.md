@@ -1351,6 +1351,10 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
   sans en-tête, la valeur peut partir en clair.
 - **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
   `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
+- **En-têtes abrégés ou coupés entre guillemets** (P2-1296). « NOM_PAT », « PRE_PAT », « NOMPAT »,
+  « PRENPAT », « PAT_NOM » et une cellule d'en-tête passée à la ligne sont lus, par listes fermées.
+  Un tableau mal formé sous un tel en-tête n'est pas refusé. Une colonne unique (« NOM_PAT » puis des
+  noms) reste en clair. « Patient Name » et « Job Title » en en-tête restent masqués à tort.
 - **Une valeur cachée par le format `"";"";"";""` dans un `.xlsx`.** Elle est lue comme une valeur
   visible, sans le signalement des cases masquées (essai du 20 décembre 2026). Celle que cache le
   format `;;;` ne l'est pas. LibreOffice écrit la première forme quand il convertit la seconde. Le
