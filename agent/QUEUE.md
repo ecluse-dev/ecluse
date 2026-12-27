@@ -1470,7 +1470,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1402 | mesure | « Tél. : », « Portable : », « Mail : » prouvent-ils un formulaire ? (décision 339) | - | fusionnée |
 | P2-1403 | code | Un nom seul derrière « Dossier suivi par : », « Contact : » : signalé « à vérifier » (décision 339) | - | à faire |
 | P2-1404 | code | Sur-masquage : « Imprimante LEXMARK », mots ordinaires absents du vocabulaire (décision 340) | - | à faire |
-| P2-1405 | code | Texte hostile : « 12 rue » suivi de 2 000 espaces bloque 53 secondes (décision 340) | - | à faire |
+| P2-1405 | code | Texte hostile : « 12 rue » suivi de 2 000 espaces bloque 53 secondes (décision 340) | - | PR ouverte |
 | P2-1406 | code | Texte hostile : une longue suite d’initiales, temps quadratique (décision 340) | - | à faire |
 | P2-1407 | code | Fuite : RIB français à clé juste (décision 340) | - | à faire |
 | P2-1408 | code | Fuite : passeport écrit avec des espaces, carte bancaire écrite avec des points (décision 340) | - | à faire |

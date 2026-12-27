@@ -4355,6 +4355,15 @@ hors d'une ressource de personne ; dans `PV1`, un nom écrit seul, sans « ^ »
 **Masqué à tort** : un libellé qui n'est pas un nom dans le `display` d'une
 référence à une personne.
 
+### Longue suite de blancs derrière un début d'adresse (P2-1405)
+
+Jusqu'à P2-1405, « 12 rue » suivi de 2 000 espaces bloquait la lecture 53 s (mesure
+P2-1369). Ce cas se lit maintenant en moins d'une seconde, sans changer ce qui est
+masqué. Il reste une croissance plus rapide que la longueur, faible, quand les espaces
+de la suite sont séparées par plus de 80 tabulations ou espaces insécables. Cette
+correction ne borne pas le temps des autres textes hostiles : un plafond de taille et
+de durée reste à la charge de l'application qui expose Écluse à des textes non choisis.
+
 ## 6. Hors périmètre v0
 
 - Généralisation **automatique** du texte envoyé : le moteur ne généralise
