@@ -1603,7 +1603,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1535 | mesure | PDF : le nom de famille seul sur sa ligne après une cellule repliée (décision 361) | - | fusionnée |
 | P2-1536 | code | Fiche « libellé | valeur » : un prénom seul à droite garde le libellé masqué (décision 361) | - | à faire |
 | P2-1537 | spec | Dossier : « Mme Julie Zorbel » et « Julie Zorbel » sont la même personne (décision 361) | - | à faire |
-| P2-1538 | mesure | Démo : ce que gagnerait un dossier entre deux envois (décision 361) | - | à faire |
+| P2-1538 | mesure | Démo : ce que gagnerait un dossier entre deux envois (décision 361) | - | PR ouverte |
 | P2-1539 | code | Fuite, PRIORITAIRE : un NIR sans sa clé, derrière « NIR : » (décision 363) | - | à faire |
 | P2-1540 | code | NIR, RPPS, IBAN : « espace, tiret, espace » entre les groupes (décision 363) | P2-1539 | à faire |
 | P2-1541 | code | NIR à clé fausse par paires ou chiffre par chiffre, derrière un libellé (décision 363) | P2-1539 | à faire |
