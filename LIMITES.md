@@ -7137,3 +7137,10 @@ nom** (« P. Nom », « J.-P. de Nom ») est masquée, même sans colonne « Nom
 lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 tableaux sans personne inchangés.
 **Coût** : « E. Coli » placé sous un tel en-tête serait masqué (sous « Germe » ou « Molécule », il reste lisible).
 **Pas couvert** : un en-tête hors de la liste, un nom sans initiale sous ces en-têtes, deux personnes dans une cellule.
+
+## « DECT » et « AGENT » dans une signature (P2-1386)
+
+« DECT », « Agent » et « Agente » ne sont rendus lisibles que seuls sur leur ligne, juste sous une ligne « Prénom » ou
+« Prénom NOM » au prénom connu, et si toutes leurs mentions dans le texte ont cette forme. Restent masqués à tort :
+« DECT 4521 » ou « Agent technique » sous un prénom. **Passe en clair** : un patronyme « Agent » ou « Dect » écrit
+seul à la ligne sous le prénom, sans autre mention ni civilité.

@@ -3487,9 +3487,77 @@ final class NameDetector implements EntityDetector {
         ? avecInconnus
         : ([...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start));
     final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
-    if (troisiemes.isEmpty) return avecMaitres;
-    return [...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start);
+    final toutes = troisiemes.isEmpty
+        ? avecMaitres
+        : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+    return _sansMotsDePoste(text, toutes);
   }
+
+  /// P2-1386 : « DECT » ou « AGENT » seul sur sa ligne sous un prénom était lu
+  /// comme le patronyme de ce prénom. Aucun n'est aux fichiers de l'Insee, mais
+  /// un patronyme peut les manquer : la première version (P2-1330) en laissait
+  /// passer derrière une civilité. Le mot n'est donc rendu lisible que si TOUTES
+  /// ses mentions du texte ont cette forme ; une seule autre (« M. Agent »,
+  /// « Nom : Agent », « Julie Agent ») et il reste masqué partout.
+  static List<DetectedEntity> _sansMotsDePoste(
+      String text, List<DetectedEntity> lus) {
+    final mentions = <String, List<Match>>{};
+    for (final m in _motDePoste.allMatches(text)) {
+      (mentions[m.group(0)!.toLowerCase()] ??= []).add(m);
+    }
+    if (mentions.isEmpty) return lus;
+    final lisibles = <int>{
+      for (final liste in mentions.values)
+        if (liste.every((m) => _seulSousUnPrenom(text, m.start, m.end)))
+          for (final m in liste) m.start,
+    };
+    if (lisibles.isEmpty) return lus;
+    return [
+      for (final e in lus)
+        if (e.type != EntityType.nom ||
+            !lisibles.contains(e.start) ||
+            !_motDePoste.hasMatch(e.value) ||
+            e.value.length > 'agente'.length)
+          e,
+    ];
+  }
+
+  static final RegExp _motDePoste = RegExp(
+      r'(?<![\p{L}\p{M}])(?:dect|agente?)(?![\p{L}\p{M}])',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Le mot occupe seul sa ligne, la ligne du dessus est « Prénom » ou
+  /// « Prénom NOM » et rien, deux lignes plus haut, n'annonce une personne.
+  static bool _seulSousUnPrenom(String text, int debut, int fin) {
+    final (debutLigne, ligne) = _ligneAutour(text, debut);
+    if (ligne != text.substring(debut, fin) || debutLigne == 0) return false;
+    final (debutDessus, dessus) = _ligneAutour(text, debutLigne - 1);
+    final m = _prenomPuisNomSeuls.firstMatch(dessus);
+    if (m == null || !_looksLikeKnownFirstName(m.group(1)!)) return false;
+    if (debutDessus == 0) return true;
+    final (_, plusHaut) = _ligneAutour(text, debutDessus - 1);
+    return !plusHaut.endsWith(':') && !_annonceUnePersonne.hasMatch(plusHaut);
+  }
+
+  /// Début et contenu, sans blancs autour, de la ligne qui contient [position].
+  static (int, String) _ligneAutour(String text, int position) {
+    final debut = position == 0 ? 0 : text.lastIndexOf('\n', position - 1) + 1;
+    var fin = text.indexOf('\n', position);
+    if (fin < 0) fin = text.length;
+    return (debut, text.substring(debut, fin).trim());
+  }
+
+  static final RegExp _prenomPuisNomSeuls = RegExp(
+      r"^(\p{Lu}[\p{L}\p{M}'’-]*)(?:[ \t\u00A0\u202F]+\p{Lu}[\p{L}\p{M}'’-]*)?$",
+      unicode: true);
+
+  /// Civilité ou étiquette seule sur sa ligne, avec ou sans point.
+  static final RegExp _annonceUnePersonne = RegExp(
+      r'^(?:m|mr|mme|mlle|monsieur|madame|mademoiselle|dr|docteur|pr|me|'
+      r'ma[iî]tre|noms?|pr[ée]noms?|patiente?|r[ée]sidente?|usag[eè]re?|'
+      r'b[ée]n[ée]ficiaire)\.?$',
+      caseSensitive: false);
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
   /// deux premiers mots sont déjà masqués, laissait le troisième en clair. Le
