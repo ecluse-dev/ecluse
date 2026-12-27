@@ -964,6 +964,15 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
   l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
   colonne « RPPS » (P2-1380).
+  **Autres écritures du RPPS (P2-1518).** Derrière son libellé, un RPPS à clé
+  fausse est aussi masqué quand le libellé est à la ligne précédente, quand le
+  numéro est collé (« RPPS10… »), entre parenthèses, ou coupé par un retour à la
+  ligne (trois chiffres au moins de chaque côté) : de 200 en clair sur 200 à 0
+  (`Ecluse.redact`, graine 1509). **Restent en clair** : un libellé deux lignes
+  plus haut, ou dans une ligne d'en-tête de tableau à plusieurs colonnes ; sous
+  une colonne « RPPS », un numéro coupé ou entre parenthèses ; une coupure qui
+  laisse moins de trois chiffres d'un côté. **Sur-masquage possible** : onze
+  chiffres d'un autre objet placés juste sous une ligne qui finit par « RPPS ».
   **Lecture par OCR (P2-191).** Derrière le même libellé fort, et là
   seulement, sont aussi acceptés : la lettre O ou o pour 0 et l ou I pour 1
   (corps d'un NIR ou d'un RPPS, clé d'un IBAN : « FRO2… » ; le corps d'un IBAN
