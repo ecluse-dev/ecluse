@@ -94,4 +94,10 @@ void main() {
     }
     expect(fautes, isEmpty);
   });
+
+  test('devant une tabulation, le mot reste masqué, son voisin aussi',
+      () async {
+    final r = await Ecluse.redact('Aussi QUILMARREC Zorvanec\tAussi\tJulie');
+    expect(r.maskedText, isNot(contains('QUILMARREC')));
+  });
 }

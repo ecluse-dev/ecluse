@@ -11571,7 +11571,10 @@ final class NameDetector implements EntityDetector {
     if (_isExcludedAcronym(word) ||
         _articleFonction.hasMatch(word) ||
         _motsVoisinsNeutres.contains(word.toLowerCase()) ||
-        motsDeTeteHorsNom.contains(word.toLowerCase().replaceAll('’', "'")) ||
+        // Une tabulation sépare deux cellules : « Aussi⇥Julie » est alors un
+        // nom et un prénom, et le mot masque un nom voisin s'il revient.
+        (motsDeTeteHorsNom.contains(word.toLowerCase().replaceAll('’', "'")) &&
+            !head.substring(match.start + word.length).contains('\t')) ||
         _estSalutation(text, debut + match.start, word)) {
       return null;
     }
