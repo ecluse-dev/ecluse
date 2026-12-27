@@ -4,6 +4,10 @@ import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+// P2-1466 : la table des prénoms rares, lue en src faute d'accès public.
+// ignore: implementation_imports
+import 'package:ecluse_reference/src/prenoms_effectifs_integres.dart'
+    show prenomsRaresIntegres;
 
 import 'adresse_detector.dart';
 import 'casse.dart';
@@ -3750,11 +3754,11 @@ final class NameDetector implements EntityDetector {
     return ajouts;
   }
 
-  /// P2-1435 ajoute « Prénom Nom » en casse de titre quand le prénom n'est
-  /// reconnu nulle part (le fichier compilé s'arrête à l'effectif 20) : les
-  /// deux mots doivent être absents du vocabulaire, la preuve est un
-  /// téléphone, et un nom qui est aussi un mot courant n'est accepté que s'il
-  /// est déjà masqué.
+  /// P2-1466 ajoute « Prénom Nom » en casse de titre quand le prénom est rare
+  /// (5 à 19 naissances à l'Insee, sous le seuil des listes), seul sur sa
+  /// ligne : au-dessus d'un téléphone, derrière un tiret, ou en fin de texte.
+  /// Le fichier est la preuve : sans lui, deux mots inconnus font aussi bien
+  /// une enseigne (P2-1435, fermée pour ce coût).
   ///
   /// P2-1361 : « Arjun DE LA ROCHE-AUBERT », « JOSIANE VAN DEN BERGHE » ou
   /// « Soanig DIALLO » seuls sur leur ligne, au-dessus de coordonnées ou d'une
@@ -3767,13 +3771,19 @@ final class NameDetector implements EntityDetector {
       String text, List<DetectedEntity> lus) {
     if (!text.contains('\n')) return const [];
     final lignes = _ligne.allMatches(text).toList();
-    // La quatrième valeur, non nulle, est le début du nom d'une ligne à
-    // prénom inconnu (P2-1435) ; la cinquième dit si ce nom est courant.
-    final noms = <(int, int, int, int?, bool)>[];
+    // La quatrième valeur marque un prénom rare (P2-1466) ; la cinquième, une
+    // ligne que sa place suffit à désigner (tiret, fin de texte).
+    final noms = <(int, int, int, bool, bool)>[];
+    var derniere = lignes.length - 1;
+    while (derniere > 0 && lignes[derniere].group(0)!.trim().isEmpty) {
+      derniere--;
+    }
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
-      final ligne = brute.trim();
+      var ligne = brute.trim();
       if (ligne.isEmpty || ligne.length > 60) continue;
+      final tiret = _tiretDeSignature.firstMatch(ligne);
+      if (tiret != null) ligne = ligne.substring(tiret.end);
       final m = _prenomParticuleNom.firstMatch(ligne);
       if (m == null) continue;
       final avant = i == 0 ? '' : lignes[i - 1].group(0)!.trim();
@@ -3788,23 +3798,24 @@ final class NameDetector implements EntityDetector {
       }
       final forme =
           particule != null || (!_enCapitales(prenom) && _enCapitales(nom));
-      final connu = forme && _prenomDeSignature(prenom);
+      // Derrière un tiret, seule la règle du prénom rare lit la ligne.
+      final connu = tiret == null && forme && _prenomDeSignature(prenom);
       if (!connu &&
           (particule != null ||
               _enCapitales(prenom) ||
               _enCapitales(nom) ||
+              !_prenomRare(prenom) ||
               !_motInconnu(prenom) ||
               _motDEnseignePossible(prenom))) {
         continue;
       }
       final debut = lignes[i].start + brute.indexOf(ligne);
-      final fin = debut + ligne.length;
       noms.add((
         debut,
-        fin,
+        debut + ligne.length,
         i,
-        connu ? null : fin - nom.length,
-        !connu && (!_motInconnu(nom) || _motDEnseignePossible(nom)),
+        !connu,
+        !connu && (tiret != null || i == derniere),
       ));
     }
     if (noms.isEmpty) return const [];
@@ -3823,32 +3834,31 @@ final class NameDetector implements EntityDetector {
     final ajouts = <DetectedEntity>[];
     var preuve = 0;
     var suivante = 0;
-    for (final (debut, fin, i, nomInconnu, nomCourant) in noms) {
+    for (final (debut, fin, i, rare, placeSuffit) in noms) {
       var borne = lignes[i].end;
       for (var j = i + 1; j < lignes.length && j <= i + 4; j++) {
         if (lignes[j].group(0)!.trim().isEmpty) break;
         borne = lignes[j].end;
       }
-      while (preuve < preuves.length && preuves[preuve] < lignes[i].end) {
-        preuve++;
-      }
-      if (preuve == preuves.length || preuves[preuve] >= borne) continue;
       while (suivante < lus.length && lus[suivante].end <= debut) {
         suivante++;
       }
-      if (nomInconnu != null) {
-        while (telephone < telephones.length &&
-            telephones[telephone] < lignes[i].end) {
-          telephone++;
+      if (!placeSuffit) {
+        if (rare) {
+          while (telephone < telephones.length &&
+              telephones[telephone] < lignes[i].end) {
+            telephone++;
+          }
+          if (telephone == telephones.length ||
+              telephones[telephone] >= borne) {
+            continue;
+          }
+        } else {
+          while (preuve < preuves.length && preuves[preuve] < lignes[i].end) {
+            preuve++;
+          }
+          if (preuve == preuves.length || preuves[preuve] >= borne) continue;
         }
-        if (telephone == telephones.length || telephones[telephone] >= borne) {
-          continue;
-        }
-        var couvert = false;
-        for (var k = suivante; k < lus.length && lus[k].start < fin; k++) {
-          couvert |= lus[k].start <= nomInconnu && nomInconnu < lus[k].end;
-        }
-        if (nomCourant && !couvert) continue;
       }
       var curseur = debut;
       void ajoute(int jusqua) {
@@ -3874,6 +3884,14 @@ final class NameDetector implements EntityDetector {
   }
 
   static bool _enCapitales(String mot) => mot == mot.toUpperCase();
+
+  /// Prénoms d'effectif 5 à 19, lus au premier appel (P2-1466).
+  static final Set<String> _prenomsRares =
+      prenomsRaresIntegres.split('\n').toSet()..remove('');
+
+  static bool _prenomRare(String mot) => _prenomsRares.contains(normName(mot));
+
+  static final RegExp _tiretDeSignature = RegExp('^[—–-][ \t\u00A0]+');
 
   /// Mot que les textes écrivent aussi comme un mot ordinaire (« Côte »,
   /// « Alliance ») ou qui désigne une structure : seul, il ne prouve pas une

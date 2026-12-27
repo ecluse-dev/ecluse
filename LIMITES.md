@@ -7191,12 +7191,13 @@ Mesure sur `Ecluse.redact`, 200 blocs inventés : 43 pas entièrement masqués a
   tout en capitales sans particule, hors des formes de la signature (P2-1346) ; la même ligne sans
   coordonnées ni naissance dessous.
 
-**Prénom inconnu en casse de titre (P2-1435).** « Prénom Nom » seul sur sa ligne est aussi masqué quand le prénom n'est pas
-reconnu (effectif Insee sous 20, ou absent), si les deux mots sont absents du vocabulaire et qu'un **téléphone** suit dans les
-quatre lignes. Sur `Ecluse.redact`, 200 blocs inventés (graine 1435) : 58 pas entièrement masqués avant, 1 après. **Restent
-en clair** : un nom qui est aussi un mot courant, s'il n'est pas déjà lu ; la même ligne sans téléphone ; au milieu d'un
-paragraphe. **Masqué à tort** : une enseigne de deux mots absents du vocabulaire (« Garage Sérénité ») au-dessus d'un
-téléphone : 59 blocs sur 200 d'un jeu d'enseignes écrit après la règle, 9 sur 200 d'un autre.
+**Prénom rare en casse de titre (P2-1466).** « Prénom Nom » seul sur sa ligne, ouvrant un bloc, est aussi masqué quand le
+prénom a de 5 à 19 naissances à l'Insee (sous le seuil des listes) : au-dessus d'un téléphone, derrière un tiret, ou en fin de
+texte. Sur `Ecluse.redact`, 200 signatures inventées (graine 1466, prénoms tirés du fichier hors des listes) : 76 pas
+entièrement masquées avant, 0 après, à chacune des trois places. **Restent en clair** : un prénom absent du fichier (moins de
+5 naissances, ou inventé) ; un prénom qui est aussi un mot courant ; au milieu d'un paragraphe ; au-dessus d'un courriel ou
+d'une adresse seuls ; « Prénom Nom - Fonction ». **Masqué à tort** : deux mots dont le premier est un prénom rare, aux mêmes
+places : 3 blocs de plus sur 194 fins de message neuves, aucun sur 184 enseignes neuves.
 - Masqué à tort (restaurable) : une enseigne ou un titre qui commence par un prénom, avec particule,
   au-dessus de coordonnées (« PIERRE DE TAILLE »).
 

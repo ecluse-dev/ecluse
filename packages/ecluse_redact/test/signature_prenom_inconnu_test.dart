@@ -1,8 +1,8 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
-/// P2-1435 : « Prénom Nom » à prénom absent du fichier compilé (effectif < 20),
-/// seul sur sa ligne au-dessus d'un téléphone. Données inventées.
+/// P2-1466 : « Prénom Nom » à prénom d'effectif Insee 5 à 19, seul sur sa
+/// ligne. Personnes inventées.
 void main() {
   bool couvert(Iterable<(int, int)> empans, int debut, int fin) {
     for (var i = debut; i < fin; i++) {
@@ -11,17 +11,40 @@ void main() {
     return true;
   }
 
-  test('le prénom et le nom inconnus sont masqués, à leur place', () async {
+  Future<void> masque(String avant, String apres) async {
+    final texte = '${avant}Maelanh Quorvaux$apres';
+    final r = await Ecluse.redact(texte);
+    final empans = [for (final e in r.entities) (e.start, e.end)];
+    expect(couvert(empans, avant.length, avant.length + 7), isTrue,
+        reason: texte);
+    expect(couvert(empans, avant.length + 8, avant.length + 16), isTrue,
+        reason: texte);
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+  }
+
+  test('au-dessus d’un téléphone', () async {
     for (final avant in ['', '--\n', 'Merci de votre retour.\n\n']) {
-      final texte = '${avant}Zorvaline Quorvaux\nOrthophoniste\n'
-          '06 39 98 34 21';
+      await masque(avant, '\nOrthophoniste\n06 39 98 34 21');
+    }
+  });
+
+  test('après un tiret, ou en fin de texte', () async {
+    const avant = 'Voici le document demandé.\n\n';
+    for (final tiret in ['— ', '– ', '- ']) {
+      await masque('$avant$tiret', '');
+    }
+    await masque(avant, '');
+    await masque(avant, '\n\n');
+  });
+
+  test('un premier mot hors du fichier des prénoms reste lisible', () async {
+    for (final texte in [
+      'Zorvaline Quorvaux\nAccueil\n06 39 98 34 21',
+      'Voici le document.\n\n— Zorvaline Quorvaux',
+      'Voici le document.\n\nZorvaline Quorvaux',
+    ]) {
       final r = await Ecluse.redact(texte);
-      final debut = avant.length;
-      final empans = [for (final e in r.entities) (e.start, e.end)];
-      expect(couvert(empans, debut, debut + 'Zorvaline'.length), isTrue);
-      expect(couvert(empans, debut + 10, debut + 18), isTrue);
-      expect(r.maskedText, contains('Orthophoniste'));
-      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      expect(r.maskedText, contains('Zorvaline Quorvaux'));
     }
   });
 
@@ -38,16 +61,13 @@ void main() {
     }
   });
 
-  test('sans téléphone, la ligne reste telle qu’avant', () async {
-    for (final suite in ['Devis du mois.', '12 rue des Lilas, 25000 Dole']) {
-      final r = await Ecluse.redact('Zorvaline Quorvaux\n$suite');
-      expect(r.maskedText, startsWith('Zorvaline Quorvaux'));
+  test('au milieu du texte, sans preuve ni tiret, rien ne change', () async {
+    for (final texte in [
+      'Maelanh Quorvaux\nDevis du mois.',
+      'Le matériel vient de chez\nMaelanh Quorvaux\n06 39 98 34 21',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, contains('Maelanh Quorvaux'), reason: texte);
     }
-  });
-
-  test('au milieu d’un paragraphe, la ligne reste telle qu’avant', () async {
-    final r = await Ecluse.redact(
-        'Le matériel vient de chez\nZorvaline Quorvaux\n06 39 98 34 21');
-    expect(r.maskedText, contains('Zorvaline Quorvaux'));
   });
 }

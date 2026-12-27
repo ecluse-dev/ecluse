@@ -21,6 +21,10 @@ import 'dart:convert';
 import 'dart:io';
 
 const int seuil = 20;
+
+/// P2-1466 : effectif minimal des prénoms rares, compilés sans leur effectif
+/// (ils ne servent qu'à reconnaître une signature, jamais au score).
+const int seuilRare = 5;
 const String asset =
     'packages/ecluse_reference/assets/first_names_effectifs.tsv.gz';
 const String sortie =
@@ -32,7 +36,9 @@ String genere() {
       .split('\n');
   var source = '';
   final corps = StringBuffer();
+  final rares = StringBuffer();
   var n = 0;
+  var nRares = 0;
   for (final ligne in lignes) {
     if (ligne.isEmpty) continue;
     if (ligne.startsWith('#')) {
@@ -46,15 +52,20 @@ String genere() {
       stderr.writeln('$asset : ligne illisible, génération refusée.');
       exit(2);
     }
-    if (effectif < seuil) continue;
+    if (effectif < seuilRare) continue;
     if (champs[0].contains("'") ||
         champs[0].contains('\\') ||
         champs[0].contains(r'$')) {
       stderr.writeln('$asset : caractère interdit dans un prénom, refus.');
       exit(2);
     }
-    corps.write("${champs[0]}\t$effectif\n");
-    n++;
+    if (effectif < seuil) {
+      rares.write('${champs[0]}\n');
+      nRares++;
+    } else {
+      corps.write("${champs[0]}\t$effectif\n");
+      n++;
+    }
   }
   if (source.isEmpty) {
     stderr.writeln('$asset : ligne « # Source » absente, génération refusée.');
@@ -77,7 +88,12 @@ String genere() {
       'const int prenomsEffectifsIntegresNombre = $n;\n'
       '\n'
       "/// Table brute, une ligne `PRENOM\\teffectif` par prénom.\n"
-      "const String prenomsEffectifsIntegres = r'''\n$corps''';\n";
+      "const String prenomsEffectifsIntegres = r'''\n$corps''';\n"
+      '\n'
+      '/// P2-1466 : $nRares prénoms d\'effectif cumulé de $seuilRare à '
+      '${seuil - 1}, un par ligne,\n'
+      '/// sans effectif.\n'
+      "const String prenomsRaresIntegres = r'''\n$rares''';\n";
 }
 
 void main(List<String> args) {
