@@ -250,6 +250,21 @@ final class NameDetector implements EntityDetector {
   /// derrière le prénom pour porter le patronyme (« Selon Didier Poulmarch »).
   static const Set<String> _prepositionsHomonymes = {'selon', 'pour'};
 
+  /// Mots de tête absents des trois fichiers de l'INSEE (un test le contrôle) :
+  /// « Ajoute Julie », « Aussi Julie » ne les prennent pas pour un patronyme
+  /// (P2-1410, mesure P2-1383). Liste fermée, en minuscules.
+  static const Set<String> motsDeTeteHorsNom = {
+    'ajoute', 'contacte', 'préviens', 'vois', 'informe', 'relance', //
+    'inscris', 'retire', 'invite', 'rappelle', 'prévois', 'envoie', //
+    'transmets', 'joins', 'accompagne', 'reçois', 'signale', 'vérifie', //
+    'ajoutez', 'notez', 'confirme', 'planifie', 'convoque', 'mets', 'entre', //
+    'envers', 'malgré', 'parmi', 'et', 'donc', 'si', 'quand', 'lorsque', //
+    'aussi', "aujourd'hui", 'ainsi', 'alors', 'encore', 'bientôt', //
+    'toujours', 'parfois', 'surtout', 'seulement', 'ici', 'peut-être', //
+    'vraiment', 'également', 'notamment', 'exceptionnellement', //
+    'autrement', 'cependant', 'pourtant', 'finalement', 'voici', //
+  };
+
   static final RegExp _capitaleInitiale = RegExp('^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]');
 
   /// Étiquettes de cellule (actes et rôles) qu'une tabulation sépare d'un nom
@@ -10942,6 +10957,7 @@ final class NameDetector implements EntityDetector {
     if (_isExcludedAcronym(word) ||
         _articleFonction.hasMatch(word) ||
         _motsVoisinsNeutres.contains(word.toLowerCase()) ||
+        motsDeTeteHorsNom.contains(word.toLowerCase().replaceAll('’', "'")) ||
         _estSalutation(text, debut + match.start, word)) {
       return null;
     }

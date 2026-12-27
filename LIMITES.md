@@ -7110,3 +7110,9 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+**Mot de tête devant un prénom (P2-1410).** Cinquante-quatre mots absents des fichiers de l'Insee
+(« Ajoute », « Contacte », « Aussi », « Parmi »…) restent lisibles devant un prénom. La liste est fermée :
+un autre verbe ou adverbe est encore masqué avec le nom. Les 33 mots de la mesure P2-1383 qui sont aussi
+des noms de l'Insee (« Pour », « Appelle », « Note »…) restent masqués. Une personne dont le nom serait un
+de ces mots, absent de l'Insee, et écrit devant son prénom, garderait ce nom en clair.
