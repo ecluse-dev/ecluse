@@ -66,7 +66,8 @@ final class InitialeLibelleDetector implements EntityDetector {
   /// « Germes présents : E. Coli » n'annonce pas des personnes.
   static final RegExp _listeQualifiee = RegExp(
       '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?'
-      '(?!(?:[Gg]ermes?|[Bb]actéries?|[Ss]ouches?)[ \\t\\u00A0])'
+      '(?!(?:[Gg]ermes?|[Bb]actéries?|[Ss]ouches?|[Ll]evures?|[Pp]arasites?|'
+      '[Vv]accins?|[Vv]itamines?)[ \\t\\u00A0])'
       '(?:[A-Za-zÀ-ÖØ-öø-ÿ’\'-]+[ \\t\\u00A0]+){0,3}'
       '(?:[Pp]r[ée]sente?s?|[Ee]xcus[ée]e?s?|[Aa]bsente?s?|'
       '[Pp]articipante?s?|[Dd]estinataires?)'
@@ -76,7 +77,8 @@ final class InitialeLibelleDetector implements EntityDetector {
       multiLine: true);
 
   static const String _entreDeuxNoms =
-      r'(?:[ \t\u00A0\u202F]*\([^()\n]{0,40}\))?[ \t]*(?:,|;|et)[ \t]*';
+      r'(?:[ \t\u00A0\u202F]*\([^()\n]{0,40}\))?'
+      r'[ \t\u00A0\u202F]*(?:,|;|et)[ \t\u00A0\u202F]*';
 
   // P2-1321 : compte rendu de réunion. Hors des libellés ci-dessus, « J. Nom »
   // restait en clair en puce, derrière un rôle, « Responsable : » ou « → ».
