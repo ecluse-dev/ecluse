@@ -8,7 +8,7 @@ void main() {
       (await Ecluse.redact(texte)).maskedText;
 
   for (final titre in const [
-    'DEVIS ANNUEL',
+    'BILAN ANNUEL',
     'CONTRAT CIVIL',
     'FICHES DOULEUR'
   ]) {
