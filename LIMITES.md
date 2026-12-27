@@ -984,6 +984,13 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   `identifiant_cle_invalide_ocr_test.dart` (13 cas positifs, 12 négatifs)
   est chiffré.
 
+**Guillemet échappé dans une valeur citée (P2-1503).** `Mot de passe : "Ab\"<1;x"` est masqué en entier, avec les
+guillemets droits et simples, et derrière un libellé de clé. **Restent** : entre accents inverses, à travers
+`Ecluse.redact`, une valeur qui porte un blanc reste en partie en clair, échappée ou non (le sas retire les accents
+inverses comme marques Markdown avant la détection ; le détecteur seul la lit) ; une valeur citée de plus de 512
+caractères s'arrête au premier guillemet. Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
+est masquée jusqu'à celle-ci.
+
 ### Identifiants lus avec des lettres d'OCR (P2-268)
 
 `Ecluse.redact` relit les lettres d'OCR (« O » ou « o » pour 0, « l » ou « I »
