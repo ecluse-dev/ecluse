@@ -62,4 +62,36 @@ void main() {
       expect((await Ecluse.redact(texte)).maskedText, attendu);
     });
   }
+
+  // P2-1427 : la place et les capitales ne changent rien.
+  test('en tête, au milieu d’une phrase et en capitales', () async {
+    final fautes = <String>[];
+    for (final mot in NameDetector.motsDeTeteHorsNom) {
+      final tete = '${mot[0].toUpperCase()}${mot.substring(1)}';
+      for (final nom in const ['Julie', 'Julie Zorbavel']) {
+        for (final (avant, m, n, apres) in [
+          ('', tete, nom, ', à la réunion.'),
+          ('La fiche dit ', mot, nom, ' à la réunion.'),
+          ('La fiche dit ', tete, nom, ' à la réunion.'),
+          ('', mot.toUpperCase(), nom.toUpperCase(), ', À LA RÉUNION.'),
+          (
+            'LA FICHE DIT ',
+            mot.toUpperCase(),
+            nom.toUpperCase(),
+            ' À LA RÉUNION.'
+          ),
+        ]) {
+          final texte = '$avant$m $n$apres';
+          final r = (await Ecluse.redact(texte)).maskedText;
+          // En capitales, le « À » qui suit est pris avec le nom, comme sur
+          // `main` : seuls le mot de tête et le nom sont éprouvés ici.
+          if (!r.startsWith('$avant$m [NOM_1]') ||
+              n.split(' ').any(r.contains)) {
+            fautes.add('$texte -> $r');
+          }
+        }
+      }
+    }
+    expect(fautes, isEmpty);
+  });
 }
