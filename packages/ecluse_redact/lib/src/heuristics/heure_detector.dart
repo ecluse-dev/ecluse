@@ -125,6 +125,28 @@ final class HeureDetector {
   static final RegExp _suiteDePlage =
       RegExp('$_e*(?:à|au|jusqu[\'’]à|-|–)$_e*\\p{N}', unicode: true);
 
+  /// Une posologie (P2-1413) : « toutes les 4 à 6 heures ». Le rythme doit
+  /// toucher le premier nombre : un numéro nu devant « à 14 heures »
+  /// (quantième, chambre, fin de téléphone) laisse l'heure masquée.
+  static final RegExp _rythme = RegExp(
+      '(?<![\\p{L}])(?:[Tt]outes$_e+les|[Tt]ous$_e+les)$_e+'
+      '(\\d{1,2})$_e+à$_e+\$',
+      unicode: true);
+  static final RegExp _heureNue =
+      RegExp('^(\\d{1,2})$_e?(?:h|heures?)\$', unicode: true);
+
+  /// Vrai si l'heure [m] ferme un intervalle entre deux prises. Au-delà de
+  /// douze heures, ce peut être un créneau de passage : il reste masqué.
+  bool _estPosologie(RegExpMatch m, String contexte, String text) {
+    final fin = _heureNue.firstMatch(m.group(0)!);
+    final debut = _rythme.firstMatch(contexte);
+    if (fin == null || debut == null) return false;
+    final de = int.parse(debut.group(1)!), a = int.parse(fin.group(1)!);
+    return de < a && a <= 12 && _quartSuit.matchAsPrefix(text, m.end) == null;
+  }
+
+  static final RegExp _quartSuit = RegExp('$_e*\\d', unicode: true);
+
   static final RegExp _petitChiffre = RegExp(r'^[0-5]:\d\d$');
 
   List<DetectedEntity> detect(String text) {
@@ -148,6 +170,7 @@ final class HeureDetector {
     for (final m in _enH.allMatches(text)) {
       if (_suiteSansDoute.matchAsPrefix(text, m.end) != null) continue;
       final contexte = avant(m.start);
+      if (_estPosologie(m, contexte, text)) continue;
       if (_enHMajuscule.hasMatch(m.group(0)!) && _code.hasMatch(contexte)) {
         continue;
       }
@@ -189,7 +212,9 @@ final class HeureDetector {
     for (final m in _enMots.allMatches(text)) {
       // « après 6 heures de travail » : une durée.
       if (_suiteSansDoute.matchAsPrefix(text, m.end) != null) continue;
-      heure(m, avant(m.start));
+      final contexte = avant(m.start);
+      if (_estPosologie(m, contexte, text)) continue;
+      heure(m, contexte);
     }
     sortie
         .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);

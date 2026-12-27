@@ -7110,3 +7110,8 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+**Posologies et option « heures » (P2-1413).** « Toutes les 4 à 6 heures » reste lisible quand « toutes
+les » (ou « tous les ») touche le premier nombre et que le second ne dépasse pas 12. Restent masqués comme
+des heures : « chaque 4 à 6 heures », « toutes les 12 à 24 heures », « de 4 à 6 heures ». Un créneau écrit
+« toutes les 9 à 11 h » serait, lui, lisible.
