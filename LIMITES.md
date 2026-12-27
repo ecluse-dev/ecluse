@@ -3441,6 +3441,16 @@ silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, c
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
 
+**Prose à virgules (P2-1423, reprise étroite de P2-1338).** « Je soussigné X, né le 03/04/1980,⏎demeurant …,⏎
+reconnais … » était refusé comme « tableau de noms » : « né le 03/04/1980 », sans ses chiffres, se lit comme l'en-tête
+« Né le ». Le refus n'est levé que si tout tient à la fois : la première ligne finit par une virgule et porte elle-même
+la date ; « soussigné », « demeurant », « demeure », « reconnais », « atteste », « certifie » ou « déclare » dans les
+trois premières lignes ; chaque ligne suivante du bloc commence par une minuscule et ne porte ni date, ni naissance, ni
+mois, ni deux mots à majuscule de suite ; au-dessus, rien d'autre qu'un titre en capitales d'au moins quatre mots.
+**Encore refusé** (mesuré sur 200 proses inventées : 123 acceptées, 77 refusées) : toute prose qui cite une seconde
+personne par son prénom et son nom, ou une rue « Victor Hugo », sur une ligne suivante. **Risque** : un bloc qui remplit
+toutes ces conditions part avec les noms que la lecture en prose ne reconnaît pas (un patronyme seul).
+
 **Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
 laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
 colonne faite de prénoms (liste de la détection et fichier de l'Insee, mois et jours exceptés) et, à côté, une colonne

@@ -2019,6 +2019,16 @@ List<CelluleNom> _cellulesDeColonnes(
       continue;
     }
     final (sep, colonnes, nbColonnes) = entete;
+    // P2-1338 : voir [_enteteDeProse]. Sans refus, les cellules déjà lues
+    // restent masquées et le tableau s'arrête au rang d'une autre largeur.
+    final prose = !filtrerNoms &&
+        sep == ',' &&
+        text
+            .substring(lignes[i].start, lignes[i].end)
+            .trimRight()
+            .endsWith(',') &&
+        _enteteDeProse(text, lignes[i], sep, colonnes) &&
+        _seLitCommeDeLaProse(text, lignes, i);
     // P2-1070 : un bloc qu'une ligne prouve être un formulaire n'est pas un
     // tableau, ses libellés restent lisibles. Ses noms sont lus par
     // [_valeursDeFormulaire]. Sans preuve, la lecture en tableau reste.
@@ -2103,6 +2113,7 @@ List<CelluleNom> _cellulesDeColonnes(
       final cells = _cellulesDeDonnees(text, l.start, l.end, sep, nbColonnes,
           refuse: (s) => s == null || s.length != 1);
       if (cells == null) {
+        if (prose) break;
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
       if (cells.length != nbColonnes) {
@@ -2128,7 +2139,7 @@ List<CelluleNom> _cellulesDeColonnes(
         }
         // P2-1237 : « Client : X, né le … » n'est pas un en-tête. Les cellules
         // déjà lues restent masquées.
-        if (_toutesDesSaisies(text, lignes, i, j)) break;
+        if (_toutesDesSaisies(text, lignes, i, j) || prose) break;
         // P2-1272 : un second tableau, d'une autre largeur, commence ici.
         // Ce qui précède doit être une liste à en-tête connu, ou un formulaire
         // dont les valeurs sont lues : « Nom ; Quorvaux » pris pour un en-tête
@@ -2177,6 +2188,92 @@ List<CelluleNom> _cellulesDeColonnes(
     i = j;
   }
   return sortie;
+}
+
+/// Une date écrite en chiffres, ou au moins cinq chiffres à la suite.
+final _valeurDansUnEntete = RegExp(
+    r'[0-9]{1,4}[/.\-][0-9]{1,2}[/.\-][0-9]{1,4}|[0-9](?:[ .\-]?[0-9]){4,}');
+
+/// Ce qui fait lire les premières lignes comme de la prose (P2-1423). Liste
+/// fermée : un mot qui n'y est pas garde le refus.
+final _motDeProse = RegExp(
+    r'(?<!\p{L})(?:soussignée?|demeurant|demeure|reconnais|reconna[iî]t|atteste|'
+    r'certifie|déclare)(?!\p{L})',
+    caseSensitive: false,
+    unicode: true);
+
+/// Date ou naissance : un rang qui en porte une peut être une personne.
+final _dateOuNaissance = RegExp(
+    r'[0-9]{1,4}[/.\-][0-9]{1,2}[/.\-][0-9]{1,4}|'
+    r'(?<!\p{L})(?:n[ée]{1,2}s?|naissance|ddn|âgée?s?|ans|janvier|février|'
+    r'mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)'
+    r'(?!\p{L})',
+    caseSensitive: false,
+    unicode: true);
+
+/// Deux mots à majuscule de suite, initiale ou civilité abrégée comprise
+/// (« J. Quorvaux », « Me Martin », « QUORVAUX Julie »).
+final _deuxMajuscules = RegExp(
+    r"(?<!\p{L})\p{Lu}[\p{L}'’\-]*\.?[ \t\u00A0\u202F]+\p{Lu}",
+    unicode: true);
+
+/// Un rang de prose reprend la phrase : il commence par une minuscule. Une
+/// liste de personnes commence par un nom, une puce ou un numéro.
+final _suiteDePhrase = RegExp(r'^[ \t\u00A0\u202F]*\p{Ll}', unicode: true);
+
+/// Titre tout en capitales d'au moins quatre mots (« REÇU POUR SOLDE DE TOUT
+/// COMPTE ») : seule ligne tolérée au-dessus de la prose, dans le même bloc.
+final _titre =
+    RegExp(r"^[\p{Lu}'’\-]+(?: +[\p{Lu}'’\-]+){3,} *$", unicode: true);
+
+/// Vrai si le bloc dont la ligne [i] ouvre la lecture est de la prose
+/// (P2-1423, sonde de #1965 : des listes sans en-tête partaient avec leurs
+/// noms) : un mot de prose dans les trois premières lignes, chaque rang suivant
+/// commençant par une minuscule, sans date, naissance ni deux mots à majuscule
+/// de suite, et rien au-dessus qu'un titre. Dans le doute, faux : le refus
+/// reste.
+bool _seLitCommeDeLaProse(String text, List<CelluleNom> lignes, int i) {
+  String ligne(int k) => text.substring(lignes[k].start, lignes[k].end);
+  if (i > 0) {
+    final dessus = ligne(i - 1);
+    if (dessus.trim().isNotEmpty &&
+        (!_titre.hasMatch(dessus) ||
+            (i > 1 && ligne(i - 2).trim().isNotEmpty))) {
+      return false;
+    }
+  }
+  var marque = false;
+  for (var k = i; k < lignes.length; k++) {
+    final l = ligne(k);
+    if (l.isEmpty) break;
+    if (k < i + 3 && _motDeProse.hasMatch(l)) marque = true;
+    if (k > i &&
+        (!_suiteDePhrase.hasMatch(l) ||
+            _dateOuNaissance.hasMatch(l) ||
+            _deuxMajuscules.hasMatch(l))) {
+      return false;
+    }
+  }
+  return marque;
+}
+
+/// Vrai si chaque cellule de [ligne] prise pour un nom de colonne porte une
+/// valeur (P2-1338). « né le 03/04/1980 », sans ses chiffres, se lit comme la
+/// colonne « Né le » : la prose d'un solde de tout compte, dont les lignes
+/// finissent par des virgules, passait pour un tableau et était refusée ; la
+/// première doit donc finir par une virgule. Une liste sans en-tête
+/// (« QUORVAUX, né le 03/04/1950, chambre 3 ») commence de même :
+/// [_seLitCommeDeLaProse] la garde refusée. Ne sert qu'aux colonnes de dates et
+/// de numéros : le refus d'un tableau de noms ne change pas.
+bool _enteteDeProse(
+    String text, CelluleNom ligne, String sep, List<int> colonnes) {
+  final cellules = _cellulesDEntete(text, ligne.start, ligne.end, sep,
+          text.substring(ligne.start, ligne.end))
+      .$1!;
+  return colonnes.every((k) {
+    final c = _interieur(text, cellules[k]);
+    return _valeurDansUnEntete.hasMatch(text.substring(c.start, c.end));
+  });
 }
 
 /// Une saisie « libellé : valeur », puce et gras compris : deux-points entouré
