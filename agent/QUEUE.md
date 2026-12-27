@@ -1487,7 +1487,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1419 | spec | Date de naissance déduite d’un âge : ce qu’il reste à faire (décision 343) | - | à faire |
 | P2-1420 | mesure | Trois formes de fuite du cinquième corpus : relève, prénom seul, liste derrière une semaine (décision 343) | - | à faire |
 | P2-1421 | code | « MARIE DURAND REFUS » : mots d’une transmission pris pour un troisième nom (décision 343) | - | à faire |
-| P2-1422 | mesure | Démo : combien de temps attend-on chaque document ? (décision 343) | - | à faire |
+| P2-1422 | mesure | Démo : combien de temps attend-on chaque document ? (décision 343) | - | PR ouverte |
 | P2-1423 | code | La prose à virgules n’est plus refusée comme un tableau, reprise étroite de P2-1338 (décision 344) | - | à faire |
 | P2-1424 | mesure | Fichiers hostiles : temps et mémoire de lecture (décision 344) | - | PR ouverte |
 | P2-1425 | mesure | Cartes, comptes et pièces d’identité : ce qui reste en clair après P2-1407 à P2-1409 (décision 344) | - | PR ouverte |
