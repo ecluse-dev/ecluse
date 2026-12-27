@@ -3755,6 +3755,15 @@ final class NameDetector implements EntityDetector {
         // masqué, c'est peut-être un nom.
         return (fin, _premierMotInconnu(text, debut, e.end));
       }
+      // P2-1334 : « A MAL DORMI », « EST SORTIE » derrière le nom.
+      final apresParticipe = _peutFinirUnPatronyme(mots[i - 1].group(0)!)
+          ? _finDeTempsCompose(text, debut)
+          : null;
+      if (apresParticipe != null) {
+        // Seuls l'auxiliaire et le participe sont rendus : tout mot qui les
+        // suit dans l'empan reste masqué, c'est peut-être un nom.
+        return (fin, _motSuivantDansEmpan(text, apresParticipe, e.end));
+      }
       if (!_finDeNom(text, debut, prenomsSeuls)) continue;
       if (_queueSansNom(text, debut, e.end)) return (fin, null);
       // P2-1039 : « DEMANDE LE GOFF » a la forme de « DEMANDE LE KINÉ ». Le
@@ -3768,6 +3777,401 @@ final class NameDetector implements EntityDetector {
       return null;
     }
     return null;
+  }
+
+  /// Le premier mot écrit entre [debut] et [fin], ponctuation seule exclue.
+  static int? _motSuivantDansEmpan(String text, int debut, int fin) {
+    if (debut >= fin) return null;
+    for (final m in _motSepare.allMatches(text.substring(debut, fin))) {
+      if (_motNu(m.group(0)!).isNotEmpty) return debut + m.start;
+    }
+    return null;
+  }
+
+  /// P2-1334 : la position qui suit le participe quand le mot à [debut] ouvre
+  /// « A », « N'A » ou « EST » + participe (« MAL » ou « BIEN » entre les
+  /// deux), sinon `null`. L'auxiliaire est écrit nu : « A. » est une initiale.
+  /// Vrai même derrière un prénom seul : « A » n'est pas le patronyme de
+  /// « MME ROSE A CHUTÉ ».
+  static int? _finDeTempsCompose(String text, int debut) {
+    final borne = debut + 60 > text.length ? text.length : debut + 60;
+    final mots = _motSepare
+        .allMatches(text.substring(debut, borne).split('\n').first)
+        .take(3)
+        .toList();
+    String bas(int i) => mots[i].group(0)!.toLowerCase().replaceAll('’', "'");
+    if (mots.length < 2 || !const {'a', "n'a", 'est'}.contains(bas(0))) {
+      return null;
+    }
+    var i = 1;
+    if (mots.length > 2 && (bas(1) == 'mal' || bas(1) == 'bien')) i = 2;
+    if (!_estParticipeRendu(_sansPonctuation(bas(i)))) return null;
+    return debut + mots[i].end;
+  }
+
+  /// Un participe (irrégulier, ou forme en « -é » d'un verbe connu) **absent**
+  /// des fichiers INSEE des noms et des prénoms. « VENU », « VU », « MANGÉ »
+  /// sont aussi des noms de famille : « NOM A VENU » peut être une personne,
+  /// ils restent masqués avec ce qui les précède (sonde de #1806).
+  static bool _estParticipeRendu(String mot) {
+    if (!_participeEntier.hasMatch(mot) ||
+        _participesAuFichierInsee.contains(_foldAccents(mot)) ||
+        _looksLikeKnownFirstName(mot)) {
+      return false;
+    }
+    final base = mot.replaceFirst(RegExp(r'(?<=é)e?s?$'), '');
+    if (!base.endsWith('é')) return true;
+    final present = '${base.substring(0, base.length - 1)}e';
+    return base == 'été' ||
+        _participes.contains(base) ||
+        _participeEtreEntier.hasMatch(mot) ||
+        verbesConjuguesCourants.contains(present) ||
+        _verbesDeSoin.contains(present);
+  }
+
+  static final RegExp _participeEntier = RegExp('^$_participe\$');
+  static final RegExp _participeEtreEntier = RegExp('^$_participeEtre\$');
+
+  /// Participes écrits, sans accent, comme un nom ou un prénom des fichiers
+  /// INSEE (ou comme un mot d'un nom composé). `ecluse_redact` ne lit pas ces
+  /// fichiers : la liste est fermée, et un test la confronte à eux.
+  static const Set<String> _participesAuFichierInsee = {
+    'abime',
+    'aidee',
+    'aime',
+    'aimes',
+    'ajuste',
+    'alle',
+    'allee',
+    'alles',
+    'allonge',
+    'apparu',
+    'appelle',
+    'arrache',
+    'arrive',
+    'attache',
+    'baigne',
+    'baisse',
+    'bloque',
+    'bouge',
+    'bouges',
+    'branche',
+    'brode',
+    'brosse',
+    'brosses',
+    'brule',
+    'bu',
+    'bue',
+    'bues',
+    'bus',
+    'cache',
+    'calme',
+    'calmes',
+    'casse',
+    'casses',
+    'cesse',
+    'cesses',
+    'chante',
+    'choisi',
+    'choisie',
+    'choisis',
+    'choque',
+    'cite',
+    'citee',
+    'clame',
+    'cloue',
+    'commis',
+    'compare',
+    'compte',
+    'concu',
+    'conseille',
+    'controle',
+    'couche',
+    'coupe',
+    'coupee',
+    'coute',
+    'couvert',
+    'cramponne',
+    'creve',
+    'crie',
+    'cru',
+    'crue',
+    'crus',
+    'cuisine',
+    'cuit',
+    'danse',
+    'decolle',
+    'degage',
+    'dejeune',
+    'demande',
+    'demandes',
+    'demeure',
+    'depasse',
+    'deplace',
+    'deplus',
+    'depose',
+    'desarmes',
+    'designe',
+    'dessine',
+    'detaille',
+    'detruit',
+    'devance',
+    'devine',
+    'devines',
+    'devore',
+    'dine',
+    'dinee',
+    'dit',
+    'dite',
+    'donne',
+    'donnee',
+    'donnes',
+    'douche',
+    'doute',
+    'dresse',
+    'du',
+    'due',
+    'dus',
+    'echappe',
+    'equipe',
+    'espere',
+    'esquive',
+    'estime',
+    'etale',
+    'etame',
+    'ete',
+    'etes',
+    'exauce',
+    'exaucee',
+    'exile',
+    'expedie',
+    'fabrique',
+    'fache',
+    'faches',
+    'fait',
+    'fatigue',
+    'fausse',
+    'feint',
+    'feinte',
+    'ferme',
+    'fete',
+    'fini',
+    'flatte',
+    'forme',
+    'fouille',
+    'fouillee',
+    'freine',
+    'gagne',
+    'gagnes',
+    'garde',
+    'gardes',
+    'gene',
+    'genee',
+    'genes',
+    'gere',
+    'goute',
+    'goutes',
+    'gratte',
+    'hai',
+    'haie',
+    'haies',
+    'hais',
+    'heurte',
+    'hurle',
+    'inquiete',
+    'jette',
+    'joint',
+    'joue',
+    'juge',
+    'juges',
+    'jure',
+    'laisse',
+    'lave',
+    'laves',
+    'leche',
+    'leches',
+    'leve',
+    'levee',
+    'loge',
+    'loges',
+    'lu',
+    'mange',
+    'manges',
+    'manifeste',
+    'manque',
+    'maquille',
+    'marche',
+    'marches',
+    'marque',
+    'marques',
+    'melange',
+    'mendie',
+    'mene',
+    'menes',
+    'merite',
+    'miaule',
+    'mis',
+    'miss',
+    'mixe',
+    'monte',
+    'montee',
+    'montes',
+    'montre',
+    'mort',
+    'morte',
+    'mortes',
+    'mouille',
+    'nages',
+    'ne',
+    'nee',
+    'nees',
+    'nes',
+    'nie',
+    'nies',
+    'nomme',
+    'note',
+    'offre',
+    'oublie',
+    'ouvre',
+    'paries',
+    'parle',
+    'partage',
+    'partie',
+    'parus',
+    'parvenu',
+    'passe',
+    'passee',
+    'patiente',
+    'paye',
+    'peigne',
+    'peinte',
+    'penche',
+    'pense',
+    'pensee',
+    'perce',
+    'perdu',
+    'pese',
+    'picore',
+    'plu',
+    'plus',
+    'pompe',
+    'pompee',
+    'porte',
+    'portes',
+    'pose',
+    'pousse',
+    'pratique',
+    'prie',
+    'pris',
+    'prise',
+    'priss',
+    'procedes',
+    'promis',
+    'promise',
+    'prononce',
+    'propose',
+    'prouve',
+    'prouvee',
+    'pue',
+    'pus',
+    'quitte',
+    'rale',
+    'range',
+    'rangee',
+    'ranime',
+    'rate',
+    'redoute',
+    'regle',
+    'remache',
+    'remis',
+    'remise',
+    'remonte',
+    'rendu',
+    'renoue',
+    'reste',
+    'restes',
+    'retourne',
+    'retrouve',
+    'reve',
+    'reveille',
+    'revenu',
+    'rie',
+    'ries',
+    'rigole',
+    'ris',
+    'saigne',
+    'saignes',
+    'saisi',
+    'sauve',
+    'sauvee',
+    'secoue',
+    'seme',
+    'senti',
+    'sentis',
+    'serre',
+    'serree',
+    'serres',
+    'servie',
+    'servies',
+    'signe',
+    'signes',
+    'souffre',
+    'souhaite',
+    'soulage',
+    'soulages',
+    'souri',
+    'sourie',
+    'souris',
+    'su',
+    'sue',
+    'surprise',
+    'surveille',
+    'sus',
+    'tarde',
+    'tenu',
+    'termine',
+    'tire',
+    'tires',
+    'tombe',
+    'touche',
+    'touches',
+    'tourne',
+    'tournes',
+    'tranche',
+    'travaille',
+    'tremble',
+    'trompe',
+    'trouble',
+    'trouve',
+    'valide',
+    'veille',
+    'venu',
+    'venus',
+    'vole',
+    'voulu',
+    'vu',
+    'vue',
+  };
+
+  /// Pour le seul test qui confronte la règle aux fichiers INSEE.
+  static bool participeRenduPourTest(String mot) => _estParticipeRendu(mot);
+
+  /// Toutes les formes que la règle pourrait rendre, pour le même test.
+  static Iterable<String> get participesCandidatsPourTest sync* {
+    final racines = <String>{
+      ..._participes,
+      'été',
+      for (final verbe in {...verbesConjuguesCourants, ..._verbesDeSoin})
+        if (verbe.endsWith('e')) '${verbe.substring(0, verbe.length - 1)}é',
+      for (final m
+          in RegExp(r'[a-zà-ÿ]{2,}').allMatches('$_participe $_participeEtre'))
+        m.group(0)!,
+    };
+    for (final racine in racines) {
+      for (final accord in const ['', 'e', 's', 'es']) {
+        yield '$racine$accord';
+      }
+    }
   }
 
   /// « M. MARTIN NE DOIT PAS SORTIR », « MME ROSE N'A RIEN MANGÉ » : beaucoup de
