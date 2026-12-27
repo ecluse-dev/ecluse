@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show Random, max;
+import 'dart:math' show Random, max, min;
 
 import 'package:ecluse_audit/ecluse_audit.dart'
     show AuditChain, FormesAudit, JournalAudit;
@@ -1606,16 +1606,22 @@ abstract final class Ecluse {
                   (e.value.endsWith('_') || e.value.endsWith('-')))
                 e,
           ];
-    List<DetectedEntity> finale(List<DetectedEntity> principale) =>
-        detectors == null
-            ? _avecEtablissementsAjoutes(
+    final secretsEnCode = detectors != null
+        ? const <DetectedEntity>[]
+        : await _secretsEnCode(text);
+    List<DetectedEntity> finale(List<DetectedEntity> principale) => detectors ==
+            null
+        ? _avecSecretsEnCode(
+            text,
+            _avecEtablissementsAjoutes(
                 text,
                 secretsBruts.isEmpty
                     ? principale
                     : resolveOverlaps([...principale, ...secretsBruts]),
                 const EtablissementDetector(lectureAjoutee: true).detect(vue),
-                ramener)
-            : principale;
+                ramener),
+            secretsEnCode)
+        : principale;
 
     final surLeTexte =
         identical(vue, text) ? entites : [for (final e in entites) ramener(e)];
