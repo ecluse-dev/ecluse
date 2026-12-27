@@ -40,6 +40,12 @@ void main() {
     }
   });
 
+  test('derrière une initiale, le nom déjà lu n\'est pas découpé', () async {
+    final sortie = await masque('Pierre L. Petit ALLARD Rose\tpour.');
+    expect(sortie, isNot(contains('. [')));
+    expect(sortie, isNot(contains('Petit')));
+  });
+
   test('un logiciel inconnu pris à tort n\'est pas appris au dossier',
       () async {
     final dossier = Dossier();

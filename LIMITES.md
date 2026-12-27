@@ -1644,7 +1644,7 @@ listes de prénoms. **Sur-masquage accepté** (réponse du pilote) : un logiciel
 un produit inconnu devant des capitales est masqué avec elles (« Orbis PHOENIX »), de même
 qu'un mot ordinaire que le vocabulaire courant ne connaît pas (« Antenne CURIE »). La
 restauration rend le texte ; rien n'est appris au dossier. **Restent en clair** : un prénom
-qui est aussi un mot ordinaire ou un mot de lieu, un prénom de trois lettres ou un nom de
+qui est aussi un mot ordinaire ou un mot de lieu, un prénom écrit derrière une initiale, un prénom de trois lettres ou un nom de
 deux lettres absents des listes, et le nom seul repris plus loin ou dans la pièce suivante. Le
 second fichier généré, `vocabulaire_ambigu.dart`, dépend des textes du dépôt. Test :
 `nom_prenom_inconnu_capitales_test.dart`.

@@ -3383,8 +3383,12 @@ final class NameDetector implements EntityDetector {
     for (final m in paires) {
       final prenom = m.group(1)!;
       final nom = m.group(2)!;
+      // « Pierre L. Petit ALLARD » : derrière une initiale, le mot est déjà un
+      // patronyme, et le prendre pour un prénom découpait le nom déjà lu.
       if (!_peutEtrePrenomInconnu(prenom) ||
-          !_peutEtrePatronymeEnCapitales(nom)) {
+          !_peutEtrePatronymeEnCapitales(nom) ||
+          _initialeDevant
+              .hasMatch(text.substring(max(0, m.start - 5), m.start))) {
         continue;
       }
       final finPrenom = m.start + prenom.length;
