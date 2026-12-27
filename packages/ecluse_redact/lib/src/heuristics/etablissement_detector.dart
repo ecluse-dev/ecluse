@@ -1880,6 +1880,10 @@ final class EtablissementDetector implements EntityDetector {
       final saut = e.start + i;
       final debutDeLigne = text.lastIndexOf('\n', saut - 1) + 1;
       final ligne = text.substring(debutDeLigne, saut);
+      // P2-1311 : « Tél. 03 … » sous un établissement est une étiquette.
+      if (_ligneDeContact.matchAsPrefix(text, saut + 1) != null) {
+        return _coupe(text, e, saut);
+      }
       for (final sep in const [';', '\t', '|']) {
         final finSuivante = text.indexOf('\n', saut + 1);
         final suivante = text.substring(
@@ -1890,18 +1894,30 @@ final class EtablissementDetector implements EntityDetector {
             !sontDeuxRangs(ligne, suivante, sep)) {
           continue;
         }
-        final valeur = text.substring(e.start, saut).trimRight();
-        return DetectedEntity(
-          type: e.type,
-          start: e.start,
-          end: e.start + valeur.length,
-          value: valeur,
-          confidence: e.confidence,
-          tier: e.tier,
-          provenance: e.provenance,
-        );
+        return _coupe(text, e, saut);
       }
     }
     return e;
+  }
+
+  /// Étiquette « Tél », « Téléphone » ou « Fax » suivie de son numéro. « Tel »,
+  /// « Port » et « Mail » n'y sont pas : ce sont des noms des fichiers de
+  /// l'Insee, qui ne redeviennent pas lisibles sans décision du mainteneur.
+  static final RegExp _ligneDeContact = RegExp(
+    r'[ \t\u00A0\u202F]*(?:Tél|Téléphone|TÉL|TÉLÉPHONE|Fax|FAX)'
+    r'[ \t\u00A0\u202F]*\.?[ \t\u00A0\u202F]*(?::|\(?(?:\+|0)\d)',
+  );
+
+  static DetectedEntity _coupe(String text, DetectedEntity e, int saut) {
+    final valeur = text.substring(e.start, saut).trimRight();
+    return DetectedEntity(
+      type: e.type,
+      start: e.start,
+      end: e.start + valeur.length,
+      value: valeur,
+      confidence: e.confidence,
+      tier: e.tier,
+      provenance: e.provenance,
+    );
   }
 }
