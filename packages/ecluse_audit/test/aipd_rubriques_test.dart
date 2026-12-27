@@ -319,10 +319,10 @@ void main() {
   });
 
   group('vocabulaire et reformulations prudentes', () {
-    test('versionTextesAipd vaut 2', () {
-      expect(versionTextesAipd, 2);
+    test('versionTextesAipd vaut 3', () {
+      expect(versionTextesAipd, 3);
       expect(AipdRendu.markdown(exports['plein']!),
-          contains('Textes types : version 2'));
+          contains('Textes types : version 3'));
     });
 
     test('« appels » partout : le mot « entrées » n\'est plus un compte', () {

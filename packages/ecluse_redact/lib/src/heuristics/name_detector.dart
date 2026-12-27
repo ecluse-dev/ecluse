@@ -3537,9 +3537,127 @@ final class NameDetector implements EntityDetector {
         ? avecSeuls
         : ([...avecSeuls, ...inconnus]..sort((a, b) => a.start - b.start));
     final maitres = _nomsDeMaitre(text, avecInconnus);
-    if (maitres.isEmpty) return avecInconnus;
-    return [...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start);
+    final avecMaitres = maitres.isEmpty
+        ? avecInconnus
+        : ([...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start));
+    final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
+    if (troisiemes.isEmpty) return avecMaitres;
+    return [...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
+  /// deux premiers mots sont déjà masqués, laissait le troisième en clair. Le
+  /// troisième n'est ajouté que s'il n'est ni un mot courant, ni un verbe, ni
+  /// un mot de document ou de structure : « PAUL MARTIN ABSENT » reste lisible.
+  /// Aucune ligne n'est ouverte par cette règle : sans les deux mots déjà lus,
+  /// elle ne masque rien.
+  static List<DetectedEntity> _troisiemesMotsEnCapitales(
+      String text, List<DetectedEntity> lus) {
+    final ajouts = <DetectedEntity>[];
+    var suivante = 0;
+    var finPrise = 0;
+    // Lignes et entités viennent dans l'ordre du texte : un seul passage.
+    bool couvert(int debut, int fin) {
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        if (lus[suivante].type == EntityType.nom) {
+          finPrise = max(finPrise, lus[suivante].end);
+        }
+        suivante++;
+      }
+      return finPrise >= fin;
+    }
+
+    for (final l in _ligne.allMatches(text)) {
+      final brute = l.group(0)!;
+      final ligne = brute.trim();
+      if (ligne.isEmpty || ligne.length > 60) continue;
+      final m = _troisMotsEnCapitales.firstMatch(ligne);
+      if (m == null) continue;
+      final debut = l.start + brute.indexOf(ligne);
+      final troisieme = m.group(3)!;
+      final debutTroisieme = debut + ligne.length - troisieme.length;
+      final premier = m.group(1)!;
+      final second = m.group(2)!;
+      if (!couvert(debut, debut + premier.length)) continue;
+      final debutSecond = debut + ligne.indexOf(second, premier.length);
+      if (!couvert(debutSecond, debutSecond + second.length)) continue;
+      // Couvert en partie ou en entier par une autre lecture : rien à ajouter.
+      if (couvert(debutTroisieme, debutTroisieme + 1)) continue;
+      if (suivante < lus.length &&
+          lus[suivante].start < debutTroisieme + troisieme.length) {
+        continue;
+      }
+      if (_motDEnseigne.hasMatch(premier) ||
+          _motDEnseigne.hasMatch(second) ||
+          !_patronymePossibleEnTroisieme(troisieme)) {
+        continue;
+      }
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debutTroisieme,
+        end: debutTroisieme + troisieme.length,
+        value: troisieme,
+        confidence: 0.5,
+      ));
+    }
+    return ajouts;
+  }
+
+  static bool _patronymePossibleEnTroisieme(String mot) {
+    final plat = _plat(mot);
+    // Trois lettres ou moins (« RDV », « ASH ») et finale en « É »
+    // (« SIGNÉ », « HOSPITALISÉE ») : sigles et participes. « ANDRÉ » en
+    // troisième mot reste alors lisible, comme avant cette règle.
+    return plat.length > 3 &&
+        !_finEnEAigu.hasMatch(mot) &&
+        !_jamaisEnTroisieme.contains(plat) &&
+        !estMotCourant(mot.toLowerCase(), aussiEs: true) &&
+        !estMotCourant(plat, aussiEs: true) &&
+        !estMotNeutre(mot.toLowerCase()) &&
+        !_estStatut(mot) &&
+        !estVerbeConjugue(mot.toLowerCase()) &&
+        !nomsCommunsSujet.contains(plat) &&
+        !motsDeDocument.contains(plat) &&
+        !_etatsDeVeuve.contains(plat) &&
+        !_motsApresParente.contains(plat) &&
+        !_neProlongePasUnNom.contains(plat) &&
+        !_metiersSansPatronyme.contains(plat) &&
+        _patronymeDeSignature(mot);
+  }
+
+  static final RegExp _finEnEAigu = RegExp(r'(?:É|é)(?:E|e)?(?:S|s)?$');
+
+  /// Ce qui se note après un nom dans une transmission, un planning ou une
+  /// liste et que les autres vocabulaires ne portent pas. Liste fermée, écrite
+  /// d'après la langue ; un mot absent d'ici est masqué avec le nom (perte de
+  /// lisibilité, pas une fuite). Sans accent, minuscules.
+  static final Set<String> _jamaisEnTroisieme =
+      ('admis admise aile apres arrivee avant conge conges chambre depart '
+              'devis entree entrant etage fille fils fini finie frere jour '
+              'isolement niveau nuit ortho parti partie pasa present presente '
+              'rappel retour sortant sortante sortie soeur ssiad urgent urgente '
+              'usld ehpad fait faite absent absente malade matin soir repos '
+              'garde astreinte secteur unite mecs esat savs sessad camsp cmpp '
+              'ergo kine kinesitherapie podologue coiffeur permission hospice '
+              'urgences bloc reveil anniversaire transport ambulance taxi '
+              'lunettes chaussures appareil dentier linge argent tabac '
+              'promenade activite atelier gouter diner dejeuner petitdejeuner '
+              'coucher lever change mobilisation prevention escarre pansement '
+              'pansements prelevement analyse vaccin grippe covid fievre '
+              'douleur diarrhee constipation hydratation perfusion sonde '
+              'oxygene aerosol insuline morphine surveillance prescription '
+              'commander prevenir rappeler contacter attendre revoir faire '
+              'venir partir demain hier moins stable aggravation amelioration '
+              'normal correct difficile opposant confus anxieux deambule '
+              'somnolent debout assis autonome dependant marche fauteuil '
+              'deambulateur canne barrieres')
+          .split(' ')
+          .toSet();
+
+  static final RegExp _troisMotsEnCapitales = RegExp(
+      r"^(\p{Lu}[\p{Lu}'’-]+)[ \t\u00A0]+(\p{Lu}[\p{Lu}'’-]+)[ \t\u00A0]+"
+      r"(\p{Lu}[\p{Lu}'’-]+)$",
+      unicode: true);
 
   /// Un mot à capitale initiale, puis un NOM en capitales (particules et second
   /// nom compris). Quatre lettres au moins pour chacun : le vocabulaire
