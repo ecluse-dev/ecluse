@@ -1470,10 +1470,12 @@ final class AdresseDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     try {
-      return _avecNumeroAvant(
+      return _avecColonnes(
           text,
-          _sansCodes(text,
-              _avecEtrangeres(text, _avecComplements(text, _lues(text)))));
+          _avecNumeroAvant(
+              text,
+              _sansCodes(text,
+                  _avecEtrangeres(text, _avecComplements(text, _lues(text))))));
     } finally {
       // P2-1217 : les clés disent les départements des adresses lues.
       _communesLues.clear();
@@ -1555,6 +1557,67 @@ final class AdresseDetector implements EntityDetector {
       if (m == null) continue;
       final debut = depart + avant.lastIndexOf(m.group(1)!);
       ajouts.add(adresse(debut, e.end));
+    }
+    if (ajouts.isEmpty) return entites;
+    return _unies(text, [...entites, ...ajouts]);
+  }
+
+  /// Code postal suivi d'un mot à capitale.
+  static final RegExp _codeEtCommune =
+      RegExp(r'(?<!\d)\d{5}[ \t\u00A0\u202F]+[A-ZÀ-ÖØ-ÞŒ]\p{L}', unicode: true);
+
+  /// Début d'une voie dans une case : « numéro, type de voie » où qu'il soit,
+  /// ou un type de voie en tête de case.
+  static final RegExp _debutDeVoie = RegExp(
+    '(?:(?<![\\wÀ-ÿ])$_numero$_h*(?:,$_h*)?|^$_h*)(?<![\\wÀ-ÿ])'
+    '(?:${[
+      for (final a in _adjectifsDeVoie) '${_ci(a)}[ -]+',
+    ].join('|')})?'
+    '$_voieMotif$_h+(?=[\\wÀ-ÿŒœ])',
+  );
+
+  /// Au-delà, la case est une phrase, pas une voie.
+  static const _voieDeColonneMax = 100;
+
+  /// Deux colonnes écrites rang par rang (P2-1363) : « 27 rue X⇥3 rue Y » au-
+  /// dessus de « 70000 Vesoul⇥39100 Dole ». Le code postal de la première
+  /// adresse n'est pas derrière elle mais sous elle : seule la seconde était
+  /// lue. La preuve exigée est forte (une tabulation, puis une ligne qui porte
+  /// DEUX codes postaux) ; la règle ne fait qu'ajouter du masquage.
+  static List<DetectedEntity> _avecColonnes(
+      String text, List<DetectedEntity> entites) {
+    if (!text.contains('\t')) return entites;
+    final lignes = text.split('\n');
+    final ajouts = <DetectedEntity>[];
+    var debutLigne = 0;
+    for (var i = 0; i + 1 < lignes.length; i++) {
+      final ligne = lignes[i];
+      if (ligne.contains('\t') &&
+          _codeEtCommune.allMatches(lignes[i + 1]).take(2).length == 2) {
+        var debutCase = debutLigne;
+        final cases = ligne.split('\t');
+        // La dernière case finit sa ligne : les motifs ordinaires la lisent.
+        for (var c = 0; c + 1 < cases.length; c++) {
+          final contenu = cases[c].trimRight();
+          final m = _debutDeVoie.firstMatch(contenu);
+          if (m != null && contenu.length - m.start <= _voieDeColonneMax) {
+            var start = debutCase + m.start;
+            while (_estSeparateur(text.codeUnitAt(start))) {
+              start++;
+            }
+            final end = debutCase + contenu.length;
+            ajouts.add(DetectedEntity(
+              type: EntityType.adresse,
+              start: start,
+              end: end,
+              value: text.substring(start, end),
+              confidence: 0.55,
+            ));
+          }
+          debutCase += cases[c].length + 1;
+        }
+      }
+      debutLigne += ligne.length + 1;
     }
     if (ajouts.isEmpty) return entites;
     return _unies(text, [...entites, ...ajouts]);

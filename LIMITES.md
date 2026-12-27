@@ -1819,6 +1819,13 @@ suivante » laissait jusqu'ici le numéro et l'odonyme en clair.
 
 **Ce que l'exception ne couvre pas (hors périmètre v0, assumé) :**
 
+- **Deux colonnes écrites rang par rang** (PDF). Depuis P2-1363, une voie terminée
+  par une tabulation est masquée quand la ligne **juste en dessous** porte deux codes
+  postaux (200 lignes synthétiques à deux adresses, graine 1363 : 200 premières
+  adresses en clair avant, 0 après). Avec une ligne intercalée (« BP 12⇥BP 14 », ligne
+  vide) ou un seul code postal en dessous, rien ne change : dans les deux exemples
+  essayés avec une ligne intercalée, le numéro de gauche est masqué mais le nom de la
+  voie **de droite** reste lisible.
 - **Certains compléments d'adresse intercalés** entre la voie et le code postal
   (`Résidence les Tilleuls`, `BP 42`, `Chez M. Dupont`…) restent en clair.
   Depuis P2-1031, une à trois lignes faites **uniquement** de bâtiment,
