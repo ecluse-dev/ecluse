@@ -63,6 +63,13 @@ void main() {
     });
   }
 
+  test('passeport masqué derrière un « n° » doublé', () async {
+    for (final valeur in ['24 RT 58317', '24RT58317']) {
+      final r = await Ecluse.redact('passeport n° n° $valeur.');
+      expect(r.maskedText, 'passeport n° n° [PIECE_IDENTITE_1].');
+    }
+  });
+
   final visa = _groupes(_luhn('427183650942716'), [4, 4, 4, 4]);
   final amex = _groupes(_luhn('37194620583174'), [4, 6, 5]);
   const fausse = '4271.8365.0942.7160';

@@ -625,7 +625,8 @@ final class IdentifiantDetector implements EntityDetector {
     '(?:$_h+(?:est|is)(?![A-Za-zÀ-ÿ]))?'
     '["\']?$_h*(?:(?:[:=>#,\\u001F]|[–—-](?=$_h))$_h*)?'
     '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
-    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Deux fois au plus : « passeport n° n° 46 AB 27335 » (P2-1408).
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*){0,2}'
     '($_valeurPiece)',
     caseSensitive: false,
   );
