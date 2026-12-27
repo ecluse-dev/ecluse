@@ -1529,7 +1529,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | à faire |
 | P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | à faire |
 | P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | à faire |
-| P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | à faire |
+| P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | PR ouverte |
 | P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
