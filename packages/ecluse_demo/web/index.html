@@ -841,6 +841,7 @@
   }
   .apercu[hidden] { display: none; }
   .apercu h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+  .apercu h3 { margin: 0.6rem 0 0; font-size: 0.9rem; }
   .apercu-alerte { margin: 0 0 0.6rem; font-weight: 700; }
   .apercu-texte { white-space: pre-wrap; line-height: 1.55; margin: 0.6rem 0; }
   .apercu mark.clair {
@@ -1034,6 +1035,8 @@
     <div class="counter" id="apercu-resume"></div>
     <div class="warnings" id="apercu-risque" role="status" hidden></div>
     <div class="apercu-texte" id="apercu-texte"></div>
+    <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
+    <div class="apercu-texte" id="apercu-consigne" aria-labelledby="apercu-consigne-titre"></div>
     <ul id="apercu-liste"></ul>
     <div class="actions">
       <label for="ajout-type">Masquer la sélection comme</label>
@@ -1919,7 +1922,7 @@
   }
 
   // --- Démo pour rendez-vous (P2-418) ---------------------------------------
-  let apercu = null; // { id, texte, entites, ajouts: [] , decochees: Set, avertissement, enAttente }
+  let apercu = null; // { id, texte, entites, ajouts: [], consigne, entitesConsigne, ajoutsConsigne: [], decochees: Set, avertissement, enAttente }
 
   function majLibelleEnvoi() {
     const v = document.getElementById('verif-toggle').checked;
@@ -2024,6 +2027,7 @@
   function fermerApercu() {
     apercu = null;
     document.getElementById('apercu-texte').replaceChildren();
+    document.getElementById('apercu-consigne').replaceChildren();
     document.getElementById('apercu-liste').replaceChildren();
     document.getElementById('apercu').hidden = true;
   }
@@ -2066,7 +2070,7 @@
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { setStatus(data.error, true); return; }
-      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], decochees: new Set(), avertissement: null, enAttente: false };
+      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], decochees: new Set(), avertissement: null, enAttente: false };
       setStatus('');
       renderApercu();
       renderApercuRisque(data.risque);
@@ -2077,20 +2081,19 @@
     }
   }
 
-  function segmentsApercu() {
-    const segs = apercu.entites.map((e) => ({ start: e.start, end: e.end, type: e.type, id: e.id, clair: apercu.decochees.has(e.id) }));
-    apercu.ajouts.forEach((a, i) => segs.push({ start: a.start, end: a.end, type: a.type, ajout: i, clair: false }));
+  function segmentsApercu(entites, ajouts) {
+    const segs = entites.map((e) => ({ start: e.start, end: e.end, type: e.type, id: e.id, clair: apercu.decochees.has(e.id) }));
+    ajouts.forEach((a, i) => segs.push({ start: a.start, end: a.end, type: a.type, ajout: i, clair: false }));
     // Un ajout qui recouvre des détections les remplace (comme Apercu).
     const finals = segs.filter((s) => s.ajout !== undefined ||
-      !apercu.ajouts.some((a) => a.start <= s.start && s.end <= a.end));
+      !ajouts.some((a) => a.start <= s.start && s.end <= a.end));
     return finals.sort((a, b) => a.start - b.start);
   }
 
-  function renderApercu() {
-    const t = apercu.texte;
+  function dessineZone(id, t, segments) {
     let html = '';
     let cur = 0;
-    for (const s of segmentsApercu()) {
+    for (const s of segments) {
       if (s.start < cur) continue;
       html += `<span data-start="${cur}">${escapeHtml(t.slice(cur, s.start))}</span>`;
       const cls = 'tag-' + normalizeType(s.type) + (s.clair ? ' clair' : '');
@@ -2098,8 +2101,31 @@
       cur = s.end;
     }
     html += `<span data-start="${cur}">${escapeHtml(t.slice(cur))}</span>`;
-    document.getElementById('apercu-texte').innerHTML = html;
+    document.getElementById(id).innerHTML = html;
+  }
+
+  function ligneAjout(prefixe, texte, a, retirer) {
+    const li = document.createElement('li');
+    li.textContent = prefixe + (TYPE_LABELS_UN[a.type] || a.type) + ' « ' + texte.slice(a.start, a.end) + ' » ';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Retirer';
+    b.addEventListener('click', retirer);
+    li.appendChild(b);
+    return li;
+  }
+
+  // Détections de la consigne (P2-1390) : montrées et complétables, jamais
+  // refusables. Celles qu'un ajout recouvre sont remplacées par lui.
+  function consigneGardee() {
+    return apercu.entitesConsigne.filter((e) =>
+      !apercu.ajoutsConsigne.some((a) => a.start <= e.start && e.end <= a.end));
+  }
+
+  function renderApercu() {
+    dessineZone('apercu-texte', apercu.texte, segmentsApercu(apercu.entites, apercu.ajouts));
     ajusteColonnes(document.getElementById('apercu-texte'));
+    dessineZone('apercu-consigne', apercu.consigne, segmentsApercu(apercu.entitesConsigne, apercu.ajoutsConsigne));
 
     const liste = document.getElementById('apercu-liste');
     liste.innerHTML = '';
@@ -2135,20 +2161,22 @@
       liste.appendChild(li);
     }
     apercu.ajouts.forEach((a, i) => {
+      liste.appendChild(ligneAjout('ajout manuel : ', apercu.texte, a, () => retirerAjout(apercu.ajouts, i)));
+    });
+    for (const e of consigneGardee()) {
       const li = document.createElement('li');
-      li.textContent = 'ajout manuel : ' + (TYPE_LABELS_UN[a.type] || a.type) + ' « ' + apercu.texte.slice(a.start, a.end) + ' » ';
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = 'Retirer';
-      b.addEventListener('click', () => retirerAjout(i));
-      li.appendChild(b);
+      li.className = 'fixe';
+      li.textContent = 'consigne : ' + (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' » (toujours masqué)';
       liste.appendChild(li);
+    }
+    apercu.ajoutsConsigne.forEach((a, i) => {
+      liste.appendChild(ligneAjout('ajout manuel dans la consigne : ', apercu.consigne, a, () => retirerAjout(apercu.ajoutsConsigne, i)));
     });
 
     const masquees = apercu.entites.filter((e) => !apercu.decochees.has(e.id));
-    const total = masquees.length + apercu.ajouts.length;
+    const proteges = masquees.concat(apercu.ajouts, consigneGardee(), apercu.ajoutsConsigne);
     document.getElementById('apercu-resume').textContent =
-      total > 0 ? countsSentence(masquees.concat(apercu.ajouts)) : 'Rien ne sera masqué.';
+      proteges.length > 0 ? countsSentence(proteges) : 'Rien ne sera masqué.';
     document.getElementById('apercu').hidden = false;
     renderAvertissement();
   }
@@ -2178,7 +2206,7 @@
   }
 
   function decisionApercu() {
-    return { refusees: [...apercu.decochees], ajouts: apercu.ajouts };
+    return { refusees: [...apercu.decochees], ajouts: apercu.ajouts, ajoutsConsigne: apercu.ajoutsConsigne };
   }
 
   function renderApercuRisque(r) {
@@ -2226,10 +2254,10 @@
     }
   }
 
-  async function retirerAjout(i) {
-    const retire = apercu.ajouts.splice(i, 1)[0];
+  async function retirerAjout(ajouts, i) {
+    const retire = ajouts.splice(i, 1)[0];
     renderApercu();
-    if (!(await recalculerRisque())) { apercu.ajouts.splice(i, 0, retire); renderApercu(); }
+    if (!(await recalculerRisque())) { ajouts.splice(i, 0, retire); renderApercu(); }
   }
 
   function positionDansTexte(noeud, decalage) {
@@ -2246,9 +2274,13 @@
       return;
     }
     const r = sel.getRangeAt(0);
-    const zone = document.getElementById('apercu-texte');
-    if (!zone.contains(r.startContainer) || !zone.contains(r.endContainer)) {
-      setStatus('La sélection doit être dans le texte de l\'aperçu.', true);
+    const dans = (id) => {
+      const zone = document.getElementById(id);
+      return zone.contains(r.startContainer) && zone.contains(r.endContainer);
+    };
+    const ajouts = dans('apercu-texte') ? apercu.ajouts : dans('apercu-consigne') ? apercu.ajoutsConsigne : null;
+    if (!ajouts) {
+      setStatus('La sélection doit être dans le texte ou la consigne de l\'aperçu.', true);
       return;
     }
     const start = positionDansTexte(r.startContainer, r.startOffset);
@@ -2258,9 +2290,9 @@
       return;
     }
     const ajout = { start, end, type: document.getElementById('ajout-type').value };
-    apercu.ajouts.push(ajout);
+    ajouts.push(ajout);
     renderApercu();
-    if (!(await recalculerRisque())) { apercu.ajouts.pop(); renderApercu(); }
+    if (!(await recalculerRisque())) { ajouts.pop(); renderApercu(); }
     sel.removeAllRanges();
   }
 
@@ -2495,6 +2527,9 @@
     // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
     if (!document.getElementById('free-text').value) effaceIngestion();
     if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
+  });
+  document.getElementById('instruction').addEventListener('input', () => {
+    if (apercu) { fermerApercu(); setStatus('Consigne modifiée : refaire l\'aperçu.'); }
   });
   chargerEtat();
   document.getElementById('settings-btn').addEventListener('click', openSettings);

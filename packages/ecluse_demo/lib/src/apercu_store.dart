@@ -11,11 +11,19 @@ final class ApercuEnCours {
     required this.proposition,
     required this.dossier,
     required this.expire,
+    required this.consigne,
+    required this.dossierConsigne,
   });
 
   final Proposition proposition;
   final Dossier dossier;
   final DateTime expire;
+
+  /// Détections de la consigne montrées à l'utilisateur (P2-1390), et le
+  /// dossier à part qui les a produites : il ne sert qu'à valider les ajouts,
+  /// jamais à masquer ce qui part.
+  final Proposition consigne;
+  final Dossier dossierConsigne;
   Timer? _minuteur;
 }
 
@@ -50,7 +58,12 @@ final class ApercuStore {
   }
 
   /// Enregistre un aperçu et renvoie son identifiant.
-  String ajoute(Proposition proposition, Dossier dossier) {
+  String ajoute(
+    Proposition proposition,
+    Dossier dossier, {
+    required Proposition consigne,
+    required Dossier dossierConsigne,
+  }) {
     _purge();
     while (_entrees.length >= maxEntrees) {
       _retire(_entrees.keys.first);
@@ -60,6 +73,8 @@ final class ApercuStore {
       proposition: proposition,
       dossier: dossier,
       expire: _horloge().add(duree),
+      consigne: consigne,
+      dossierConsigne: dossierConsigne,
     );
     // Filet : même sans nouvel appel, le dossier est fermé à l'expiration.
     entree._minuteur = Timer(duree, () => _retire(id));
@@ -75,7 +90,7 @@ final class ApercuStore {
   }
 
   /// Retire l'aperçu pour l'envoyer : usage unique. `null` si inconnu, déjà
-  /// utilisé ou expiré. Le dossier n'est **pas** fermé ici : l'appelant le
+  /// utilisé ou expiré. Les dossiers ne sont **pas** fermés ici : l'appelant les
   /// ferme à la fin de son trajet.
   ApercuEnCours? prend(String id) {
     _purge();
@@ -102,6 +117,7 @@ final class ApercuStore {
     final e = _entrees.remove(id);
     e?._minuteur?.cancel();
     e?.dossier.fermer();
+    e?.dossierConsigne.fermer();
   }
 
   String _nouvelId() {

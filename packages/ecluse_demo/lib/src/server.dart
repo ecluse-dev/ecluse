@@ -500,8 +500,10 @@ Future<Response> _handleProcess(
           etendu: etendu);
     } else {
       final DecisionApercu decision;
+      final List<AjoutManuel> ajoutsConsigne;
       try {
         decision = _lireDecision(body);
+        ajoutsConsigne = _lireAjouts(body['ajoutsConsigne']);
       } on FormatException catch (e) {
         return _jsonResponse({'error': e.message});
       }
@@ -509,7 +511,10 @@ Future<Response> _handleProcess(
         return _jsonResponse({'error': 'Identifiant d\'aperçu illisible.'});
       }
       result = await redactService.processApercu(apercuId, decision,
-          text: text, instruction: instruction, llm: choice?.client);
+          text: text,
+          instruction: instruction,
+          llm: choice?.client,
+          ajoutsConsigne: ajoutsConsigne);
     }
     stdout.writeln(
       'Écluse démo : trajet complet effectué '
@@ -651,8 +656,15 @@ DecisionApercu _lireDecision(Map<String, dynamic> body) {
     }
     refusees.add(id);
   }
+  return DecisionApercu(
+      refusees: refusees, ajouts: _lireAjouts(body['ajouts']));
+}
+
+/// Passages ajoutés à la main, sur le texte (`ajouts`) ou sur la consigne
+/// (`ajoutsConsigne`, P2-1390).
+List<AjoutManuel> _lireAjouts(Object? brut) {
   final ajouts = <AjoutManuel>[];
-  final a = body['ajouts'] ?? const <Object?>[];
+  final a = brut ?? const <Object?>[];
   if (a is! List) throw const FormatException('Décision illisible (ajouts).');
   for (final item in a) {
     if (item is! Map<String, dynamic>) {
@@ -668,7 +680,7 @@ DecisionApercu _lireDecision(Map<String, dynamic> body) {
     }
     ajouts.add(AjoutManuel(start, end, type));
   }
-  return DecisionApercu(refusees: refusees, ajouts: ajouts);
+  return ajouts;
 }
 
 /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans masquer
@@ -719,6 +731,19 @@ Future<Response> _handleApercu(
             ..._refusabilite(e),
           },
       ],
+      // Ce qui serait masqué dans la consigne (P2-1390) : montré, complétable,
+      // jamais refusable.
+      'consigne': {
+        'entites': [
+          for (final e in r.consigne.entites)
+            {
+              'type': e.type.name,
+              'start': e.start,
+              'end': e.end,
+              'value': e.valeur,
+            },
+        ],
+      },
       'risque': _encodeRisque(p.risque),
     });
   } on LlmError catch (error) {
@@ -763,7 +788,8 @@ Future<Response> _handleApercuRisque(
   try {
     final decision = _lireDecision(body);
     final avertissement = redactService.avertissementApercu(id, decision);
-    final risque = await redactService.risqueApercu(id, decision);
+    final risque = await redactService.risqueApercu(id, decision,
+        ajoutsConsigne: _lireAjouts(body['ajoutsConsigne']));
     return _jsonResponse({
       'risque': _encodeRisque(risque),
       // Types et nombres de détections refusées, jamais une valeur (P2-639).
