@@ -7059,3 +7059,16 @@ Mesure sur `Ecluse.redact`, 200 blocs inventés : 43 pas entièrement masqués a
   coordonnées ni naissance dessous.
 - Masqué à tort (restaurable) : une enseigne ou un titre qui commence par un prénom, avec particule,
   au-dessus de coordonnées (« PIERRE DE TAILLE »).
+
+### Initiales d'une personne (P2-1360, décision 336)
+
+« O.L.G. = salariée » n'est masqué que si les lettres sont, dans l'ordre, les initiales d'un nom
+d'au moins deux mots déjà lu dans le texte ou dans le dossier (« NOM Prénom » est aussi lu à
+l'endroit). Mesure sur `Ecluse.redact`, 200 textes synthétiques : 472 jeux d'initiales sur 487 en
+clair avant, 5 après.
+
+- Restent en clair : des initiales sans point (« OLG ») ou d'une seule lettre, de quatre lettres ou
+  plus (« O.V.D.B. »), et celles d'une personne que rien ne nomme ou nommée par son seul nom de
+  famille (« M. Durand »).
+- Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
+  CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
