@@ -3612,3 +3612,10 @@ restent révisables par le mainteneur.
     3. **P2-1478** : un jeton écrit avec une espace insécable est restauré ; un « [NOM 1] » écrit par l’utilisateur revient tel quel dans les quatre écritures.
     4. **Démo** : thème sombre lisible (P2-1484), refus et résultat annoncés à un lecteur d’écran (P2-1485), page déclarée en français (P2-1486).
     5. **P2-1492** : les exemples activent la numérotation décalée.
+
+359. **27 décembre, 20 h (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures, quinze fiches, quatre tâches mises de côté.
+    1. **Une fuite nouvelle, sur la cible même du projet** (P2-1493) : une liste « Nom, tabulation, Heures » exportée en PDF laisse 224 noms sur 240 en clair ; 0 depuis le Word, 0 pour un tableau à cellules. P2-1511 passe devant tout ; la limite est écrite dès maintenant dans `LIMITES.md`.
+    2. **Prénoms d’autres langues** (P2-1374) : la liste entière de Wikidata masque à tort 195 témoins sur 480 ; filtrée, elle fait moins bien que la courte liste écrite. **Wikidata n’est pas livrée**, la liste écrite l’est (P2-1513).
+    3. **RPPS** (P2-1509) : à clé juste, seule l’écriture à barres fuit ; à clé fausse, le libellé à la ligne précédente ou collé ne protège pas (P2-1518, P2-1519).
+    4. **P2-1401 est abandonnée** : sa sonde trouve trente régressions, et c’est la seconde tentative après P2-1324. L’accord du mainteneur sur « Voyez », « Voir », « Bilan », « Dossier » et « Copie » reste valable si une autre voie apparaît.
+    5. **Trois tâches bloquées par des fichiers prévus incomplets** (P2-1449, P2-1453, P2-1504), erreur du pilote : reprises en P2-1515, P2-1514 et P2-1516. Le vocabulaire courant n’est **pas** régénéré : cela rendrait lisibles des mots sans rapport.
