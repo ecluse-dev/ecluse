@@ -1492,7 +1492,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1424 | mesure | Fichiers hostiles : temps et mémoire de lecture (décision 344) | - | fusionnée |
 | P2-1425 | mesure | Cartes, comptes et pièces d’identité : ce qui reste en clair après P2-1407 à P2-1409 (décision 344) | - | fusionnée |
 | P2-1426 | mesure | P2-1344 : ce que la règle apporte contre ce qu’elle coûte (décision 344) | - | fusionnée |
-| P2-1427 | mesure | Mots de tête avalés, au milieu d’une phrase et en capitales (décision 344) | - | PR ouverte |
+| P2-1427 | mesure | Mots de tête avalés, au milieu d’une phrase et en capitales (décision 344) | - | fusionnée |
 | P2-1428 | mesure | « le dossier Zelgof », « la succession Zelgof » : un patronyme derrière un mot de dossier (décision 344) | - | fusionnée |
 | P2-1429 | code | Fuite : « Élus présents : F. Zelgof, S. Quorvaux » (décision 344) | - | fusionnée |
 | P2-1430 | mesure | Démo sur un écran de téléphone : ce qui déborde ou ne se touche pas (décision 344) | - | fusionnée |
@@ -1505,12 +1505,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-1437 | code | Fuite : le prénom rare au-dessus ou au-dessous d’un nom déjà masqué (décision 345) | - | à faire |
 | P2-1438 | code | Démo au téléphone : cases, boutons et liens à 44 points (décision 345) | - | à faire |
 | P2-1439 | mesure | Démo : temps d’attente sur des documents longs et variés (décision 345) | - | à faire |
-| P2-1440 | mesure | Démo : mémoire du serveur sous gros fichiers (décision 345) | - | PR ouverte |
-| P2-1441 | mesure | Réponses hostiles : ce que la restauration accepte (décision 345) | - | PR ouverte |
+| P2-1440 | mesure | Démo : mémoire du serveur sous gros fichiers (décision 345) | - | fusionnée |
+| P2-1441 | mesure | Réponses hostiles : ce que la restauration accepte (décision 345) | - | fusionnée |
 | P2-1442 | code | Texte supprimé ou déplacé d’un `.docx` : le dire (décision 345) | - | à faire |
 | P2-1443 | mesure | Démo : lecteur d’écran, contraste, ordre de lecture (décision 345) | - | à faire |
 | P2-1444 | doc | Déroulé de démonstration de dix minutes, sur textes synthétiques (décision 345) | - | à faire |
-| P2-1445 | mesure | Secrets : quelles clés et quels mots de passe passent encore (décision 345) | - | PR ouverte |
+| P2-1445 | mesure | Secrets : quelles clés et quels mots de passe passent encore (décision 345) | - | fusionnée |
 | P2-1446 | mesure | Signatures : le fichier des prénoms de l’Insee avec un seuil d’effectif (décision 345) | - | à faire |
 | P2-1447 | code | Fiche « libellé | valeur » : la cellule entière, reprise de P2-1385 (décision 347) | - | à faire |
 | P2-1448 | code | Fuite : le prénom connu seul sur la dernière ligne (décision 347) | - | à faire |
@@ -1523,6 +1523,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-1455 | code | Fuite, avec l’option des dates : « fêtera ses 83 ans le 14/03/2027 » (décision 347) | - | à faire |
 | P2-1456 | mesure | Dates : les sept familles de témoins de l’option, remesurées (décision 347) | - | à faire |
 | P2-1457 | mesure | Un corpus où prénoms rares et marques en capitales se côtoient (décision 347) | - | à faire |
+| P2-1458 | code | Restauration : un jeton écrit avec une espace insécable (décision 349) | - | à faire |
+| P2-1459 | code | Restauration : signaler les jetons déformés passés sous silence (décision 349) | - | à faire |
+| P2-1460 | code | Secrets : `glpat-`, `SG.` et jeton à trois parties nu (décision 349) | - | à faire |
+| P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | à faire |
+| P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | à faire |
+| P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | à faire |
+| P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | à faire |
+| P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8622,7 +8630,7 @@ Agent B. Accord du mainteneur : « veux » et « peux » derrière un prénom. L
 
 ### P2-1432 (décision 345)
 
-Agent B. La sonde de #2035 montre « SI AHMED » et « DE METS » coupés. Écarter tout mot qui est une **partie** d’une clé des trois fichiers de l’Insee, pas seulement une clé entière (« si », « mets », « et »). Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, son test, `LIMITES.md`. **Fini quand** : aucun mot de la liste n’est une partie d’une clé (test) ; tous les cas de la sonde aussi masqués que sur `main` ; les mots restants lisibles devant un prénom. Elle démasque : sonde attendue. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+Agent B. La sonde de #2035 montre « SI AHMED » et « DE METS » coupés. Écarter tout mot qui est une **partie** d’une clé des trois fichiers de l’Insee, pas seulement une clé entière (« si », « mets », « et »). Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, son test, `LIMITES.md`. La mesure P2-1427 montre que la place ne change rien : tenir la tête de texte, le milieu de phrase et les capitales. **Fini quand** : aucun mot de la liste n’est une partie d’une clé (test) ; tous les cas de la sonde aussi masqués que sur `main` ; les mots restants lisibles devant un prénom. Elle démasque : sonde attendue. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
 
 ### P2-1433 (décision 345)
 
@@ -8723,3 +8731,35 @@ Agent F. T3 de P2-1419. Fichiers prévus : `agent/specs/P2-1456.md` et son scrip
 ### P2-1457 (décision 347)
 
 Agent B. Fiche 1 de P2-1426 : aucun corpus versionné n’exerce la règle de P2-1344. À écrire **sans lire le code des règles**. **Fini quand** : au moins cent personnes et cent mots ordinaires devant des capitales ; noms gagnés et mots masqués à tort par la règle ; les deux mêmes comptes si elle ne lisait que le milieu d’une phrase. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1458 (décision 349)
+
+Agent C. Fiche 1 de P2-1441 : un modèle qui écrit en français peut poser « [NOM 1] », laissé tel quel 5 fois sur 5 alors que l’espace ordinaire est lue. Fichiers prévus : le lecteur de jetons de `packages/ecluse_core` ou `ecluse_redact` (`tokenizer.dart`), un test. **Fini quand** : U+00A0, U+202F et U+2009 sont tolérées là où l’espace l’est ; aucune valeur n’est restaurée en plus sur les autres formes du banc de P2-1441.
+
+### P2-1459 (décision 349)
+
+Agent C. Fiche 2 de P2-1441 : `[X.1]`, `[X n°1]`, `[X/1]`, `[X` et cinq autres formes restent dans la réponse sans que l’utilisateur soit averti. Signaler, ne jamais restaurer. Fichiers prévus : `restauration.dart`, un test, `LIMITES.md`. **Fini quand** : les 27 cas sont signalés ; 0 signalement sur 200 crochets ordinaires (renvois, notes, cases à cocher).
+
+### P2-1460 (décision 349)
+
+Agent C. Fiche 1 de P2-1445, élargie par le pilote : 30 secrets sur 30 partent en clair, sans avertissement. Le jeton à trois parties se reconnaît à ses deux premières parties, qui se décodent en objet JSON : le vérifier, pas seulement le préfixe. Fichiers prévus : `secret_detector.dart`, un test, `LIMITES.md`. **Fini quand** : les 30 cas masqués ; les 200 témoins de P2-1445 et 200 autres inchangés ; tout format non confirmé chez l’éditeur est dit.
+
+### P2-1461 (décision 349)
+
+Agent C. Fiche 2 de P2-1445 : 20 sur 20 en clair. Fichiers prévus : `secret_detector.dart`, un test, `LIMITES.md`. **Fini quand** : les 20 cas masqués ; « pass sanitaire », « Pass : 12 » et 200 témoins neufs inchangés.
+
+### P2-1462 (décision 349)
+
+Agent C. Fiche 3 de P2-1445. **Fini quand** : ce qu’une garde « collé à une lettre latine » retirerait sur les corpus, vrais identifiants compris, et ce qu’elle épargnerait sur 200 empreintes. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1463 (décision 349)
+
+Agent D. Fiche de P2-1440 : le serveur n’accepte qu’un fichier de 15 Mio environ, la page ne le dit pas. Fichiers prévus : `packages/ecluse_demo/web/index.html`, un test de la page. **Fini quand** : la taille maximale est écrite près du dépôt ; un fichier plus gros est refusé avec son motif, sans être lu ni envoyé.
+
+### P2-1464 (décision 349)
+
+Agent B. Fiches 2 et 3 de P2-1427, réunies. **Fini quand** : par mot, par casse et par place, avalé ou non, nom en clair ou non. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1465 (décision 349)
+
+Agent C. P2-1441 : avec le réglage par défaut (numérotation à partir de 1), une réponse venue d’un **autre dossier** est restaurée 30 fois sur 30 avec la valeur d’une autre personne, sans aucun signal. La démo décale déjà (P2-652). Fichier prévu : `agent/specs/P2-1465.md`. **Fini quand** : ce que casse un décalage par défaut (tests, exemples, export AIPD, intégrateurs), les autres voies (marque de dossier dans le jeton, avertissement), une recommandation, deux tâches au plus. Aucun code.

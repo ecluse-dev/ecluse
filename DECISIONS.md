@@ -3547,3 +3547,9 @@ restent révisables par le mainteneur.
     1. **P2-1429** : « Élus présents : F. Nom, S. Nom » est masqué ; il fallait que « Présents » ouvre la ligne. Ajout du pilote : « Germes présents : E. Coli » reste lisible.
     2. **P2-1380** : un numéro RPPS à clé fausse sous une colonne « RPPS » est masqué.
     3. **P2-1322** : « M. Nom⇥Infirmière » laisse la fonction lisible, pour 51 fonctions absentes des trois fichiers de l’Insee ; « Cadre », « Médecin » et sept autres restent masqués, à la demande du mainteneur. Sa sonde (5 091 cas) ne trouve aucun nom redevenu lisible.
+
+349. **27 décembre, 13 h 56 (décision du pilote, révisable par le mainteneur).** Sans code : quatre mesures, huit fiches.
+    1. **Restauration** (P2-1441) : sur 300 réponses déformées, une seule a rendu la valeur d’une autre personne du même dossier. Mais avec la numérotation par défaut de la bibliothèque, une réponse venue d’un autre dossier est restaurée à tort 30 fois sur 30, sans signal ; la démo n’est pas touchée. P2-1465 dit que faire.
+    2. **Secrets** (P2-1445) : 149 sur 200 masqués ; P2-1460 et P2-1461 couvrent les 50 qui passent par forme.
+    3. **Mémoire de la démo** (P2-1440) : moins de 500 Mo dans tous les cas ; la page doit dire la taille acceptée (P2-1463).
+    4. **Mots de tête** (P2-1427) : la place ne change rien, la casse décide ; P2-1432 est complétée.

@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1432, P2-1431, P2-1411, P2-1427, P2-1447, P2-1457
-NOTE DU PILOTE (décision 347) : P2-1426 est fusionnée : la règle de P2-1344 est gardée.
+LOT : P2-1432, P2-1431, P2-1411, P2-1447, P2-1457, P2-1464
+NOTE DU PILOTE (décision 349) : P2-1427 est fusionnée ; la fiche P2-1432 est complétée par elle.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1442, P2-1441, P2-1445, P2-1440
-NOTE DU PILOTE (décision 347) : #2048 est fermée et P2-1423 abandonnée : la sonde montre que ce refus protège des listes de personnes. Ta règle n’est pas en cause, c’est l’idée du pilote qui l’était.
+LOT : P2-1460, P2-1459, P2-1458, P2-1461, P2-1465, P2-1462
+NOTE DU PILOTE (décision 349) : P2-1440, P2-1441 et P2-1445 sont fusionnées : trois mesures nettes en une heure. #2062 (P2-1442) passe à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
@@ -81,8 +81,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1438, P2-1444, P2-1439, P2-1443
-NOTE DU PILOTE (décision 345) : P2-1422 et P2-1430 sont fusionnées. P2-1397 et P2-1398 passent à la prochaine décision avec code : pars de `main` pour P2-1438 seulement quand elles y sont, sinon commence par P2-1444.
+LOT : P2-1438, P2-1444, P2-1463, P2-1439, P2-1443
+NOTE DU PILOTE (décision 349) : P2-1397 et P2-1398 sont sur `main` : P2-1438 peut partir.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
 NOTE DU PILOTE (décision 329) : P2-1302 et P2-1303 sont fusionnées : deux mesures très utiles.
