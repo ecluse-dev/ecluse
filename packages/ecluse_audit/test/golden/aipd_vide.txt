@@ -1,6 +1,6 @@
 Matière première pour l'AIPD : mesures d'Écluse
 
-Textes types : version 2. Modèle suivi : CNIL, « Analyse d'impact relative à la protection des données (AIPD) 2 : les modèles », consulté le 08/12/2026 (référence : agent/specs/P2-419-reference-cnil.md).
+Textes types : version 3. Modèle suivi : CNIL, « Analyse d'impact relative à la protection des données (AIPD) 2 : les modèles », consulté le 08/12/2026 (référence : agent/specs/P2-419-reference-cnil.md).
 
 Mentions
 
@@ -52,11 +52,11 @@ Légende : E = fait mesuré dans le journal ; T = texte type ; R = case laissée
   - Ce que le journal ne voit pas : ce qui n'est pas détecté part en clair. Les comptes ci-dessous sont des détections, pas un taux de couverture.
   - aucune donnée sur la période
 
-  Les identifiants et les noms détectés sont remplacés par des pseudonymes avant l'envoi. Des généralisations (âge, lieu, pathologie) sont proposées mais ne sont appliquées que si l'application les demande ; les maladies rares ne sont masquées que si le catalogue est fourni. Un format illisible, ambigu ou hors périmètre est refusé avec un motif, jamais lu à moitié (à valider par le responsable de traitement).
+  Les identifiants et les noms détectés sont remplacés par des pseudonymes avant l'envoi. Des généralisations (âge, lieu, pathologie) sont proposées mais ne sont appliquées que si l'application les demande ; les maladies rares ne sont masquées que si le catalogue est fourni. Un format non pris en charge est refusé avec un motif. Un fichier pris en charge peut n'être lu qu'en partie : en-têtes, commentaires et objets non lus (avertissement) ; texte d'une image sur une page PDF non lu (avertissement, sauf image atteinte seulement par un formulaire PDF) ; métadonnées, annotations et champs d'un PDF non lus ; page d'un PDF abîmé perdue sans avertissement (6 cas sur 1 500 copies abîmées) ; texte supprimé ou déplacé en suivi des modifications d'un .docx écarté sans avertissement (à valider par le responsable de traitement).
 
 2.1 Qualité des données [T]
 
-  Aucun modèle n'écrit dans le texte d'origine : Écluse annote, il ne réécrit pas. La restauration est exacte : chaque écriture d'un nom reçoit son propre jeton ([NOM_1], [NOM_1.2]). Limite de lecture : deux personnes de même patronyme peuvent recevoir des variantes d'un même numéro ; voir LIMITES.md, § 5.3 (à valider par le responsable de traitement).
+  Aucun modèle n'écrit dans le texte d'origine : Écluse annote, il ne réécrit pas. Le texte masqué non modifié est restauré à l'identique : chaque écriture d'un nom reçoit son propre jeton ([NOM_1], [NOM_1.2]). Dans la réponse du LLM, une variante inventée, un jeton déformé ou un jeton d'un autre dossier ne sont pas toujours restaurés à l'identique. Limite de lecture : deux personnes de même patronyme peuvent recevoir des variantes d'un même numéro ; voir LIMITES.md, § 5.3 (à valider par le responsable de traitement).
 
 2.1 Durées de conservation (traces, journaux) [E+R]
 
@@ -86,7 +86,7 @@ Légende : E = fait mesuré dans le journal ; T = texte type ; R = case laissée
 
 3.1 Cloisonnement [T]
 
-  Lorsque l'application utilise un état par dossier, il est effacé à la fermeture et les pseudonymes d'un dossier ne servent pas dans un autre (à valider par le responsable de traitement).
+  Lorsque l'application utilise un état par dossier, il est effacé à la fermeture. Les tables sont séparées, mais un jeton recopié d'un autre dossier peut être restauré avec la valeur d'une autre personne, sans signal, sauf avec l'option numerotationDecalee (désactivée par défaut, protection probabiliste) (à valider par le responsable de traitement).
 
 3.1 Traçabilité (journalisation) [E]
 
@@ -106,7 +106,7 @@ Légende : E = fait mesuré dans le journal ; T = texte type ; R = case laissée
 
 3.2 Modification non désirée de données [T]
 
-  Le texte d'origine n'est jamais réécrit (annotation, pas réécriture) ; une restauration qui ne serait pas identique à l'original est signalée par un avertissement, que le journal n'enregistre pas (à valider par le responsable de traitement).
+  Le texte d'origine n'est jamais réécrit (annotation, pas réécriture) ; une restauration qui ne serait pas identique à l'original est signalée par un avertissement, que le journal n'enregistre pas ; un jeton d'un autre dossier n'est pas signalé par défaut (à valider par le responsable de traitement).
 
 3.2 Disparition de données [R]
 
@@ -128,12 +128,17 @@ Validation formelle [R]
 
 Limites connues
 
-Reprises de LIMITES.md (version 2) ; le détail de LIMITES.md fait foi.
+Reprises de LIMITES.md (version 3) ; le détail de LIMITES.md fait foi.
 
   - Écluse réduit le risque, il ne l'annule pas : aucune garantie qu'une personne ne puisse plus être identifiée.
-  - Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée (NIR, RPPS, IBAN français) est une quasi-certitude ; un nom, une adresse ou un établissement est une estimation par heuristique.
-  - Non détectés : le BIC, les IBAN non français, les secrets sans préfixe reconnaissable, les lieux isolés sans structure d'adresse.
+  - Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée (NIR, RPPS, IBAN) est une quasi-certitude ; un nom, une adresse ou un établissement est une estimation par heuristique.
+  - Non détectés : les IBAN hors espace SEPA, un BIC sans libellé ni IBAN voisin, les secrets sans préfixe reconnaissable ni libellé, les lieux isolés sans structure d'adresse.
   - Les pathologies fréquentes restent en clair ; les maladies rares ne sont masquées que si l'application fournit le catalogue.
+  - Une maladie rare qu'Écluse ne rattache pas à une personne peut partir en clair, même avec le catalogue.
+  - Un nom de famille seul, sans civilité, peut rester en clair à sa première mention.
+  - Un PDF abîmé peut perdre une page sans avertissement.
+  - Texte dicté : une adresse ou une date de naissance dictée en toutes lettres reste en clair.
+  - Les tableurs et les présentations ne sont lus que si l'application les active ; leurs contenus masqués et les commentaires ne sont pas lus (ils sont signalés).
   - Une généralisation (âge, lieu, pathologie) n'est appliquée que si l'application la demande, et elle est irréversible.
   - Les images, les scans, les PDF-image et le manuscrit sont refusés explicitement ; les en-têtes, pieds de page, notes et commentaires des fichiers .docx et .odt ne sont pas lus.
   - Refuser une détection dans l'aperçu envoie la valeur en clair.
