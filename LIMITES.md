@@ -7226,6 +7226,11 @@ lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 
 **Coût** : « E. Coli » placé sous un tel en-tête serait masqué (sous « Germe » ou « Molécule », il reste lisible).
 **Pas couvert** : un en-tête hors de la liste, un nom sans initiale sous ces en-têtes, deux personnes dans une cellule.
 
+## Troisième mot d'une ligne en capitales (P2-1421, partiel)
+
+Quinze mots de transmission absents des fichiers de l'Insee restent lisibles derrière les deux noms. « REFUS », « DECES »,
+« SOMMEIL », « BAIN » ou « SALON » y sont portés comme patronymes : ils restent masqués. Sur 152 mots écrits sans relire
+la liste, 26 sont dans ces fichiers (17 %) : la cible de 5 % n'est pas atteignable par une liste.
 ## « J. Nom » avec son métier, et « Appelant : » (P2-1400)
 
 « J. Nom » seul sur sa ligne est masqué quand un métier d'une liste fermée le suit, et derrière « Appelant : »,
