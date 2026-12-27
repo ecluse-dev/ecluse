@@ -579,6 +579,13 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
   de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
+- **Titre et carte de séjour** (P2-1409). Masqués (`[PIECE_IDENTITE_n]`) : un
+  numéro de six signes au moins derrière « titre de séjour » ou « carte de
+  séjour ». **Le format est supposé** (dix chiffres, ou deux lettres et sept
+  chiffres) : il n'a été vérifié contre aucune source officielle. **Restent en
+  clair** : le numéro sans libellé, derrière « récépissé », « visa » ou « carte
+  de résident », ou séparé du libellé par une phrase sans « : » ni « est ».
+  **Masqué à tort** : un autre nombre assez long écrit juste derrière le libellé.
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
