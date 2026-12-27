@@ -1279,7 +1279,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1210 | code | Fuite : « Numéro de dossier » en colonne de tableau et en clé JSON ; « 123 456 789 » groupé (décision 313) | - | fusionnée |
 | P2-1211 | code | Fuite : « Nom client : Menuiserie Quorvaux » laisse « Quorvaux » en clair (décision 313) | - | fusionnée |
 | P2-1212 | doc | Relire un seul fichier : `packages/ecluse_ingest/README.md` (agent gratuit) (décision 313) | - | à faire |
-| P2-1213 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme, reprise de P2-1190 (décision 313) | - | à faire |
+| P2-1213 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme, reprise de P2-1190 (décision 313) | - | PR ouverte |
 | P2-1214 | mesure | Restauration attaquée : une réponse de LLM qui invente, déforme ou déplace des jetons (décision 313) | - | fusionnée |
 | P2-1215 | mesure | Dossier exporté puis altéré : refus avec motif ou perte silencieuse ? (décision 313) | - | fusionnée |
 | P2-1216 | code | Fuite : rang plus large que son en-tête, dernière reprise (décision 314) | - | fusionnée |
