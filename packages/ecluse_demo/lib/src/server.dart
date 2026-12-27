@@ -10,7 +10,6 @@ import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:shelf/shelf.dart';
 
 import 'exemples_medico_social.dart';
-import 'fil_analyse.dart';
 import 'llm_catalogue.dart';
 import 'llm_client.dart';
 import 'llm_settings.dart';
