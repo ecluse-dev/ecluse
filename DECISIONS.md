@@ -3568,3 +3568,18 @@ restent révisables par le mainteneur.
     2. **Prénoms rares** (P2-1446) : la fuite en casse de titre est sous 20 porteurs ; P2-1466 compile ces prénoms au lieu de deviner. #2071 est fermée : 59 enseignes masquées sur 200, c’est trop.
     3. **P2-1447 et P2-1444** étaient mal écrites par le pilote (fichiers prévus incomplets, dossier ignoré par git). Reprises en P2-1469 et P2-1473.
     4. **Troisième sonde**, à la demande du mainteneur : toutes les heures à la minute 33, sur la PR du milieu de la file.
+
+353. **27 décembre, 16 h 25 (décision du pilote, révisable par le mainteneur).** Deux fuites de signature fermées, seize mots rendus lisibles, la démo au doigt.
+    1. **P2-1437** : « NOM⏎Prénom » et « Prénom⏎NOM » au-dessus d’un téléphone, prénom rare compris, sont masqués. Ajout du pilote : « MENU⏎Réservations » et douze mots de vitrine restent lisibles.
+    2. **P2-1436** : « SZorbel », initiale collée au nom, est masqué quand le nom ou l’adresse le prouve.
+    3. **P2-1381** : « RPPS » n’est plus pris pour un nom devant son numéro. Correction du pilote après la sonde : « Ben RPPS » reste masqué.
+    4. **P2-1421** : quinze mots de transmission (« SOIF », « ERRANCE ») lisibles en troisième place ; aucun n’est une clé ni une partie d’une clé des fichiers de l’Insee. « REFUS » et « DECES », qui y sont, restent masqués.
+    5. **P2-1438** : au téléphone, chaque contrôle de la démo fait 44 points au moins.
+    6. **Mesures** : l’option des dates (P2-1456) masque de 50 à 100 % des dates ordinaires de huit familles, elle ne sera pas activée par défaut ; un nom seul, sans civilité ni prénom, part en clair (P2-1464), P2-1475 dit combien.
+
+354. **27 décembre, 17 h 05 (décision du pilote, révisable par le mainteneur).** Sans code : quatre mesures, douze fiches, deux PR mises de côté.
+    1. **Démo** (P2-1443) : chaque contrôle a un nom, mais trois textes sont presque illisibles en thème sombre et un refus à l’envoi n’est pas annoncé. P2-1484 à P2-1486.
+    2. **Fins de message** (P2-1467) : « Bonne Journée » est masqué 197 fois sur 200 après une formule. Ces mots sont aux fichiers de l’Insee : la liste de paires attend l’accord du mainteneur.
+    3. **Signatures** (P2-1471) : rien en clair à prénom connu ; à prénom rare, quatre formes fuient presque toujours. P2-1480 à P2-1482.
+    4. **P2-1458** : l’agent s’est arrêté à raison, un jeton écrit par l’utilisateur aurait été remplacé par une vraie valeur. Reprise en P2-1478.
+    5. **#2022 fermée après sa sonde** (« Merci. Cdlt DURAND ») : reprise en P2-1479.

@@ -1,0 +1,81 @@
+// P2-1467 : chemin `Ecluse.redact(texte)` seul. Trace de la règle : copie locale instrumentée
+// (voir P2-1467-instrumenter.py.txt). Aucun tirage : textes fixes, pas de graine.
+// Usage, à la racine de la copie instrumentée :
+//   cp agent/specs/P2-1467-mesure.dart.txt /tmp/p2-1467.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1467.dart fins.txt
+// « fins.txt » : les 200 fins de `const fins` de P2-1446-mesure.dart.txt, une par ligne.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/trace_p1467.dart';
+
+String plat(String m) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  return [
+    for (final c in m.toLowerCase().split(''))
+      avec.contains(c) ? sans[avec.indexOf(c)] : c
+  ].join();
+}
+
+Set<String> cles(String f) => {
+      for (final l in utf8
+          .decode(gzip.decode(
+              File('packages/ecluse_reference/assets/$f').readAsBytesSync()))
+          .split('\n'))
+        if (l.isNotEmpty && !l.startsWith('#')) plat(l.split('\t').first)
+    };
+
+Future<void> main(List<String> args) async {
+  final fichiers = {
+    'liste des prénoms': cles('first_names.txt.gz'),
+    'prénoms à effectif': cles('first_names_effectifs.tsv.gz'),
+    'patronymes': cles('patronymes_effectifs.tsv.gz'),
+  };
+  final places = <String, String Function(String)>{
+    'après une formule': (t) => 'Voici le document demandé.\n\nCordialement,\n\n$t',
+    'après un tiret': (t) => 'Voici le document demandé.\n\n— $t',
+    'en fin de texte': (t) => 'Voici le document demandé.\n\n$t',
+  };
+  final fins =
+      File(args.first).readAsLinesSync().where((l) => l.isNotEmpty).toList();
+  for (final p in places.entries) {
+    final regles = <String, List<String>>{};
+    var blocs = 0, mots = 0, absents = 0, blocsAbsents = 0;
+    for (final f in fins) {
+      final texte = p.value(f);
+      traces.clear();
+      final r = await Ecluse.redact(texte);
+      final base = texte.lastIndexOf(f);
+      final es = [for (final e in r.entities) if (e.end > base && e.start < base + f.length) e];
+      if (es.isEmpty) continue;
+      blocs++;
+      var d = base;
+      var tousAbsents = true;
+      for (final mot in f.split(' ')) {
+        final a = d, b = d + mot.length;
+        d = b + 1;
+        if (!es.any((e) => e.start < b && a < e.end)) continue;
+        mots++;
+        if (fichiers.values.every((s) => !s.contains(plat(mot)))) {
+          absents++;
+        } else {
+          tousAbsents = false;
+        }
+      }
+      if (tousAbsents) blocsAbsents++;
+      final cle = es.map((e) {
+        var t = traces['${e.start}:${e.end}'];
+        t ??= 'autre (copie ou fusion) ${e.type.name} ${e.confidence}';
+        return '${e.type.name} : $t';
+      }).toSet().join(' + ');
+      (regles[cle] ??= []).add(f);
+    }
+    stdout.writeln('## ${p.key} : $blocs / ${fins.length} fins masquées ; $mots mots masqués, dont $absents absents des trois fichiers ($blocsAbsents fins dont tous les mots masqués sont absents)');
+    final tri = regles.entries.toList()..sort((a, b) => b.value.length - a.value.length);
+    for (final e in tri) {
+      stdout.writeln('- ${e.value.length} | ${e.key} | ${e.value.take(4).join(', ')}');
+    }
+  }
+}
