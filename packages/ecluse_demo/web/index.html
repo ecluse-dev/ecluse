@@ -961,7 +961,7 @@
     <button type="button" id="browse-btn">Parcourir…</button>
     <p id="dropzone-filename"></p>
     <p id="depot-option" class="depot-option" hidden></p>
-    <p id="depot-bornes" class="depot-option">Bornes : au plus 500 000 caractères. Un texte qui contient trop de nombres écrits en toutes lettres est refusé en entier : rien n'est envoyé, le motif s'affiche ici.</p>
+    <p id="depot-bornes" class="depot-option">Bornes : un fichier de moins de 15 Mio, au plus 500 000 caractères de texte. Un texte qui contient trop de nombres écrits en toutes lettres est refusé en entier : rien n'est envoyé, le motif s'affiche ici.</p>
     <p id="depot-refus" class="depot-refus" role="alert" hidden></p>
     <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
     <input type="file" id="file-input" accept=".txt,.md,.pdf" />
@@ -2635,7 +2635,21 @@
       : '';
   }
 
+  // P2-1463 : le serveur accepte une requête de 20 Mio, soit un fichier d'un peu
+  // moins de 15 Mio écrit en base64 (la marge est pour le nom du fichier).
+  const TAILLE_MAX_DEPOT = 15 * 1024 * 1024 - 4096;
+
+  // Refus avant toute lecture : ni arrayBuffer() ni envoi.
+  function refuseTropGros(file) {
+    if (file.size <= TAILLE_MAX_DEPOT) return false;
+    const motif = 'Fichier trop gros : le dépôt accepte un fichier de moins de 15 Mio. Il n\'a été ni lu ni envoyé.';
+    afficheRefusDepot(motif);
+    setStatus(motif + texteInchange(), true);
+    return true;
+  }
+
   async function ingestFile(file) {
+    if (refuseTropGros(file)) return;
     // Avertissements et nom de fichier restent ceux du texte affiché tant que
     // ce texte n'est pas remplacé : un dépôt refusé ne les efface pas (P2-774).
     setBusy(true);
