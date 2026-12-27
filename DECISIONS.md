@@ -3475,3 +3475,10 @@ restent révisables par le mainteneur.
     4. **Trois PR fermées après leur sonde** : #1915 (P2-1294, abandonnée), #1934 (P2-1318, reprise en P2-1385), #1953 (P2-1330 F3, reprise en P2-1386). P2-1213 est abandonnée : la règle dont elle dépend l’est.
     5. Mesures versées : P2-1353 (RPPS), P2-1354 (`etat.sh` : aucun écart sans explication), P2-1355 (heures), P2-1357 (conversation), P2-1371 (les 16 mots), P2-1372 (noms en trois mots). P2-1350 : le résumé de `LIMITES.md` suit de nouveau le corps du fichier.
     6. **P2-1353 montre une fuite** : un RPPS à clé fausse, derrière son libellé, reste en clair quand ses blancs sont insécables ou doublés. P2-1379 passe en tête du lot de l’agent E.
+
+338. **27 décembre, 7 h 15 (décision du pilote, révisable par le mainteneur).** Cinq fuites fermées, un sur-masquage levé.
+    1. **P2-1344** : « Soanig DURAND », prénom inconnu devant un nom en capitales, est masqué. **Coût** : un mot ordinaire absent du vocabulaire, devant une marque en capitales, l’est aussi (« Imprimante LEXMARK ») ; 36 couples sur 588 dans l’essai du pilote, tous dus à trois mots. Mesure en P2-1388.
+    2. **P2-1345** : « AVOCAT ME NOM » en capitales est masqué ; les étiquettes et les champs vides restent lisibles après la correction demandée par la sonde. « ME » pronom devant un verbe rare peut encore être pris pour « Maître ».
+    3. **P2-1356** : les en-têtes anglais d’une colonne de personnes sont lus. **P2-1361** : un nom à particule seul sur sa ligne est masqué quand une naissance ou des coordonnées le prouvent.
+    4. **P2-1360** : les initiales d’une personne nommée sont masquées. Corrigé par le pilote après la sonde : « Mme Rousseau Mme Hamel » ne fait plus une personne « R.H. ». Un sigle qui a les lettres d’une personne nommée reste masqué, coût accepté.
+    5. **P2-1334** : « A MAL DORMI » est lisible devant un participe absent des fichiers de l’Insee (accord du mainteneur). La sonde ne trouve aucun nom démasqué ; les homonymes repris dans un dossier se comportent comme sur `main` après « MME PORTE. ».
