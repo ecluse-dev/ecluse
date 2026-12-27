@@ -1,0 +1,934 @@
+import random, json, re, unicodedata, collections, os
+R = random.Random(1342)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "corpus.jsonl")
+NB = "\u00a0"
+
+PF = """Camille Julie Nathalie Sandrine Léa Manon Chloé Inès Sarah Aurélie Céline Élodie Margaux Solène Maëlys Anaïs Fatima Amina Yasmine Khadija Mei Linh Priya Ana Katarzyna Olga Giulia Aïssatou Mariama Ophélie Bérénice Apolline Gwenaëlle Nolwenn Océane Perrine Ségolène Maïwenn Rose Clémence Marie-Hélène Anne-Sophie Lou-Ann Marie-Claude Zoé Nour Salomé Véronique Josiane Awa Tiphaine""".split()
+PM = """Julien Nicolas Thomas Mathieu Hugo Lucas Antoine Maxime Sébastien Olivier Florian Romain Kévin Yanis Mehdi Karim Rachid Mamadou Ousmane Minh Wei Arjun Pedro Marek Dmitri Luca Gaël Loïc Erwan Tanguy Aurélien Baptiste Théophile Augustin Corentin Ludovic Jean-Baptiste Pierre-Yves Marc-Antoine Jean-Christophe Ilyes Noé Fabrice Gildas Amaury Sofiane Tiago Bakary Enzo Raphaël""".split()
+NOMS = """Martin Bernard Dubois Petit Robert Richard Moreau Laurent Lefebvre Michel Garcia Roux Fontaine Mercier Blanc Guérin Boyer Chevalier Lambert Bonnet Faure Gauthier Perrin Rousselot Vuillemin Grosjean Courvoisier Jacquemin Pourcelot Mougin Faivre-Duboz Le Goff|Le Gall|Kerbrat|Quéméneur|Tanguy-Morvan|Etcheverry|Iribarren|Schwendimann|Hoffmeyer|Benali|Haddad|Bouzid|Cherkaoui|Diallo|Traoré|Ndiaye|Koné|Nguyen|Tran|Zhang|Sharma|Da Silva|Ferreira|Fernandes|Rossi|Bianchi|Kowalczyk|Nowak|Petrov|Yilmaz|Öztürk|Rakotomalala|Randrianasolo|de Villeneuve|de la Roche-Aubert|d'Harcourt-Lenoir|du Plessis|Van Den Berghe|Saint-Aubin|Delaunay-Cartier|Morel-Jacquet|Poirier|Picard|Vasseur|Lemaître|Berthelot|Zimmermann|Oudin|Pichon|Aït-Ouali"""
+NOMS = NOMS.split("|")
+NOMS = NOMS[0].split()[:-2] + ["Le Goff"] + NOMS[1:]
+
+RUES = ["rue des Tilleuls","avenue du Maréchal-Foch","chemin des Vignes Hautes","impasse des Lavandières","boulevard Victor-Hugo","allée des Sorbiers","place de la Fontaine","route de Besançon","rue du Faubourg-Neuf","quai des Tanneurs","rue de la Vieille-Forge","lotissement Les Prés Verts","rue Sainte-Claire","passage du Lavoir","square des Acacias","rue du Capitaine-Arnaud","grande Rue","sentier des Écoliers"]
+VILLES = [("25000","Besançon"),("90000","Belfort"),("25200","Montbéliard"),("39100","Dole"),("70000","Vesoul"),("21000","Dijon"),("69003","Lyon"),("44000","Nantes"),("35700","Rennes"),("31300","Toulouse"),("59000","Lille"),("67100","Strasbourg"),("13008","Marseille"),("33800","Bordeaux"),("76600","Le Havre"),("63000","Clermont-Ferrand"),("29200","Brest"),("87000","Limoges"),("74000","Annecy"),("51100","Reims")]
+LIEUX = ["Valmorin","Hautecombe","Rochebrune","Clairval","Beaulieu-les-Sources","Montserein","Aubépine","Grandchamp","Pré-Saint-Loup","Vercourt","Noirmont","Les Trois Saules","Lormeval","Pontclair","Sylvandre","Croix-Daurel","Fontvieille","Orbelle","Kervilaine","Mirandol"]
+
+# secteur : postes (m, f), compétences, logiciels, diplômes, missions, gabarits d'employeur, écoles
+S = [
+ dict(n="santé", p=[("Infirmier diplômé d'État","Infirmière diplômée d'État"),("Aide-soignant","Aide-soignante"),("Cadre de santé","Cadre de santé"),("Ergothérapeute","Ergothérapeute")],
+  c=["soins techniques","transmissions ciblées","éducation thérapeutique","prévention des escarres","gestion des plannings","accompagnement des familles","hygiène hospitalière","évaluation de la douleur","travail en équipe pluridisciplinaire"],
+  l=["Hexagone","DxCare","Osiris","Excel","Octime"],
+  d=["Diplôme d'État d'infirmier","DEAS","DU Plaies et cicatrisation","AFGSU niveau 2","Master 2 Management des organisations de santé"],
+  m=["prise en charge de 14 patients en service de médecine","coordination des sorties avec le secteur libéral","encadrement des étudiants en stage","mise à jour des protocoles de soins","animation des réunions de service"],
+  e=["Clinique {}","Centre hospitalier de {}","EHPAD {}","Fondation {} Santé"], s=["IFSI de {}","Institut de formation {}"]),
+ dict(n="informatique", p=[("Développeur full stack","Développeuse full stack"),("Administrateur systèmes et réseaux","Administratrice systèmes et réseaux"),("Chef de projet informatique","Cheffe de projet informatique"),("Data analyst","Data analyst")],
+  c=["intégration continue","modélisation de données","revue de code","méthode Scrum","sécurisation des accès","supervision","rédaction de spécifications","tests automatisés","support de niveau 3"],
+  l=["Git","Docker","PostgreSQL","Jira","Power BI","Ansible","Kubernetes"],
+  d=["BTS SIO option SLAM","Licence professionnelle Réseaux et télécoms","Master Informatique","Titre RNCP Concepteur développeur d'applications"],
+  m=["refonte de l'application de facturation","migration de 80 serveurs","réduction du temps de déploiement de 40 %","mise en place d'un tableau de bord de suivi","accompagnement des utilisateurs"],
+  e=["{} Numérique","SAS {} Logiciels","Groupe {} Data","{} Systèmes"], s=["IUT de {}","École d'ingénieurs {}"]),
+ dict(n="compta", p=[("Comptable général","Comptable générale"),("Contrôleur de gestion","Contrôleuse de gestion"),("Gestionnaire de paie","Gestionnaire de paie"),("Assistant administratif","Assistante administrative")],
+  c=["clôtures mensuelles","lettrage des comptes","déclarations de TVA","DSN","prévisions budgétaires","relances clients","rapprochements bancaires","analyse des écarts","classement et archivage"],
+  l=["Sage 100","Cegid","SAP FI","Excel (TCD, Power Query)","Silae"],
+  d=["BTS Comptabilité et gestion","DCG","DSCG","Licence AES","Titre professionnel Gestionnaire de paie"],
+  m=["établissement de 250 bulletins de paie par mois","préparation de la liasse fiscale","suivi de la trésorerie hebdomadaire","fiabilisation de la base fournisseurs","participation à l'audit annuel"],
+  e=["Cabinet {} Expertise","{} Industrie","Coopérative {}","Transports {}"], s=["Lycée {}","IAE de {}"]),
+ dict(n="btp", p=[("Conducteur de travaux","Conductrice de travaux"),("Électricien","Électricienne"),("Technicien de maintenance","Technicienne de maintenance"),("Chef de chantier","Cheffe de chantier")],
+  c=["lecture de plans","habilitations électriques B2V BR","planification des interventions","sécurité sur chantier","métrés et devis","maintenance préventive","diagnostic de panne","réception des ouvrages"],
+  l=["AutoCAD","Revit","MS Project","une GMAO Carl Source","Excel"],
+  d=["CAP Électricien","Bac pro MELEC","BTS Bâtiment","DUT Génie civil","CACES R489"],
+  m=["pilotage de trois chantiers simultanés","rédaction des comptes rendus de chantier","dépannage d'armoires électriques","gestion des sous-traitants","suivi des budgets travaux"],
+  e=["{} Construction","Entreprise {} et Fils","{} Énergies","Ateliers de {}"], s=["CFA du bâtiment de {}","Lycée professionnel {}"]),
+ dict(n="commerce", p=[("Conseiller de vente","Conseillère de vente"),("Responsable de magasin","Responsable de magasin"),("Commercial itinérant","Commerciale itinérante"),("Chargé de clientèle","Chargée de clientèle")],
+  c=["techniques de vente","merchandising","prospection téléphonique","négociation","gestion des stocks","fidélisation","encaissement","animation d'équipe","traitement des réclamations"],
+  l=["Salesforce","HubSpot","Cegid Retail","Excel","PowerPoint"],
+  d=["Bac pro Commerce","BTS MCO","BTS NDRC","Licence professionnelle Distribution"],
+  m=["développement d'un portefeuille de 120 comptes","hausse du panier moyen de 12 %","recrutement et formation de saisonniers","préparation des inventaires","suivi des indicateurs de vente"],
+  e=["Maison {}","{} Distribution","Enseigne {} Jardin","Établissements {}"], s=["Lycée {}","École de commerce {}"]),
+ dict(n="social", p=[("Éducateur spécialisé","Éducatrice spécialisée"),("Assistant de service social","Assistante de service social"),("Moniteur d'atelier","Monitrice d'atelier"),("Chargé de recrutement","Chargée de recrutement")],
+  c=["projet personnalisé d'accompagnement","écoute active","médiation","rédaction de rapports","travail partenarial","entretiens individuels","gestion de conflits","sourcing de candidats"],
+  l=["Imago","Ogirys","Word","Teams","un SIRH"],
+  d=["DEES","DEASS","CAFERUIS","Master RH","BPJEPS"],
+  m=["référent de 12 situations","animation d'ateliers collectifs","lien avec la MDPH et les familles","organisation des séjours","participation au projet d'établissement"],
+  e=["Association {}","IME {}","ESAT de {}","Foyer {}"], s=["IRTS de {}","Université populaire {}"]),
+]
+
+def A(s):  # ascii pour courriels
+    s = unicodedata.normalize("NFKD", s).encode("ascii","ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+","-",s).strip("-")
+def tag(t,z,v):
+    assert "|" not in v and "⟧" not in v and "⟦" not in v
+    return f"⟦{t}|{z}|{v}⟧"
+def pick(l,k): return R.sample(l,min(k,len(l)))
+
+class P:
+    def __init__(s, g=None):
+        s.g = g or R.choice("FM")
+        s.p = R.choice(PF if s.g=="F" else PM); s.n = R.choice(NOMS)
+        s.civ = "Madame" if s.g=="F" else "Monsieur"
+        s.c = "Mme" if s.g=="F" else "M."
+    def full(s,z="corps"): return tag("NOM",z,f"{s.p} {s.n}")
+    def upper(s,z="corps"): return tag("NOM",z,f"{s.p} {s.n.upper()}")
+    def inv(s,z="corps"): return tag("NOM",z,f"{s.n.upper()} {s.p}")
+    def caps(s,z="corps"): return tag("NOM",z,f"{s.p} {s.n}".upper())
+    def last(s,z="corps"): return tag("NOM",z,s.n)
+    def first(s,z="corps"): return tag("NOM",z,s.p)
+    def civl(s,z="corps"): return f"{s.c}{NB if R.random()<.5 else ' '}{s.last(z)}"
+    def ini(s,z="corps"):
+        v = ".".join(w[0].upper() for w in re.split(r"[- ']", s.p+" "+s.n) if w)+"."
+        return tag("NOM",z,v)
+    def any(s,z="corps"): return R.choice([s.full,s.upper,s.inv,s.full])(z)
+    def mail(s,z="entete",dom=None):
+        a,b = A(s.p),A(s.n)
+        loc = R.choice([f"{a}.{b}",f"{a[0]}.{b}",f"{b}.{a}",f"{a}{b}{R.randint(2,99)}",f"{a}_{b}"])
+        return tag("COURRIEL",z,loc+"@"+(dom or R.choice(["postelibre.fr","courrielnet.fr","boitemail.example","mel-perso.fr","lettrebox.org"])))
+
+def tel(z="entete"):
+    pre = R.choice(["0639 98","0639 98","0353 01","0261 91","0465 71","0536 49","0199 00"]).replace(" ","")
+    d = pre+f"{R.randint(0,9999):04d}"
+    pairs = [d[i:i+2] for i in range(0,10,2)]
+    f = R.choice([" ".join(pairs), NB.join(pairs), ".".join(pairs), "-".join(pairs), d, "+33 "+d[1]+" "+" ".join(pairs[1:]), "+33"+NB+"(0)"+d[1]+NB+NB.join(pairs[1:])])
+    return tag("TEL",z,f)
+def adr(z="entete", multi=None):
+    cp,v = R.choice(VILLES)
+    num = R.choice(["", f"{R.randint(1,140)} ", f"{R.randint(1,60)} bis ", f"{R.randint(1,90)}, "])
+    sep = R.choice([", "," - ","\n"]) if multi is None else multi
+    extra = R.choice(["","","",f"Bât. {R.choice('ABCD')}, ",f"Appartement {R.randint(2,48)}, "])
+    r = R.choice(RUES); 
+    if not num: r = r[0].upper()+r[1:]
+    return tag("ADR",z,f"{extra}{num}{r}{sep}{cp}{NB if R.random()<.2 else ' '}{v.upper() if R.random()<.2 else v}")
+MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
+def naisv():
+    j,m,a = R.randint(1,28),R.randint(1,12),R.randint(1962,2006)
+    return R.choice([f"{j:02d}/{m:02d}/{a}", f"{'1er' if j==1 else j} {MOIS[m-1]} {a}", f"{j:02d}.{m:02d}.{a}", f"{j:02d}-{m:02d}-{a}"])
+def nais(z="entete"): return tag("NAIS",z,naisv())
+def date(): return f"{R.randint(1,28)} {R.choice(MOIS)} {R.choice([2025,2026])}"
+def dshort(): return f"{R.randint(1,28):02d}/{R.randint(1,12):02d}/{R.choice([2025,2026])}"
+def ville(): return R.choice(VILLES)[1]
+
+class D:
+    """contexte d'un document"""
+    def __init__(d):
+        d.s = R.choice(S); d.p = P()
+        d.job = R.choice(d.s["p"])[0 if d.p.g=="M" else 1]
+        lx = R.sample(LIEUX,8)
+        d.orgs = [R.choice(d.s["e"]).format(x) for x in lx[:5]]
+        d.schools = [R.choice(d.s["s"]).format(x) for x in lx[5:]]
+    def org(d,i=0,z="corps",up=False):
+        v = d.orgs[i]; return tag("ORG",z,v.upper() if up else v)
+    def school(d,i=0,z="corps"): return tag("ORG",z,d.schools[i])
+    def comp(d,k=5): return pick(d.s["c"],k)
+    def soft(d,k=3): return pick(d.s["l"],k)
+    def dip(d,k=2): return pick(d.s["d"],k)
+    def mis(d,k=3): return pick(d.s["m"],k)
+
+def bul(items,b=None):
+    b = b or R.choice(["• ","- ","– ","▪ ","* ","› ","✔ "])
+    return "\n".join(b+x for x in items)
+def years():
+    a = R.randint(2016,2021); return (a, R.randint(a+1,2024))
+def exp(d,n=3,style=0):
+    out=[]; y=2026
+    for i in range(n):
+        a = y-R.randint(1,4); per = R.choice([f"{a} – {y}", f"{R.choice(MOIS)} {a} - {R.choice(MOIS)} {y}", f"{R.randint(1,12):02d}/{a} → {R.randint(1,12):02d}/{y}"])
+        if i==0 and R.random()<.6: per = f"depuis {R.choice(MOIS)} {a}"
+        job = R.choice(d.s["p"])[0 if d.p.g=="M" else 1]
+        o = d.org(i)
+        h = [f"{per} : {job} – {o} ({ville()})", f"{job.upper()}\n{o} | {per}", f"{o}, {ville()}\n{job}, {per}", f"{per}\t{job}, {o}"][style%4]
+        out.append(h+"\n"+bul(d.mis(R.randint(1,3))))
+        y=a
+    return "\n\n".join(out)
+def form(d):
+    return "\n".join(R.choice([f"{R.randint(2004,2022)} : {x}, {d.school(i)}", f"{x} — {d.school(i)}, {R.randint(2004,2022)}", f"{R.randint(2004,2022)}  {x} ({d.school(i)})"]) for i,x in enumerate(d.dip(R.randint(1,2))))
+def langs(): return R.choice(["Anglais (B2), espagnol (notions)","Anglais : courant ; allemand : scolaire","Français, arabe, anglais B1","Anglais technique – TOEIC 815","Portugais (langue maternelle), anglais C1","Italien A2 / Anglais B1"])
+def loisirs(): return R.choice(["Randonnée, photographie, bénévolat associatif","Judo (ceinture marron), lecture","Chant choral, jardin partagé","Course à pied, échecs","Cuisine du monde, vélo"])
+def permis(): return R.choice(["Permis B, véhicule personnel","Permis B","Titulaire du permis B et BE"])
+def refs(d,n=2,style=None):
+    out=[]
+    for i in range(n):
+        q=P(); role=R.choice(["responsable de service","directeur d'agence" if q.g=="M" else "directrice d'agence","ancien tuteur" if q.g=="M" else "ancienne tutrice","chef d'équipe" if q.g=="M" else "cheffe d'équipe","DRH"])
+        st = R.randint(0,3) if style is None else style
+        o = d.org(min(i,len(d.orgs)-1),"references")
+        if st==0: out.append(f"{q.civ} {q.full('references')}, {role}, {o} – {tel('references')}")
+        elif st==1: out.append(f"{q.inv('references')} ({role} chez {o}) : {q.mail('references', A(d.orgs[min(i,4)])+'.fr')}")
+        elif st==2: out.append(f"{q.c} {q.upper('references')}\n{role} – {o}\nTél.{NB}: {tel('references')}")
+        else: out.append(f"{q.full('references')} — {o} — {tel('references')} / {q.mail('references',A(d.orgs[min(i,4)])+'.example')}")
+    return "\n".join(out)
+AV="Références disponibles sur demande."
+
+# ---------------- CV ----------------
+def cv1(d):
+    p=d.p
+    return f"""{p.upper('entete')}
+{d.job}
+{adr('entete')}
+{tel()} | {p.mail()}
+Né{'e' if p.g=='F' else ''} le {nais()}
+
+PROFIL
+{d.job} rigoureux et motivé, je recherche un poste où mettre à profit mon expérience en {d.comp(1)[0]}.
+
+EXPÉRIENCES PROFESSIONNELLES
+{exp(d,3,0)}
+
+FORMATION
+{form(d)}
+
+COMPÉTENCES
+{bul(d.comp(6))}
+Logiciels : {', '.join(d.soft(4))}
+
+Références : {refs(d,1,0)}"""
+def cv2(d):
+    p=d.p
+    return f"""CURRICULUM VITAE
+
+Nom{NB}: {tag('NOM','entete',p.n.upper())}
+Prénom{NB}: {p.first('entete')}
+Date de naissance{NB}: {nais()}
+Adresse{NB}: {adr('entete',', ')}
+Téléphone{NB}: {tel()}
+Courriel{NB}: {p.mail()}
+Poste visé{NB}: {d.job}
+Disponibilité{NB}: {R.choice(['immédiate','sous 1 mois','à partir de septembre'])}
+
+PARCOURS
+{exp(d,3,1)}
+
+DIPLÔMES
+{form(d)}
+
+LANGUES : {langs()}
+{permis()}"""
+def cv3(d):
+    p=d.p
+    return f"""{p.full('entete')} — {d.job}
+
+{p.mail()}
+{tel()}
+{adr('entete','\n')}
+
+━━━ Ce que je sais faire ━━━
+{' · '.join(d.comp(7))}
+
+━━━ Outils ━━━
+{', '.join(d.soft(4))}
+
+━━━ Mon parcours ━━━
+{exp(d,2,2)}
+
+━━━ Études ━━━
+{form(d)}
+
+━━━ À côté ━━━
+{loisirs()}
+{AV}"""
+def cv4(d):
+    p=d.p
+    return f"""                    {p.caps('entete')}
+                    {d.job.upper()}
+
+CONTACT
+Tél. {tel()}
+E-mail {p.mail()}
+{adr('entete', ' - ')}
+
+EXPÉRIENCE
+{exp(d,4,3)}
+
+FORMATION
+{form(d)}
+
+RÉFÉRENCES
+{refs(d,3)}"""
+def cv5(d):
+    p=d.p
+    return f"""{p.inv('entete')}
+{R.randint(22,58)} ans – {permis()}
+{adr('entete', ', ')}
+Mobile : {tel()}  •  Mail : {p.mail()}
+
+OBJECTIF : intégrer {d.org(3)} en qualité de {d.job.lower()}.
+
+COMPÉTENCES CLÉS
+{bul(d.comp(5))}
+
+EMPLOIS OCCUPÉS
+{exp(d,3,0)}
+
+DIPLÔMES ET CERTIFICATIONS
+{form(d)}
+
+INFORMATIQUE : {', '.join(d.soft(3))}
+LOISIRS : {loisirs()}"""
+def cv6(d):
+    p=d.p; q=P()
+    return f"""{p.full('entete')}
+📍 {adr('entete', ', ')}
+📞 {tel()}
+✉ {p.mail()}
+🎂 {nais()}
+
+{d.job} – {R.randint(2,20)} ans d'expérience
+
+Faits marquants
+{bul(d.mis(3))}
+
+Historique
+{exp(d,3,2)}
+
+Formation
+{form(d)}
+
+Ils peuvent parler de moi
+« Une personne fiable, qui sait fédérer. » — {q.full('references')}, {d.org(0,'references')}
+Contact sur demande : {tel('references')}"""
+def cv7(d):
+    p=d.p
+    return f"""CV – {p.upper('entete')}
+Identité : {p.full('entete')}, né{'e' if p.g=='F' else ''} le {nais()} à {ville()}
+Domicile : {adr('entete', ' - ')}
+Joignable au : {tel()} (après 18{NB}h)
+Adresse électronique : {p.mail()}
+Situation actuelle : en poste chez {d.org(0,'entete')}
+Fonction : {d.job}
+
+1. Expérience
+{exp(d,3,1)}
+
+2. Formation initiale et continue
+{form(d)}
+
+3. Compétences
+{'; '.join(d.comp(6))}.
+
+4. Références
+{refs(d,2,2)}"""
+def cv8(d):
+    p=d.p
+    return f"""{d.job.upper()}
+Dossier de compétences — consultant{'e' if p.g=='F' else ''} {p.ini('entete')}
+Nom complet : {p.full('entete')}
+Contact : {p.mail()} / {tel()}
+
+Synthèse
+{R.randint(3,18)} années dans le secteur {d.s['n']}. Points forts : {', '.join(d.comp(3))}.
+
+Environnement technique : {', '.join(d.soft(5))}
+
+Missions
+{exp(d,3,3)}
+
+Certifications
+{form(d)}
+
+Dossier établi par {P().full('signature')}, le {dshort()}."""
+def cv9(d):
+    p=d.p
+    return f"""{p.full('entete')}
+{d.job} en recherche d'alternance / d'emploi
+{p.mail()} – {tel()} – {nais()} – {adr('entete', ', ')}
+
+FORMATION
+{form(d)}
+
+STAGES ET JOBS
+{d.org(0)} – stage de {R.randint(4,24)} semaines
+{bul(d.mis(2))}
+{d.org(1)} – job d'été {R.randint(2019,2025)}
+{bul(d.mis(1))}
+{d.org(2)} – bénévolat
+
+ATOUTS
+{bul(d.comp(4))}
+
+LANGUES
+{langs()}
+
+CENTRES D'INTÉRÊT
+{loisirs()}
+
+Référence : {refs(d,1,3)}"""
+def cv10(d):
+    p=d.p
+    return f"""{p.first('entete')} {tag('NOM','entete',p.n.upper())}
+
+| Coordonnées
+{adr('entete','\n')}
+{tel()}
+{p.mail()}
+
+| Compétences
+{bul(d.comp(6),'  ')}
+
+| Logiciels
+{bul(d.soft(3),'  ')}
+
+| Langues
+  {langs()}
+
+| Expériences
+{exp(d,3,0)}
+
+| Formation
+{form(d)}
+
+| Références
+{refs(d,2,1)}"""
+def cv11(d):
+    p=d.p
+    return f"""PROFIL CANDIDAT N° {R.randint(1000,9999)}
+Candidat{'e' if p.g=='F' else ''} : {p.inv('entete')}
+Né{'e' if p.g=='F' else ''} le : {nais()}
+Tél : {tel()}
+Mél : {p.mail()}
+Métier : {d.job}
+Dernier employeur : {d.org(0,'entete')}
+Prétentions : {R.randint(22,48)} k€ bruts annuels
+Mobilité : {ville()} et {R.randint(20,60)} km alentour
+
+Résumé du parcours
+{p.civl()} a débuté chez {d.org(2)} avant de rejoindre {d.org(1)}, puis {d.org(0)}, où {'elle' if p.g=='F' else 'il'} assure : {', '.join(d.mis(2))}.
+
+Diplômes
+{form(d)}
+
+Savoir-faire : {', '.join(d.comp(5))}
+Outils : {', '.join(d.soft(3))}"""
+def cv12(d):
+    p=d.p
+    return f"""{d.job}
+
+À propos de moi
+Je m'appelle {p.full('corps')}, j'habite {adr('corps', ', ')} et je travaille depuis {R.randint(2,15)} ans dans le domaine {d.s['n']}.
+
+Me contacter : {p.mail('corps')} ou au {tel('corps')}.
+
+Mes expériences
+{exp(d,3,2)}
+
+Ma formation
+{form(d)}
+
+Mes compétences
+{bul(d.comp(5))}
+
+{p.full('signature')}
+Mis à jour le {date()}"""
+
+# ---------------- LETTRES ----------------
+def bloc(d,z="entete"):
+    p=d.p
+    return f"{p.any(z)}\n{adr(z,chr(10))}\n{tel(z)}\n{p.mail(z)}"
+def dest(d,i=4,q=None):
+    q=q or P()
+    return q, f"{d.org(i)}\nÀ l'attention de {q.c} {q.full()}\n{adr('corps',chr(10))}"
+def why(d,i=4):
+    return R.choice([f"Votre annonce pour un poste de {d.job.lower()} a retenu toute mon attention.",f"La réputation de {d.org(i)} dans notre région m'incite à vous adresser ma candidature.",f"Je souhaite rejoindre {d.org(i)} en tant que {d.job.lower()}.",f"Actuellement en poste chez {d.org(0)}, je recherche de nouvelles responsabilités comme {d.job.lower()}."])
+def body(d):
+    c=d.comp(3); m=d.mis(2)
+    a=R.choice([f"Au sein de {d.org(0)}, j'ai acquis une solide expérience en {c[0]} et en {c[1]}.",f"Mon passage chez {d.org(1)} m'a permis de maîtriser {c[0]}, {c[1]} et {c[2]}.",f"Diplômé(e) de {d.school(0)}, titulaire du {d.dip(1)[0]}, je me suis spécialisé(e) en {c[0]}."])
+    b=R.choice([f"J'y ai notamment assuré la mission suivante : {m[0]}. J'ai également contribué à ce projet : {m[1]}.",f"Deux réalisations illustrent mon engagement : {m[0]} et {m[1]}.",f"À l'aise avec {', '.join(d.soft(2))}, je m'adapte vite aux nouveaux outils."])
+    return a+" "+b
+def concl(): return R.choice(["Je me tiens à votre disposition pour un entretien à la date qui vous conviendra.","Je serais ravi(e) d'échanger avec vous de vive voix.","Disponible rapidement, je souhaite vous exposer mes motivations lors d'une rencontre."])
+def poli(q): return R.choice([f"Je vous prie d'agréer, {q.civ}, l'expression de mes salutations distinguées.",f"Veuillez recevoir, {q.civ}, mes sincères salutations.",f"Dans l'attente de votre retour, je vous adresse, {q.civ}, mes respectueuses salutations."])
+
+def lm1(d):
+    q,t=dest(d)
+    return f"""{bloc(d)}
+
+{t}
+
+{ville()}, le {date()}
+
+Objet : candidature au poste de {d.job.lower()}
+
+{q.civ},
+
+{why(d)}
+
+{body(d)}
+
+{concl()}
+
+{poli(q)}
+
+{d.p.full('signature')}"""
+def lm2(d):
+    q=P()
+    return f"""{d.p.upper('entete')}
+{adr('entete',', ')}
+{tel()} – {d.p.mail()}
+
+Objet{NB}: candidature spontanée
+
+Madame, Monsieur,
+
+{why(d)} {body(d)}
+
+{body(d)}
+
+{concl()}
+
+Cordialement,
+{d.p.first('signature')} {tag('NOM','signature',d.p.n)}"""
+def lm3(d):
+    q=P()
+    return f"""De : {d.p.full('entete')} <{d.p.mail()}>
+À : {q.full()} <{q.mail('corps',A(d.orgs[4])+'.fr')}>
+Objet : Candidature – {d.job}
+
+Bonjour {q.first()},
+
+Suite à notre échange au forum de l'emploi de {ville()}, je vous transmets mon CV. {why(d)}
+
+{body(d)}
+
+Je reste joignable au {tel('corps')}.
+
+Bien à vous,
+--
+{d.p.full('signature')}
+{d.job}
+{tel('signature')}"""
+def lm4(d):
+    q,t=dest(d)
+    r=P()
+    return f"""{bloc(d)}
+
+                                        {t.replace(chr(10),chr(10)+' '*40)}
+
+Objet : réponse à votre offre réf. {R.randint(100,999)}-{R.choice('ABKZ')}
+
+{q.civ},
+
+Sur les conseils de {r.civ} {r.full()}, qui travaille dans vos équipes, je me permets de vous écrire. {why(d)}
+
+{body(d)}
+
+{concl()}
+
+{poli(q)}
+
+Signature : {d.p.inv('signature')}
+
+P.J. : curriculum vitae"""
+def lm5(d):
+    q=P()
+    return f"""{d.p.caps('entete')}
+né{'e' if d.p.g=='F' else ''} le {nais()}
+{adr('entete',' - ')}
+{tel()}
+
+Lettre de motivation
+
+{q.civ} {q.last()},
+
+{why(d)}
+
+Mes atouts pour ce poste :
+{bul(d.comp(4))}
+
+{body(d)}
+
+{poli(q)}
+
+{d.p.full('signature')}
+
+Références : {refs(d,2,0)}"""
+def lm6(d):
+    q,t=dest(d)
+    return f"""Expéditeur :
+{bloc(d)}
+
+Destinataire :
+{t}
+
+Fait à {ville()}, le {dshort()}
+
+{q.civ},
+
+Actuellement demandeur{'se' if d.p.g=='F' else ''} d'emploi après {R.randint(2,12)} ans chez {d.org(0)}, je souhaite mettre mes compétences à votre service.
+
+{body(d)}
+
+{concl()} Vous pouvez également contacter mon ancien responsable, {P('M').full('references')}, au {tel('references')}.
+
+{poli(q)}
+
+{d.p.first('signature')}"""
+def lm7(d):
+    q=P()
+    return f"""{d.p.full('entete')}
+{d.p.mail()} | {tel()}
+
+À {d.org(4)}, service des ressources humaines
+
+Objet : demande d'alternance
+
+Madame, Monsieur,
+
+Je m'appelle {d.p.full()}, j'ai {R.randint(18,26)} ans et je prépare un diplôme à {d.school(1)} : {d.dip(1)[0]}. Je cherche une entreprise d'accueil pour une durée de {R.choice(['12','24'])} mois à partir de septembre.
+
+Mon stage chez {d.org(1)} m'a donné le goût du métier. {body(d)}
+
+Mon maître de stage, {q.c} {q.full('references')} ({q.mail('references',A(d.orgs[1])+'.fr')}), pourra témoigner de mon sérieux.
+
+{concl()}
+
+Merci pour votre lecture,
+{d.p.full('signature')}"""
+def lm8(d):
+    q=P()
+    return f"""{ville()}, {date()}
+
+{d.p.inv('entete')}
+{adr('entete',chr(10))}
+Portable : {tel()}
+Courriel : {d.p.mail()}
+
+Objet : candidature interne — {d.job.lower()}
+
+{q.civ} la directrice des ressources humaines,
+
+Salarié{'e' if d.p.g=='F' else ''} de {d.org(0)} depuis {R.randint(2015,2023)}, je présente ma candidature au poste ouvert dans notre établissement. {q.c} {q.full()} m'a encouragé{'e' if d.p.g=='F' else ''} dans cette démarche.
+
+{body(d)}
+
+{concl()}
+
+Avec mes salutations les meilleures,
+
+{d.p.full('signature')}
+Matricule {R.randint(10000,99999)}"""
+def lm9(d):
+    return f"""{d.p.full('entete')} • {d.job} • {tel()} • {d.p.mail()}
+
+Bonjour,
+
+Trois raisons de me recevoir :
+
+1) {d.comp(1)[0].capitalize()} : pratiqué au quotidien chez {d.org(0)}.
+2) {d.mis(1)[0].capitalize()} : une réalisation menée chez {d.org(1)}.
+3) Des outils maîtrisés : {', '.join(d.soft(3))}.
+
+{why(d)} {concl()}
+
+À bientôt,
+{d.p.first('signature')}
+
+({d.p.full('signature')} – {adr('signature',', ')})"""
+def lm10(d):
+    q,t=dest(d)
+    return f"""{bloc(d)}
+Date de naissance : {nais()}
+
+{t}
+
+{q.civ},
+
+{why(d)} Fort{'e' if d.p.g=='F' else ''} d'un parcours de {R.randint(3,25)} ans, je souhaite donner un nouvel élan à ma carrière.
+
+{body(d)}
+
+{body(d)}
+
+{concl()}
+
+{poli(q)}
+
+{d.p.ini('signature')}
+{d.p.upper('signature')}"""
+def lm11(d):
+    q=P(); r=P()
+    return f"""Madame, Monsieur,
+
+{why(d)}
+
+{body(d)}
+
+J'ai travaillé sous la responsabilité de {r.full()} puis de {q.full()}, qui m'ont confié des missions variées. {concl()}
+
+Veuillez agréer mes salutations distinguées.
+
+{d.p.full('signature')}
+{adr('signature',chr(10))}
+{tel('signature')}
+{d.p.mail('signature')}"""
+def lm12(d):
+    q=P()
+    return f"""{d.p.full('entete')}
+chez {P().civl('entete')}
+{adr('entete',chr(10))}
+{tel()}
+
+Au directeur de {d.org(4)}
+Objet : poste saisonnier / CDD
+
+{q.civ},
+
+Disponible du {R.randint(1,15)} {R.choice(MOIS)} au {R.randint(16,28)} {R.choice(MOIS)}, je vous propose ma candidature. {body(d)}
+
+Références
+{refs(d,2)}
+
+{poli(q)}
+
+{d.p.full('signature')}"""
+
+# ---------------- ENTRETIENS ----------------
+def obj(d): return bul(pick(["Consolider la maîtrise de "+x for x in d.comp(4)]+["Suivre une formation sur "+d.soft(1)[0],"Prendre en charge le tutorat d'un nouvel arrivant","Formaliser les procédures de l'équipe"],3))
+def avis(p): return R.choice([f"{p.first()} s'est bien intégré{'e' if p.g=='F' else ''} et fait preuve d'autonomie.",f"{p.civl()} montre une réelle implication ; des progrès restent attendus sur les délais.",f"Année très positive pour {p.first()}, reconnu{'e' if p.g=='F' else ''} par ses pairs.",f"{p.c} {p.last()} exprime une certaine fatigue liée à la charge de travail et souhaite un rééquilibrage."])
+def x2(): return P()
+
+def e1(d):
+    p,m=d.p,x2()
+    return f"""COMPTE RENDU D'ENTRETIEN ANNUEL D'ÉVALUATION – {R.choice([2025,2026])}
+
+Établissement : {d.org(0,'entete')}
+Salarié : {p.inv('entete')}
+Date de naissance : {nais()}
+Poste : {d.job}
+Évaluateur : {m.full('entete')}
+Date : {dshort()}
+
+1. Bilan de l'année
+{avis(p)}
+{bul(d.mis(3))}
+
+2. Compétences observées
+{chr(10).join(f"{c} : {R.choice(['acquis','en cours','maîtrisé','à développer'])}" for c in d.comp(5))}
+
+3. Objectifs
+{obj(d)}
+
+Signatures
+Le salarié : {p.full('signature')}
+L'évaluateur : {m.full('signature')}"""
+def e2(d):
+    p,a,b=d.p,x2(),x2()
+    return f"""Compte rendu — entretien d'embauche
+
+Candidat{'e' if p.g=='F' else ''} : {p.full('entete')} ({tel()}, {p.mail()})
+Poste à pourvoir : {d.job}
+Présents : {a.full('entete')} (DRH), {b.full('entete')} (responsable d'équipe), {p.full('entete')}
+Lieu : {d.org(0,'entete')}, {ville()}
+
+Parcours présenté
+{p.civl()} a travaillé chez {d.org(1)} puis chez {d.org(2)}. Titulaire du {d.dip(1)[0]} obtenu à {d.school()}.
+
+Impressions
+{a.first()} note une bonne aisance orale. {b.first()} relève des connaissances en {d.comp(1)[0]} à approfondir.
+
+Avis : {R.choice(['favorable','réservé','favorable sous réserve des références','défavorable'])}
+
+Rédigé par {a.ini('signature')}"""
+def e3(d):
+    p,m=d.p,x2()
+    return f"""ENTRETIEN PROFESSIONNEL
+(distinct de l'entretien d'évaluation)
+
+NOM Prénom : {p.inv('entete')}
+Né(e) le : {nais()}
+Domicile : {adr('entete',', ')}
+Emploi occupé : {d.job}
+Entrée dans la structure : {dshort()}
+Responsable : {m.upper('entete')}
+
+Parcours depuis le dernier entretien
+{bul(d.mis(2))}
+
+Souhaits d'évolution
+{p.first()} souhaite préparer : {d.dip(1)[0]}. {'Elle' if p.g=='F' else 'Il'} envisage à terme de former les nouveaux collègues.
+
+Actions envisagées
+{bul(['Bilan de compétences','Formation '+d.soft(1)[0],'Mobilisation du CPF'])}
+
+Fait à {ville()} en deux exemplaires.
+{p.full('signature')}                    {m.full('signature')}"""
+def e4(d):
+    p,m=d.p,x2()
+    return f"""De : {m.full('entete')}
+Objet : notes suite à l'entretien avec {p.full('entete')}
+
+J'ai reçu {p.first()} ce matin pour le poste de {d.job.lower()} chez {d.org(0)}.
+
+Points positifs : {', '.join(d.comp(3))}. A déjà utilisé {', '.join(d.soft(2))}.
+Points de vigilance : préavis de {R.randint(1,3)} mois chez {d.org(1)}.
+
+{p.civl()} m'a donné le nom d'un contact : {refs(d,1,0)}
+
+Pour me répondre ou fixer un second rendez-vous, son numéro est le {tel('corps')}.
+
+{m.first('signature')}"""
+def e5(d):
+    p,m,r=d.p,x2(),x2()
+    return f"""COMPTE RENDU D'ENTRETIEN
+Date : {date()} — Durée : {R.randint(30,90)} min
+Présents :
+- {m.full('entete')}, {d.org(0,'entete')}
+- {r.inv('entete')}, représentant{'e' if r.g=='F' else ''} du personnel
+- {p.full('entete')}
+
+{p.ini()} = salarié{'e' if p.g=='F' else ''} ; {m.ini()} = manager.
+
+Échanges
+{m.ini()} rappelle le contexte de l'équipe. {p.ini()} décrit ses missions : {', '.join(d.mis(2))}.
+{r.civl()} demande que la question de la formation soit inscrite. {avis(p)}
+
+Décisions
+{obj(d)}
+
+Visa : {m.ini('signature')} / {p.ini('signature')}"""
+def e6(d):
+    p,m=d.p,x2()
+    return f"""{d.org(0,'entete',True)}
+Direction des ressources humaines
+
+Grille d'entretien annuel
+
+Collaborateur{NB}: {p.upper('entete')}
+Matricule{NB}: {R.randint(1000,9999)}
+Service{NB}: {R.choice(['Pôle A','Atelier 2','Direction technique','Agence Nord','Unité de soins B'])}
+Fonction{NB}: {d.job}
+Manager{NB}: {m.full('entete')}
+
+Rubrique | Note
+{chr(10).join(f"{c} | {R.randint(2,5)}/5" for c in d.comp(5))}
+
+Commentaire du manager{NB}: {avis(p)}
+
+Commentaire du collaborateur{NB}: « Je souhaite davantage de temps pour {d.comp(1)[0]} et une formation à {d.soft(1)[0]}. »
+
+Signature du manager : {m.inv('signature')}
+Signature du collaborateur : {p.inv('signature')}"""
+def e7(d):
+    p,m,t=d.p,x2(),x2()
+    return f"""Entretien de fin de période d'essai — {p.full('entete')}
+
+{p.first()} a rejoint {d.org(0)} le {dshort()} en qualité de {d.job.lower()}. L'entretien a été conduit par {m.full()}, en présence de {t.full()}, tuteur ou tutrice.
+
+{t.first()} indique que {p.first()} a rapidement pris en main {d.soft(1)[0]} et s'implique dans la mission suivante : {d.mis(1)[0]}.
+
+{avis(p)}
+
+Conclusion : {R.choice(['période d’essai validée','période d’essai renouvelée pour deux mois','validation à confirmer'])}.
+
+{m.full('signature')}, le {date()}"""
+def e8(d):
+    p,m=d.p,x2()
+    return f"""Fiche candidat – recrutement
+
+Nom : {tag('NOM','entete',p.n.upper())}
+Prénom : {p.first('entete')}
+Naissance : {nais()}
+Adresse : {adr('entete',' - ')}
+Tél. : {tel()}
+E-mail : {p.mail()}
+Poste : {d.job}
+Employeur actuel : {d.org(1,'entete')}
+
+Entretien du {dshort()} avec {m.full()}
+
+Q : Pourquoi nous rejoindre ?
+R : « {d.org(0)} a une bonne réputation et je veux progresser en {d.comp(1)[0]}. »
+Q : Vos points forts ?
+R : « {', '.join(d.comp(3)).capitalize()}. »
+Q : Disponibilité ?
+R : « Dans {R.randint(2,10)} semaines. »
+
+Références
+{refs(d,2,2)}"""
+def e9(d):
+    p,m=d.p,x2()
+    return f"""CR entretien de retour (après absence) / {dshort()}
+
+Participants : {p.civl('entete')} et {m.civl('entete')}
+
+{p.c} {p.last()} reprend son poste de {d.job.lower()} après un congé. Point sur les évolutions intervenues chez {d.org(0)} : nouveaux outils ({', '.join(d.soft(2))}), nouvelle organisation.
+
+Besoins exprimés
+{bul(['Remise à niveau sur '+d.comp(1)[0],'Aménagement des horaires le mercredi','Point d’étape dans six semaines'])}
+
+{m.civl()} s'engage à organiser un binôme avec {x2().full()}.
+
+{m.full('signature')}
+Copie : {x2().full('signature')} (RH)"""
+def e10(d):
+    p,m,a=d.p,x2(),x2()
+    return f"""SYNTHÈSE DE JURY
+
+Poste : {d.job} — {d.org(0,'entete')}
+Membres du jury : {m.inv('entete')} (président{'e' if m.g=='F' else ''}) ; {a.inv('entete')}
+Candidat{'e' if p.g=='F' else ''} auditionné{'e' if p.g=='F' else ''} : {p.inv('entete')}, né{'e' if p.g=='F' else ''} le {nais()}
+
+Exposé : clair, structuré autour de {d.comp(1)[0]}.
+Questions : {m.civl()} interroge sur {d.comp(1)[0]} ; {a.civl()} sur {d.soft(1)[0]}.
+Formation : {d.dip(1)[0]} ({d.school()}).
+
+Classement : {R.randint(1,4)}e sur {R.randint(5,9)}.
+
+Le président du jury,
+{m.full('signature')}"""
+def e11(d):
+    p,m=d.p,x2()
+    return f"""Bilan annuel — {p.first('entete')} {p.last('entete')}
+Manager : {m.first('entete')} {m.last('entete')}
+
+Ce qui a bien marché
+{bul(d.mis(3))}
+
+Ce qui a moins bien marché
+{bul(['Charge élevée au printemps','Communication avec '+d.org(3)+' parfois difficile'])}
+
+Et pour l'année prochaine ?
+{obj(d)}
+
+Mot de la fin : {avis(p)}
+
+Relu et approuvé, {p.full('signature')}
+{m.full('signature')}"""
+def e12(d):
+    p,m=d.p,x2()
+    return f"""Compte rendu d'entretien téléphonique de présélection
+
+Appel du {dshort()} à {R.randint(8,18)} h {R.choice(['00','15','30','45'])} au {tel('corps')}
+Interlocuteur : {p.full('corps')}
+Recruteur : {m.full('corps')}, cabinet {d.org(4)}
+
+{p.first()} confirme son intérêt pour le poste de {d.job.lower()}. Actuellement chez {d.org(0)}, {'elle' if p.g=='F' else 'il'} réside au {adr('corps',', ')}. Rémunération souhaitée : {R.randint(1800,3600)} € nets.
+
+Compétences citées : {', '.join(d.comp(4))}.
+Envoi de la convocation à {p.mail('corps')}.
+
+Suite : entretien en présentiel à prévoir.
+— {m.ini('signature')}"""
+
+G = {"cv":([cv1,cv2,cv3,cv4,cv5,cv6,cv7,cv8,cv9,cv10,cv11,cv12],70),
+     "lettre":([lm1,lm2,lm3,lm4,lm5,lm6,lm7,lm8,lm9,lm10,lm11,lm12],70),
+     "entretien":([e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12],60)}
+docs=[]
+for genre,(tpl,n) in G.items():
+    for i in range(n):
+        docs.append((genre, tpl[i%len(tpl)](D())))
+with open(OUT,"w",encoding="utf-8") as f:
+    for i,(g,t) in enumerate(docs,1):
+        f.write(json.dumps({"id":i,"genre":g,"text":t},ensure_ascii=False)+"\n")
+
+# vérification
+rx = re.compile(r"⟦(NOM|TEL|NAIS|COURRIEL|ADR|ORG)\|(entete|references|signature|corps)\|([^|⟦⟧]+)⟧")
+rows=[json.loads(l) for l in open(OUT,encoding="utf-8")]
+tot=collections.Counter(); zones=collections.Counter(); leaks=[]
+for r in rows:
+    m=rx.findall(r["text"]); tot.update(x[0] for x in m); zones.update(x[1] for x in m)
+    rest=rx.sub(" ",r["text"])
+    assert "⟦" not in rest and "⟧" not in rest, r["id"]
+    for t,z,v in m:
+        if t in("NOM","ORG"):
+            parts=[v]+([w for w in v.split() if len(w)>2 and w.lower() not in("van","den","les")] if t=="NOM" else [])
+            for w in parts:
+                if re.search(r"(?<![\w-])"+re.escape(w)+r"(?![\w-])",rest,re.I): leaks.append((r["id"],t,w))
+    if "@" in rest or re.search(r"0\d([ .\u00a0-]?\d\d){4}",rest): leaks.append((r["id"],"contact",""))
+print(len(rows), collections.Counter(r["genre"] for r in rows), dict(tot), dict(zones))
+print("texte identique:", len(rows)-len({r["text"] for r in rows}))
+print("fuites:",len(leaks),leaks[:40])
