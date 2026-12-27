@@ -3868,6 +3868,34 @@ final class NameDetector implements EntityDetector {
     final noms = <(int, int)>[];
     final premierTexte = text.indexOf(RegExp(r'\S'));
     final ouvertures = <int>[];
+    // Les lignes viennent dans l'ordre du texte : un seul passage sur `lus`.
+    var lu = 0;
+    bool dejaLu(int debut, int longueur) {
+      while (lu < lus.length && lus[lu].end <= debut) {
+        lu++;
+      }
+      return lu < lus.length &&
+          lus[lu].type == EntityType.nom &&
+          lus[lu].start <= debut &&
+          lus[lu].end >= debut + longueur;
+    }
+
+    final telephones = <int>{
+      for (final e in const TelephoneDetector().detect(text)) e.start,
+    }.toList()
+      ..sort();
+    var telephone = 0;
+    bool telephoneDessous(int ligne) {
+      if (ligne + 1 >= lignes.length) return false;
+      final dessous = lignes[ligne + 1];
+      while (telephone < telephones.length &&
+          telephones[telephone] < dessous.start) {
+        telephone++;
+      }
+      return telephone < telephones.length &&
+          telephones[telephone] < dessous.end;
+    }
+
     for (var i = 0; i < lignes.length; i++) {
       final brute = lignes[i].group(0)!;
       final ligne = brute.trim();
@@ -3909,23 +3937,50 @@ final class NameDetector implements EntityDetector {
         continue;
       }
 
-      if (i + 1 >= lignes.length || !_motEnCapitales.hasMatch(ligne)) continue;
+      if (i + 1 >= lignes.length) continue;
       final dessous = lignes[i + 1].group(0)!;
-      final prenom = dessous.trim();
-      if (!_motSeul.hasMatch(prenom) ||
-          !_patronymeDeSignature(ligne) ||
-          estMotCourant(ligne.toLowerCase()) ||
-          motsDeDocument.contains(_plat(ligne)) ||
-          !(_prenomDeSignature(prenom) ||
-              (_motInconnu(ligne) &&
-                  _motInconnu(prenom) &&
-                  _fonctionDessous(lignes, i + 1)))) {
+      final suivante = dessous.trim();
+      final debutSuivante = lignes[i + 1].start + dessous.indexOf(suivante);
+      // « NOM⏎Prénom », ou « Prénom⏎NOM » (P2-1437).
+      final nomDessus =
+          _motEnCapitales.hasMatch(ligne) && _motSeul.hasMatch(suivante);
+      if (!nomDessus &&
+          !(_motEnCapitales.hasMatch(suivante) &&
+              _motSeul.hasMatch(ligne) &&
+              !_enCapitales(ligne))) {
         continue;
       }
-      final debutPrenom = lignes[i + 1].start + dessous.indexOf(prenom);
+      final nom = nomDessus ? ligne : suivante;
+      final prenom = nomDessus ? suivante : ligne;
+      if (!_patronymeDeSignature(nom) ||
+          estMotCourant(nom.toLowerCase()) ||
+          motsDeDocument.contains(_plat(nom))) {
+        continue;
+      }
+      // Lecture d'avant P2-1437, inchangée : prénom reconnu, ou les deux mots
+      // inconnus au-dessus d'une fonction.
+      var admis = nomDessus &&
+          (_prenomDeSignature(prenom) ||
+              (_motInconnu(nom) &&
+                  _motInconnu(prenom) &&
+                  _fonctionDessous(lignes, i + 1)));
+      // P2-1437 : un prénom hors des listes restait en clair près de son nom.
+      // Il suffit qu'il ne soit ni courant ni de service quand le nom est déjà
+      // masqué ; sinon il faut un téléphone aussitôt après : un en-tête
+      // d'entreprise enchaîne sur l'adresse.
+      admis = admis ||
+          (!_enCapitales(prenom) &&
+              !motsDeDocument.contains(_plat(prenom)) &&
+              _motInconnu(prenom) &&
+              !_estMotDeService(prenom) &&
+              (dejaLu(nomDessus ? debut : debutSuivante, nom.length) ||
+                  (_motInconnu(nom) &&
+                      !_estMotDeService(nom) &&
+                      telephoneDessous(i + 1))));
+      if (!admis) continue;
       noms
         ..add((debut, debut + ligne.length))
-        ..add((debutPrenom, debutPrenom + prenom.length));
+        ..add((debutSuivante, debutSuivante + suivante.length));
       ouvertures.add(i + 1);
     }
     if (noms.isEmpty) return const [];
@@ -3933,7 +3988,7 @@ final class NameDetector implements EntityDetector {
     // Un téléphone ou une adresse dans les quatre lignes qui suivent, sans
     // ligne vide entre elles : c'est ce qui fait de la ligne une signature.
     final coordonnees = [
-      for (final e in const TelephoneDetector().detect(text)) e.start,
+      ...telephones,
       for (final e in const AdresseDetector().detect(text)) e.start,
       for (final m in _codePostalEtVille.allMatches(text)) m.start,
     ]..sort();
@@ -3976,6 +4031,16 @@ final class NameDetector implements EntityDetector {
             confidence: 0.5,
           ),
     ];
+  }
+
+  /// « Nord » ou « Orientation » près d'un mot en capitales ne sont pas des
+  /// prénoms, même absents du vocabulaire (P2-1437).
+  static bool _estMotDeService(String mot) {
+    final plat = _plat(mot);
+    return _partiesDeService.contains(plat) ||
+        _estOrdinaire(plat) ||
+        _estMotOrdinaire(plat) ||
+        const {'nord', 'sud', 'est', 'ouest'}.contains(plat);
   }
 
   static bool _prenomDeSignature(String mot) {
