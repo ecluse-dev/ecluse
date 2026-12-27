@@ -948,8 +948,79 @@ final class PrenomInseeDetector implements EntityDetector {
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
     final minuscules = _prenomMinusculeNom(text).toList();
     if (minuscules.isNotEmpty) sortie = _completees(text, sortie, minuscules);
+    sortie = _sansSouhaits(text, sortie);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
+  }
+
+  /// Les cinq souhaits que le mainteneur laisse lisibles (P2-1545), et eux
+  /// seuls, même si leurs deux mots sont aussi aux fichiers de l'Insee. En
+  /// capitale initiale : les autres casses ne sont pas lues comme un nom.
+  static final RegExp _souhait =
+      RegExp('(?:Bonne[ \\t\\u00A0\\u202F]+(?:Journée|Soirée|Année)'
+          '|Belle[ \\t\\u00A0\\u202F]+Soirée|Bon[ \\t\\u00A0\\u202F]+Courage)'
+          r'(?![\wÀ-ÿŒœ])');
+
+  /// Ce qui précède un souhait : le début d'une ligne, une fin de phrase ou
+  /// une formule. « Julie Bonne Journée » n'est donc pas un souhait.
+  static final RegExp _avantSouhait = RegExp(
+      r'(?:^|\n|[.!?…]|(?<![\wÀ-ÿ])(?:[Cc]ordialement|[Bb]ien à (?:vous|toi)|'
+      r'[Mm]erci(?: beaucoup| à (?:vous|tous))?(?: et)?|[Àà] bientôt|[Àà] demain|'
+      r'[Aa]micalement)[ \t\u00A0\u202F]*[,!.]?)[ \t\u00A0\u202F]*$');
+
+  /// Une civilité finit aussi par un point : « M. Bonne Journée » est un nom.
+  static final RegExp _civiliteAvantSouhait =
+      RegExp(r'(?<![\wÀ-ÿ])(?:M|Mr|Me|Dr|Pr)\.[ \t\u00A0\u202F\r\n]*$');
+
+  /// Sous « Nom » ou « Présents : », jusqu'à la ligne vide, une ligne porte une
+  /// personne : ce n'est pas un souhait.
+  static final RegExp _enteteAvantSouhait = RegExp(
+      r'(?:^|\n)[ \t]*(?:[^\n]*:|(?:Noms?|Prénoms?|Signataire|Patiente?|'
+      r'Résidente?)(?:[ \t]+[^\n]{0,20})?)[ \t\r]*\n'
+      r'(?:[^\n]*\S[^\n]*\n)*[ \t\r]*$',
+      caseSensitive: false);
+
+  static final RegExp _apresSouhait =
+      RegExp(r'[ \t\u00A0\u202F]*(?:[.!?…,;]|\r|\n|$)');
+
+  /// Retire les entités tenues tout entières dans un souhait à sa place. Un
+  /// mot du souhait écrit avec sa majuscule **ailleurs** dans le texte
+  /// (« Mme Journée ») peut être un nom : rien n'est alors retiré.
+  static List<DetectedEntity> _sansSouhaits(
+      String text, List<DetectedEntity> entites) {
+    if (entites.isEmpty) return entites;
+    final tous = _souhait.allMatches(text).toList();
+    if (tous.isEmpty) return entites;
+    final places = <Match>[];
+    for (final m in tous) {
+      final avant = text.substring(m.start > 40 ? m.start - 40 : 0, m.start);
+      // `^` ne vaut que pour le début du texte, pas de l'extrait.
+      final debutCoupe = m.start > 40 && avant.trim().isEmpty;
+      if (!debutCoupe &&
+          _avantSouhait.hasMatch(avant) &&
+          !_civiliteAvantSouhait.hasMatch(avant) &&
+          !_enteteAvantSouhait.hasMatch(
+              text.substring(m.start > 300 ? m.start - 300 : 0, m.start)) &&
+          _apresSouhait.matchAsPrefix(text, m.end) != null) {
+        places.add(m);
+      }
+    }
+    if (places.isEmpty) return entites;
+    var reste = text;
+    for (final m in tous.reversed) {
+      reste = reste.replaceRange(m.start, m.end, ' ');
+    }
+    final libres = [
+      for (final m in places)
+        if (!m[0]!.split(RegExp(r'\s+')).any((mot) =>
+            RegExp('(?<![\\wÀ-ÿŒœ])(?:$mot|${mot.toUpperCase()})(?![\\wÀ-ÿŒœ])')
+                .hasMatch(reste)))
+          m,
+    ];
+    return [
+      for (final e in entites)
+        if (!libres.any((m) => m.start <= e.start && e.end <= m.end)) e,
+    ];
   }
 
   /// Particules qui peuvent se lire entre l'initiale et le patronyme.

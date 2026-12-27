@@ -1610,7 +1610,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1542 | code | FINESS, ADELI, SIREN, SIRET : points et tirets derrière un libellé (décision 363) | - | à faire |
 | P2-1543 | code | Fuite : « DURAND⏎Julie » au milieu d’un tableau PDF (décision 363) | P2-1511 | à faire |
 | P2-1544 | code | PDF : lire une police d’émojis faite d’images (décision 363) | - | à faire |
-| P2-1545 | code | Les souhaits lisibles, fichiers élargis (décision 363) | - | à faire |
+| P2-1545 | code | Les souhaits lisibles, fichiers élargis (décision 363) | - | PR ouverte |
 | P2-1546 | code | Fuite : un nom ajouté à la main dans l’aperçu n’est pas appris par le dossier (décision 363) | - | à faire |
 | P2-1547 | code | Dossier : la reprise d’un nom ignore l’accent (décision 363) | - | à faire |
 | P2-1548 | code | Dossier : « Julie de X » apprend « X » (décision 363) | P2-1547 | à faire |
