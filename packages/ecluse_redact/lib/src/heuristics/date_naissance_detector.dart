@@ -388,9 +388,105 @@ final class DateNaissanceDetector implements EntityDetector {
         ),
       );
     }
+    _ajouteNaissancesDeCoordonnees(text, results);
     final ref = reference;
     if (ref != null) _ajouteNaissancesImplicites(text, ref, results);
     return results;
+  }
+
+  /// Adresse électronique, pour reconnaître une ligne de coordonnées. Lue du
+  /// début du mot seulement : sinon une longue ligne sans blanc coûte le carré
+  /// de sa longueur.
+  static final RegExp _courriel =
+      RegExp(r'(?<![\w.+\-])[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+');
+
+  /// Numéro français (`0X…` ou `+33 (0)X…`), même usage.
+  static final RegExp _telephone =
+      RegExp('(?<!\\d)(?:\\+33(?:$_b|[.\\-])*(?:\\(0\\)(?:$_b|[.\\-])*)?|0)'
+          '[1-9](?:(?:$_b|[.\\-])*\\d){8}(?!\\d)');
+
+  /// Date complète à année sur quatre chiffres qui occupe **tout un champ**
+  /// d'une ligne : bornée par le bord de la ligne ou par un séparateur de
+  /// coordonnées (tiret entouré de blancs, barre, puce, virgule). L'année est
+  /// le seul groupe.
+  static final RegExp _champDate = RegExp(
+    '(?:^|[–—•·|,]|(?<=$_b)-(?=$_b))$_b*'
+    '((?:\\d{1,2}$_b*([/.\\-])$_b*\\d{1,2}$_b*\\2$_b*'
+    '|\\d{1,2}(?:er|ᵉʳ)?$_b+(?:${_moisFrancais.join('|')})$_b+)'
+    '(\\d{4}))'
+    '(?=$_b*(?:\$|[–—•·|,]|(?<=$_b)-$_b))',
+    caseSensitive: false,
+  );
+
+  /// Date précédée du gâteau d'anniversaire, pictogramme des CV mis en page.
+  static final RegExp _dateAuGateau = RegExp(
+    '🎂\uFE0F?$_b*(?::$_b*)?'
+    '((?:\\d{1,2}$_b*([/.\\-])$_b*\\d{1,2}$_b*\\2$_b*'
+    '|\\d{1,2}(?:er|ᵉʳ)?$_b+(?:${_moisFrancais.join('|')})$_b+)'
+    '(\\d{4}))(?!\\d)',
+    caseSensitive: false,
+  );
+
+  /// Années de naissance plausibles sur un CV. Bornes fixes : le détecteur ne
+  /// lit pas l'horloge. Une date plus récente est une date de document.
+  static bool _anneeDeNaissance(String annee) {
+    final a = int.parse(annee);
+    return a >= 1920 && a <= 2012;
+  }
+
+  bool _ligneDeCoordonnees(String ligne) =>
+      _courriel.hasMatch(ligne) && _telephone.hasMatch(ligne);
+
+  /// P2-1362 : « courriel – téléphone – 24/06/1999 – Bât. B » et « 🎂 27-02-1988 »,
+  /// date de naissance sans libellé (P2-1342 : 12 sur 67 en clair).
+  ///
+  /// La date n'est lue que si elle occupe seule son champ, sur une ligne qui
+  /// porte **à la fois** un courriel et un téléphone. Deux lignes voisines de
+  /// cette sorte font une liste de personnes, où la date peut être une entrée
+  /// en poste : rien n'est lu. Une ligne qui commence par « | » est une ligne
+  /// de tableau, lue par son en-tête.
+  void _ajouteNaissancesDeCoordonnees(
+      String text, List<DetectedEntity> results) {
+    final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
+    void ajoute(int debut, int fin) {
+      if (_chevauche(deja, debut, fin)) return;
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.6,
+        ),
+      );
+    }
+
+    for (final m in _dateAuGateau.allMatches(text)) {
+      if (!_anneeDeNaissance(m.group(3)!)) continue;
+      ajoute(m.end - m.group(1)!.length, m.end);
+    }
+    if (!text.contains('@')) return;
+    final lignes = text.split('\n');
+    var debutLigne = 0;
+    for (var i = 0; i < lignes.length; i++) {
+      final brute = lignes[i];
+      final ligne = brute.trimRight();
+      final offset = debutLigne;
+      debutLigne += brute.length + 1;
+      if (ligne.trimLeft().startsWith('|') || !_ligneDeCoordonnees(ligne)) {
+        continue;
+      }
+      if ((i > 0 && _ligneDeCoordonnees(lignes[i - 1])) ||
+          (i + 1 < lignes.length && _ligneDeCoordonnees(lignes[i + 1]))) {
+        continue;
+      }
+      for (final m in _champDate.allMatches(ligne)) {
+        if (!_anneeDeNaissance(m.group(3)!)) continue;
+        // La date finit la correspondance : la suite n'est que regardée.
+        final fin = offset + m.end;
+        ajoute(fin - m.group(1)!.length, fin);
+      }
+    }
   }
 
   /// Règle « date + âge » (P2-474). Additive : n'ajoute qu'une date qui ne

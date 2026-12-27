@@ -1,0 +1,161 @@
+// Mesure P2-1359 : titres en capitales de deux mots, et ce que deux gardes
+// feraient perdre sur des signatures. Aucune correction. Chemin mesuré :
+// `Ecluse.redact` seul (texte seul, sans dossier). Données inventées, graine
+// 1359, aucun réseau. Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1359-mesure.dart.txt /tmp/p2-1359.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1359.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/mot_courant.dart';
+import 'package:ecluse_redact/src/heuristics/mots_neutres.dart';
+import 'package:ecluse_redact/src/heuristics/name_detector.dart';
+
+const domaines = {
+  'soin': (
+    'BILAN FICHE PLAN SUIVI PROTOCOLE DEVIS COMPTE CARNET TABLEAU RELEVÉ',
+    'SANGUIN DOULEUR ALIMENTAIRE HYDRIQUE MENSUEL ANNUEL NOCTURNE CUTANÉ DENTAIRE CHUTE'
+  ),
+  'juridique': (
+    'CONTRAT ACTE AVIS MANDAT RECOURS ARRÊT PROCÈS MISE CLAUSE POUVOIR',
+    'CIVIL PÉNAL AMIABLE SPÉCIAL GRACIEUX DÉFINITIF VERBAL DEMEURE PRIVÉ FONCIER'
+  ),
+  'ressources humaines': (
+    'ENTRETIEN CONGÉ FICHE ORDRE BULLETIN SOLDE PRIME NOTE GRILLE CUMUL',
+    'PROFESSIONNEL PARENTAL POSTE MISSION SALAIRE COMPTE ASTREINTE SERVICE INDICIAIRE HORAIRE'
+  ),
+};
+
+const places = <String, String Function(String)>{
+  'en tête': _tete,
+  'sous un paragraphe': _sous,
+  'au-dessus d’un téléphone': _tel,
+  'après « Cordialement », au-dessus d’un téléphone': _poli,
+  'au-dessus d’une adresse': _adresse,
+};
+
+String _tete(String t) => '$t\n\nVoici les éléments à relire avant la réunion.';
+String _sous(String t) => 'La séance est reportée au mois prochain.\n\n$t';
+String _tel(String t) => '$t\n06 12 34 56 78';
+String _poli(String t) => 'Cordialement,\n\n$t\n06 12 34 56 78';
+String _adresse(String t) => '$t\n12 rue des Acacias\n70000 Vesoul';
+
+const prenoms = [
+  'JULIE', 'PAUL', 'CAMILLE', 'HUGO', 'SARAH', 'LOUIS', 'NADIA', 'MARC', //
+  'CLAIRE', 'YANIS', 'EMMA', 'BRUNO', 'SOULEYMANE', 'YAROSLAV', 'TYMEO',
+  'ELOUAN', 'ROSE', 'PIERRE', 'OCEANE', 'ILYES',
+];
+const courants = [
+  'MARTIN', 'PETIT', 'BLANC', 'ROUX', 'MARCHAND', 'BOYER', 'LEMAIRE', //
+  'FONTAINE', 'CHEVALIER', 'MASSON',
+];
+const syllabes = [
+  'BA', 'VEL', 'ZOR', 'QUI', 'NAU', 'DRI', 'FAS', 'GUE', 'LOM', 'TRA', //
+];
+
+bool courant(String m) =>
+    estMotCourant(_plat(m), aussiEs: true) || estMotNeutre(m.toLowerCase());
+String _plat(String m) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  return [
+    for (final c in m.toLowerCase().split(''))
+      avec.contains(c) ? sans[avec.indexOf(c)] : c
+  ].join();
+}
+
+/// Gardes candidates : vrai = la garde laisserait l'écriture lisible.
+final gardes = <String, bool Function(String, String)>{
+  'G1 : les deux mots au vocabulaire courant': (a, b) =>
+      courant(a) && courant(b),
+  'G2 : aucun des deux mots au gazetteer des prénoms': (a, b) =>
+      !NameDetector.estPrenomConnu(a.toLowerCase()) &&
+      !NameDetector.estPrenomConnu(b.toLowerCase()),
+};
+
+String regle(String texte, int debut, int fin) {
+  final lectures = <String>[
+    if (NameDetector().detect(texte).any((e) => e.start < fin && e.end > debut))
+      'NameDetector',
+  ];
+  return lectures.isEmpty ? 'autre lecture' : lectures.join(' + ');
+}
+
+Future<void> main() async {
+  final titres = <String, List<(String, String)>>{
+    for (final d in domaines.entries)
+      d.key: [
+        for (final a in d.value.$1.split(' '))
+          for (final b in d.value.$2.split(' ')) (a, b)
+      ],
+  };
+  print('## Titres (100 par domaine), masqués à tort\n');
+  print('| Place | ${titres.keys.join(' | ')} | Total |');
+  print('|---|---:|---:|---:|---:|');
+  final masques = <String, Set<String>>{};
+  final regles = <String, int>{};
+  final types = <String, int>{};
+  for (final p in places.entries) {
+    final ligne = <int>[];
+    for (final d in titres.entries) {
+      var n = 0;
+      for (final (a, b) in d.value) {
+        final texte = p.value('$a $b');
+        final r = await Ecluse.redact(texte);
+        final debut = texte.indexOf('$a $b'), fin = debut + a.length + b.length + 1;
+        final touches = r.entities.where((e) => e.start < fin && e.end > debut);
+        if (touches.isEmpty) continue;
+        n++;
+        (masques['$a $b'] ??= {}).add(p.key);
+        for (final e in touches) {
+          types.update(e.type.name, (v) => v + 1, ifAbsent: () => 1);
+        }
+        regles.update(regle(texte, debut, fin), (v) => v + 1,
+            ifAbsent: () => 1);
+      }
+      ligne.add(n);
+    }
+    print('| ${p.key} | ${ligne.join(' | ')} | ${ligne.fold(0, (a, b) => a + b)} / 300 |');
+  }
+  print('\nTypes des entités : $types\nLecture en cause : $regles');
+  print('\nTitres distincts masqués à au moins une place : ${masques.length} / 300');
+  final ailleurs = [
+    for (final e in masques.entries)
+      if (e.value.any((p) => !p.contains('téléphone'))) e.key
+  ];
+  print('Masqués aussi loin d’un téléphone : ${ailleurs.join(', ')}');
+  print('\nParmi eux, ce que chaque garde rendrait lisible :');
+  for (final g in gardes.entries) {
+    final n = masques.keys.where((t) {
+      final m = t.split(' ');
+      return g.value(m[0], m[1]);
+    }).length;
+    print('- ${g.key} : $n / ${masques.length}');
+  }
+
+  final r = Random(1359);
+  final signatures = <(String, String)>[];
+  while (signatures.length < 200) {
+    final p = prenoms[r.nextInt(prenoms.length)];
+    final n = signatures.length < 100
+        ? courants[r.nextInt(courants.length)]
+        : List.generate(3, (_) => syllabes[r.nextInt(10)]).join();
+    signatures.add((p, n));
+  }
+  print('\n## 200 signatures « PRÉNOM NOM » (100 patronymes courants, 100 inventés)\n');
+  print('| Place | Masquées en entier sur `main` | ${gardes.keys.map((g) => 'perdues par ${g.split(' :').first}').join(' | ')} |');
+  print('|---|---:|---:|---:|');
+  for (final p in places.entries) {
+    var masquees = 0;
+    final perdues = {for (final g in gardes.keys) g: 0};
+    for (final (a, b) in signatures) {
+      final m = (await Ecluse.redact(p.value('$a $b'))).maskedText;
+      if (RegExp('(?<![A-ZÀ-Ö])($a|$b)(?![A-ZÀ-Ö])').hasMatch(m)) continue;
+      masquees++;
+      for (final g in gardes.entries) {
+        if (g.value(a, b)) perdues[g.key] = perdues[g.key]! + 1;
+      }
+    }
+    print('| ${p.key} | $masquees / 200 | ${perdues.values.join(' | ')} |');
+  }
+}
