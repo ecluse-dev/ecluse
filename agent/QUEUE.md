@@ -1634,7 +1634,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1566 | mesure | Dossier : la garde de P2-1279 appliquée aux patronymes appris en minuscules (décision 367) | - | à faire |
 | P2-1567 | spec | Dossier : les surnoms donnés à côté du nom (décision 367) | - | à faire |
 | P2-1568 | code | NIR par paires ou chiffre par chiffre, sans découvrir la commune qui suit (décision 367) | - | à faire |
-| P2-1569 | mesure | Prénom seul en tête de note, au milieu et en signature (décision 367) | - | à faire |
+| P2-1569 | mesure | Prénom seul en tête de note, au milieu et en signature (décision 367) | - | PR ouverte |
 | P2-1570 | mesure | Numéros par personne dans un seul texte (décision 367) | - | à faire |
 | P2-1571 | code | Les cinq souhaits lisibles, sans démasquer un nom d’en-tête ou de dossier (décision 368) | - | à faire |
 | P2-1572 | mesure | Plannings Word, Excel et CSV : trente plannings à graine neuve (décision 368) | - | à faire |
