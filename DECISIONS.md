@@ -3717,3 +3717,10 @@ restent révisables par le mainteneur.
     6. **Surnoms** (P2-1580, #2224) : toujours pas fusionnée. Sa sonde est « à arbitrer » : un sigle écrit avec une seule capitale (« Ssiad », « Samu », « Ehpad »), un jour ou un mois placé devant « (Mme X) » est pris pour un surnom. À corriger par l’agent B dans la même PR.
     7. **Plannings Word, Excel, CSV à graine neuve** (P2-1572) : mesure reçue, deux fiches (P2-1592, P2-1593).
     8. **P2-1581** (#2236) : en conflit avec P2-1561 dans `redact_service.dart`, à remettre sur `main` par l’agent D.
+
+373. **28 décembre, 9 h (décision du pilote, révisable par le mainteneur).** NIR épelé, noms à apostrophe, une mesure.
+    1. **NIR par paires ou chiffre par chiffre** (P2-1568) : masqué, sans découvrir la commune qui suit. Coût dit par trois sondes et accepté : derrière un libellé de NIR, une suite de nombres qui n’en est pas un est masquée aussi (« NIR : 1 2 3 … 12 »).
+    2. **Prénom hors liste et nom en « M’ » ou « N’ »** (P2-1586) : masqués.
+    3. **« Mot : » en tête de ligne** (P2-1587) : ouvrir la lecture des prénoms de l’Insee devant deux points ne masquerait aucun libellé ordinaire ; P2-1594.
+    4. **P2-1496** (#2199) et **P2-1528** (#2188) : sondes « à arbitrer », trop de mots ordinaires masqués ; reprises en P2-1595 et P2-1596. **P2-1581** (#2236) : sonde bloquante, à corriger par l’agent D.
+    5. **Mesure du pilote, liste des personnes** sur `main` après la décision 372, corpus de P2-1358 : une ligne par personne, écrite comme dans le texte (379 lignes) : 0 mot de nom en clair sur 539 (28 sans liste), 15 mots ordinaires masqués sur 3 704 (14 sans liste).
