@@ -597,7 +597,16 @@ abstract final class Ecluse {
         supplementaires, formesVerbales, dateDeReference, budget);
     if (detectors != null) return entites;
     final (vue, positions) = _vueDeDetection(text);
-    final reprises = _reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites));
+    final reprises = [
+      ..._reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites)),
+      // P2-1639 : « de la Tour » après « Mme Jeanne de la Tour ».
+      ..._reprisesAParticule(vue, [
+        for (final e in etat.mapping.entries)
+          if (e.key.startsWith('[NOM_')) e.value,
+        for (final e in entites)
+          if (e.type == EntityType.nom) e.value,
+      ]),
+    ];
     if (reprises.isEmpty) return entites;
     return _avecEtablissementsAjoutes(
         text, entites, reprises, (e) => _auTexte(e, text, positions));
@@ -3106,6 +3115,60 @@ List<DetectedEntity> _reprisesEnMinuscules(String vue, Set<String> noms) {
     ));
   }
   return rendus;
+}
+
+/// « prénom ou civilité, particule, Nom » à la fin d'un nom masqué.
+final RegExp _finAParticule = RegExp(
+    r'\s((?:[Dd][Ee]\s+[Ll][Aa])|[Dd][Ee]|[Dd][Uu]|[Dd][Ee][Ss]|[Ll][Ee]|'
+    r'[Ll][Aa]|[Vv][Aa][Nn]|[Vv][Oo][Nn]|[Bb][Ee][Nn]|[Ee][Ll])\s+'
+    r'(\p{Lu}[\p{L}\p{M}’\x27-]+(?:\s+\p{Lu}[\p{L}\p{M}’\x27-]+)?)\s*$',
+    unicode: true);
+
+/// Première lettre en capitale, après un trait d'union ou une apostrophe aussi.
+String _enTitre(String mot) => mot.toLowerCase().replaceAllMapped(
+    RegExp(r'(^|[-’\x27\s])(\p{L})', unicode: true),
+    (m) => '${m[1]}${m[2]!.toUpperCase()}');
+
+/// P2-1639 : la forme entière « particule + Nom » d'une personne masquée, avec
+/// une majuscule au nom ou tout en capitales. La particule se lit dans toute
+/// casse ; le nom écrit en minuscules (« la tour de contrôle ») reste lisible.
+/// [valeurs] : les noms masqués, tels qu'écrits.
+List<DetectedEntity> _reprisesAParticule(String vue, Iterable<String> valeurs) {
+  final formes = <String>{};
+  for (final valeur in valeurs) {
+    final m = _finAParticule.firstMatch(valeur);
+    if (m == null) continue;
+    String mots(String s, String Function(String) un) =>
+        s.trim().split(RegExp(r'\s+')).map(un).join(r'\s+');
+    final particule = mots(
+        m[1]!,
+        (w) => w
+            .split('')
+            .map((c) => '[${c.toUpperCase()}${c.toLowerCase()}]')
+            .join());
+    final nom = {
+      mots(m[2]!, RegExp.escape),
+      mots(_enTitre(m[2]!), RegExp.escape),
+      mots(m[2]!.toUpperCase(), RegExp.escape),
+    }.join('|');
+    formes.add('$particule\\s+(?:$nom)');
+  }
+  if (formes.isEmpty) return const [];
+  // Une seule expression pour toutes les formes : le texte n'est lu qu'une fois.
+  final recherche = RegExp(
+      '(?<![\\p{L}\\p{M}\\p{N}_@])(?:${formes.join('|')})'
+      '(?![\\p{L}\\p{M}\\p{N}_@-]|\\.\\p{L})',
+      unicode: true);
+  return [
+    for (final m in recherche.allMatches(vue))
+      DetectedEntity(
+        type: EntityType.nom,
+        start: m.start,
+        end: m.end,
+        value: m[0]!,
+        confidence: 0.6,
+      ),
+  ];
 }
 
 /// Tête d'un patronyme d'état lu derrière un métier seul (P2-985) ou sur une

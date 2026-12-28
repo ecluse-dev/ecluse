@@ -4282,6 +4282,16 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   phrases ordinaires. Le `Dossier` de la bibliothèque, lui, masquait et masque
   encore « un petit pain » après « Mme Petit » ; le sas fait de même depuis
   P2-1605.
+- **Particule + Nom d'une personne déjà masquée** (P2-1639) : « de la Tour a
+  mal dormi » ou « DE LA TOUR » après « Mme Jeanne de la Tour » est masqué
+  (de, du, de la, des, le, la, van, von, ben, el ; même texte et `Dossier`).
+  Mesure (`bench/mesure_particules_minuscules.dart`, chemin `dossier`) : 163 à
+  180 noms sur 200 en clair avant pour de, du, de la, des, ben ; 0 après ;
+  témoins inchangés (28 sur 200). **Restent en clair** : le nom écrit en
+  minuscules après la particule, le nom sans sa particule, les particules
+  élidées (« d' »), une personne masquée sous « Nom Prénom » seulement.
+  **Masqués à tort** : le même mot à majuscule derrière la même particule
+  (« LA ROCHE est glissante » après « Mme La Roche »).
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.

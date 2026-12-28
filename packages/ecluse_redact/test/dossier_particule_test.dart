@@ -1,67 +1,82 @@
-import 'dart:math';
-
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
-/// Noms inventés à initiale vocalique (élision) et non.
-List<String> noms(int n, List<String> debuts) {
-  const milieux = ['va', 'mi', 'lou', 'ba', 'ti', 'go', 'ran', 'po'];
-  const fins = ['dic', 'mont', 'rix', 'nau', 'vart', 'zan', 'quin', 'lac'];
-  final alea = Random(1548);
-  final s = <String>{};
-  while (s.length < n) {
-    s.add('${debuts[alea.nextInt(debuts.length)]}${milieux[alea.nextInt(8)]}'
-        '${fins[alea.nextInt(8)]}');
-  }
-  return s.toList();
-}
+// P2-1639 : « particule + Nom » d'une personne déjà masquée. Noms inventés ou
+// mots communs, aucune personne réelle.
 
-Future<String> puis(String premier, String second) async {
-  final d = Dossier();
-  await Ecluse.redact(premier, dossier: d);
-  final r = await Ecluse.redact(second, dossier: d);
-  expect(Ecluse.restore(r.maskedText, r.mapping), second);
-  return r.maskedText;
+const _particules = [
+  'de', 'du', 'de la', 'des', 'Le', 'La', 'Van', 'Von', 'Ben', 'El', //
+];
+const _noms = ['Tour', 'Roche', 'Pont', 'Moulin', 'Goff', 'Zorbec', 'Mirbec'];
+const _tournures = [
+  '{X} a mal dormi.',
+  'Appeler {X} demain.',
+  'La fille de {X} est venue.',
+  'Chambre 12, {X}, chute cette nuit.',
+];
+
+bool _couvert(RedactResult r, int d, int f, String t) {
+  for (var i = d; i < f; i++) {
+    if (t[i] != ' ' && !r.entities.any((e) => e.start <= i && i < e.end)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 void main() {
-  test('« Julie de X » : « X » repris dans les trois casses', () async {
-    var clairs = 0;
-    for (final nom in noms(60, ['Ker', 'Tal', 'Vor', 'Bri'])) {
-      for (final appris in ['Julie de $nom', 'Julie de ${nom.toUpperCase()}']) {
-        for (final repris in [nom, nom.toLowerCase(), nom.toUpperCase()]) {
-          if ((await puis('$appris est là.', 'Vu $repris ce matin.'))
-              .contains(repris)) {
-            clairs++;
+  test('dossier : le nom après la particule, titre et capitales', () async {
+    var enClair = 0;
+    for (final part in _particules) {
+      for (final nom in _noms) {
+        final d = Dossier();
+        await Ecluse.redact('Mme Jeanne $part $nom est admise.', dossier: d);
+        for (final tournure in _tournures) {
+          for (final ecrit in [
+            '$part $nom',
+            '$part $nom'.toUpperCase(),
+            '${part[0].toUpperCase()}${part.substring(1)} $nom',
+          ]) {
+            final t = tournure.replaceFirst('{X}', ecrit);
+            final r = await Ecluse.redact(t, dossier: d);
+            final debut = tournure.indexOf('{X}');
+            if (!_couvert(r, debut, debut + ecrit.length, t)) enClair++;
+            expect(Ecluse.restore(r.maskedText, r.mapping), t);
           }
         }
       }
     }
-    expect(clairs, 0);
+    expect(enClair, 0);
   });
 
-  test('« D’X » en capitales pour un nom appris', () async {
-    var clairs = 0;
-    for (final nom in noms(80, ['Ar', 'Or', 'Ul', 'Ev'])) {
-      for (final amorce in ['M.', 'Julie']) {
-        final sortie = await puis(
-            '$amorce $nom est là.', 'LE SAC D’${nom.toUpperCase()} EST LÀ.');
-        if (sortie.contains(nom.toUpperCase())) clairs++;
-      }
-    }
-    expect(clairs, 0);
-  });
-
-  test('aucune commune ni mot courant appris ; « D’ACCORD » inchangé',
-      () async {
-    for (final (premier, second) in [
-      ('Julie de Besançon est là.', 'Vu Besançon ce matin.'),
-      ('Julie de Vesoul est là.', 'Vu Vesoul ce matin.'),
-      ('Julie de Service est là.', 'Le Service est fermé.'),
-      ('Julie de Nuit est là.', 'La Nuit est calme.'),
-      ('M. Arvelin est là.', 'D’ACCORD POUR LUNDI.'),
+  test('une seule pièce, et les espaces insécables', () async {
+    for (final t in [
+      'Mme Jeanne de la Tour est admise. De la Tour a mal dormi.',
+      'Mme Jeanne du Pont est admise. DU\u00a0PONT refuse le repas.',
+      'M. Paul Ben Zorbec sort. Rappeler Ben\u202fZorbec.',
     ]) {
-      expect(await puis(premier, second), second, reason: premier);
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText.toLowerCase(), isNot(contains('tour')), reason: t);
+      expect(r.maskedText.toLowerCase(), isNot(contains('pont')), reason: t);
+      expect(r.maskedText, isNot(contains('Zorbec')), reason: t);
+      expect(Ecluse.restore(r.maskedText, r.mapping), t);
+    }
+  });
+
+  test('les mots ordinaires restent lisibles', () async {
+    final d = Dossier();
+    for (final n in ['de la Tour', 'du Pont', 'La Roche']) {
+      await Ecluse.redact('Mme Jeanne $n est admise.', dossier: d);
+    }
+    for (final t in [
+      'La tour de contrôle est fermée.',
+      'Le pont est fermé aux camions.',
+      'Il fait le tour du lit.',
+      'La roche est glissante.',
+      'Le bas de la tour, près du pont.',
+      'La visite du Pont-Neuf est prévue.',
+    ]) {
+      expect((await Ecluse.redact(t, dossier: d)).maskedText, t);
     }
   });
 }
