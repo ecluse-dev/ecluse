@@ -150,7 +150,7 @@ void main() {
     expect((corps['personnes'] as Map)['colonnes'], ['Nom', 'Prénom']);
     expect((corps['personnes'] as Map)['ecartes'], 0);
     expect(jsonEncode(corps['personnes']), isNot(contains('Zorbanec')));
-    expect(brut, isNot(contains('Référent')));
+    expect(brut, isNot(contains('IDE Nuit')));
   });
 
   test('l\'aperçu dit aussi les colonnes retenues', () async {
@@ -182,18 +182,56 @@ void main() {
     }
   });
 
-  test('les autres colonnes de personnes sont gardées', () async {
-    const liste =
-        'Nom;Surnom;Médecin;Personne de confiance;Nom marital;Service\n'
-        'Zorbanec;Jojo;Dr Quivoudic;Ilda Kermarzo;Yolvarzo;Cardiologie';
-    expect(
-        await prises(liste, [
-          'Zorbanec', 'Jojo', 'Quivoudic', 'Kermarzo', 'Yolvarzo', //
-          'Cardiologie'
-        ]),
-        {'Zorbanec', 'Jojo', 'Quivoudic', 'Kermarzo', 'Yolvarzo'});
-    expect(PersonnesConnues.lit(liste).colonnes,
-        ['Nom', 'Surnom', 'Médecin', 'Personne']);
+  test('seules les colonnes d\'un titre connu sans nom sont écartées',
+      () async {
+    for (final titre in [
+      'Patronyme', 'Surnom', 'Alias', 'Médecin', 'Fille', 'Usage', '', //
+      'Me\u0301decin', 'E\u0301pouse'
+    ]) {
+      final liste = 'Prénom;$titre;Service\nIlda;Zorbanec;Cardiologie';
+      expect(await prises(liste, ['Zorbanec', 'Ilda', 'Cardiologie']),
+          {'Zorbanec', 'Ilda'},
+          reason: titre);
+    }
+    expect(PersonnesConnues.lit('Nom;Prénom;Service\nA;B;C').toJson(), {
+      'retenus': isA<int>(),
+      'ecartes': isA<int>(),
+      'colonnes': ['Nom', 'Prénom'],
+      'colonnesNonPrises': ['Service'],
+    });
+  });
+
+  // Sonde de la PR #2274 : une liste libre qui commence par « Nom » n'est pas
+  // un export.
+  test('une liste libre qui commence par « Noms » est lue en entier', () async {
+    for (final liste in [
+      'Noms : Zorbanec, Ylvène',
+      'Noms; Zorbanec; Ylvène',
+      'Noms\tZorbanec\tYlvène',
+      'Noms,\nZorbanec, Ylvène',
+      'Noms des résidents, unité B\nZorbanec, Ylvène',
+      'Nom et prénom des patients ; janvier\nZorbanec ; Ylvène',
+      'Noms à ne pas envoyer, merci\nZorbanec, Ylvène',
+      'Nom : Zorbanec, Ylvène\nNom : Quivoudic, Tavik',
+    ]) {
+      expect(PersonnesConnues.lit(liste).colonnes, isNull, reason: liste);
+      expect(
+          await prises(liste, ['Zorbanec', 'Ylvène']), {'Zorbanec', 'Ylvène'},
+          reason: liste);
+    }
+  });
+
+  test('colonne sans titre, ligne sans nom, guillemet mal fermé', () async {
+    for (final liste in [
+      'Nom\tPrénom\tService\t\nZorbanec\tIlda\tCardio\tKermarzo',
+      ';Nom;Prénom\nKermarzo;Zorbanec;Ilda',
+      'Nom;Prénom;Service\nZorbanec;Ilda;Cardio\n;;Kermarzo',
+      'Nom;Prénom;Service\nZorbanec;Ilda;"Lits\nKermarzo;Maëlys;B\nx;y;C"',
+    ]) {
+      expect(await prises(liste, ['Zorbanec', 'Kermarzo']),
+          {'Zorbanec', 'Kermarzo'},
+          reason: liste);
+    }
   });
 
   test('une ligne qui n\'a pas la forme de l\'en-tête est lue en entier',
@@ -209,6 +247,7 @@ void main() {
     for (final liste in [
       'Zorbanec;Julie;Cardiologie',
       'Patient;Chambre\nZorbanec;Cardiologie',
+      'Nom;Ville\nZorbanec;Cardiologie',
       'Nom;Prénom\nZorbanec;Cardiologie',
       'Nom\nZorbanec\nCardiologie',
       // Guillemet jamais fermé : la liste entière est lue.

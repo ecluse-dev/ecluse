@@ -5300,15 +5300,17 @@ caractères, elle est refusée en entier. Le sas n'a pas ce champ. Mesuré sur l
 sans liste, 0 avec la liste exacte du corpus, ce qui ne dit rien d'une liste
 imparfaite (P2-1562 : en minuscules la liste ne sert à rien).
 
-**Export à colonnes (P2-1613).** Quand la première ligne porte un en-tête
-« Nom » ou « Prénom » avec d'autres colonnes (tabulation, point-virgule ou
-virgule), seules les colonnes dont l'en-tête désigne une personne sont lues :
-nom, prénom, surnom, patient, résident, personne, contact, aidant, tuteur,
-époux, conjoint, proche, médecin. La page dit lesquelles. **Une colonne sous un
-autre en-tête (« Référent », « Infirmière », « Fille », « Appelant ») n'est plus
-lue : un nom que la liste ne tenait que d'elle n'est plus masqué par la liste.**
-Une ligne qui n'a pas autant de cellules que l'en-tête est lue en entier, comme
-toute liste sans en-tête reconnu ou dont un guillemet n'est jamais refermé.
+**Export à colonnes (P2-1613).** Quand la première ligne porte une cellule qui
+est exactement « Nom » ou « Prénom » (ou « Nom de naissance », « Nom d'usage »,
+« Nom usuel ») et une autre qui est exactement « Chambre », « Lit », « Date »,
+« Date de naissance », « Date d'entrée », « Âge », « Service », « Unité »,
+« Étage », « Régime », « Référent » ou « Observations », les colonnes sous ces
+derniers titres ne sont pas lues. La page les nomme. Toute autre colonne est
+lue, au titre inconnu ou vide compris. **Un nom écrit seulement dans une colonne
+écartée (un référent, un proche cité en observation) n'est plus masqué par la
+liste.** De même d'un second tableau collé dessous avec d'autres colonnes en
+même nombre. Une ligne sans le même nombre de cellules que l'en-tête, ou sans
+nom sous les titres de nom, est lue en entier.
 Mesuré sur les 200 notes de P2-1602 par `/api/process`, export à huit
 colonnes : mots de colonnes masqués 31 puis 0 sur 34, mots ordinaires masqués
 18 puis 11 sur 1 790, noms en clair 10 puis 10 sur 377.

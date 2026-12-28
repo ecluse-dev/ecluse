@@ -147,7 +147,8 @@ const int maxCaracteresPersonnes = 100000;
 /// La liste des personnes connues (P2-1561), prête pour un dossier. Aucune
 /// valeur n'est gardée hors de [connus] : le reste ne porte que des comptes.
 final class PersonnesConnues {
-  const PersonnesConnues._(this.connus, this.ecartes, this.colonnes);
+  const PersonnesConnues._(
+      this.connus, this.ecartes, this.colonnes, this.colonnesNonPrises);
 
   /// `null` quand la liste ne contient aucun mot utilisable.
   final PatronymesConnus? connus;
@@ -156,15 +157,19 @@ final class PersonnesConnues {
   /// ou « @ ». Les civilités, particules et titres de colonne ne comptent pas.
   final int ecartes;
 
-  /// Natures des colonnes prises quand la liste est un export à en-têtes
-  /// (P2-1613), `null` sinon. Liste fermée de mots ([_colonnesDePersonnes]) :
-  /// jamais une cellule du fichier, pas même celle de l'en-tête.
+  /// Colonnes de noms reconnues quand la liste est un export dont des
+  /// colonnes sont écartées (P2-1613), `null` sinon.
   final List<String>? colonnes;
+
+  /// Titres des colonnes écartées, `null` sinon. Comme [colonnes], mots d'une
+  /// liste fermée : jamais une cellule du fichier telle quelle.
+  final List<String>? colonnesNonPrises;
 
   Map<String, Object> toJson() => {
         'retenus': connus?.length ?? 0,
         'ecartes': ecartes,
         if (colonnes != null) 'colonnes': colonnes!,
+        if (colonnesNonPrises != null) 'colonnesNonPrises': colonnesNonPrises!,
       };
 
   /// Une personne par ligne, ou des lignes de CSV. **Chaque mot compte**
@@ -190,7 +195,7 @@ final class PersonnesConnues {
       return true;
     }
 
-    final (utile, colonnes) = _colonnesDeNoms(liste);
+    final (utile, colonnes, nonPrises) = _colonnesDeNoms(liste);
     for (final ligne in utile.split(RegExp(r'[\r\n]+'))) {
       final mots = <String>[];
       for (final brut in ligne.split(RegExp(r'[\s;,|/"«»()\[\]:]+'))) {
@@ -228,18 +233,23 @@ final class PersonnesConnues {
       }
     }
     return PersonnesConnues._(
-        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes, colonnes);
+        retenus.isEmpty ? null : PatronymesConnus(retenus),
+        ecartes,
+        colonnes,
+        nonPrises);
   }
 
-  /// D'un export de tableur, ne garde que les colonnes de personnes (P2-1613) :
-  /// sinon « Service », « Lundi » ou « Nuit » deviennent des noms. La première
-  /// ligne doit porter un en-tête « Nom » ou « Prénom » et au moins une autre
-  /// colonne à écarter ; sinon la liste est rendue telle quelle.
+  /// D'un export de tableur, écarte les colonnes qui ne portent pas de noms
+  /// (P2-1613) : sinon « Service », « Lundi » ou « Nuit » deviennent des noms.
   ///
-  /// Écarter trop, c'est laisser un nom lisible. Sont donc gardées toutes les
-  /// colonnes dont l'en-tête désigne une personne, et lue en entier toute ligne
-  /// qui n'a pas autant de cellules que l'en-tête (surnom ajouté à la main).
-  static (String, List<String>?) _colonnesDeNoms(String liste) {
+  /// Écarter trop, c'est laisser un nom lisible. La première ligne n'est tenue
+  /// pour un en-tête que si une cellule est **exactement** un titre de nom et
+  /// une autre **exactement** un titre de [_titresSansNom] : « Noms : A, B »
+  /// reste une liste. Seules ces dernières colonnes sont écartées, jamais une
+  /// colonne au titre inconnu ou vide. Une ligne est lue en entier si elle n'a
+  /// pas autant de cellules que l'en-tête ou aucun nom sous les titres de nom.
+  static (String, List<String>?, List<String>?) _colonnesDeNoms(String liste) {
+    (String, List<String>?, List<String>?) entiere() => (liste, null, null);
     final entete = liste.trimLeft().split(RegExp(r'[\r\n]')).first;
     final separateur = entete.contains('\t')
         ? '\t'
@@ -247,30 +257,39 @@ final class PersonnesConnues {
             ? ';'
             : ',';
     final lignes = _lignesCsv(liste.trimLeft(), separateur);
-    if (lignes == null || lignes.isEmpty) return (liste, null);
+    if (lignes == null || lignes.isEmpty) return entiere();
     final titres = [for (final c in lignes.first.$1) c.trim().toLowerCase()];
-    if (!titres.any(_enteteDeNom.hasMatch)) return (liste, null);
-    final gardees = <int>[];
-    final natures = <String>{};
+    final noms = <int>[];
+    final ecartees = <int>[];
     for (var i = 0; i < titres.length; i++) {
-      final trouvees = [
-        for (final mot in titres[i].split(_horsLettres))
-          if (_colonnesDePersonnes[mot] != null) _colonnesDePersonnes[mot]!,
-      ];
-      if (trouvees.isEmpty) continue;
-      gardees.add(i);
-      natures.addAll(trouvees);
+      if (_titresDeNom.containsKey(titres[i])) noms.add(i);
+      if (_titresSansNom.containsKey(titres[i])) ecartees.add(i);
     }
-    if (gardees.length == titres.length) return (liste, null);
-    final utile = [
-      for (final (cellules, brute) in lignes.skip(1))
-        cellules.length == titres.length
-            ? [for (final i in gardees) cellules[i]]
-                .join(';')
-                .replaceAll(RegExp(r'[\r\n]+'), ' ')
-            : brute,
-    ].join('\n');
-    return (utile, natures.toList());
+    if (noms.isEmpty || ecartees.isEmpty) return entiere();
+    final utile = <String>[];
+    for (final (cellules, brute) in lignes) {
+      // Un guillemet refermé plusieurs lignes plus bas avale un tableau.
+      if (cellules.any((c) =>
+          c.contains(RegExp(r'[\r\n]')) &&
+          c.split(RegExp(r'[\r\n]+')).any(
+              (l) => separateur.allMatches(l).length >= titres.length - 1))) {
+        return entiere();
+      }
+      if (cellules.length != titres.length ||
+          noms.every((i) => cellules[i].trim().isEmpty)) {
+        utile.add(brute);
+        continue;
+      }
+      utile.add([
+        for (var i = 0; i < cellules.length; i++)
+          if (!ecartees.contains(i)) cellules[i],
+      ].join(';').replaceAll(RegExp(r'[\r\n]+'), ' '));
+    }
+    return (
+      utile.join('\n'),
+      {for (final i in noms) _titresDeNom[titres[i]]!}.toList(),
+      {for (final i in ecartees) _titresSansNom[titres[i]]!}.toList(),
+    );
   }
 
   /// Découpe un CSV en lignes (cellules et texte d'origine). Une cellule entre
@@ -318,25 +337,19 @@ final class PersonnesConnues {
     return lignes;
   }
 
-  static final RegExp _enteteDeNom =
-      RegExp(r'^(noms?|pr[ée]noms?)(?!\p{L})', unicode: true);
-  static final RegExp _horsLettres = RegExp(r'[^\p{L}]+', unicode: true);
-  static const Map<String, String> _colonnesDePersonnes = {
+  static const Map<String, String> _titresDeNom = {
     'nom': 'Nom', 'noms': 'Nom', //
+    'nom de naissance': 'Nom', 'nom d\'usage': 'Nom', 'nom usuel': 'Nom',
     'prénom': 'Prénom', 'prénoms': 'Prénom',
     'prenom': 'Prénom', 'prenoms': 'Prénom',
-    'surnom': 'Surnom', 'surnoms': 'Surnom',
-    'patient': 'Patient', 'patiente': 'Patient', 'patients': 'Patient',
-    'résident': 'Résident', 'résidente': 'Résident', 'résidents': 'Résident',
-    'resident': 'Résident', 'residente': 'Résident',
-    'personne': 'Personne', 'personnes': 'Personne',
-    'contact': 'Contact', 'contacts': 'Contact',
-    'aidant': 'Aidant', 'aidante': 'Aidant',
-    'tuteur': 'Tuteur', 'tutrice': 'Tuteur',
-    'époux': 'Époux', 'épouse': 'Époux',
-    'conjoint': 'Conjoint', 'conjointe': 'Conjoint',
-    'proche': 'Proche', 'proches': 'Proche',
-    'médecin': 'Médecin', 'medecin': 'Médecin',
+  };
+  static const Map<String, String> _titresSansNom = {
+    'chambre': 'Chambre', 'lit': 'Lit', //
+    'date': 'Date', 'date de naissance': 'Date de naissance',
+    'date d\'entrée': 'Date d\'entrée', 'âge': 'Âge',
+    'service': 'Service', 'unité': 'Unité', 'étage': 'Étage',
+    'régime': 'Régime', 'référent': 'Référent',
+    'observation': 'Observations', 'observations': 'Observations',
   };
 
   /// Le texte peut écrire « O’ » là où la liste écrit « O' », et l'inverse.
