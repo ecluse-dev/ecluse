@@ -311,8 +311,18 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   l'effacement de la table : « Kowalski » seul est masqué après
   « M. Kowalski », « KOWALSKI Paul », « Mr Kowalski », « DR KOWALSKI » ou
   « Mme Martin née Kowalski ». Limites : il reçoit un jeton **distinct** du nom complet ;
-  un mot retenu écrit **tout en minuscules** est repris aussi depuis P2-1279, sauf
-  s'il se lit aussi comme un mot (§ 5.4) ; un nom à particule ne
+  un **patronyme** retenu écrit **tout en minuscules** est repris aussi, même s'il se
+  lit comme un mot (P2-1605, choix du mainteneur) : « un [NOM_2] pain » après
+  « M. Petit ». Coût mesuré : 201 mots ordinaires masqués sur 200 phrases écrites
+  pour le cas (chacune contient le mot homonyme, celles de P2-1553), contre 46 mots
+  sur 45 phrases avant ; 0 nom en clair sur 200 mentions en minuscules (P2-1566), 152 avant.
+  Chemin `SasStore.redact`, aucun tirage ; ce n'est pas un taux sur du texte réel,
+  et le mot masqué se restaure. Un sigle clinique tapé en minuscules (« eva »,
+  « ide », « gir ») reste lisible, même homonyme d'un patronyme : ce patronyme
+  écrit en minuscules part alors en clair, sauf devant ou derrière les formes que
+  la bibliothèque reprend. Une étiquette de formulaire homonyme (« chambre »,
+  « service », « lit ») est masquée après « M. Paul Chambre », sa donnée reste.
+  Un nom à particule ne
   masque que son dernier mot (« de La [NOM_3] ») ; un prénom ou un patronyme
   qui est aussi un mot courant est masqué partout où il s'écrit avec une
   majuscule pendant la session : « Petit déjeuner » après « M. Petit ». **Coût
@@ -4260,7 +4270,7 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   et 800 dans le sas ; après, 0 et 14, 0 et 38. Restent en clair :
   - un nom qui se lit aussi comme un mot (« petit », « blanc », « pierre »)
     hors civilité et hors des verbes de personne de la liste (« prévenir
-    petit ») ;
+    petit »), dans un même texte ; la session du sas le masque depuis P2-1605 ;
   - un nom connu seulement par un métier, une parenté, une donnée ou un tableau
     (repris avec sa capitale seulement) ;
   - un nom récrit sans ses accents (« lefevre » après « Lefèvre »), ou collé à
@@ -4268,7 +4278,8 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   La liste des noms qui sont aussi des mots est fermée et écrite à la main : un
   mot qui y manque (« lever » y manquait au premier essai) est masqué dans les
   phrases ordinaires. Le `Dossier` de la bibliothèque, lui, masquait et masque
-  encore « un petit pain » après « Mme Petit ».
+  encore « un petit pain » après « Mme Petit » ; le sas fait de même depuis
+  P2-1605.
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
@@ -7610,3 +7621,13 @@ est masquée de même.
   ou juste derrière ; un NIR corse chiffre par chiffre séparé par des tabulations, des espaces insécables (U+00A0) ou des
   espaces doubles.
 
+
+## Planning à tabulations : le code du premier jour peut être masqué (P2-1531, P2-1532, P2-1599)
+
+Derrière un nom complet écrit dans une seule cellule, ou derrière un matricule à cinq chiffres, le code qui suit
+(« Matin », « Soir ») peut être masqué avec lui, et repris sur les autres lignes. Rien n'est découvert, mais le
+planning perd de l'information. Mesuré : 361 codes sur 4 444 sur trente plannings inventés (P2-1554). Quatre
+corrections à partir de la ligne seule ont été refusées : elles découvraient des patronymes homonymes d'un code. Une
+cinquième, plus étroite (`agent/specs/P2-1599.md` : 3 codes masqués au lieu de 361), laisserait lisible une personne
+nommée « Matin » sous un en-tête de jour : le mainteneur l'a écartée le 28 décembre 2026. En attendant : « Prénom
+Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
