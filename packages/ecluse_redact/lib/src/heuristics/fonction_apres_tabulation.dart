@@ -62,6 +62,12 @@ const Set<String> _rolesDevantUnNom = {
   'cliente',
 };
 
+/// Une particule et le mot qu'elle introduit font un seul nom : « M. de Paul »
+/// n'a pas deux mots.
+const Set<String> _particules = {
+  'de', 'du', 'des', 'le', 'la', 'les', 'da', 'di', 'van', 'von', 'el', 'al', //
+};
+
 final _prenoms = FirstNameFrequencies.integre();
 
 bool _estPrenom(String mot) =>
@@ -71,7 +77,7 @@ bool _estPrenom(String mot) =>
 
 /// P2-1585 : [nom] suffit-il à désigner la personne, de sorte que le code qui
 /// suit n'a pas à être son patronyme ? Il faut **une seule cellule**, au moins
-/// deux mots hors civilité, un prénom parmi eux et aucun mot de rôle. Derrière
+/// deux mots hors civilité et particules, un prénom parmi eux et aucun mot de rôle. Derrière
 /// une civilité, un mot au moins n'est pas un prénom : « Mme Anne Marie⇥Matin »
 /// n'a pas encore de patronyme.
 bool _nomComplet(String nom) {
@@ -83,6 +89,10 @@ bool _nomComplet(String nom) {
     mots = mots.sublist(1);
     civilite = true;
   }
+  mots = [
+    for (final m in mots)
+      if (!_particules.contains(m.toLowerCase())) m
+  ];
   if (mots.length < 2 ||
       mots.any((m) {
         final mot = m.toLowerCase().replaceAll('.', '');

@@ -7542,7 +7542,7 @@ masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans l
 Dans « Quorvaux Julie⇥Matin », le code entrait dans le nom. Il est rendu au texte quand ce qui suit la tabulation n'est
 fait que de **codes de planning d'une liste fermée** (Matin, Soir, Nuit, Jour, Repos, Formation, Congé, CA, CP, RTT,
 RH, Récup, Férié, Astreinte, Maladie, Absent, M1, J2, S1, N1…) **et** que la cellule d'avant porte un nom complet : deux
-mots au moins hors civilité, dont un prénom, sans mot de rôle (« patient », « fils », « neveu »…), sans autre cellule.
+mots au moins hors civilité et particules, dont un prénom, sans mot de rôle (« patient », « fils », « neveu »…), sans autre cellule.
 
 **Coût** : « Matin » ou « Soir » sont aussi des patronymes. Écrit seul dans la cellule qui suit un nom complet (par
 exemple une colonne « nom d'usage » après « Prénom Nom »), un tel patronyme n'est plus masqué par ce détecteur.

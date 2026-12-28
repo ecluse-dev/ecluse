@@ -51,6 +51,7 @@ void _sonde() {
       'M. Paul', 'Mme Julie', 'Madame Marie', 'Monsieur Jean', 'Mlle Léa', //
       'M.\tPaul', 'Mme\tJulie', 'Enfant Julie', 'Patient Paul', //
       'Résident Jean', 'Fils Lucas', 'Tuteur Paul', 'Mme Anne Marie', //
+      'M. de Paul', 'Neveu Paul', 'Voisin Julie', //
       'Civilité\tPrénom\tNom\nM.\tPaul', 'Identité\tNom de famille\nMme Julie',
     ]) {
       test('P2-1585 : « ${avant.replaceAll('\t', '⇥')}⇥$code » reste masqué',
