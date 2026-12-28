@@ -390,21 +390,70 @@ final RegExp _naissanceSuivieDUneDate = RegExp(
     r'(?:naissance|\bn[ée](?:\(e\)|e)?\s+le|\bddn)\b[\s:]*[0-9]',
     caseSensitive: false);
 
+/// Une cellule qui est une date et rien d'autre : ce que la colonne coupée
+/// masque (`_celluleDate` de la détection). Seuls les espaces sont rognés, comme
+/// elle le fait.
+final RegExp _dateSeule = RegExp(r'^ *(?:[0-9]{1,2}[/.-][0-9]{1,2}[/.-]'
+    r'(?:[0-9]{4}|[0-9]{2})|[0-9]{4}-[0-9]{2}-[0-9]{2}) *\r?$');
+
+/// Les deux coupures d'en-tête que la détection recolle (`tableau_csv.dart`,
+/// P2-1391) : fin de la cellule du haut, puis ce que porte la ligne suivante.
+const Map<String, String> _entetesCoupes = {
+  'datede': 'naissance',
+  'date': 'denaissance',
+};
+
+/// Colonne de naissance d'un en-tête coupé sur [haut] et [bas], ou -1. Un
+/// guillemet ou un point-virgule fait lire ces lignes autrement à la détection :
+/// elles ne sont alors pas reconnues ici.
+int _colonneCoupee(String haut, String bas) {
+  if (!haut.contains('\t') || haut.length > 400 || bas.length > 400) return -1;
+  final lignes = '$haut$bas';
+  if (lignes.contains('"') || lignes.contains(';')) return -1;
+  if (_dateDansUneLigne.hasMatch(lignes)) return -1;
+  final titres = [for (final c in haut.split('\t')) _cleDeColonne(c)];
+  final i = titres.indexWhere(_entetesCoupes.containsKey);
+  if (i < 0) return -1;
+  final suite = bas.split('\t').map(_cleDeColonne);
+  return suite.contains(_entetesCoupes[titres[i]]) ? i : -1;
+}
+
 /// P2-1577 : une rangée tabulée porte une date sous un en-tête de naissance qui
 /// ne la couvre pas. La détection ne rattache une date à sa colonne que si
 /// l'en-tête a une cellule de naissance entière et la rangée autant de colonnes
 /// que lui : sinon la date reste en clair. Un navigateur soude les dernières
 /// cellules de l'en-tête à l'impression. Seules les rangées d'au moins trois
 /// cellules comptent : en dessous, c'est un formulaire « libellé, valeur ».
+///
+/// P2-1597 : sous un en-tête coupé en deux lignes (LibreOffice), la détection
+/// masque la colonne du haut tant que les lignes restent tabulées. La rangée
+/// n'est couverte que si sa seule date est dans cette colonne.
 bool _dateHorsColonneDeNaissance(String text) {
   List<String>? entete;
   var colonne = -1;
-  for (final ligne in text.split('\n')) {
+  var coupe = false;
+  final lignes = text.split('\n');
+  for (var n = 0; n < lignes.length; n++) {
+    final ligne = lignes[n];
     if (ligne.trim().isEmpty) {
       entete = null;
+      coupe = false;
       continue;
     }
     final cellules = ligne.split('\t');
+    final haut =
+        n + 1 < lignes.length ? _colonneCoupee(ligne, lignes[n + 1]) : -1;
+    if (haut >= 0) {
+      // Un second en-tête à une autre place : la détection garde la première.
+      colonne = coupe && haut != colonne ? -1 : haut;
+      entete = cellules;
+      coupe = true;
+      n++;
+      continue;
+    }
+    // La détection referme le tableau sur une ligne d'une seule cellule, et lit
+    // autrement une ligne à guillemet : plus rien n'est alors couvert.
+    if (coupe && (cellules.length < 2 || ligne.contains('"'))) colonne = -1;
     // Un en-tête soudé peut porter les dates de ses jours.
     if (!_dateDansUneLigne.hasMatch(ligne) ||
         ligne.contains('\t') &&
@@ -415,12 +464,18 @@ bool _dateHorsColonneDeNaissance(String text) {
       if (i >= 0 || _libelleDeDate.hasMatch(ligne)) {
         entete = cellules;
         colonne = i;
+        coupe = false;
       }
     } else if (entete != null && cellules.length >= 3) {
       final couverte = colonne >= 0 &&
           cellules.length == entete.length &&
           (cellules[colonne].trim().isEmpty ||
-              _dateDansUneLigne.hasMatch(cellules[colonne]));
+              (coupe
+                  ? _dateSeule.hasMatch(cellules[colonne])
+                  : _dateDansUneLigne.hasMatch(cellules[colonne]))) &&
+          (!coupe ||
+              _dateDansUneLigne.allMatches(ligne).length ==
+                  _dateDansUneLigne.allMatches(cellules[colonne]).length);
       if (!couverte) return true;
     }
   }

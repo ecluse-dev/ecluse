@@ -120,4 +120,58 @@ void main() {
         'Date\tActe\tSoignant\n'
         '12/03/2026\tPansement\tQuorvaux',
   );
+
+  // P2-1597 : LibreOffice coupe « Date de naissance » sur deux lignes, que la
+  // détection sait recoller (P2-1391). La garde refusait ces listes.
+  const coupe = 'Nom\tPrénom\tDate de \t\t\n'
+      'naissance\t\t\tChambre\tMédecin\n';
+  const rangee = 'Tassvaux\tKarim\t11/08/1961\t101\tDr Quorvaux\n';
+
+  lu(
+      'en-tête coupé sur deux lignes',
+      '$coupe$rangee'
+          'Gauvoni\tNadia\t\t102\tDr Quorvaux');
+  lu(
+    'en-tête coupé après « Date »',
+    'Nom\tPrénom\tDate \t\t\n'
+        'de naissance\t\t\tChambre\tMédecin\n'
+        '$rangee',
+  );
+  refuse(
+    'en-tête coupé, date hors de sa colonne',
+    '$coupe$rangee'
+        'Gauvoni\tNadia\t102\t11/04/1961\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, seconde date sur la rangée',
+    '${coupe}Tassvaux\tKarim\t12/03/2001\t11/08/1961\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, date suivie de texte',
+    '${coupe}Tassvaux\tKarim\t11/08/1961 à Dole\t101\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, date entourée d\'espaces insécables',
+    '${coupe}Tassvaux\tKarim\t\u00A011/08/1961\t101\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, rangée d\'un autre nombre de colonnes',
+    '${coupe}Tassvaux Karim\tA19262\t11/08/1961\t101',
+  );
+  refuse(
+    'en-tête coupé, tableau interrompu par une ligne sans tabulation',
+    '$coupe${rangee}Page 1\n'
+        'Gauvoni\tNadia\t11/04/1961\t102\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, guillemet dans une rangée',
+    '${coupe}Tassvaux\t"Karim\t11/08/1961\t101\tDr Quorvaux',
+  );
+  refuse(
+    'second en-tête coupé à une autre colonne',
+    '$coupe$rangee'
+        'Nom\tDate de \t\t\t\n'
+        'naissance\t\t\t\t\n'
+        'Gauvoni\t11/04/1961\t\t102\tDr Quorvaux',
+  );
 }

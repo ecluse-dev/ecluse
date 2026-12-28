@@ -1520,6 +1520,14 @@ Limites propres au PDF :
   documents lus qui sont maintenant refusés (60 refus sur 60, aucun planning
   imprimé par ce navigateur n'est plus lu) ; LibreOffice, résultats
   identiques.
+- **En-tête de naissance coupé en deux lignes** (P2-1597). « Date de⏎naissance »
+  (LibreOffice) est lu quand la rangée n'a qu'une date, seule dans sa cellule,
+  sous la colonne coupée, avec autant de colonnes que la première ligne de
+  l'en-tête, et tant que les lignes restent tabulées. Sinon refus : une seconde
+  date sur la rangée (date d'entrée) suffit. Une cellule repliée sur plusieurs
+  lignes (un numéro de téléphone) referme le tableau : mesuré sur 40 listes
+  PDF inventées (graine 1591), 13 refus, contre 12 avant P2-1577 ; la liste en
+  plus n'est couverte par sa colonne qu'à la première rangée.
 - **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
   reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
   autres formes de repli referment toujours le tableau. Mesuré sur trente
