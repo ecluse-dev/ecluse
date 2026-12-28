@@ -3701,9 +3701,9 @@ restent révisables par le mainteneur.
     2. **Sas** : la session suit le numéro du dossier, « Mme Julie Zorbel » et « Julie Zorbel » gardent le même numéro d’un message à l’autre (P2-1564).
     3. **P2-1568** (#2208) est en conflit avec P2-1540 dans `nir_detector.dart` : à l’agent A de la remettre sur `main`. Sa sonde est « à arbitrer » ; la phrase de `LIMITES.md` qu’elle ajoute promet plus que le code, à corriger dans la même PR.
 
-371. **28 décembre, 5 h 15 (décision du pilote, révisable par le mainteneur).** Liste des personnes connues, surnoms, quatre mesures.
+371. **28 décembre, 5 h 15 (décision du pilote, révisable par le mainteneur).** Liste des personnes connues, quatre mesures.
     1. **Liste des personnes connues** (P2-1574) : une entrée de plusieurs mots vaut aussi pour chacun ; « Zorbanec » seul est masqué avec l’entrée « Julie Zorbanec ». Particules, civilités et sigles ne sont jamais retenus seuls.
-    2. **Surnoms** (P2-1580) : un surnom écrit à côté d’un nom déjà masqué (guillemets, « dit », « surnommé », « S (Mme N) ») est masqué.
+    2. **Surnoms** (P2-1580) : retirée avant fusion. Un test existant échouait (« Site de Besançon (…) » : la commune était prise pour un surnom) ; l’agent l’avait corrigé dans un commit arrivé après les contrôles du pilote. Elle passe à la décision suivante, entière et recontrôlée.
     3. **Prénom seul** (P2-1569) : la fuite est dans « Prénom : … » en tête de ligne, 82 sur 200, les prénoms absents de la liste écrite. **Noms à apostrophe** (P2-1565) : même cause, P2-1586. **Numéros** (P2-1570) : une personne sur deux a plusieurs numéros quand le prénom ou le nom seul précède le nom complet ; P2-1563 corrige.
     4. **Sas et patronyme en minuscules** (P2-1583) : question posée au mainteneur, trois choix chiffrés.
     5. **Abandonnées après une deuxième sonde bloquante** : P2-1571 (les cinq souhaits lisibles), P2-1557 (liste de prénoms d’autres langues), P2-1498 (sigle devant une date). Les accords du mainteneur sur ces mots restent écrits, sans effet tant qu’aucune règle sûre n’existe. **P2-1531** : reprise en P2-1585.

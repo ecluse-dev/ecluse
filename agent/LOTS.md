@@ -43,7 +43,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-1588, P2-1589, P2-1590, P2-1411
-NOTE DU PILOTE (décision 371) : P2-1574, P2-1580 et P2-1583 sont fusionnées. P2-1571 est abandonnée : ton arrêt était juste.
+NOTE DU PILOTE (décision 371) : P2-1574 et P2-1583 sont fusionnées. #2224 (P2-1580) est rouverte : remets-la sur `main`, ton correctif « commune » compris ; elle passe à la décision 372. P2-1571 est abandonnée : ton arrêt était juste.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.

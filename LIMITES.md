@@ -7432,22 +7432,6 @@ mesure P2-1383 qui sont aussi des noms de l'Insee (« Pour », « Appelle », «
 même que « Si », « Mets » et « Et », qui composent des noms (« Si Ahmed », « De Mets »). Une personne dont
 le nom serait un de ces 51 mots, absent de l'Insee, et écrit devant son prénom, garderait ce nom en clair.
 
-### Surnoms écrits à côté d'un nom (P2-1580, décision 369)
-
-Un mot à majuscule est masqué quand il touche un nom déjà masqué sous l'une de quatre formes :
-entre guillemets (« Mme X « Nat » », « « Nat » Mme X »), devant une parenthèse (« Nat (Mme X) »),
-derrière « dit » ou « dite » (« Mme X, dite Nat ») et avec « surnommé(e) ». Mesure sur
-`Ecluse.redact`, 150 phrases synthétiques de `agent/specs/P2-1567.md` : 85 surnoms en clair avant,
-50 après ; 250 témoins inchangés.
-
-- Restent en clair : les autres tournures (« Mme X (Nat) », « Nat = Mme X », « alias », « on
-  l'appelle », « Nat pour les intimes »), un surnom en minuscules ou de plusieurs mots, un surnom
-  qui est un mot courant ou une fonction, et le surnom **repris ailleurs** (« Nat a mal dormi ») : il
-  n'est pas appris. Un surnom à côté d'un nom resté en clair n'est pas vu.
-- Masqué à tort (restaurable) : un mot qui n'est ni courant ni dans la liste fermée des fonctions,
-  à la même place (« Pavillon (Mme X) » serait lisible, « Valmorin (Mme X) », un lieu, ne le
-  serait pas).
-
 ### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
 
 Sous « Juriste », « Avocat », « Gestionnaire », « Collaborateur », « Référent », « Responsable », « Rédacteur », « Chargé de
