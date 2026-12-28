@@ -175,60 +175,98 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// P2-1496 : « il compte 1500000000 habitants » est le verbe. Le nom porte
-  /// une capitale, ouvre la ligne ou suit une ponctuation, ou un déterminant.
-  static final RegExp _avantCompteNom = RegExp(
-    '(?:^|[\\n\\r\\t:;,.!?()\\[\\]|/•*>"«»=\\u001F–—-]|'
-    '(?<![A-Za-zÀ-ÿ])(?:le|son|mon|ton|ce|du|au|un|votre|notre|leur|de|ledit|'
-    'n[°º]|numéro|num\\.?))[ \\u00A0\\u202F]*\$',
-    caseSensitive: false,
-  );
+  /// Décision 376 : un nombre derrière « compte » ne dit pas, à lui seul, que
+  /// c'est un numéro de compte. Il faut une marque d'étiquette (« : », « n° »,
+  /// « est », une tabulation), un possessif, ou un nombre qui termine sa ligne
+  /// ou sa case derrière « Compte » ou « le compte ».
+  static final RegExp _compteEtiquete = RegExp(
+      '^compte$_h*(?:[:=#\u001F\t]|n[°º]|no\\.|numéro|est(?![A-Za-zÀ-ÿ]))',
+      caseSensitive: false);
 
-  static bool _compteEstUnNom(String text, int debut) {
-    if (text[debut] == 'C') return true;
-    final avant = text.substring(debut < 24 ? 0 : debut - 24, debut);
-    return _avantCompteNom.hasMatch(avant);
+  static final RegExp _avantCompteSur = RegExp(
+      '(?<![A-Za-zÀ-ÿ])(?:son|mon|ton|votre|notre|leur|ledit|n[°º]|numéro|'
+      'num\\.?)[ \\t\\u00A0\\u202F]*\$',
+      caseSensitive: false);
+
+  static final RegExp _avantCompteArticle = RegExp(
+      '(?<![A-Za-zÀ-ÿ])(?:le|du|au|ce)[ \\u00A0\\u202F]+\$',
+      caseSensitive: false);
+
+  static final RegExp _debutDeCase = RegExp(
+      '(?:^|[\\n\\r\\t\\u001F|•*>])[ \\u00A0\\u202F]*(?:[–—-][ \\u00A0\\u202F]+)?\$');
+
+  static final RegExp _apresPonctuation =
+      RegExp('[:;,.!?()\\[\\]/"«»=–—-][ \\u00A0\\u202F]*\$');
+
+  /// Un code postal et sa commune ferment aussi la case : la vue de détection
+  /// recolle « 4815162342⏎25000 Besançon » en une seule ligne.
+  static final RegExp _finDeCase = RegExp(
+      '^(?:$_h*(?:\$|[\\r\\n\\t\\u001F|]|[.;,)\\]](?=\\s|\$)|[–—-](?=$_h))'
+      '|$_h+[0-9]{5}$_h+[A-ZÀ-Ý])');
+
+  static bool _designeUnCompte(
+      String text, Match match, int debut, String valeur) {
+    if (_compteEtiquete.hasMatch(text.substring(match.start, debut))) {
+      return true;
+    }
+    final avant =
+        text.substring(match.start < 24 ? 0 : match.start - 24, match.start);
+    if (_avantCompteSur.hasMatch(avant)) return true;
+    final fin = debut + valeur.length;
+    final apres =
+        text.substring(fin, fin + 16 < text.length ? fin + 16 : text.length);
+    if (!_finDeCase.hasMatch(apres)) return false;
+    if (_debutDeCase.hasMatch(avant) || _avantCompteArticle.hasMatch(avant)) {
+      return true;
+    }
+    return text[match.start] == 'C' && _apresPonctuation.hasMatch(avant);
   }
 
   /// P2-1595 : « Total du compte : 1500000000 euros » est un montant.
   static final RegExp _montantApres = RegExp(
-      '^(?:[.,][0-9]{1,2}(?![0-9])$_h*(?:€|(?:euros?|eur)(?![A-Za-zÀ-ÿ]))'
-      '|$_h*(?:€|euros?(?![A-Za-zÀ-ÿ])))',
+      '^(?:[.,][0-9]{1,3}(?![0-9]))?$_h*(?:[\\r\\n]$_h*€|€|\\\$|£|'
+      '(?:euros?|eur|chf|francs?|f$_h?cfa|fcfa|xof|xpf|dollars?|k€|m€|milliers|'
+      'millions?|milliards?|centimes?|d[’\']euros?)(?![A-Za-zÀ-ÿ]))',
       caseSensitive: false);
+
+  /// « 1587463219,50 » seul : des centimes, qu'un numéro de compte n'a pas.
+  static final RegExp _centimesApres =
+      RegExp('^,(?:[0-9]{2}(?![0-9])|-)$_h*(?:\$|[\\r\\n\\t.;)])');
+  static final RegExp _montantAPoint = RegExp(r'^[0-9]+\.[0-9]{1,2}$');
 
   /// Un total rond ou un code comptable (« 6061000000 »), et non un compte.
   static final RegExp _nombreRond =
       RegExp('0(?:[^0-9A-Za-z]*0){5}[^0-9A-Za-z]*\$');
   static final RegExp _annees =
-      RegExp('^(?:19|20)[0-9]{2}(?:$_h+(?:19|20)[0-9]{2})+\$');
+      RegExp('^(?:19|20)[0-9]{2}(?:(?:$_h|[/-])+(?:19|20)[0-9]{2})+\$');
 
-  /// « compte » verbe, devant dix chiffres ou plus, compte des choses au
-  /// pluriel : « habitants », « visites », « pas », « fois ». Les mots outils
-  /// finissant en s ou x, qui suivent aussi un numéro de compte, sont écartés.
-  static final RegExp _plurielApres = RegExp(
-      '^$_h+(?!(?:des|aux|dans|sous|sans|depuis|puis|mais|chez|dès|vers|après|'
-      'toujours|jamais|désormais|alors|ailleurs|plus|très|clos|ouverts?|'
-      'au[- ]dessus|ainsi|hors|envers|parmi)(?![A-Za-zÀ-ÿ]))'
-      '[a-zà-ÿ]+[sx](?![A-Za-zÀ-ÿ\'’-])');
+  /// Un numéro de compte ne traverse pas une tabulation ; suivi d'un nom de
+  /// commune, un dernier groupe de cinq chiffres est son code postal.
+  static final RegExp _codePostalColle = RegExp(r'[ \u00A0\u202F]+[0-9]{5}$');
+  static final RegExp _communeApres = RegExp('^$_h+[A-ZÀ-Ý]');
 
-  /// Derrière « : », « n° » ou « est », c'est une étiquette, pas un verbe.
-  static final RegExp _compteEtiquete = RegExp(
-      '^compte$_h*(?:[:=#\u001F]|n[°º]|no\\.|numéro|est(?![A-Za-zÀ-ÿ]))',
-      caseSensitive: false);
+  static String _sansVoisin(String text, int debut, String valeur) {
+    final tabulation = valeur.indexOf('\t');
+    if (tabulation >= 0) return valeur.substring(0, tabulation).trimRight();
+    final code = _codePostalColle.firstMatch(valeur);
+    if (code == null) return valeur;
+    final fin = debut + valeur.length;
+    final apres =
+        text.substring(fin, fin + 8 < text.length ? fin + 8 : text.length);
+    return _communeApres.hasMatch(apres)
+        ? valeur.substring(0, code.start)
+        : valeur;
+  }
 
-  static bool _nEstPasUnCompte(
-      String text, Match match, int debut, String valeur) {
+  static bool _nEstPasUnCompte(String text, int debut, String valeur) {
     final fin = debut + valeur.length;
     final apres =
         text.substring(fin, fin + 40 < text.length ? fin + 40 : text.length);
-    if (_montantApres.hasMatch(apres) ||
+    return _montantApres.hasMatch(apres) ||
+        _centimesApres.hasMatch(apres) ||
+        _montantAPoint.hasMatch(valeur) ||
         _nombreRond.hasMatch(valeur) ||
-        _annees.hasMatch(valeur)) {
-      return true;
-    }
-    return text[match.start] == 'c' &&
-        !_compteEtiquete.hasMatch(text.substring(match.start, debut)) &&
-        _plurielApres.hasMatch(apres);
+        _annees.hasMatch(valeur);
   }
 
   static final RegExp _motOutil =
@@ -2036,12 +2074,13 @@ final class IdentifiantDetector implements EntityDetector {
       ));
     }
     for (final match in _compteNu.allMatches(text)) {
-      if (!_compteEstUnNom(text, match.start)) continue;
       final compte = _compteLu(text, match.group(1)!, match.end);
       if (compte == null) continue;
-      final (debut, valeur) = compte;
+      final (debut, lue) = compte;
+      final valeur = _sansVoisin(text, debut, lue);
       if (_chiffres.allMatches(valeur).length < 10) continue;
-      if (_nEstPasUnCompte(text, match, debut, valeur)) continue;
+      if (_nEstPasUnCompte(text, debut, valeur)) continue;
+      if (!_designeUnCompte(text, match, debut, valeur)) continue;
       trouves.add(DetectedEntity(
         type: EntityType.identifiant,
         start: debut,

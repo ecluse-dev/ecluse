@@ -125,24 +125,72 @@ void main() {
       'PAIEMENT',
       'DIMANCHE',
       'ROUSSEAU',
+      'GEOFFROY',
+      'GODEFROY',
+      'CHIFFRES',
+      'MONTFRIN',
     ]) {
       final t = 'Le BIC est le $mot à joindre.';
       expect(await masque(t), isNot(contains('IDENTIFIANT')), reason: mot);
     }
   });
 
-  test('un numéro de compte suivi d’un mot reste masqué', () async {
+  // Décision 376 : « Compte » seul resserré, sur les familles des sondes.
+  test('un nombre suivi d’autre chose que la fin de sa case reste', () async {
     for (final t in [
-      'Marc Lefèvre, compte 48151623420 à la banque.',
-      'Dossier, compte 48151623420 ouvert au nom de Paul Morel.',
-      'Merci, compte 48151623420 toujours ouvert.',
-      'Compte 48151623420 clos.',
-      'Son compte 48151623420 depuis mars.',
-      'Compte 48151623420 EUR',
-      'Relevé : compte : 48151623420 soldés.',
-      'Merci, compte 48151623420 Paris.',
+      'Lundi, compte 1587463210.',
+      'Belfort, compte 1287456321 au 1er janvier.',
+      'Vendredi, compte 1587463262 au moins.',
+      'Luxeuil, compte 1287456321, soit plus.',
+      'Ce compte 6938475162 de trop',
+      'Le compte 1287456321 est le code du poste',
+      'Vendredi, compte 3918274651 kWh',
+      'Compte 2483917465 millions',
+      'Compte 6411100001 salaires',
+      'Compte 4815162342 85 ans',
+      'Total du compte : 1587463219,50',
+      'Total du compte : 1587463219.50',
+      'Total du compte : 1587463219,500 €',
+      'Total du compte : 1587463219,50 CHF',
+      'Total du compte : 1587463219,50 k€',
+      'Compte : 1587463219 francs',
+      'Compte : 1587463219 \$',
+      'Compte : 1587463219 FCFA',
+      'Compte : 1587463219 d’euros',
     ]) {
-      expect(await masque(t), isNot(contains('48151623420')), reason: t);
+      expect(await masque(t), t);
+    }
+  });
+
+  test('un numéro de compte étiqueté, possessif ou en fin de case', () async {
+    for (final t in [
+      'Son compte 48151623420 depuis mars.',
+      'Virement sur votre compte 48151623420 avant lundi.',
+      'Relevé : compte : 48151623420 soldés.',
+      'Virement sur le compte 48151623420.',
+      'compte 48151623420',
+      'Compte 48151623420 - Marc Lefèvre',
+      'MARTINE ROUSSEL - COMPTE 48151623420 - 70000 VESOUL',
+      'Agence\tCompte 48151623420\tPaul Morel',
+      'Compte 48151623420, agence de Vesoul',
+      'Paul Morel\nCompte 48151623420\nBesançon',
+    ]) {
+      final sortie = await masque(t);
+      expect(sortie, isNot(contains('48151623420')), reason: sortie);
+    }
+  });
+
+  test('le numéro ne prend ni le code postal ni la case voisine', () async {
+    for (final t in [
+      'Compte 4815162342\n25000 Besançon',
+      'Compte 4815162342\t25000 Besançon',
+      'Compte 4815162342 70000 Vesoul',
+    ]) {
+      final sortie = await masque(t);
+      expect(sortie, isNot(contains('4815162342')), reason: sortie);
+      expect(sortie, contains('[ADRESSE_1]'), reason: sortie);
+      expect(sortie, matches(RegExp(r'\[IDENTIFIANT_1\]\s\[ADRESSE_1\]')),
+          reason: sortie);
     }
   });
 

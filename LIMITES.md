@@ -3544,20 +3544,23 @@ nombre de six chiffres ou plus écrit juste après « CNI : » ou « permis : »
 BIC écrit sans blanc ou dont un groupe porte un chiffre : « BIC est le PAUL ROUX » reste un nom. « compte » en
 minuscules n'est lu qu'en tête de ligne, après une ponctuation ou un déterminant : « il compte », « le stock compte »
 sont le verbe, et « DUPONT Jean compte 4815162342 », sans ponctuation, reste en clair. « Compte » seul est suivi d'un
-numéro masqué s'il a dix chiffres ou plus, les quatre premiers d'un tenant. Mesuré sur les textes inventés de P2-1425,
+numéro masqué s'il a dix chiffres ou plus, les quatre premiers d'un tenant, aux conditions du paragraphe suivant. Mesuré sur les textes inventés de P2-1425,
 chemin `Ecluse.redact`, avec étiquette : 26 BIC et 18 comptes en clair sur 101 avant, 3 et 0 après (les trois : un
 BIC espacé sans chiffre derrière « est le », « XLFX FR PP »). **Restent en clair** : un
 BIC ou un numéro de compte sans étiquette ; un BIC en minuscules ; « Compte » suivi de moins de dix chiffres (la forme
 d'une écriture comptable) ; une étiquette séparée du numéro par d'autres mots, hors des cas décrits plus bas.
 
-**Coût réduit (P2-1595).** Derrière « est le / la », un BIC d'un seul tenant doit porter un chiffre, le code « FR », ou
-finir par « PP », « FF », « BB », « MM » ou « XXX » : « DOCUMENT » ou « BESANCON » restent lisibles. Derrière « Compte »,
-un montant (« € », « euros »), un nombre fini par six zéros et une suite d'années ne sont pas lus ; « compte » en
-minuscules sans « : », « n° » ni « est » n'est pas lu quand un mot au pluriel suit (« compte … habitants »). **Restent
-en clair de ce fait** : un BIC étranger sans chiffre d'une autre terminaison derrière « est le » ; un numéro de compte
-derrière « compte » minuscule suivi d'un mot au pluriel (« compte 48151623420 bloqués ») ; un numéro de compte fini par
-six zéros. **Restent masqués à tort** : « compte » verbe suivi de dix chiffres sans mot au pluriel (« Lundi, compte
-1587463210. ») ; une écriture de dix chiffres ou plus derrière « Compte » avec une majuscule.
+**Coût réduit (P2-1595, resserré par la décision 376).** Derrière « est le / la », un BIC d'un seul tenant doit porter un
+chiffre ou finir par « PP », « FF », « BB », « MM » ou « XXX » : « DOCUMENT », « GEOFFROY », « CHIFFRES » restent lisibles.
+Derrière « compte », le nombre n'est masqué que dans trois cas : une marque d'étiquette (« : », « n° », « numéro »,
+« est », une tabulation) ; un possessif (« son compte », « votre compte ») ; un nombre qui termine sa ligne ou sa case
+(ou que suit un code postal) derrière « compte » en début de case, « le / du / au / ce compte », ou « Compte » après une
+ponctuation. Un montant (devise, centimes), un nombre fini par six zéros, des années ne sont pas lus. **Restent en clair
+de ce fait** : « compte » suivi du numéro puis d'autres mots, sans étiquette ni possessif (« Compte 48151623420 ouvert
+hier », « Marc, compte 48151623420 à la banque ») ; « compte » en minuscules après une virgule, même en fin de phrase ;
+un BIC étranger sans chiffre d'une autre terminaison derrière « est le ». **Restent masqués à tort** : un nombre de dix
+chiffres ou plus derrière « : » ou un possessif qui n'est pas un compte (« Total du compte : 1587463219 »), ou seul en
+fin de ligne derrière « Compte » (une écriture comptable sans libellé).
 
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent

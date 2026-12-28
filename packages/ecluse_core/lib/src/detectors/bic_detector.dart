@@ -83,7 +83,7 @@ final class BicDetector implements EntityDetector {
   static final RegExp _blank = RegExp(r'[ \u00A0]');
   static final RegExp _digit = RegExp('[0-9]');
   static final RegExp _bicWithoutDigit = RegExp(
-    r'^[A-Z]{4}(?:FR|[A-Z]{2}(?=(?:PP|FF|BB|MM)(?:[A-Z]{3})?$|[A-Z]{2}XXX$))',
+    r'^[A-Z]{6}(?:(?:PP|FF|BB|MM)(?:[A-Z]{3})?|[A-Z]{2}XXX)$',
     caseSensitive: false,
   );
 
@@ -94,8 +94,9 @@ final class BicDetector implements EntityDetector {
   static bool _plausibleAfterArticle(String value) {
     final groups = value.split(_blank);
     // P2-1595 : « DOCUMENT », « BESANCON », « VIREMENT » ont la forme d'un
-    // BIC. D'un seul tenant, il faut ce qu'un mot n'a pas : un chiffre, le
-    // code « FR » à sa place, ou une terminaison de BIC.
+    // BIC. D'un seul tenant, il faut ce qu'un mot n'a pas : un chiffre ou une
+    // terminaison de BIC. « FR » en 5e et 6e lettres ne suffit pas :
+    // « GEOFFROY », « CHIFFRES », « MONTFRIN » (décision 376).
     if (groups.length == 1) {
       return value.contains(_digit) || _bicWithoutDigit.hasMatch(value);
     }
