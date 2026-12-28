@@ -3724,3 +3724,9 @@ restent révisables par le mainteneur.
     3. **« Mot : » en tête de ligne** (P2-1587) : ouvrir la lecture des prénoms de l’Insee devant deux points ne masquerait aucun libellé ordinaire ; P2-1594.
     4. **P2-1496** (#2199) et **P2-1528** (#2188) : sondes « à arbitrer », trop de mots ordinaires masqués ; reprises en P2-1595 et P2-1596. **P2-1581** (#2236) : sonde bloquante, à corriger par l’agent D.
     5. **Mesure du pilote, liste des personnes** sur `main` après la décision 372, corpus de P2-1358 : une ligne par personne, écrite comme dans le texte (379 lignes) : 0 mot de nom en clair sur 539 (28 sans liste), 15 mots ordinaires masqués sur 3 704 (14 sans liste).
+
+374. **28 décembre, 9 h 45 (décision du pilote, révisable par le mainteneur).** Le scénario rejoué, et une garde trop large.
+    1. **La garde de P2-1577 refuse trop** (mesure P2-1591) : des listes PDF avec une colonne « Date de naissance », lues sans rien en clair avant la décision 372, sont maintenant refusées (40 listes neuves : 12 refus, puis 22). Ce n’est pas une fuite. Le pilote avait fusionné sans vérifier « les PDF de LibreOffice inchangés », que la fiche demandait. P2-1597 corrige, en premier chez l’agent C.
+    2. **Scénario de dix minutes** (P2-1591) : chaque chiffre annoncé est retrouvé à la page, liste des personnes comprise ; 0 nom en clair sur les soixante-dix documents.
+    3. **Planning, code du premier jour masqué** : P2-1579 et P2-1585 sont abandonnées après une deuxième sonde bloquante chacune. Une spec (P2-1599) dit s’il existe une règle sûre.
+    4. **En-tête « L Ma Me J V S D »** (P2-1593) : la cause est dans `name_detector.dart`, hors de la fiche ; reprise en P2-1598 avec ce fichier.
