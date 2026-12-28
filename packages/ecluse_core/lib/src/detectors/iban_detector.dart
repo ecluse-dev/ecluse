@@ -70,7 +70,7 @@ final class IbanFrDetector implements EntityDetector {
 
     final results = <DetectedEntity>[];
     for (final match in [
-      ...compaction.candidates(_candidate),
+      ...compaction.candidates(_candidate, tiretsEspaces: true),
       ...compaction.candidates(_candidatePaires),
     ]) {
       final start = match.start;
@@ -399,7 +399,8 @@ final class IbanDetector implements EntityDetector {
         ),
       );
     }
-    for (final match in compaction.candidates(_candidate)) {
+    for (final match
+        in compaction.candidates(_candidate, tiretsEspaces: true)) {
       final normalized = match.text.replaceAll(_separators, '').toUpperCase();
       if (!IbanFrDetector._isValidIban(
           normalized, longueurs[normalized.substring(0, 2)]!)) {
