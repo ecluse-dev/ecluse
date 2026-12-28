@@ -3522,14 +3522,90 @@ final class NameDetector implements EntityDetector {
     final tout = derriere.isEmpty
         ? avecTroisiemes
         : ([...avecTroisiemes, ...derriere]..sort((a, b) => a.start - b.start));
-    final signature = _prenomSeulEnDerniereLigne(text, tout);
-    final avecSignature = signature == null
+    final deux = _nomsSurDeuxLignes(text, tout);
+    final avecDeux = deux.isEmpty
         ? tout
-        : ([...tout, signature]..sort((a, b) => a.start - b.start));
+        : ([...tout, ...deux]..sort((a, b) => a.start - b.start));
+    final signature = _prenomSeulEnDerniereLigne(text, avecDeux);
+    final avecSignature = signature == null
+        ? avecDeux
+        : ([...avecDeux, signature]..sort((a, b) => a.start - b.start));
     return [
       for (final e in avecSignature)
         if (!_etiquetteRefSousUnePartie(text, e)) e,
     ];
+  }
+
+  /// Une ligne réduite à un mot à majuscule initiale (ou en capitales).
+  static final RegExp _ligneDUnMot = RegExp(
+      r"^[ \t>\u00A0\u202F]*(\p{Lu}[\p{L}\p{M}'’-]+)[ \t\u00A0\u202F]*\r?$",
+      unicode: true);
+
+  static final RegExp _ligneDeCloture = RegExp(
+      '^[ \\t>]*(?:${_formulesCloture.join('|')})$_h*[,.!]?$_h*\\r?\$',
+      caseSensitive: false);
+
+  /// P2-1549 : « Prénom⏎Nom » en signature, à prénom rare, partait en clair
+  /// (190 à 200 sur 200, mesure P2-1522). La table intégrée de l'Insee ne porte
+  /// pas ces prénoms : la seule preuve est la place. Juste sous une formule de
+  /// clôture, deux lignes d'un mot chacune, aucune des deux un mot courant, un
+  /// sigle, un statut ou un mot de structure. Pas sous « -- » : la règle y
+  /// masquait 42 fins de message sans personne de plus sur 200 (borne : 5).
+  /// La confiance 0,5 n'apprend rien au dossier.
+  static List<DetectedEntity> _nomsSurDeuxLignes(
+      String text, List<DetectedEntity> lus) {
+    if (!text.contains('\n')) return const [];
+    final lignes = text.split('\n');
+
+    /// Le mot de la ligne [i] s'il peut être une moitié de nom.
+    String? mot(int i) {
+      final m = _ligneDUnMot.firstMatch(lignes[i]);
+      if (m == null) return null;
+      final mot = m.group(1)!;
+      final plat = _plat(mot);
+      if (estMotCourant(mot.toLowerCase(), aussiEs: true) ||
+          estMotCourant(plat, aussiEs: true) ||
+          (mot == mot.toUpperCase() && _isExcludedAcronym(mot)) ||
+          _estStatut(mot) ||
+          _joursEtMoisPlats.contains(plat) ||
+          _motsStructure.any((s) => _plat(s) == plat) ||
+          etablissementKeywords.any((s) => _plat(s) == plat)) {
+        return null;
+      }
+      return mot;
+    }
+
+    final trouves = <DetectedEntity>[];
+    var debut = 0;
+    var apresCloture = false;
+    for (var i = 0; i + 1 < lignes.length; i++) {
+      final ligne = lignes[i];
+      if (apresCloture && ligne.trim().isNotEmpty) {
+        final prenom = mot(i);
+        final nom = prenom == null ? null : mot(i + 1);
+        if (nom != null) {
+          for (final (d, valeur) in [
+            (debut + ligne.indexOf(prenom!), prenom),
+            (debut + ligne.length + 1 + lignes[i + 1].indexOf(nom), nom),
+          ]) {
+            final fin = d + valeur.length;
+            if (lus.any((e) => e.start < fin && e.end > d)) continue;
+            trouves.add(DetectedEntity(
+              type: EntityType.nom,
+              start: d,
+              end: fin,
+              value: valeur,
+              confidence: 0.5,
+            ));
+          }
+        }
+      }
+      if (ligne.trim().isNotEmpty) {
+        apresCloture = _ligneDeCloture.hasMatch(ligne);
+      }
+      debut += ligne.length + 1;
+    }
+    return trouves;
   }
 
   /// P2-1448 : « Merci.⏎Timéo » signe un message ; la liste écrite à la main

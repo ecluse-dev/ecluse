@@ -1607,14 +1607,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-1539 | code | Fuite, PRIORITAIRE : un NIR sans sa clé, derrière « NIR : » (décision 363) | - | fusionnée |
 | P2-1540 | code | NIR, RPPS, IBAN : « espace, tiret, espace » entre les groupes (décision 363) | P2-1539 | à faire |
 | P2-1541 | code | NIR à clé fausse par paires ou chiffre par chiffre, derrière un libellé (décision 363) | P2-1539 | reportée (sonde bloquante, reprise en P2-1568) |
-| P2-1542 | code | FINESS, ADELI, SIREN, SIRET : points et tirets derrière un libellé (décision 363) | - | à faire |
+| P2-1542 | code | FINESS, ADELI, SIREN, SIRET : points et tirets derrière un libellé (décision 363) | - | fusionnée |
 | P2-1543 | code | Fuite : « DURAND⏎Julie » au milieu d’un tableau PDF (décision 363) | P2-1511 | fusionnée |
-| P2-1544 | code | PDF : lire une police d’émojis faite d’images (décision 363) | - | à faire |
-| P2-1545 | code | Les souhaits lisibles, fichiers élargis (décision 363) | - | à faire |
+| P2-1544 | code | PDF : lire une police d’émojis faite d’images (décision 363) | - | fusionnée |
+| P2-1545 | code | Les souhaits lisibles, fichiers élargis (décision 363) | - | reportée (sonde bloquante, reprise en P2-1571) |
 | P2-1546 | code | Fuite : un nom ajouté à la main dans l’aperçu n’est pas appris par le dossier (décision 363) | - | fusionnée |
 | P2-1547 | code | Dossier : la reprise d’un nom ignore l’accent (décision 363) | - | fusionnée |
 | P2-1548 | code | Dossier : « Julie de X » apprend « X » (décision 363) | P2-1547 | fusionnée |
-| P2-1549 | code | Fuite : prénom rare et nom sur deux lignes en signature (décision 363) | - | à faire |
+| P2-1549 | code | Fuite : prénom rare et nom sur deux lignes en signature (décision 363) | - | fusionnée |
 | P2-1550 | mesure | Démo : les trente plannings rejoués après P2-1511 (décision 363) | P2-1511 | à faire |
 | P2-1551 | spec | Démo : une conversation qui garde son dossier (décision 365) | - | à faire |
 | P2-1552 | mesure | Dossier : huit numéros pour une personne quand une mention partielle vient d’abord (décision 365) | - | fusionnée |
@@ -1636,6 +1636,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1568 | code | NIR par paires ou chiffre par chiffre, sans découvrir la commune qui suit (décision 367) | - | à faire |
 | P2-1569 | mesure | Prénom seul en tête de note, au milieu et en signature (décision 367) | - | à faire |
 | P2-1570 | mesure | Numéros par personne dans un seul texte (décision 367) | - | à faire |
+| P2-1571 | code | Les cinq souhaits lisibles, sans démasquer un nom d’en-tête ou de dossier (décision 368) | - | à faire |
+| P2-1572 | mesure | Plannings Word, Excel et CSV : trente plannings à graine neuve (décision 368) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -9288,3 +9290,11 @@ Agent A. Fiche 3 de `agent/specs/P2-1555.md`. **Fini quand** : la part en clair 
 ### P2-1570 (décision 367)
 
 Agent A. Fiche 3 de `agent/specs/P2-1552.md`. **Fini quand** : sur 100 comptes rendus inventés qui mêlent prénom, nom et nom complet, la part des personnes à plusieurs numéros, démo et `Ecluse.redact`. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1571 (décision 368)
+
+Agent B. Reprise de P2-1545, partir de la branche de #2175. Sonde : des noms masqués sur `main` passent en clair hors des conditions annoncées : en-têtes « Nom;Prénom » et voisins, en-tête à plus de 300 caractères, dossier, même nom ailleurs dans le texte, « MM. », liste numérotée. Rappel de l’accord du mainteneur : les deux mots du souhait seulement, quand ils se suivent ; un nom placé avant ou après reste masqué. **Fini quand** : chaque cas de la sonde masqué comme sur `main`, texte seul et dossier ; 0 caractère démasqué hors des deux mots du souhait sur une grille « souhait × nom avant, nom après, en-tête, liste, dossier » ; sonde sans défaut bloquant avant fusion. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1572 (décision 368)
+
+Agent C. Les « 0 en clair » de P2-1523 viennent d’une seule graine. Trente plannings neufs (autre graine, autres mises en page : nom et prénom dans une colonne ou deux, matricule avant ou après, cellules fusionnées, deux feuilles), par `/api/process`. **Fini quand** : le tableau de P2-1523 pour ces fichiers, et les refus avec leur motif. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.

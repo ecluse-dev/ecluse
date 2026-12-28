@@ -3679,3 +3679,10 @@ restent révisables par le mainteneur.
     3. **Un patronyme qui est un mot** (P2-1553) : après « Mme Julie Petit », « petit » est masqué dans 198 phrases sur 200, dossier ou non. Sur-masquage, pas fuite. À dire avant de garder un dossier entre deux envois (P2-1551).
     4. **Huit numéros pour une personne** (P2-1552) : confirmé, et la cause est lue ; P2-1563 corrige. Le sas perd le lien entre deux écritures (P2-1537) ; P2-1564 corrige.
     5. **P2-1536 abandonnée** : troisième sonde bloquante (« Poste », « Grade », « Salaire » en clair avec un prénom en accents décomposés). **P2-1541** : sonde bloquante, reprise en P2-1568.
+
+368. **28 décembre, 2 h 15 (décision du pilote, révisable par le mainteneur ; point 1 : mainteneur).** Identifiants d’établissement à séparateurs, signature sur deux lignes, PDF à émojis.
+    1. **Critère du modèle local révisé par le mainteneur** (28 décembre, 1 h 17), conditions 4 et 5 de la décision 250 : taille **350 Mo** au plus, **2,5 s** au plus pour 1 000 mots. Masquages à tort : 1 % au plus, moins si possible. Gain de moitié et aucun recul : inchangés. Trois modèles français ouverts mesurés hors du dépôt cette nuit, noms seuls : STOP pour les trois (aucun seuil ne tient 1 % de témoins avec un gain utile). Rien n’est intégré.
+    2. **FINESS, ADELI, SIREN, SIRET** écrits avec des points, des tirets ou des barres derrière leur libellé ou sous leur colonne : masqués si la clé est juste (P2-1542).
+    3. **Signature** : un prénom rare et un nom, chacun seul sur sa ligne après une formule de clôture, sont masqués (P2-1549). Coût dit par la sonde et accepté : après une formule de clôture, deux lignes d’un mot qui ne sont pas un nom (« Ville », puis une commune ; un sigle ; un établissement) sont masquées aussi. Le témoin de 480 reste à 0.
+    4. **PDF** : une police d’émojis faite d’images ne fait plus refuser le document (P2-1544).
+    5. **Reportées** : P2-1545 (sonde bloquante, reprise P2-1571). P2-1528 (#2188) attend : sa sonde ne trouve aucune fuite nouvelle, mais des libellés (« Affaire Montant », « Succession Notaire ») sont masqués ; le pilote mesure le coût avant de trancher.
