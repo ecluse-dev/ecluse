@@ -3449,6 +3449,16 @@ final class NameDetector implements EntityDetector {
     return (tete: tete, plancher: plancher, compose: true);
   }
 
+  /// P2-1598 : les sept lettres d'une semaine, entières et dans l'ordre (« L Ma
+  /// Me J V S D » en tête d'un planning). « Me » y est mercredi, pas « Maître »
+  /// devant des initiales. Rien de plus court n'est écarté : « Me J. Vordu » et
+  /// « L Ma Me J V S Dupont » restent lus.
+  static final RegExp _enTeteDeJours = RegExp(
+      r'(?<![\p{L}\p{N}.])L[ \t\u00A0\u202F]+Ma[ \t\u00A0\u202F]+Me'
+      r'[ \t\u00A0\u202F]+J[ \t\u00A0\u202F]+V[ \t\u00A0\u202F]+S'
+      r'[ \t\u00A0\u202F]+D(?![\p{L}\p{N}.])',
+      unicode: true);
+
   /// P2-973 : « œ » et « Œ » sont hors de la classe de lettres des motifs :
   /// « le dossier de Œstreval » laissait le patronyme en clair. Le texte est
   /// RELU avec « é » et « É » à leur place (mêmes positions), comme pour les
@@ -3530,9 +3540,13 @@ final class NameDetector implements EntityDetector {
     final avecSignature = signature == null
         ? avecDeux
         : ([...avecDeux, signature]..sort((a, b) => a.start - b.start));
+    // P2-1598 : seul un empan entièrement dans les lettres de jours est écarté.
+    final jours = _enTeteDeJours.allMatches(text).toList();
     return [
       for (final e in avecSignature)
-        if (!_etiquetteRefSousUnePartie(text, e)) e,
+        if (!_etiquetteRefSousUnePartie(text, e) &&
+            !jours.any((m) => m.start <= e.start && e.end <= m.end))
+          e,
     ];
   }
 
