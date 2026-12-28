@@ -1693,7 +1693,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1626 | code | « Box », « Séjour n° », « Dossier N » et « UF N » lus comme la chambre (mesure P2-1623) | P2-1611 | à faire |
 | P2-1627 | mesure | RPPS : les écritures que le détecteur ne lit pas | - | à faire |
 | P2-1628 | mesure | Cartes, comptes, pièces d’identité, adresses IP : la fuite d’ensemble aujourd’hui | - | à faire |
-| P2-1629 | mesure | Démo : aucune valeur dans un journal, une exception ou une réponse d’erreur, après les changements du 28 décembre | - | à faire |
+| P2-1629 | mesure | Démo : aucune valeur dans un journal, une exception ou une réponse d’erreur, après les changements du 28 décembre | - | PR ouverte |
 | P2-1630 | mesure | PDF : où en sont les refus et les fuites sur les listes et les plannings, sur `main` | - | à faire |
 | P2-1631 | mesure | Heures (masquage étendu) : d’où viennent les 6 % de faux positifs | - | à faire |
 | P2-1632 | mesure | Noms à particule écrits en minuscules : « de la tour », « le goff », « van hove » | - | à faire |
