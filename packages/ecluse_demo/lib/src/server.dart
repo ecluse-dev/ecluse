@@ -72,6 +72,12 @@ Handler buildHandler({
     if (request.method == 'POST' && path == 'api/apercu/risque') {
       return _handleApercuRisque(request, redactService);
     }
+    if (request.method == 'POST' && path == 'api/annuler') {
+      return _handleAnnulation(request, 'annulee', redactService.annule);
+    }
+    if (request.method == 'POST' && path == 'api/annulable') {
+      return _handleAnnulation(request, 'annulable', redactService.annulable);
+    }
     if (request.method == 'GET' && path == 'api/llms') {
       return _jsonResponse({
         ...currentLlms()?.toJson() ??
@@ -445,6 +451,40 @@ Response _handleSamples() {
   return _jsonResponse(payload);
 }
 
+/// Identifiant d'annulation : 16 octets en hexadécimal, tirés par la page.
+final _idAnnulation = RegExp(r'^[0-9a-f]{32}$');
+
+const String _idAnnulationIllisible = 'Identifiant d\'analyse illisible.';
+
+/// Champ facultatif `annulationId` : `null` s'il est absent ; refus si sa
+/// forme n'est pas celle de la page. La valeur reçue n'est jamais renvoyée.
+(String?, Response?) _lireAnnulation(Map<String, dynamic> body) {
+  if (!body.containsKey('annulationId')) return (null, null);
+  final id = body['annulationId'];
+  if (id is String && _idAnnulation.hasMatch(id)) return (id, null);
+  return (null, _errorResponse(400, _idAnnulationIllisible));
+}
+
+/// `POST /api/annuler` et `/api/annulable` (P2-1506) : `{id}` donne
+/// `{[champ]: bool}`. Aucun texte, aucune entrée de journal ici : le refus
+/// est journalisé par l'analyse arrêtée.
+Future<Response> _handleAnnulation(
+    Request request, String champ, bool Function(String) action) async {
+  final parsed = await _readJsonObject(request, _maxSettingsBodyBytes);
+  if (parsed is Response) return parsed;
+  final id = (parsed as Map<String, dynamic>)['id'];
+  if (id is! String || !_idAnnulation.hasMatch(id)) {
+    return _errorResponse(400, _idAnnulationIllisible);
+  }
+  return _jsonResponse({champ: action(id)});
+}
+
+/// Réponse d'une analyse arrêtée à la demande de l'utilisateur (P2-1506).
+Response _refusAnnule() {
+  stdout.writeln('Écluse démo : analyse annulée, rien envoyé.');
+  return _jsonResponse({'error': AnalyseAnnuleeException.message});
+}
+
 /// Traite une requête `{text, instruction}` : masquage local, appel LLM,
 /// restauration locale. Aucune erreur réseau/API ne doit faire planter le
 /// serveur — elle est renvoyée comme `{error}` clair pour l'interface.
@@ -491,6 +531,9 @@ Future<Response> _handleProcess(
         400, 'Le champ « etendu » se choisit à l\'aperçu : refaire l\'aperçu.');
   }
 
+  final (annulationId, illisible) = _lireAnnulation(body);
+  if (illisible != null) return illisible;
+
   // LLM cible : celui demandé par la page, sinon la présélection. Un
   // identifiant inconnu est refusé plutôt que remplacé en silence : le
   // texte masqué ne doit pas partir chez un autre fournisseur que celui
@@ -523,7 +566,8 @@ Future<Response> _handleProcess(
           instruction: instruction,
           llm: choice?.client,
           datesDeduites: datesDeduites,
-          etendu: etendu);
+          etendu: etendu,
+          annulationId: annulationId);
     } else {
       final DecisionApercu decision;
       final List<AjoutManuel> ajoutsConsigne;
@@ -540,7 +584,8 @@ Future<Response> _handleProcess(
           text: text,
           instruction: instruction,
           llm: choice?.client,
-          ajoutsConsigne: ajoutsConsigne);
+          ajoutsConsigne: ajoutsConsigne,
+          annulationId: annulationId);
     }
     stdout.writeln(
       'Écluse démo : trajet complet effectué '
@@ -585,6 +630,8 @@ Future<Response> _handleProcess(
     return _refusTableauAmbigu(redactService);
   } on AnalyseOccupeeException {
     return _refusOccupe();
+  } on AnalyseAnnuleeException {
+    return _refusAnnule();
   } on FilInterrompuException {
     return _refusInterrompu(redactService);
   }
@@ -740,9 +787,14 @@ Future<Response> _handleApercu(
   }
   final etendu = _lireEtendu(body);
   if (etendu == null) return _errorResponse(400, _etenduIllisible);
+  final (annulationId, illisible) = _lireAnnulation(body);
+  if (illisible != null) return illisible;
   try {
     final r = await redactService.propose(text,
-        instruction: instruction, datesDeduites: datesDeduites, etendu: etendu);
+        instruction: instruction,
+        datesDeduites: datesDeduites,
+        etendu: etendu,
+        annulationId: annulationId);
     final p = r.proposition;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
@@ -787,6 +839,8 @@ Future<Response> _handleApercu(
     return _refusTableauAmbigu(redactService);
   } on AnalyseOccupeeException {
     return _refusOccupe();
+  } on AnalyseAnnuleeException {
+    return _refusAnnule();
   } on FilInterrompuException {
     return _refusInterrompu(redactService);
   }

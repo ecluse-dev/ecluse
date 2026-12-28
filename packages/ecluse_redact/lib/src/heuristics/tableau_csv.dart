@@ -319,7 +319,63 @@ List<CelluleNom> _lecturesDeNoms(String text) => [
       ..._cellulesDInitiales(text),
       ..._rolesADeuxPoints(text),
       ..._cellulesSansEntete(text),
+      ..._nomsReplies(text),
     ];
+
+/// Une ligne faite d'un nom seul : un à trois mots à majuscule, particules en
+/// minuscules admises devant eux.
+final _ligneDUnNom = RegExp(
+    r"^(?:(?:de|du|des|le|la|van|von)[ \u00A0\u202F]+|[dD]['’])*"
+    r"\p{Lu}[\p{L}\p{M}'’-]+"
+    r"(?:[ \u00A0\u202F]+\p{Lu}[\p{L}\p{M}'’-]+){0,2}$",
+    unicode: true);
+
+/// La ligne sous le nom : un prénom, suivi au besoin du reste de la rangée.
+final _prenomPuisRangee = RegExp(
+    r"^[ \u00A0\u202F]*(\p{Lu}[\p{L}\p{M}'’-]+)"
+    r'(?:[ \u00A0\u202F]*$|[ \t\u00A0\u202F]+[^ \t]*[0-9])',
+    unicode: true);
+
+/// Une rangée qui reprend après la cellule repliée : une cellule vide ou un
+/// matricule, puis une tabulation.
+final _resteDeRangee = RegExp(r'^[ \u00A0\u202F]*(?:[^ \t]*[0-9][^\t]*)?\t');
+
+/// Mots de tête d'un planning, jamais un nom replié.
+const _enTetesDePlanning = {'nom', 'prenom', 'matricule', 'agent', 'service'};
+
+/// P2-1543 : dans un PDF de tableau, une cellule « Nom Prénom » repliée s'écrit
+/// « Nom⏎Prénom⏎reste de la rangée ». Le nom de famille, seul sur sa ligne,
+/// n'était reconnu qu'en tête de texte.
+///
+/// Trois preuves : un nom seul sur sa ligne, un prénom connu sur la suivante,
+/// et la rangée qui reprend (matricule ou cellule vide devant une tabulation).
+/// Hors d'un tableau, la troisième manque et rien ne change.
+List<CelluleNom> _nomsReplies(String text) {
+  if (!text.contains('\t')) return const [];
+  final lignes = _lignes(text);
+  String lue(CelluleNom l) => text.substring(l.start, l.end);
+  final sortie = <CelluleNom>[];
+  for (var i = 0; i + 1 < lignes.length; i++) {
+    // Bornes avant toute expression : le coût reste linéaire.
+    if (lignes[i].end - lignes[i].start > 60) continue;
+    final brute = lue(lignes[i]);
+    final nom = brute.trim();
+    if (!_ligneDUnNom.hasMatch(nom)) continue;
+    final plat = _normalise(nom);
+    if (_enTetesDePlanning.contains(plat) || _moisEtJours.contains(plat)) {
+      continue;
+    }
+    final dessous = lue(lignes[i + 1]).replaceAll('\r', '');
+    final prenom = _prenomPuisRangee.firstMatch(dessous);
+    if (prenom == null || !_estUnPrenomDeCellule(prenom.group(1)!)) continue;
+    final rangee = dessous.contains('\t') ||
+        (i + 2 < lignes.length && _resteDeRangee.hasMatch(lue(lignes[i + 2])));
+    if (!rangee) continue;
+    final debut = lignes[i].start + brute.indexOf(nom);
+    sortie.add((start: debut, end: debut + nom.length));
+  }
+  return sortie;
+}
 
 /// Tableaux dont une cellule d'en-tête, entre guillemets, passe à la ligne
 /// (« "Nom du⏎patient" », P2-1296) : lus ligne à ligne, ni l'en-tête ni ses
@@ -1081,6 +1137,30 @@ List<CelluleNom> cellulesDeRpps(String text) {
     return _cellulesDeColonnes(
       text,
       _colonnesRpps.contains,
+      filtrerNoms: false,
+      refuseEntete: _phraseAVirgules,
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+}
+
+/// En-têtes d'une colonne de NIR, en forme normalisée (P2-1539). Liste fermée :
+/// les libellés qui, en prose, font masquer un NIR sans sa clé.
+const _colonnesNir = {
+  'nir', 'securitesociale', 'nss', 'noss', 'numss', 'numeross', //
+  'nsecuritesociale', 'nosecuritesociale', 'numerosecuritesociale',
+  'ndesecuritesociale', 'numerodesecuritesociale',
+  'nassure', 'ndassure', 'numeroassure', 'numerodassure',
+};
+
+/// Cellules des colonnes de NIR des tableaux à en-tête de [text] (P2-1539). Ne
+/// lève pas, comme [cellulesDeRpps].
+List<CelluleNom> cellulesDeNir(String text) {
+  try {
+    return _cellulesDeColonnes(
+      text,
+      _colonnesNir.contains,
       filtrerNoms: false,
       refuseEntete: _phraseAVirgules,
     );
