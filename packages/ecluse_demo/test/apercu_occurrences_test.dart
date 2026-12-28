@@ -78,19 +78,42 @@ console.log(JSON.stringify(passagesDuMot(a, ${jsonEncode(mot)}).map((x) => x.sta
         isEmpty);
   });
 
+  /// Passages [début, fin] que [mot] masquerait.
+  Object? bornes(String mot, Map<String, Object?> etat) =>
+      jsonDecode(Process.runSync('node', [
+        '-e',
+        '${fonction('passagesDuMot')}\n'
+            'console.log(JSON.stringify(passagesDuMot(${jsonEncode(etat)}, '
+            '${jsonEncode(mot)}).map((x) => [x.start, x.end])));'
+      ]).stdout as String);
+
   const deux = 'Mme Quorvaux est là.';
 
-  test('une sélection plus large qu\'une détection la recouvre', () {
+  test('une sélection plus large qu\'une détection ne la remplace pas', () {
     expect(
-        debuts(
+        bornes(
             'Mme Quorvaux', etat(deux, entites: [entite(0, deux, 'Quorvaux')])),
-        [0]);
+        [
+          [0, 3]
+        ]);
   });
 
-  test('une sélection à cheval sur une détection ne la défait pas', () {
+  test('une sélection à cheval ne prend que ce qui est en clair', () {
     expect(
-        debuts('Quorvaux est',
+        bornes('Quorvaux est',
             etat(deux, entites: [entite(0, deux, 'Mme Quorvaux')])),
-        isEmpty);
+        [
+          [13, 16]
+        ]);
+  });
+
+  test('la ponctuation restée autour d\'une détection ne s\'ajoute pas', () {
+    const t = 'M. Tassvaux, absent.';
+    expect(
+        bornes('M. Tassvaux, absent',
+            etat(t, entites: [entite(0, t, 'M. Tassvaux')])),
+        [
+          [t.indexOf('absent'), t.indexOf('absent') + 6]
+        ]);
   });
 }

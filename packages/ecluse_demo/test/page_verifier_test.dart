@@ -109,6 +109,23 @@ masquerMot('Orvasquet', 'adresse').then(() => console.log(JSON.stringify(
     expect(rejoue(false), [<Object>[], 0]);
   });
 
+  // Sonde de P2-1619 : sur « M. Tassvaux absent » masqué comme un lieu, le
+  // patronyme repartait en clair dans la consigne.
+  test('aucun ajout ne recouvre une détection', () {
+    const texte = 'M. Tassvaux absent. Tassvaux rappellera.';
+    final p = node('''
+${fonction('passagesDuMot')}
+const a = { texte: ${jsonEncode(texte)}, consigne: 'Résume.',
+  entites: [{ start: 0, end: 11 }, { start: 20, end: 28 }], ajouts: [],
+  entitesConsigne: [], ajoutsConsigne: [] };
+console.log(JSON.stringify(
+  passagesDuMot(a, 'M. Tassvaux absent').map((x) => [x.start, x.end])));
+''');
+    expect(p, [
+      [12, 18]
+    ]);
+  });
+
   test('« personne » masque comme un nom, « lieu » comme une adresse', () {
     expect(
         html,

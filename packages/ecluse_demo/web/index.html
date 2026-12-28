@@ -2502,12 +2502,8 @@
   }
 
   function segmentsApercu(entites, ajouts) {
-    const segs = entites.map((e) => ({ start: e.start, end: e.end, type: e.type }));
-    ajouts.forEach((a, i) => segs.push({ start: a.start, end: a.end, type: a.type, ajout: i }));
-    // Un ajout qui recouvre des détections les remplace (comme Apercu).
-    const finals = segs.filter((s) => s.ajout !== undefined ||
-      !ajouts.some((a) => a.start <= s.start && s.end <= a.end));
-    return finals.sort((a, b) => a.start - b.start);
+    return entites.concat(ajouts).map((e) => ({ start: e.start, end: e.end, type: e.type }))
+      .sort((a, b) => a.start - b.start);
   }
 
   function dessineZone(id, t, segments) {
@@ -2530,12 +2526,6 @@
     return li;
   }
 
-  // Détections de la consigne (P2-1390) : montrées et complétables. Celles qu'un ajout recouvre sont remplacées par lui.
-  function consigneGardee() {
-    return apercu.entitesConsigne.filter((e) =>
-      !apercu.ajoutsConsigne.some((a) => a.start <= e.start && e.end <= a.end));
-  }
-
   function renderApercu() {
     annoncePersonnes(apercu.personnes);
     dessineZone('apercu-texte', apercu.texte, segmentsApercu(apercu.entites, apercu.ajouts));
@@ -2545,8 +2535,6 @@
     const liste = document.getElementById('apercu-liste');
     liste.innerHTML = '';
     for (const e of apercu.entites) {
-      const remplace = apercu.ajouts.some((a) => a.start <= e.start && e.end <= a.end);
-      if (remplace) continue;
       const li = document.createElement('li');
       li.textContent = (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' »';
       if (e.aVerifier) {
@@ -2561,7 +2549,8 @@
     apercu.ajouts.forEach((a) => {
       liste.appendChild(ligneAjout('ajout manuel : ', apercu.texte, a));
     });
-    for (const e of consigneGardee()) {
+    // Détections de la consigne (P2-1390) : montrées et complétables.
+    for (const e of apercu.entitesConsigne) {
       const li = document.createElement('li');
       li.className = 'fixe';
       li.textContent = 'consigne : ' + (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' » (toujours masqué)';
@@ -2571,9 +2560,8 @@
       liste.appendChild(ligneAjout('ajout manuel dans la consigne : ', apercu.consigne, a));
     });
 
-    const masquees = apercu.entites.filter((e) => !apercu.ajouts.some((a) => a.start <= e.start && e.end <= a.end));
     document.getElementById('apercu-resume').textContent =
-      resumeApercu(masquees.concat(apercu.ajouts), consigneGardee().concat(apercu.ajoutsConsigne));
+      resumeApercu(apercu.entites.concat(apercu.ajouts), apercu.entitesConsigne.concat(apercu.ajoutsConsigne));
     document.getElementById('apercu').hidden = false;
     renderAvertissement();
   }
@@ -2636,23 +2624,31 @@
   }
 
   // Ajout à la main (P2-1398, P2-1619) : chaque occurrence du mot entier, casse
-  // ignorée, dans le texte et dans la consigne, est masquée. Un passage déjà
-  // masqué est laissé tel quel ; un passage qui recouvre entièrement une
-  // détection plus courte la remplace.
+  // ignorée, dans le texte et dans la consigne, est masquée. Un ajout ne
+  // recouvre jamais une détection : remplacée par un passage plus large, elle
+  // cesserait de masquer ce nom ailleurs (dans la consigne, par exemple). Seuls
+  // les morceaux encore en clair autour d'elle sont ajoutés.
   function passagesDuMot(a, mot) {
     const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const motif = new RegExp('(?<![\\p{L}\\p{N}_])' + echappe + '(?![\\p{L}\\p{N}_])', 'giu');
-    const coupe = (p, q) => p.start < q.end && q.start < p.end;
     const sorties = [];
     for (const z of [
       { texte: a.texte, entites: a.entites, ajouts: a.ajouts },
       { texte: a.consigne, entites: a.entitesConsigne, ajouts: a.ajoutsConsigne },
     ]) {
       for (const m of z.texte.matchAll(motif)) {
-        const p = { start: m.index, end: m.index + m[0].length };
-        const pris = z.ajouts.some((x) => coupe(p, x)) || z.entites.some((e) => coupe(p, e) &&
-          !(p.start <= e.start && e.end <= p.end && e.end - e.start < p.end - p.start));
-        if (!pris) sorties.push({ ajouts: z.ajouts, start: p.start, end: p.end });
+        const fin = m.index + m[0].length;
+        const pris = z.entites.concat(z.ajouts)
+          .filter((e) => e.start < fin && m.index < e.end)
+          .sort((x, y) => x.start - y.start);
+        let debut = m.index;
+        for (const e of pris.concat([{ start: fin, end: fin }])) {
+          // Un morceau sans lettre ni chiffre (« . », « : ») ne s'ajoute pas.
+          const bout = z.texte.slice(debut, e.start);
+          const lu = /[\p{L}\p{N}].*[\p{L}\p{N}]|[\p{L}\p{N}]/su.exec(bout);
+          if (lu) sorties.push({ ajouts: z.ajouts, start: debut + lu.index, end: debut + lu.index + lu[0].length });
+          debut = Math.max(debut, e.end);
+        }
       }
     }
     return sorties;
