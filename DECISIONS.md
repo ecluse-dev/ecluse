@@ -3672,3 +3672,10 @@ restent révisables par le mainteneur.
     4. **Démo** (P2-1506) : une analyse longue s’annule tant que rien n’est parti vers l’IA. Le pilote a appliqué le correctif du service, écrit par l’agent mais hors de sa fiche.
     5. **Score** (P2-1514) : « né en 1944 » compte comme un âge, avec une date de référence.
     6. **P2-1513 est retirée avant fusion** : la grille du pilote montre un nom démasqué, et le gain mesuré hors de la liste est presque nul (3 textes sur 1 440). Reprise en P2-1557.
+
+367. **28 décembre, 1 h 15 (décision du pilote, révisable par le mainteneur).** Quatre mesures et specs (P2-1553, P2-1537, P2-1555, P2-1552), sans code, et la liste des personnes connues.
+    1. **Liste des personnes connues dans la démo** (mainteneur, 28 décembre, 0 h 35 : oui). Mesure du pilote sur le corpus de P2-1358, `Ecluse.redact(dossier: Dossier(patronymesConnus:))` : 28 mots de noms en clair sur 539 sans liste, 0 avec ; mots ordinaires masqués à tort 14 puis 15 sur 3 704. C’est le meilleur cas : la liste contenait chaque mot comme il est écrit. Fiches P2-1561 (démo) et P2-1562 (liste imparfaite).
+    2. **Notes de soin à l’aveugle** (P2-1555) : 36 mots de noms en clair sur 388, 22 en dossier de dix notes ; 9 mots ordinaires masqués à tort sur 1 888. Restent en dossier : surnoms, prénoms seuls, noms à apostrophe.
+    3. **Un patronyme qui est un mot** (P2-1553) : après « Mme Julie Petit », « petit » est masqué dans 198 phrases sur 200, dossier ou non. Sur-masquage, pas fuite. À dire avant de garder un dossier entre deux envois (P2-1551).
+    4. **Huit numéros pour une personne** (P2-1552) : confirmé, et la cause est lue ; P2-1563 corrige. Le sas perd le lien entre deux écritures (P2-1537) ; P2-1564 corrige.
+    5. **P2-1536 abandonnée** : troisième sonde bloquante (« Poste », « Grade », « Salaire » en clair avec un prénom en accents décomposés). **P2-1541** : sonde bloquante, reprise en P2-1568.
