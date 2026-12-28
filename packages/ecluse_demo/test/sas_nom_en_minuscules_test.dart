@@ -64,6 +64,18 @@ void main() {
     });
   });
 
+  group('un sigle clinique homonyme d’un patronyme', () {
+    for (final sigle in ['eva', 'ide', 'gir']) {
+      test('« $sigle » en minuscules reste lisible', () async {
+        final sas = SasSession();
+        final nom = '${sigle[0].toUpperCase()}${sigle.substring(1)}';
+        await sas.redact('M. Paul $nom est venu.');
+        final texte = 'Noter $sigle ce matin.';
+        expect((await sas.redact(texte)).text, texte);
+      });
+    }
+  });
+
   test('un nom appris ne prend ni un morceau de mot ni un mot composé',
       () async {
     final sas = SasSession();

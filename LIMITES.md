@@ -311,7 +311,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   pour le cas (chacune contient le mot homonyme, celles de P2-1553), contre 46 mots
   sur 45 phrases avant ; 0 nom en clair sur 200 mentions en minuscules (P2-1566), 152 avant.
   Chemin `SasStore.redact`, aucun tirage ; ce n'est pas un taux sur du texte réel,
-  et le mot masqué se restaure. Un nom à particule ne
+  et le mot masqué se restaure. Un sigle clinique tapé en minuscules (« eva »,
+  « ide », « gir ») reste lisible, même homonyme d'un patronyme : ce patronyme
+  écrit en minuscules part alors en clair, sauf devant ou derrière les formes que
+  la bibliothèque reprend. Une étiquette de formulaire homonyme (« chambre »,
+  « service », « lit ») est masquée après « M. Paul Chambre », sa donnée reste.
+  Un nom à particule ne
   masque que son dernier mot (« de La [NOM_3] ») ; un prénom ou un patronyme
   qui est aussi un mot courant est masqué partout où il s'écrit avec une
   majuscule pendant la session : « Petit déjeuner » après « M. Petit ». **Coût

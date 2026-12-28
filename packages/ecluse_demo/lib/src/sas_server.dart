@@ -192,10 +192,15 @@ final class SasSession {
   /// mainteneur) : il reste masqué comme dans la bibliothèque, au prix du mot
   /// ordinaire homonyme (« un petit pain » après « Mme Petit »), qui se
   /// restaure. Une fuite ne se rattrape pas.
+  ///
+  /// Un sigle tapé en minuscules (« eva », « ide », « gir ») reste un sigle :
+  /// il est jugé sur ses capitales, seule forme que [PatronymesConnus] refuse.
   static bool _aVerifier(DetectedEntity e) {
     if (e.type != EntityType.nom) return false;
+    final enMinuscules = e.value == e.value.toLowerCase();
     try {
-      PatronymesConnus([e.value]).vider();
+      PatronymesConnus([enMinuscules ? e.value.toUpperCase() : e.value])
+          .vider();
       return false;
     } on PatronymesRefusesException {
       return true;
