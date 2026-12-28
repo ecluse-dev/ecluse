@@ -1648,7 +1648,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1580 | code | Surnoms donnés à côté du nom : les formes sûres (décision 369) | - | à faire |
 | P2-1581 | code | Démo : un fil de réserve, préparé et chauffé (décision 369) | - | à faire |
 | P2-1582 | code | Démo : dire quoi faire quand le tableau d’un PDF est refusé (décision 369) | - | à faire |
-| P2-1583 | spec | Le sas face au patronyme en minuscules (décision 369) | - | à faire |
+| P2-1583 | spec | Le sas face au patronyme en minuscules (décision 369) | - | PR ouverte |
 | P2-1584 | code | PDF : recoller l’année coupée et l’en-tête de jours d’un tableau (décision 369) | P2-1578 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
