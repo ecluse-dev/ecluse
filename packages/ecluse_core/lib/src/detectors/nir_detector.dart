@@ -73,7 +73,8 @@ final class NirDetector implements EntityDetector {
         DigitCompaction(text, ecarteDevantDate: ecarteDevantDate);
 
     final results = <DetectedEntity>[];
-    for (final match in compaction.candidates(_candidate)) {
+    for (final match
+        in compaction.candidates(_candidate, tiretsEspaces: true)) {
       final start = match.start;
       final end = match.end;
       final raw = text.substring(start, end);
