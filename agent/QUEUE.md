@@ -1644,24 +1644,30 @@ tâches copiées ici sont prises par l'agent.
 | P2-1576 | code | Fuite : « Numéro étranger » comme libellé d’un titre de séjour (décision 369) | - | fusionnée |
 | P2-1577 | code | Fuite : PDF avec « naissance », refuser si une date d’une rangée reste lisible (décision 369) | - | fusionnée |
 | P2-1578 | code | PDF : matricules d’une liste à tabulations, sans découvrir une case de jour (décision 369) | P2-1577 | à faire |
-| P2-1579 | code | Planning : « A92734⇥Soir » n’est pas une adresse, sans démasquer un matricule (décision 369) | - | à faire |
+| P2-1579 | code | Planning : « A92734⇥Soir » n’est pas une adresse, sans démasquer un matricule (décision 369) | - | abandonnée (deuxième sonde bloquante sur le code derrière un matricule) |
 | P2-1580 | code | Surnoms donnés à côté du nom : les formes sûres (décision 369) | - | PR ouverte |
 | P2-1581 | code | Démo : un fil de réserve, préparé et chauffé (décision 369) | - | à faire |
 | P2-1582 | code | Démo : dire quoi faire quand le tableau d’un PDF est refusé (décision 369) | - | fusionnée |
 | P2-1583 | spec | Le sas face au patronyme en minuscules (décision 369) | - | fusionnée |
 | P2-1584 | code | PDF : recoller l’année coupée et l’en-tête de jours d’un tableau (décision 369) | P2-1578 | à faire |
-| P2-1585 | code | Planning : un nom n’avale pas la cellule suivante, sans démasquer « Mme Julie Matin » (décision 371) | - | à faire |
+| P2-1585 | code | Planning : un nom n’avale pas la cellule suivante, sans démasquer « Mme Julie Matin » (décision 371) | - | abandonnée (deuxième sonde bloquante sur le code derrière un nom) |
 | P2-1586 | code | Fuite : prénom hors liste et nom en « M’ » ou « N’ » devant une consonne (décision 371) | - | fusionnée |
 | P2-1587 | mesure | « Mot : » en tête de ligne : quels libellés sont aussi des prénoms de l’Insee (décision 371) | - | fusionnée |
 | P2-1588 | code | Surnoms : « N (S) » et le signe égal, avec une liste fermée de rôles écartés (décision 371) | - | à faire |
 | P2-1589 | mesure | Dossier : le nom d’une paire lue par la table de l’Insee n’est pas retenu (décision 371) | - | à faire |
 | P2-1590 | mesure | Liste des personnes connues face aux noms en minuscules (décision 371) | - | à faire |
-| P2-1591 | mesure | Démo : les documents du scénario de dix minutes rejoués sur `main` (décision 371) | - | à faire |
+| P2-1591 | mesure | Démo : les documents du scénario de dix minutes rejoués sur `main` (décision 371) | - | fusionnée |
 | P2-1592 | code | Planning Word : un téléphone ne traverse pas une tabulation entre deux dates ou deux horaires (décision 372) | - | à faire |
-| P2-1593 | code | Planning : les lettres de jours d’un en-tête (« L Ma Me J V S D ») ne sont pas des noms (décision 372) | - | à faire |
+| P2-1593 | code | Planning : les lettres de jours d’un en-tête (« L Ma Me J V S D ») ne sont pas des noms (décision 372) | - | reportée (cause hors des fichiers prévus, reprise en P2-1598) |
 | P2-1594 | code | Fuite : « Prénom : … » en tête de ligne, prénom de la table de l’Insee (décision 373) | - | à faire |
 | P2-1595 | code | BIC et « Compte » seul, sans masquer « compte » verbe ni un total (décision 373) | - | à faire |
 | P2-1596 | code | « Affaire Nom », « succession Nom » : sans masquer un libellé ni un en-tête de tableau (décision 373) | - | à faire |
+| P2-1597 | code | PDF : la garde de P2-1577 refuse des listes qui étaient lues sans fuite (décision 374) | - | à faire |
+| P2-1598 | code | Planning : « L Ma Me J V S D » n’est pas « Maître » suivi d’initiales (décision 374) | P2-1597 | à faire |
+| P2-1599 | spec | Planning : le code du premier jour masqué derrière un nom ou un matricule, après deux corrections refusées (décision 374) | - | à faire |
+| P2-1600 | mesure | Initiale et nom : « F. Zelgof » en liste de présents, en signature, derrière « Appelant : » (décision 374) | - | à faire |
+| P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | à faire |
+| P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -9418,3 +9424,27 @@ Agent E. Reprise de P2-1496, partir de la branche de #2199. Sonde « à arbitrer
 ### P2-1596 (décision 373)
 
 Agent E. Reprise de P2-1528, partir de la branche de #2188. Sonde « à arbitrer » : « Affaire Montant », « Succession Notaire », « Affaire Nom Zorvanec », « Succession Terrain Agricole » sont masqués. Écarter : un mot suivi d’une tabulation ou placé en en-tête, les rôles et libellés de la sonde, « chiffre d’affaire » avec tout blanc. **Fini quand** : les familles de témoins de la sonde sous 10 % ; 0 en clair sur les 100 phrases de la fiche P2-1528 ; 0 caractère démasqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1597 (décision 374)
+
+Agent C. Mesuré par P2-1591 : depuis la décision 372, les listes PDF avec une colonne « Date de naissance » sont refusées alors qu’elles étaient lues sans date ni nom en clair (40 listes neuves de LibreOffice : 12 refus avant, 22 après). Le « Fini quand » de P2-1577 demandait « les PDF de LibreOffice inchangés » : le pilote ne l’a pas vérifié avant fusion. **Avant toutes tes autres tâches.** Fichiers prévus : `pdf_guard.dart`, un test, `LIMITES.md`. **Fini quand** : les 40 listes de P2-1591 retrouvent leurs 12 refus, sans date de naissance, nom ni matricule en clair ; les 60 PDF de navigateur de P2-1560 gardent 0 date de naissance en clair ; chaque refus restant a son motif.
+
+### P2-1598 (décision 374)
+
+Agent C. Reprise de P2-1593, avec `name_detector.dart` autorisé : c’est là que « Me » est lu « Maître » et « J V S » comme des initiales. Partir du correctif proposé dans #2243 (les sept lettres entières et dans l’ordre, rien de plus court). Fichiers prévus : `name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 jour masqué sur ces en-têtes, à tabulations et à espaces ; « Me J. Vordu » reste masqué ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1599 (décision 374)
+
+Agent A. P2-1531 puis P2-1585, P2-1532 puis P2-1579 : quatre sondes bloquantes, chaque fois des patronymes démasqués (« Mme Julie⇥Matin », en-tête « Nom et prénom », matricule à lettre collée). Fichier prévu : `agent/specs/P2-1599.md`. Aucun code. **Fini quand** : pourquoi chaque essai a démasqué, cas par cas ; s’il existe une condition sûre (par exemple une colonne dont l’en-tête est un jour ou une date reconnue, sur trois lignes au moins) et ce qu’elle rendrait lisible sur les plannings de P2-1554 ; sinon, dire que le défaut reste et l’écrire pour `LIMITES.md`.
+
+### P2-1600 (décision 374)
+
+Agent A. Formes 6 et 7 de `agent/specs/P2-1358.md`. **Fini quand** : la part en clair sur 200 phrases inventées par forme (liste à virgules, signature suivie d’un sigle de métier, libellé suivi de deux points), texte seul et dossier, et la règle qui les écarte. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1601 (décision 374)
+
+Agent A. Forme 2 de `agent/specs/P2-1358.md` (« relève 21h : Quorvaux fébrile », « Ch 6 Zelgof »). **Fini quand** : la part en clair sur 200 phrases par tournure, patronymes inventés et patronymes qui sont aussi des mots, et le nombre de témoins qu’une lecture derrière « Ch », « chambre » ou une heure masquerait à tort. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1602 (décision 374)
+
+Agent D. P2-1561 est fusionnée ; la mesure du pilote est faite par la bibliothèque, pas par la page. Cinq listes inventées : export de tableur avec en-têtes, « NOM Prénom », civilités, doublons et lignes vides, noms composés et à particule, 1 000 lignes. Par `/api/apercu` et `/api/process`. **Fini quand** : ce que la page retient et écarte pour chacune ; les noms en clair sur les documents de P2-1555 avec chaque liste ; le temps ajouté. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.

@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1594, P2-1579, P2-1585
-NOTE DU PILOTE (décision 373) : P2-1568, P2-1586 et P2-1587 sont fusionnées. P2-1587 est une mesure modèle : elle rend P2-1594 sûre. #2226 et #2237 attendent leur sonde.
+LOT : P2-1594, P2-1599, P2-1600, P2-1601
+NOTE DU PILOTE (décision 374) : P2-1579 et P2-1585 sont abandonnées : deux sondes bloquantes chacune. P2-1599 te demande de dire pourquoi, sans code.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1578, P2-1584, P2-1593
-NOTE DU PILOTE (décision 372) : P2-1577 et P2-1572 sont fusionnées : la fuite du PDF de navigateur est fermée par un refus.
+LOT : P2-1597, P2-1598, P2-1584
+NOTE DU PILOTE (décision 374) : **P2-1597 d’abord** : la garde de P2-1577 refuse des listes sûres. Ton arrêt sur P2-1593 était juste : P2-1598 autorise le bon fichier. #2242 attend sa sonde.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1581, P2-1591
-NOTE DU PILOTE (décision 373) : #2236 (P2-1581) : sonde bloquante (référence chargée après la création du service, 4 phrases en clair à la première requête). Corrige dans la même PR : le fil de réserve ne doit jamais servir avant que la référence soit chargée.
+LOT : P2-1581, P2-1602
+NOTE DU PILOTE (décision 374) : P2-1591 est fusionnée : elle a trouvé la garde trop large de P2-1577, très utile.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
