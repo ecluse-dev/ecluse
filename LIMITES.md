@@ -1512,7 +1512,8 @@ Limites propres au PDF :
   quatre chiffres (P2-1533). **Restent séparées**, avec la perte de l'en-tête à
   partir de la deuxième page : un tableau sans date ni long numéro (noms et
   services seuls), une page qui finit par un numéro de page ou un pied de
-  page, une dernière page d'une seule rangée. Un second tableau dont
+  page, une dernière page d'une seule rangée (avec une colonne de naissance,
+  une telle suite est refusée, P2-1640). Un second tableau dont
   l'en-tête porte lui-même des dates aux mêmes places (un planning) serait,
   à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
   par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
