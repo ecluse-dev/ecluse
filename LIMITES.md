@@ -3228,7 +3228,10 @@ et, derrière un contexte anglais (« DOB », « Date of birth », « Birth date
 anglais. Tests d'abord (18 rouges) ; banc inchangé octet pour octet ; 617 tests ; coût linéaire.
 Le contexte de naissance reste obligatoire : « Rendez-vous le mardi 12 mars 1950 », « le 12 mars 50 » et
 « on 12 March 1950 the board met » ne sont pas des dates de naissance (7 contre-exemples testés).
-**Restent non détectées** : « 12-mars-1950 », les mois en chiffres romains (« 12.III.1950 »), une date
+Depuis P2-1575, « 12-mars-1950 » et « 12-sept.-1950 » sont lus derrière un libellé de naissance ou dans
+une colonne de naissance ; sans libellé, ils restent en clair. Les séparateurs mêlés (« 12/mars/1950 »,
+« 12-mars 1950 ») ne sont pas couverts par cette règle.
+**Restent non détectées** : les mois en chiffres romains (« 12.III.1950 »), une date
 écrite en toutes lettres (« douze mars mille neuf cent cinquante »), et une année seule.
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
