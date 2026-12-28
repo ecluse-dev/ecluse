@@ -7634,3 +7634,13 @@ le patronyme d'une personne. De même les libellés d'une donnée : « Nir »,
 **Masqués à tort.** Le coût demandé (10 % au plus) n'est **pas** tenu : sur 100
 témoins neufs écrits sans lire le code, 23 mots ordinaires derrière ces trois
 mots sont masqués (« affaire Débours », « succession FICOBA »).
+
+## Planning à tabulations : le code du premier jour peut être masqué (P2-1531, P2-1532, P2-1599)
+
+Derrière un nom complet écrit dans une seule cellule, ou derrière un matricule à cinq chiffres, le code qui suit
+(« Matin », « Soir ») peut être masqué avec lui, et repris sur les autres lignes. Rien n'est découvert, mais le
+planning perd de l'information. Mesuré : 361 codes sur 4 444 sur trente plannings inventés (P2-1554). Quatre
+corrections à partir de la ligne seule ont été refusées : elles découvraient des patronymes homonymes d'un code. Une
+cinquième, plus étroite (`agent/specs/P2-1599.md` : 3 codes masqués au lieu de 361), laisserait lisible une personne
+nommée « Matin » sous un en-tête de jour : le mainteneur l'a écartée le 28 décembre 2026. En attendant : « Prénom
+Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
