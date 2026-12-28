@@ -120,7 +120,10 @@ final class InitialeLibelleDetector implements EntityDetector {
       ..._prenomsInsee.detect(ligne),
       ...const NameDetector().detect(ligne),
     ].any((e) =>
-        e.start == debutMot - debutLigne && e.end > finBloc - debutLigne);
+        // Le nom peut commencer après une particule : « J. de France X ».
+        e.start >= debutMot - debutLigne &&
+        e.start < finBloc - debutLigne &&
+        e.end > finBloc - debutLigne);
   }
 
   /// Particule d'un nom derrière l'initiale (« A. du Plessac », « J. Le

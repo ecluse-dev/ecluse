@@ -85,6 +85,11 @@ void main() {
         }
       }
     }
+    for (final premier in premiers) {
+      final texte = 'Patient : J. de $premier QUORVAUX\nQUORVAUX revient.';
+      final m = await _masque(texte);
+      if (_enClair(m, 'QUORVAUX')) fuites.add('$texte => $m');
+    }
     expect(fuites, isEmpty);
   });
 
