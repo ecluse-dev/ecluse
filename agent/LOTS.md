@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1627, P2-1608, P2-1610, P2-1611, P2-1609, P2-1594, P2-1624, P2-1625, P2-1626
-NOTE DU PILOTE (décision 379) : P2-1622 et P2-1623 sont fusionnées : trois tâches de code en sortent, après tes PR ouvertes. En attendant, P2-1627.
+LOT : P2-1624, P2-1636, P2-1610, P2-1611, P2-1609, P2-1594, P2-1625, P2-1626
+NOTE DU PILOTE (décision 383) : **Tu avais raison : P2-1608 faisait entrer une fuite, je l’ai retirée de `main` (décision 383).** P2-1624 (#2288) porte maintenant la règle entière et son correctif : remets ta branche sur `main` (le fichier y est revenu à son état d’avant) et attends la sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1606, P2-1588, P2-1411, P2-1633, P2-1634, P2-1580
-NOTE DU PILOTE (décision 379) : #2262 : la dernière sonde ne trouve plus rien de bloquant ; dis dans la PR ce que tu fais des noms à particule en minuscules (P2-1632 les mesure) et remets-la sur `main`.
+LOT : P2-1606, P2-1411, P2-1634
+NOTE DU PILOTE (décision 383) : P2-1588 était bien impossible (elle dépendait de P2-1580, abandonnée) : elle est abandonnée, merci de t’être arrêté. #2262 : la sonde trouve une sortie différente de `main` sans liste (« cordialement,⏎bises julie »), contraire au « Fini quand ».
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1597, P2-1598, P2-1628, P2-1629, P2-1630, P2-1578, P2-1584
-NOTE DU PILOTE (décision 379) : P2-1598 est libérée de sa dépendance. Trois mesures nouvelles, prenables tout de suite. #2255 et #2242 : sondes bloquantes, à corriger ou à abandonner en le disant.
+LOT : P2-1640, P2-1598, P2-1597, P2-1641, P2-1642
+NOTE DU PILOTE (décision 382) : **P2-1640 d’abord : ta mesure P2-1630 a trouvé une vraie fuite** (414 dates de naissance sur 1 009). P2-1642 reprend P2-1578, que ta mesure réhabilite. #2255 : toujours une sonde bloquante.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1617, P2-1613, P2-1618, P2-1614
-NOTE DU PILOTE (décision 379) : **P2-1616 est fusionnée : la page ouvre sur la saisie, fidèle à la maquette.** P2-1617 maintenant. #2274 : sonde bloquante à corriger (liste sans en-tête, en-têtes en NFD).
+LOT : P2-1618, P2-1613, P2-1619, P2-1614
+NOTE DU PILOTE (décision 382) : **P2-1617 est fusionnée : la colonne du sas liste ce qui reste, la troisième montre ce qui part.** P2-1618 maintenant (réponse dans l’écran, refus à côté du geste).
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1534, P2-1631, P2-1632, P2-1635, P2-1592, P2-1595, P2-1596
-NOTE DU PILOTE (décision 379) : P2-1450 est abandonnée (P2-1610 la reprend). Trois mesures nouvelles, prenables tout de suite.
+LOT : P2-1637, P2-1639, P2-1638, P2-1534, P2-1635, P2-1592
+NOTE DU PILOTE (décision 381) : P2-1595 et P2-1596 sont abandonnées ; #2250 et #2251 fermées. Trois tâches de code neuves, plus étroites, tirées des mesures.
 NOTE DU PILOTE (décision 361) : #2135 (P2-1448) passe à la décision 362, avec les mois retirés par le pilote.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.

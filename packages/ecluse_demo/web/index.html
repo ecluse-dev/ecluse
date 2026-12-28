@@ -48,6 +48,9 @@
     --tag-telephone-bg: #D9D2FF;
     --tag-email-bg: #FFC9C9;
     --tag-etablissement-bg: #DCE6D6;
+    --tag-ins-bg: #9FD8FF;
+    --tag-maladierare-bg: #E3C9FF;
+    --tag-cartebancaire-bg: #B9E4C9;
     --tag-nir-fg: var(--sur-vif);
     --tag-rpps-fg: var(--sur-vif);
     --tag-iban-fg: var(--sur-vif);
@@ -57,6 +60,9 @@
     --tag-telephone-fg: var(--sur-vif);
     --tag-email-fg: var(--sur-vif);
     --tag-etablissement-fg: var(--sur-vif);
+    --tag-ins-fg: var(--sur-vif);
+    --tag-maladierare-fg: var(--sur-vif);
+    --tag-cartebancaire-fg: var(--sur-vif);
   }
 
   * { box-sizing: border-box; }
@@ -115,6 +121,24 @@
   .vide { margin: 0; flex: 1; color: var(--muted); }
   .colonne-sas .vide { color: var(--sur-vif); }
   .sas-pied { margin: 0; font-size: 0.85rem; font-weight: 700; }
+  /* P2-1617 : le contenu défile dans sa colonne. La hauteur du cadre reste
+     celle de la saisie, et « Ouvrir la porte » reste dans le premier écran. */
+  .defile { position: relative; flex: 1; min-height: 8rem; }
+  .defile-contenu { position: absolute; inset: 0; overflow: auto; }
+  .colonne-sas .defile-contenu:focus-visible { outline: 2px solid var(--sur-vif); outline-offset: -2px; }
+  .colonne-ia .defile-contenu:focus-visible { outline: 2px solid var(--vif); outline-offset: -2px; }
+  .sas-liste { list-style: none; margin: 0; padding: 0; }
+  .sas-liste li {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem;
+    background: var(--sas-ligne); border-radius: 14px; padding: 0.4rem 0.7rem;
+    margin-bottom: 0.3rem;
+  }
+  .sas-valeur { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+  .sas-etiquette {
+    flex: 0 1 auto; max-width: 50%; text-align: right; font-size: 0.85rem; font-weight: 700;
+  }
+  .ia-texte { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .etiq { color: var(--vif); font-weight: 800; }
   .colonne-chez textarea { line-height: 1.4; }
   .colonne-chez.dragover { border-color: var(--vif); background: var(--border); }
   .demande { grid-area: demande; margin-top: 0.75rem; }
@@ -139,6 +163,8 @@
     .demande-ligne .au-bouton { flex: 1; }
     .colonne-sas { border-radius: 28px 28px 0 0; }
     .colonne-ia { border-radius: 0 0 28px 28px; }
+    .defile { min-height: 0; }
+    .defile-contenu { position: static; max-height: 50vh; }
   }
 
   .controls {
@@ -718,6 +744,9 @@
   .tag-telephone { background: var(--tag-telephone-bg); color: var(--tag-telephone-fg); }
   .tag-email { background: var(--tag-email-bg); color: var(--tag-email-fg); }
   .tag-etablissement { background: var(--tag-etablissement-bg); color: var(--tag-etablissement-fg); }
+  .tag-ins { background: var(--tag-ins-bg); color: var(--tag-ins-fg); }
+  .tag-maladierare { background: var(--tag-maladierare-bg); color: var(--tag-maladierare-fg); }
+  .tag-cartebancaire { background: var(--tag-cartebancaire-bg); color: var(--tag-cartebancaire-fg); }
   .tag-date { background: var(--tag-datenaissance-bg); color: var(--tag-datenaissance-fg); }
   .tag-lieu { background: var(--tag-adresse-bg); color: var(--tag-adresse-fg); }
 
@@ -951,14 +980,24 @@
     <section class="colonne colonne-sas" id="col-sas">
       <p class="surtitre">Dans le sas</p>
       <h2>Ce qui reste ici</h2>
-      <p class="vide" id="sas-vide">Rien encore : écrivez ou déposez un texte.</p>
+      <div class="defile">
+        <div class="defile-contenu" id="sas-contenu" role="region" aria-label="Valeurs retenues sur ce poste">
+          <p class="vide" id="sas-vide">Rien encore : écrivez ou déposez un texte.</p>
+          <ul class="sas-liste" id="sas-liste" hidden></ul>
+        </div>
+      </div>
       <p class="sas-pied">Cette liste ne quitte jamais ce poste.</p>
     </section>
 
     <section class="colonne colonne-ia" id="col-ia">
       <p class="surtitre">Vers l'IA</p>
       <h2>Ce qui part</h2>
-      <p class="vide" id="ia-vide">Rien encore.</p>
+      <div class="defile">
+        <div class="defile-contenu" id="ia-contenu" role="region" aria-label="Texte masqué qui part vers l'IA">
+          <p class="vide" id="ia-vide">Rien encore.</p>
+          <div class="ia-texte" id="ia-texte" hidden></div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -1288,6 +1327,122 @@
     carteBancaire: 'carte bancaire',
     date: 'date', lieu: 'commune',
   };
+
+  // P2-1617 : les étiquettes dites en mots dans les deux colonnes du haut.
+  // Affichage seul : le texte envoyé à l'IA garde ses jetons.
+  const ETIQUETTES_EN_MOTS = {
+    NOM: 'Personne', NIR: 'N° de sécurité sociale', RPPS: 'N° de professionnel de santé',
+    ADELI: 'Ancien n° de professionnel', IBAN: 'Compte bancaire',
+    FINESS: 'N° d\'établissement de santé', SIREN: 'N° d\'entreprise', SECRET: 'Secret',
+    DATE_NAISSANCE: 'Date de naissance', ADRESSE: 'Adresse', TELEPHONE: 'Téléphone',
+    EMAIL: 'E-mail', ETABLISSEMENT: 'Établissement', INS: 'N° national de santé',
+    IDENTIFIANT: 'Identifiant', PIECE_IDENTITE: 'Pièce d\'identité', VEHICULE: 'Véhicule',
+    RESEAU: 'Adresse réseau', MALADIE_RARE: 'Maladie rare', CARTE_BANCAIRE: 'Carte bancaire',
+    DATE: 'Date', HEURE: 'Heure', LIEU: 'Commune', ORGANISATION: 'Organisation',
+    LITTERAL: 'Texte entre crochets',
+  };
+  // `[NOM_1]`, ou `[NOM_1.2]` pour une autre écriture de la même personne.
+  const FORME_JETON = '\\[([A-Z_]+)_(\\d+(?:\\.\\d+)?)\\]';
+
+  // Les numéros des jetons partent d'un nombre tiré au hasard : à l'écran, ils
+  // sont recomptés à partir de 1, par sorte, dans l'ordre du texte.
+  function numerotation(masque) {
+    const rangs = new Map();
+    for (const [, prefixe, numero] of jetonsDuTexte(masque)) {
+      if (!rangs.has(prefixe)) rangs.set(prefixe, new Map());
+      const bases = rangs.get(prefixe);
+      const base = numero.split('.')[0];
+      if (!bases.has(base)) bases.set(base, bases.size + 1);
+    }
+    return (prefixe, numero) => {
+      const mot = ETIQUETTES_EN_MOTS[prefixe] || 'Masqué';
+      if (!numero) return mot;
+      const [base, variante] = numero.split('.');
+      // Espace insécable : le numéro ne passe pas seul à la ligne.
+      return mot + '\u00A0' + rangs.get(prefixe).get(base) + (variante ? '.' + variante : '');
+    };
+  }
+
+  // Les jetons posés par le moteur, dans l'ordre du texte. Un crochet d'une
+  // autre forme est du texte de l'utilisateur, et un jeton recopié dans ce
+  // texte arrive ici en `[LITTERAL_n]`.
+  function jetonsDuTexte(masque) {
+    return [...masque.matchAll(new RegExp(FORME_JETON, 'g'))]
+      .filter((m) => Object.hasOwn(ETIQUETTES_EN_MOTS, m[1]));
+  }
+
+  // Une ligne par valeur retenue. La n-ième valeur porte le n-ième jeton hors
+  // `[LITTERAL_n]` ; si les deux listes ne se répondent plus, les valeurs sont
+  // listées avec leur sorte, sans numéro.
+  function valeursRetenues(original, masque, entites) {
+    const enMots = numerotation(masque);
+    const poses = jetonsDuTexte(masque).filter((m) => m[1] !== 'LITTERAL');
+    const triees = [...entites].sort((a, b) => a.start - b.start);
+    const sorte = (e) => e.type.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+    const suivi = poses.length === triees.length &&
+      triees.every((e, i) => poses[i][1] === sorte(e));
+    const lignes = new Map();
+    triees.forEach((e, i) => {
+      const valeur = original.slice(e.start, e.end);
+      const etiquette = suivi ? enMots(poses[i][1], poses[i][2]) : enMots(sorte(e), '');
+      lignes.set(JSON.stringify([valeur, etiquette]), { valeur, etiquette });
+    });
+    return [...lignes.values()];
+  }
+
+  function etiquettesDansLeTexte(masque) {
+    const enMots = numerotation(masque);
+    let html = '';
+    let fin = 0;
+    for (const m of jetonsDuTexte(masque)) {
+      html += escapeHtml(masque.slice(fin, m.index)) +
+        '<strong class="etiq">' + escapeHtml(enMots(m[1], m[2])) + '</strong>';
+      fin = m.index + m[0].length;
+    }
+    return html + escapeHtml(masque.slice(fin));
+  }
+
+  // Les colonnes ne décrivent que le texte du champ : vidées dès qu'il change
+  // et avant toute nouvelle analyse. Vidées dans le DOM, pas seulement cachées.
+  function videColonnes() {
+    for (const zone of ['sas', 'ia']) {
+      document.getElementById(zone + '-vide').hidden = false;
+      const plein = document.getElementById(zone === 'sas' ? 'sas-liste' : 'ia-texte');
+      plein.replaceChildren();
+      plein.hidden = true;
+      document.getElementById(zone + '-contenu').removeAttribute('tabindex');
+    }
+  }
+
+  function remplitColonnes(data) {
+    videColonnes();
+    // Texte changé pendant l'attente : la réponse décrit l'ancien.
+    if (data.originalText !== document.getElementById('free-text').value) return;
+    const liste = document.getElementById('sas-liste');
+    for (const l of valeursRetenues(data.originalText, data.maskedText, data.entities)) {
+      const li = document.createElement('li');
+      const valeur = document.createElement('span');
+      valeur.className = 'sas-valeur';
+      valeur.textContent = l.valeur;
+      const etiquette = document.createElement('span');
+      etiquette.className = 'sas-etiquette';
+      etiquette.textContent = l.etiquette;
+      li.append(valeur, etiquette);
+      liste.appendChild(li);
+    }
+    if (liste.children.length === 0) {
+      const li = document.createElement('li');
+      li.textContent = 'Aucune valeur retenue : relisez ce qui part.';
+      liste.appendChild(li);
+    }
+    setPanel('ia-texte', etiquettesDansLeTexte(data.maskedText), false);
+    for (const zone of ['sas', 'ia']) {
+      document.getElementById(zone + '-vide').hidden = true;
+      document.getElementById(zone === 'sas' ? 'sas-liste' : 'ia-texte').hidden = false;
+      // Au clavier, une colonne qui défile doit pouvoir prendre le focus.
+      document.getElementById(zone + '-contenu').setAttribute('tabindex', '0');
+    }
+  }
 
   let samples = [];
 
@@ -1854,11 +2009,7 @@
     // Après un aperçu, la réponse ne porte pas de comptes : on garde ceux de
     // l'aperçu.
     if (data.personnes) annoncePersonnes(data.personnes);
-    // Les colonnes du haut ne disent plus « rien encore » une fois le texte
-    // parti ; P2-1617 les remplira.
-    ['sas-vide', 'ia-vide'].forEach((id) => {
-      document.getElementById(id).textContent = 'Envoyé. Le détail est plus bas, sous « Ce qui part vers l\'IA ».';
-    });
+    remplitColonnes(data);
     setPanel('panel-original', highlightByOffsets(data.originalText, data.entities), false);
     setPanel('panel-masked', highlightTokens(data.maskedText), false);
     setPanel('panel-llm', rendreGras(highlightTokens(data.llmResponse)), false);
@@ -2799,6 +2950,7 @@
   // Le texte affiché ne vient plus du fichier : ni l'avertissement qui le
   // concernait ni « Fichier chargé » ne doivent rester (P2-747).
   function effaceIngestion() {
+    videColonnes();
     afficheAvertissementsIngestion([]);
     document.getElementById('dropzone-filename').textContent = '';
     texteDeTableur = false;
@@ -2918,6 +3070,10 @@
     loadSample(Number(e.target.value));
     e.target.value = '';
   });
+  // Posés avant l'envoi : les colonnes sont vides dès le bouton pressé.
+  for (const id of ['send-btn', 'apercu-envoyer']) {
+    document.getElementById(id).addEventListener('click', videColonnes);
+  }
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
@@ -2954,6 +3110,7 @@
   document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
   document.getElementById('free-text').addEventListener('input', () => {
     majTexteLong();
+    videColonnes();
     // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
     if (!document.getElementById('free-text').value) effaceIngestion();
     if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
