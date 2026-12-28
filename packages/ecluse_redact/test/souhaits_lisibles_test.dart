@@ -13,66 +13,93 @@ Future<String> masque(String t, [Dossier? d]) async =>
     (await Ecluse.redact(t, dossier: d)).maskedText;
 
 void main() {
-  test('les cinq suites restent lisibles', () async {
+  test('les cinq suites suivies de « ! » restent lisibles', () async {
     for (final s in souhaits) {
       for (final forme in [s, s.toLowerCase(), s.toUpperCase()]) {
         for (final t in [
           '$forme !',
-          'Merci beaucoup. $forme.',
+          'Merci beaucoup. $forme !',
           'Cordialement,\n$forme !',
-          'Cordialement, $forme.',
+          'Cordialement, $forme !',
           'Merci et $forme !',
-          'Le point est fait.\n$forme',
+          'Bonjour,\n\n$forme !',
+          'Le point est fait.\n$forme !',
+          'Le point est fait.\n\n$forme !',
         ]) {
-          // « Bon Courage » seul sur sa ligne, sans ponctuation, est lu par le
-          // détecteur de noms : hors des fichiers prévus (`LIMITES.md`).
-          if (forme == 'Bon Courage' && t.endsWith('\n$forme')) continue;
           expect(await masque(t), t, reason: t);
         }
       }
     }
   });
 
-  test('un nom autour du souhait reste masqué comme avant', () async {
-    const attendus = {
-      'Julie Bonne Journée': '[NOM_1]',
-      'Présents : Paul Trévidic, Bonne Année': 'Présents : [NOM_1], [NOM_2]',
-      'Belle Soirée Durand': '[NOM_1] Soirée [NOM_2]',
-      'Bonne Journée Julie QUORVAUX': null,
-      'Mme Bonne Journée.': null,
-      'M. Bonne Journée.': null,
-      'Julie BONNE\nJournée': null,
-      'Nom\nBonne Journée': null,
-      'Présents :\nBonne Année': null,
-      'Présents :\nPaul Morel\nBelle Soirée': null,
-    };
-    for (final MapEntry(key: t, value: v) in attendus.entries) {
-      final r = await masque(t);
-      expect(r, isNot(t), reason: t);
-      if (v != null) expect(r, v, reason: t);
+  // Cas de la sonde de #2175 : chacun reste masqué comme avant le filtre.
+  test('sans « ! », rien ne change', () async {
+    for (final (t, attendu) in [
+      ('Nom;Prénom\nBonne Année', 'Nom;Prénom\n[NOM_1]'),
+      ('Nom.\nBonne Année', 'Nom.\n[NOM_1]'),
+      ('MM. Bonne Année.', 'MM. [NOM_1].'),
+      ('1. Bonne Année\n2. Paul Morel', '1. [NOM_1]\n2. [NOM_2]'),
+      ('Cordialement, Bonne Année.', 'Cordialement, [NOM_1].'),
+      ('Identité\nBonne Année', 'Identité\n[NOM_1]'),
+    ]) {
+      expect(await masque(t), attendu, reason: t);
     }
-    expect(await masque('Bonne Journée Julie QUORVAUX'),
-        isNot(contains('QUORVAUX')));
-    expect(
-        await masque('Bonne Année.\nJulie Quorvaux'), 'Bonne Année.\n[NOM_1]');
-    expect(await masque('Julie Quorvaux\nBonne Année !'),
-        '[NOM_1]\nBonne Année !');
+    final d = Dossier();
+    expect(await masque('Nom : Bonne Année', d), 'Nom : [NOM_1]');
+    expect(await masque('Merci. Bonne Année.', d), 'Merci. [NOM_1].');
+  });
+
+  test('avec « ! », un en-tête, une liste ou un nom avant retient le masque',
+      () async {
+    for (final avant in [
+      'Nom;Prénom\n',
+      'Nom.\n',
+      'Identité\n',
+      'Présents :\n',
+      'Présents :\n\n',
+      'Présents :\nPaul Morel\n',
+      '- ',
+      '1. ',
+      'M. ',
+      'MM. ',
+      'm. ',
+      'Monsieur. ',
+      'J. ',
+      'Julie. ',
+      'DURAND.\n',
+      'DURAND, ',
+      'Julie ',
+      'Julie\n',
+      'Il faut appeler M.\n',
+      'Qui est absent ? ',
+      '| Nom |\n',
+      'id;Nom;Ville\n12;Paul Morel;Dole\n',
+    ]) {
+      // « Bon Courage » n'est pas toujours lu comme un nom, filtre ou non.
+      for (final s in souhaits.take(4)) {
+        final t = '$avant$s !';
+        final r = await masque(t);
+        expect(r, isNot(endsWith('$s !')), reason: t);
+      }
+    }
+  });
+
+  test('un nom après le souhait reste masqué', () async {
+    for (final s in souhaits) {
+      for (final suite in ['\nJulie Quorvaux', ' Julie Quorvaux']) {
+        final r = await masque('$s !$suite');
+        expect(r, startsWith('$s !'), reason: r);
+        expect(r, isNot(contains('Quorvaux')), reason: r);
+      }
+    }
   });
 
   test('un mot du souhait écrit ailleurs avec sa majuscule : masqué', () async {
-    final r = await masque('Mme Journée est passée.\nBonne Journée !');
-    expect(r, isNot(contains('Journée')));
-  });
-
-  test('un souhait suivi d\'autre chose qu\'une ponctuation ne change pas',
-      () async {
-    expect(await masque('Cordialement, Bonne Journée à tous.'),
-        'Cordialement, [NOM_1] à tous.');
-  });
-
-  test('un nom connu du dossier reste masqué dans le souhait', () async {
-    final d = Dossier();
-    await masque('Mme Julie Journée est passée.', d);
-    expect(await masque('Bonne Journée !', d), isNot(contains('Journée')));
+    for (final t in [
+      'Mme Journée est passée.\nMerci. Bonne Journée !',
+      'Mme Bonne Journée est passée.\nMerci. Bonne Journée !',
+    ]) {
+      expect(await masque(t), isNot(contains('Journée')), reason: t);
+    }
   });
 }

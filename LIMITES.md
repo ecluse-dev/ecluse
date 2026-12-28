@@ -4588,16 +4588,20 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
 - Le mode par défaut est automatique et invisible ; l'aperçu avec validation
   manuelle avant envoi est une option de confort, pas une garantie de
   contrôle a priori sur chaque détection.
-- Souhaits lisibles (P2-1545, accord du mainteneur) : « Bonne Journée », « Bonne
+- Souhaits lisibles (P2-1571, accord du mainteneur) : « Bonne Journée », « Bonne
   Soirée », « Belle Soirée », « Bonne Année » et « Bon Courage » ne sont plus lus
-  comme « Prénom Nom » en début de ligne ou après une fin de phrase ou une
-  formule, quand une ponctuation ou la fin de ligne les suit. **Une personne qui
-  porte réellement un de ces noms, seule à cette place** (signature), part en
-  clair. Restent masqués : sous une ligne qui finit par « : » ou commence par
-  « Nom », « Prénom », « Signataire » (jusqu'à la ligne vide), ou si un de leurs
-  mots est écrit avec sa majuscule ailleurs dans le texte. Reste masqué aussi
-  « Bon Courage » seul sur sa ligne sans ponctuation (lu par le détecteur de
-  noms, hors de cette fiche).
+  comme « Prénom Nom » **quand un point d'exclamation les suit** et que ce qui
+  précède est le début du texte, une formule de politesse ou une phrase d'au
+  moins trois mots. **Restent masqués, comme avant** : suivis d'un point, d'une
+  virgule ou de la fin de ligne (« Bonne Journée. »), sous un en-tête, dans une
+  liste ou un tableau, après un nom ou une civilité, après un autre souhait sur la
+  ligne précédente, ou si un de leurs mots est
+  écrit avec sa majuscule ailleurs dans le texte. **Partent en clair** : une
+  personne qui porte réellement un de ces noms et qu'on écrit ainsi (« Merci,
+  Bonne Année ! »). Le dossier ne la protège qu'en partie : après « Mme Bonne
+  Année » dans une pièce précédente, « Année » reste masqué mais « Bonne » est
+  lisible ; après « Nom : Bonne Année », **le nom entier part en clair**, ce
+  détecteur ne voyant pas le dossier.
 - Nom ajouté à la main dans l'aperçu (P2-1546) : le dossier le retient, entier et
   mot par mot, et le reprend dans les pièces suivantes écrit tel quel, en
   capitales ou à capitale initiale. **Ne sont pas retenus** : une civilité, un

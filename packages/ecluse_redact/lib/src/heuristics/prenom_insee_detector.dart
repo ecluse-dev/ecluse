@@ -961,53 +961,69 @@ final class PrenomInseeDetector implements EntityDetector {
           '|Belle[ \\t\\u00A0\\u202F]+Soirée|Bon[ \\t\\u00A0\\u202F]+Courage)'
           r'(?![\wÀ-ÿŒœ])');
 
-  /// Ce qui précède un souhait : le début d'une ligne, une fin de phrase ou
-  /// une formule. « Julie Bonne Journée » n'est donc pas un souhait.
-  static final RegExp _avantSouhait = RegExp(
-      r'(?:^|\n|[.!?…]|(?<![\wÀ-ÿ])(?:[Cc]ordialement|[Bb]ien à (?:vous|toi)|'
-      r'[Mm]erci(?: beaucoup| à (?:vous|tous))?(?: et)?|[Àà] bientôt|[Àà] demain|'
-      r'[Aa]micalement)[ \t\u00A0\u202F]*[,!.]?)[ \t\u00A0\u202F]*$');
+  /// Une formule, seule depuis le début de sa ligne ou une fin de phrase.
+  static final RegExp _formuleAvantSouhait = RegExp(
+      r'(?:^|[.!?…])[ \t\u00A0\u202F]*'
+      r'(?:[Cc]ordialement|[Bb]ien à (?:vous|toi)|[Mm]erci(?: beaucoup| à '
+      r'(?:vous|tous))?|[ÀàA] bientôt|[ÀàA] demain|[Aa]micalement|[Bb]onjour)'
+      r'(?: et)?[ \t\u00A0\u202F]*[,!.]?$');
 
-  /// Une civilité finit aussi par un point : « M. Bonne Journée » est un nom.
-  static final RegExp _civiliteAvantSouhait =
-      RegExp(r'(?<![\wÀ-ÿ])(?:M|Mr|Me|Dr|Pr)\.[ \t\u00A0\u202F\r\n]*$');
+  /// La fin d'une phrase : la ligne finit par « . », « ! » ou « … ».
+  static final RegExp _finDePhrase = RegExp(r'[.!…]$');
 
-  /// Sous « Nom » ou « Présents : », jusqu'à la ligne vide, une ligne porte une
-  /// personne : ce n'est pas un souhait.
-  static final RegExp _enteteAvantSouhait = RegExp(
-      r'(?:^|\n)[ \t]*(?:[^\n]*:|(?:Noms?|Prénoms?|Signataire|Patiente?|'
-      r'Résidente?)(?:[ \t]+[^\n]{0,20})?)[ \t\r]*\n'
-      r'(?:[^\n]*\S[^\n]*\n)*[ \t\r]*$',
-      caseSensitive: false);
+  /// Un point qui suit une civilité ou une initiale ne finit pas une phrase.
+  static final RegExp _abreviationFinale = RegExp(
+      r'(?<![\wÀ-ÿŒœ])(?:MM|Mr|Me|Mme|Mmes|Mlle|Dr|Pr|Monsieur|Madame|'
+      r'[\p{L}])\.$',
+      caseSensitive: false,
+      unicode: true);
 
-  static final RegExp _apresSouhait =
-      RegExp(r'[ \t\u00A0\u202F]*(?:[.!?…,;]|\r|\n|$)');
+  static final RegExp _motDePhrase = RegExp(r'\p{L}{2,}', unicode: true);
+
+  /// Le souhait est suivi d'un point d'exclamation : on n'appelle pas ainsi
+  /// une personne dans un en-tête, une liste ou un dossier. Un point, une
+  /// virgule ou la fin de ligne ne suffisent pas : « Merci. Bonne Année. » est
+  /// aussi la façon de nommer quelqu'un qu'un dossier connaît, et ce détecteur
+  /// ne voit pas le dossier.
+  static final RegExp _apresSouhait = RegExp(r'[ \t\u00A0\u202F]*!');
+
+  /// Vrai quand ce qui précède la position [debut] est le début du texte, une
+  /// formule de politesse ou une phrase d'au moins trois mots, sur la même
+  /// ligne ou sur la dernière ligne non vide. La condition est positive :
+  /// sous un en-tête, dans une liste, un tableau ou après un nom, rien de tout
+  /// cela n'est lu, et le souhait reste masqué.
+  static bool _placeDeSouhait(String text, int debut) {
+    final coupe = debut > 200 ? debut - 200 : 0;
+    final avant = text.substring(coupe, debut).trimRight();
+    if (avant.isEmpty) return coupe == 0;
+    final saut = avant.lastIndexOf('\n');
+    // Une ligne coupée par la fenêtre n'a pas de début : « ^ » ne vaut pas.
+    final ligne = (saut < 0 && coupe > 0 ? '… ' : '') +
+        avant.substring(saut + 1).trimLeft();
+    if (_formuleAvantSouhait.hasMatch(ligne)) return true;
+    if (!_finDePhrase.hasMatch(ligne) || _abreviationFinale.hasMatch(ligne)) {
+      return false;
+    }
+    final phrase =
+        ligne.substring(0, ligne.length - 1).split(RegExp(r'[.!?…:]')).last;
+    return _motDePhrase.allMatches(phrase).length >= 3;
+  }
 
   /// Retire les entités tenues tout entières dans un souhait à sa place. Un
-  /// mot du souhait écrit avec sa majuscule **ailleurs** dans le texte
-  /// (« Mme Journée ») peut être un nom : rien n'est alors retiré.
+  /// mot du souhait écrit avec sa majuscule **hors d'un tel souhait**
+  /// (« Mme Bonne Année ») peut être un nom : rien n'est alors retiré.
   static List<DetectedEntity> _sansSouhaits(
       String text, List<DetectedEntity> entites) {
     if (entites.isEmpty) return entites;
-    final tous = _souhait.allMatches(text).toList();
-    if (tous.isEmpty) return entites;
-    final places = <Match>[];
-    for (final m in tous) {
-      final avant = text.substring(m.start > 40 ? m.start - 40 : 0, m.start);
-      // `^` ne vaut que pour le début du texte, pas de l'extrait.
-      final debutCoupe = m.start > 40 && avant.trim().isEmpty;
-      if (!debutCoupe &&
-          _avantSouhait.hasMatch(avant) &&
-          !_civiliteAvantSouhait.hasMatch(avant) &&
-          !_enteteAvantSouhait.hasMatch(
-              text.substring(m.start > 300 ? m.start - 300 : 0, m.start)) &&
-          _apresSouhait.matchAsPrefix(text, m.end) != null) {
-        places.add(m);
-      }
-    }
+    final places = [
+      for (final m in _souhait.allMatches(text))
+        if (_apresSouhait.matchAsPrefix(text, m.end) != null &&
+            _placeDeSouhait(text, m.start))
+          m,
+    ];
     if (places.isEmpty) return entites;
     var reste = text;
-    for (final m in tous.reversed) {
+    for (final m in places.reversed) {
       reste = reste.replaceRange(m.start, m.end, ' ');
     }
     final libres = [
