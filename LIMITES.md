@@ -7426,7 +7426,8 @@ derrière « dit » ou « dite » (« Mme X, dite Nat ») et avec « surnommé(e
 
 - Restent en clair : les autres tournures (« Mme X (Nat) », « Nat = Mme X », « alias », « on
   l'appelle », « Nat pour les intimes »), un surnom en minuscules ou de plusieurs mots, un surnom
-  qui est un mot courant ou une fonction, et le surnom **repris ailleurs** (« Nat a mal dormi ») : il
+  qui est un mot courant ou une fonction, ou, devant une parenthèse seulement, un nom de commune
+  (« Besançon (Mme X) »), et le surnom **repris ailleurs** (« Nat a mal dormi ») : il
   n'est pas appris. Un surnom à côté d'un nom resté en clair n'est pas vu.
 - Masqué à tort (restaurable) : un mot qui n'est ni courant ni dans la liste fermée des fonctions,
   à la même place (« Pavillon (Mme X) » serait lisible, « Valmorin (Mme X) », un lieu, ne le

@@ -47,6 +47,8 @@ void main() {
       'Signataire (Mme Bresquin) absente.',
       'DRH (Mme Bresquin) signe.',
       'AS (Mme Bresquin) présente.',
+      'Site de Besançon (M. Vastorin) fermé.',
+      'Devecey (Mme Bresquin) attend.',
       'Mme Bresquin dit avoir mal au dos.',
       'Mme Bresquin dit « non » à chaque proposition.',
       'Mme Bresquin dit « Arrêtez de me toucher ».',

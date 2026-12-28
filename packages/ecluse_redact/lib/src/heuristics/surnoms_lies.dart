@@ -13,10 +13,14 @@ import 'name_detector.dart';
 /// touche un nom. Seules les formes sûres sont lues ; « X (Y) » et « X = Y »
 /// ne le sont pas.
 ///
+/// [estCommune] : une commune n'est pas lue comme un surnom devant une
+/// parenthèse.
+///
 /// [noms] : les entités du texte. Seules celles de type nom servent d'ancre ;
 /// les surnoms rendus peuvent recouvrir une entité, à l'appelant de ne garder
 /// que ce qui reste en clair.
-List<DetectedEntity> surnomsLies(String text, List<DetectedEntity> noms) {
+List<DetectedEntity> surnomsLies(String text, List<DetectedEntity> noms,
+    {required bool Function(String mot) estCommune}) {
   final lus = <int, DetectedEntity>{};
   for (final e in noms) {
     if (e.type != EntityType.nom) continue;
@@ -54,7 +58,11 @@ List<DetectedEntity> surnomsLies(String text, List<DetectedEntity> noms) {
       retient(debut + surnomme.start + surnomme[0]!.lastIndexOf(mot), mot);
     }
     final parenthese = _parentheseOuverte.firstMatch(avant);
-    if (parenthese != null && apres.startsWith(')')) {
+    // « Site de Besançon (Karim) » : devant une parenthèse, une commune est le
+    // lieu dont on parle, pas le surnom de qui la suit.
+    if (parenthese != null &&
+        apres.startsWith(')') &&
+        !estCommune(parenthese.namedGroup('s')!)) {
       retient(debut + parenthese.start, parenthese.namedGroup('s')!);
     }
   }

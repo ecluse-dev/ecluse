@@ -554,8 +554,8 @@ abstract final class Ecluse {
     final avecInitiales =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
     // P2-1580 : les surnoms liés à un nom, additifs et non appris, eux aussi.
-    final complet = _avecEtablissementsAjoutes(
-        text, avecInitiales, surnomsLies(text, avecInitiales), (e) => e);
+    final complet = _avecEtablissementsAjoutes(text, avecInitiales,
+        surnomsLies(text, avecInitiales, estCommune: _estCommune), (e) => e);
     if (identical(complet, entites)) return entites;
     final avant = {...entites};
     for (final ajout in complet) {
@@ -925,6 +925,11 @@ abstract final class Ecluse {
     'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
     'septembre', 'octobre', 'novembre', 'decembre',
   };
+
+  static bool _estCommune(String mot) =>
+      communesGrandes.contains(normName(mot)) ||
+      _communesDUnMot.contains(normName(mot)) ||
+      _communesDUnMot.contains(normName(mot).replaceAll('-', ' '));
 
   /// Communes dont le nom est un seul mot, lues à la première demande.
   static final Set<String> _communesDUnMot = {
