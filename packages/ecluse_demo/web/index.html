@@ -8,97 +8,55 @@
   href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z' fill='%231B2A36'/%3E%3Cpath d='M9.5 15 L16 9.5 L22.5 15' fill='none' stroke='%23F2F4F3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
 />
 <style>
+  /* Un seul thème, sombre : couleurs de `agent/specs/P2-1615.md`, § 7. */
   :root {
-    color-scheme: light dark;
+    color-scheme: dark;
 
-    /* Palette de marque Écluse — cinq couleurs, jamais dérogées. */
-    --c-marine: #1B2A36;
-    --c-teal: #1E7A8C;
-    --c-vert: #5C9A2E;
-    --c-blanc: #F2F4F3;
-    --c-gris: #DCE3E2;
+    --bg: #06140F;
+    --panel-bg: #0B1E16;
+    --border: #24402F;
+    /* Autour des champs et boutons, la bordure est éclaircie : 3 au moins. */
+    --bord-champ: #5C7F6A;
+    --vif: #D2F77A;
+    --sur-vif: #0B1E16;
+    --sas-ligne: #E6FBB0;
+    --text: #F1F6EC;
+    --secondaire: #DCE6D6;
+    --muted: #A9BDA8;
+    --alerte: #FFC864;
+    --alerte-bg: #3A2E12;
 
-    --bg: var(--c-gris);
-    --panel-bg: var(--c-blanc);
-    --text: var(--c-marine);
-    --muted: color-mix(in srgb, var(--c-marine) 72%, var(--c-blanc) 28%);
-    --border: var(--c-gris);
+    --teal: var(--vif);
+    --teal-dark: var(--vif);
+    --teal-light: var(--border);
+    --vert: var(--vif);
+    --vert-dark: var(--vif);
+    --vert-light: var(--border);
+    --counter-fg: var(--text);
+    --accent: var(--vif);
+    --accent-contrast: var(--sur-vif);
+    --status-border: var(--alerte);
+    --status-bg: var(--alerte-bg);
 
-    --navy: var(--c-marine);
-    --navy-contrast: var(--c-blanc);
-
-    --teal: var(--c-teal);
-    --teal-dark: color-mix(in srgb, var(--c-teal) 80%, var(--c-marine) 20%);
-    --teal-light: color-mix(in srgb, var(--c-teal) 14%, var(--c-blanc) 86%);
-
-    --vert: var(--c-vert);
-    --vert-dark: color-mix(in srgb, var(--c-vert) 68%, var(--c-marine) 32%);
-    --vert-light: color-mix(in srgb, var(--c-vert) 14%, var(--c-blanc) 86%);
-
-    --counter-fg: var(--c-marine);
-    --accent: var(--c-teal);
-    --accent-contrast: var(--c-blanc);
-
-    --status-border: var(--c-marine);
-    --status-bg: color-mix(in srgb, var(--c-marine) 8%, var(--c-blanc) 92%);
-
-    --tag-nir-bg: color-mix(in srgb, var(--c-teal) 14%, var(--c-blanc) 86%);
-    --tag-nir-fg: var(--c-marine);
-    --tag-rpps-bg: color-mix(in srgb, var(--c-vert) 16%, var(--c-blanc) 84%);
-    --tag-rpps-fg: var(--c-marine);
-    --tag-iban-bg: color-mix(in srgb, var(--c-teal) 30%, var(--c-blanc) 70%);
-    --tag-iban-fg: var(--c-marine);
-    --tag-nom-bg: color-mix(in srgb, var(--c-vert) 30%, var(--c-blanc) 70%);
-    --tag-nom-fg: var(--c-marine);
-    --tag-datenaissance-bg: color-mix(in srgb, var(--c-teal) 70%, var(--c-marine) 30%);
-    --tag-datenaissance-fg: var(--c-blanc);
-    --tag-adresse-bg: color-mix(in srgb, var(--c-vert) 65%, var(--c-marine) 35%);
-    --tag-adresse-fg: var(--c-blanc);
-    --tag-telephone-bg: color-mix(in srgb, var(--c-marine) 12%, var(--c-blanc) 88%);
-    --tag-telephone-fg: var(--c-marine);
-    --tag-email-bg: color-mix(in srgb, var(--c-marine) 26%, var(--c-blanc) 74%);
-    --tag-email-fg: var(--c-marine);
-    --tag-etablissement-bg: var(--c-gris);
-    --tag-etablissement-fg: var(--c-marine);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: var(--c-marine);
-      --panel-bg: color-mix(in srgb, var(--c-marine) 88%, var(--c-blanc) 12%);
-      --text: var(--c-blanc);
-      --muted: color-mix(in srgb, var(--c-blanc) 68%, var(--c-marine) 32%);
-      --border: color-mix(in srgb, var(--c-blanc) 20%, var(--c-marine) 80%);
-
-      /* P2-1484 : sans ces deux valeurs, le compte, le refus de dépôt et les
-         boutons survolés gardaient leur encre foncée sur fond foncé. */
-      --teal-dark: color-mix(in srgb, var(--c-teal) 45%, var(--c-blanc) 55%);
-      --counter-fg: var(--c-blanc);
-      --teal-light: color-mix(in srgb, var(--c-teal) 22%, var(--c-marine) 78%);
-      --vert-light: color-mix(in srgb, var(--c-vert) 22%, var(--c-marine) 78%);
-
-      --status-border: var(--c-blanc);
-      --status-bg: color-mix(in srgb, var(--c-blanc) 10%, var(--c-marine) 90%);
-
-      --tag-nir-bg: color-mix(in srgb, var(--c-teal) 26%, var(--c-marine) 74%);
-      --tag-nir-fg: var(--c-blanc);
-      --tag-rpps-bg: color-mix(in srgb, var(--c-vert) 28%, var(--c-marine) 72%);
-      --tag-rpps-fg: var(--c-blanc);
-      --tag-iban-bg: color-mix(in srgb, var(--c-teal) 46%, var(--c-marine) 54%);
-      --tag-iban-fg: var(--c-blanc);
-      --tag-nom-bg: color-mix(in srgb, var(--c-vert) 46%, var(--c-marine) 54%);
-      --tag-nom-fg: var(--c-blanc);
-      --tag-datenaissance-bg: color-mix(in srgb, var(--c-teal) 68%, var(--c-marine) 32%);
-      --tag-datenaissance-fg: var(--c-blanc);
-      --tag-adresse-bg: color-mix(in srgb, var(--c-vert) 68%, var(--c-marine) 32%);
-      --tag-adresse-fg: var(--c-blanc);
-      --tag-telephone-bg: color-mix(in srgb, var(--c-blanc) 14%, var(--c-marine) 86%);
-      --tag-telephone-fg: var(--c-blanc);
-      --tag-email-bg: color-mix(in srgb, var(--c-blanc) 26%, var(--c-marine) 74%);
-      --tag-email-fg: var(--c-marine);
-      --tag-etablissement-bg: color-mix(in srgb, var(--c-gris) 55%, var(--c-marine) 45%);
-      --tag-etablissement-fg: var(--c-blanc);
-    }
+    /* Une teinte claire par type, toujours sous l'encre foncée. */
+    --tag-nir-bg: #BFE3FF;
+    --tag-rpps-bg: #C9F2C0;
+    --tag-iban-bg: #A8E6E0;
+    --tag-nom-bg: #E6FBB0;
+    --tag-datenaissance-bg: #FFD9A8;
+    --tag-adresse-bg: #F5C6EC;
+    --tag-telephone-bg: #D9D2FF;
+    --tag-email-bg: #FFC9C9;
+    --tag-etablissement-bg: #DCE6D6;
+    --tag-nir-fg: var(--sur-vif);
+    --tag-rpps-fg: var(--sur-vif);
+    --tag-iban-fg: var(--sur-vif);
+    --tag-nom-fg: var(--sur-vif);
+    --tag-datenaissance-fg: var(--sur-vif);
+    --tag-adresse-fg: var(--sur-vif);
+    --tag-telephone-fg: var(--sur-vif);
+    --tag-email-fg: var(--sur-vif);
+    --tag-etablissement-fg: var(--sur-vif);
   }
 
   * { box-sizing: border-box; }
@@ -108,7 +66,8 @@
     padding: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
     line-height: 1.4;
   }
 
@@ -118,44 +77,68 @@
     padding: 1.5rem;
   }
 
-  .site-header {
-    background: var(--navy);
+  /* L'en-tête reste à l'écran : la pastille « Réponse simulée » avec lui. */
+  .entete {
+    position: sticky; top: 0; z-index: 10; background: var(--bg);
+    max-width: 1200px; margin: 0 auto; padding: 0.6rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   }
-
-  .site-header .container {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.9rem;
-    padding-top: 1.75rem;
-    padding-bottom: 1.75rem;
+  .marque { margin: 0; font-size: 1.25rem; font-weight: 800; }
+  main.container { padding-top: 0; }
+  .titre {
+    margin: 0 0 1rem; font-size: 44px; font-weight: 800; line-height: 0.95;
+    letter-spacing: -0.02em;
   }
+  .titre span { display: block; color: var(--vif); }
+  @media (min-width: 901px) { .titre { font-size: 96px; } }
 
-  .brand-badge {
-    flex: 0 0 auto;
-    margin-top: 0.1rem;
+  /* Un seul cadre à trois colonnes, la demande dessous. Au téléphone, la
+     demande suit la saisie : l'ordre du document est celui-là. */
+  .ouverture {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "chez sas ia" "demande demande demande";
+    margin-bottom: 1rem;
   }
-
-  .site-header h1 {
-    margin: 0 0 0.3rem;
-    color: var(--navy-contrast);
-    font-size: 1.45rem;
-    letter-spacing: -0.01em;
+  .colonne {
+    display: flex; flex-direction: column; gap: 0.5rem; min-width: 0;
+    background: var(--panel-bg); border: 1px solid var(--border); padding: 1.1rem;
   }
-
-  .tagline {
-    margin: 0 0 0.6rem;
-    /* P2-1486 : sur le marine de l'en-tête, le teal seul reste sous 4,5. */
-    color: color-mix(in srgb, var(--c-teal) 60%, var(--c-blanc) 40%);
-    font-weight: 700;
-    font-size: 0.95rem;
-    letter-spacing: 0.01em;
+  .colonne h2 { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .colonne h2 label { font: inherit; }
+  .surtitre { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+  .colonne-chez { grid-area: chez; border-radius: 28px 0 0 28px; }
+  .colonne-sas {
+    grid-area: sas; background: var(--vif); border-color: var(--vif); color: var(--sur-vif);
   }
-
-  .site-header p.lede {
-    margin: 0;
-    color: color-mix(in srgb, var(--navy-contrast) 82%, transparent);
-    max-width: 68ch;
-    font-size: 0.95rem;
+  .colonne-sas .surtitre { color: var(--sur-vif); }
+  .colonne-ia { grid-area: ia; border-radius: 0 28px 28px 0; }
+  .vide { margin: 0; flex: 1; color: var(--muted); }
+  .colonne-sas .vide { color: var(--sur-vif); }
+  .sas-pied { margin: 0; font-size: 0.85rem; font-weight: 700; }
+  .colonne-chez textarea { line-height: 1.4; }
+  .colonne-chez.dragover { border-color: var(--vif); background: var(--border); }
+  .demande { grid-area: demande; margin-top: 0.75rem; }
+  .demande-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .demande-ligne label { font-weight: 700; }
+  .demande-ligne input[type=text] { flex: 1 1 16rem; width: auto; }
+  .demande #status:empty { display: none; }
+  .demande #texte-long:empty { display: none; }
+  @media screen and (max-width: 900px) {
+    .entete, .container { padding-left: 1rem; padding-right: 1rem; }
+    .ouverture {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "chez" "demande" "sas" "ia";
+    }
+    .colonne-chez { border-radius: 28px 28px 0 0; border-bottom: 0; padding-bottom: 0.25rem; }
+    .demande {
+      margin: 0 0 1rem; background: var(--panel-bg); border: 1px solid var(--border);
+      border-top: 0; border-radius: 0 0 28px 28px; padding: 0.25rem 1.1rem 1.1rem;
+    }
+    .demande-ligne { gap: 0.4rem; }
+    .demande-ligne input[type=text] { flex-basis: 100%; }
+    .demande-ligne .au-bouton { flex: 1; }
+    .colonne-sas { border-radius: 28px 28px 0 0; }
+    .colonne-ia { border-radius: 0 0 28px 28px; }
   }
 
   .controls {
@@ -169,8 +152,8 @@
   button, .btn {
     font: inherit;
     padding: 0.55rem 1rem;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+    border-radius: 14px;
+    border: 1px solid var(--bord-champ);
     background: var(--panel-bg);
     color: var(--text);
     font-weight: 600;
@@ -193,8 +176,10 @@
     font-weight: 700;
   }
 
+  #send-btn { width: 100%; padding: 0.75rem 1.5rem; font-size: 1.05rem; }
+
   #send-btn:hover:not(:disabled), #settings-save:hover:not(:disabled) {
-    border-color: var(--teal-dark);
+    border-color: var(--text);
     color: var(--accent-contrast);
   }
 
@@ -214,8 +199,8 @@
   textarea, input[type=text], input[type=url], select {
     font: inherit;
     padding: 0.6rem 0.7rem;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+    border-radius: 14px;
+    border: 1px solid var(--bord-champ);
     background: var(--panel-bg);
     color: var(--text);
     resize: vertical;
@@ -278,9 +263,9 @@
     border-radius: 50%;
     border: 3px solid var(--teal);
     background: radial-gradient(circle at 35% 30%,
-      color-mix(in srgb, var(--panel-bg) 80%, var(--c-blanc) 20%),
+      color-mix(in srgb, var(--panel-bg) 80%, var(--text) 20%),
       color-mix(in srgb, var(--teal) 18%, var(--panel-bg) 82%));
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--c-marine) 25%, transparent);
+    box-shadow: 0 6px 18px color-mix(in srgb, #000000 25%, transparent);
     cursor: grab;
     touch-action: none;
     transition: transform 0.35s cubic-bezier(.3, 1.4, .5, 1);
@@ -372,7 +357,7 @@
     padding: 1rem;
   }
 
-  dialog#settings::backdrop { background: color-mix(in srgb, var(--c-marine) 55%, transparent); }
+  dialog#settings::backdrop { background: color-mix(in srgb, #000000 70%, transparent); }
   dialog#settings h2 { margin: 0 0 0.3rem; font-size: 1.1rem; }
 
   .model-card {
@@ -426,43 +411,27 @@
   #settings-error { color: var(--teal-dark); font-weight: 600; min-height: 1.2em; }
 
 
-  .dropzone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    text-align: center;
-    padding: 1.4rem 1rem;
-    border: 2px dashed var(--border);
-    border-radius: 10px;
-    background: var(--panel-bg);
-    color: var(--muted);
-    font-size: 0.88rem;
-    margin-bottom: 0.9rem;
-    transition: border-color 0.15s ease, background 0.15s ease;
+  .dropzone { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; }
+  .depot-boutons { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; }
+  .depot-boutons button, .depot-boutons select {
+    padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.88rem;
   }
-
-  .dropzone.dragover {
-    border-color: var(--teal);
-    background: var(--teal-light);
-    color: var(--text);
-  }
-
-  .dropzone p {
-    margin: 0;
-  }
+  .dropzone summary { cursor: pointer; color: var(--muted); }
+  .dropzone p { margin: 0; overflow-wrap: anywhere; }
 
   .depot-option {
     font-size: 0.9em;
-    color: var(--text);
+    color: var(--secondaire);
   }
 
   .depot-option[hidden] { display: none; }
 
   .depot-refus {
     font-weight: 600;
-    color: var(--teal-dark);
+    color: var(--alerte);
+    background: var(--alerte-bg);
+    border-radius: 14px;
+    padding: 0.5rem 0.7rem;
   }
 
   .depot-refus[hidden] { display: none; }
@@ -501,7 +470,7 @@
   }
 
   #status.error {
-    color: var(--text);
+    color: var(--alerte);
     background: var(--status-bg);
     border-left: 3px solid var(--status-border);
     padding: 0.5rem 0.7rem;
@@ -550,7 +519,7 @@
     padding: 0;
     border-radius: 3px;
     display: inline-block;
-    border: 1px solid color-mix(in srgb, var(--c-marine) 22%, transparent);
+    border: 1px solid var(--bord-champ);
   }
 
   /* --- Séquence des 4 panneaux (le trajet du texte à travers le sas) --- */
@@ -616,14 +585,14 @@
     display: flex;
     flex-direction: column;
     min-height: 240px;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--c-marine) 6%, transparent);
+    box-shadow: none;
   }
 
   /* Panneau 4 : l'aboutissement du trajet — la preuve de réversibilité. */
   .panel-restored {
     border-color: var(--vert);
     border-width: 1.5px;
-    box-shadow: 0 2px 12px color-mix(in srgb, var(--c-vert) 18%, transparent);
+    box-shadow: none;
   }
 
   .panel-head {
@@ -640,8 +609,8 @@
     width: 1.6rem;
     height: 1.6rem;
     border-radius: 50%;
-    background: var(--navy);
-    color: var(--navy-contrast);
+    background: var(--border);
+    color: var(--text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -650,7 +619,8 @@
   }
 
   .step-badge--done {
-    background: var(--vert-dark);
+    background: var(--vif);
+    color: var(--sur-vif);
   }
 
   .panel-head h2 {
@@ -709,7 +679,7 @@
   .warnings[hidden] { display: none; }
   .warnings p { margin: 0; }
   .warnings p + p { margin-top: 0.3rem; }
-  #expliquer-btn { margin-top: 0.4rem; padding: 0.25rem 0.7rem; }
+  #expliquer-btn { margin-top: 0.4rem; padding: 0.25rem 0.7rem; border-color: var(--alerte); }
   #explication { margin-top: 0.4rem; white-space: pre-wrap; }
 
   .panel-content {
@@ -729,11 +699,14 @@
     font-size: 0.85rem;
   }
 
+  /* Toute valeur surlignée se lit, avec ou sans règle pour son type (défaut
+     B4 de P2-1607). */
   mark {
     border-radius: 4px;
     padding: 0.05em 0.3em;
-    font-weight: 600;
-    color: inherit;
+    font-weight: 700;
+    background: #FFF1A8;
+    color: var(--sur-vif);
   }
 
   .tag-nir { background: var(--tag-nir-bg); color: var(--tag-nir-fg); }
@@ -772,11 +745,13 @@
     margin: 0 0 1rem;
     background: var(--panel-bg);
     border: 1px solid var(--border);
-    border-left: 4px solid var(--c-teal);
+    border-left: 4px solid var(--vif);
     border-radius: 12px;
     padding: 0.85rem 1.1rem 0.9rem;
   }
-  .limites h2 { margin: 0 0 0.35rem; font-size: 1rem; }
+  .limites-phrase { margin: 0 0 0.3rem; font-weight: 600; }
+  .limites summary { cursor: pointer; color: var(--muted); }
+  .limites h2 { margin: 0.5rem 0 0.35rem; font-size: 1rem; }
   .limites ul { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; }
   .limites li { margin-bottom: 0.3rem; }
   .limites .limites-ref { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
@@ -819,11 +794,11 @@
     display: block;
     height: 100%;
     width: var(--w);
-    background: var(--c-teal);
+    background: var(--muted);
     border-radius: 4px;
     min-width: 2px;
   }
-  .barres li.ecluse .piste span { background: var(--c-vert); }
+  .barres li.ecluse .piste span { background: var(--vif); }
   .barres .valeur { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
   .mesure .reserve { margin: 0.5rem 0 0; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
   .mesure .reserve strong { color: var(--text); }
@@ -833,10 +808,15 @@
 
   /* Démo pour rendez-vous (P2-418) */
   .repetition-banner {
-    position: sticky; top: 0; z-index: 10;
-    background: #8a3b00; color: #fff; text-align: center;
-    padding: 0.55rem 1rem; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--alerte); background: var(--alerte-bg); border-radius: 999px;
+    padding: 0.25rem 0.8rem; font-size: 0.85rem; font-weight: 700;
   }
+  .hors-ecran {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .reglages { margin-top: 1.75rem; }
+  .reglages h2 { margin: 0 0 0.6rem; font-size: 1.1rem; }
   .repetition-banner[hidden] { display: none; }
   .verif { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
   .etendu {
@@ -864,7 +844,7 @@
   .apercu-texte { white-space: pre-wrap; line-height: 1.55; margin: 0.6rem 0; }
   .apercu mark.clair {
     background: transparent !important; color: inherit;
-    border-bottom: 2px dashed #b3261e;
+    border-bottom: 2px dashed var(--alerte);
   }
   .apercu .occurrences p { margin: 0.3rem 0; font-size: 0.9rem; }
   .apercu ul { list-style: none; padding: 0; margin: 0.4rem 0; }
@@ -902,6 +882,7 @@
       min-width: 44px;
     }
     .verif, .etendu-choix .verif, .model-card .row-inline { min-height: 44px; }
+    summary { min-height: 44px; padding: 11px 0; }
     .apercu li label {
       display: inline-block;
       min-height: 44px;
@@ -916,173 +897,70 @@
   }
 </style>
 
-<header class="site-header">
-  <div class="container">
-    <svg class="brand-badge" width="34" height="38" viewBox="0 0 32 36" fill="none" aria-hidden="true">
-      <defs>
-        <clipPath id="ecluseShield">
-          <path d="M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z" />
-        </clipPath>
-      </defs>
-      <path d="M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z" fill="#F2F4F3" />
-      <g clip-path="url(#ecluseShield)">
-        <rect x="2" y="21" width="28" height="15" fill="#1E7A8C" />
-        <rect x="2" y="27" width="28" height="9" fill="#5C9A2E" />
-      </g>
-      <path d="M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z" stroke="#1B2A36" stroke-width="1.1" />
-      <path d="M9.5 14.5 L16 9 L22.5 14.5" stroke="#5C9A2E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-    </svg>
-    <div>
-      <h1>Écluse — le sas RGPD entre vos prompts et les LLM</h1>
-      <p class="tagline">Dites oui à l'IA.</p>
-      <p class="lede">
-        Un texte part masqué vers l'IA, et revient complet avec les vraies
-        informations remises en place localement. La table de correspondance
-        entre jetons et valeurs réelles ne quitte jamais ce serveur.
-      </p>
-    </div>
+<header class="entete">
+  <p class="marque">écluse</p>
+  <div class="repetition-banner" id="bandeau-repetition" role="status" hidden>
+    Réponse simulée<span class="hors-ecran"> : ce n'est pas une IA</span>
   </div>
 </header>
 
-<div class="repetition-banner" id="bandeau-repetition" role="status" hidden>
-  MODE RÉPÉTITION — réponse simulée localement, ce n'est pas une IA
-</div>
-
 <main class="container">
+  <h1 class="titre">L'IA lit votre texte. <span>Pas vos noms.</span></h1>
   <div class="warnings" id="etat-reference" role="status"></div>
-  <section class="limites" id="limites" aria-labelledby="limites-titre">
-    <h2 id="limites-titre">Ce qu'Écluse ne fait pas</h2>
-    <ul>
-      <li><strong>Fuite résiduelle.</strong> Écluse réduit le risque, il ne
-        l'annule pas : un nom, une adresse ou un identifiant peut rester en
-        clair, et l'estimation de ré-identification est un rapport, pas une
-        garantie. <span class="limites-ref" data-titre="Fuites résiduelles">LIMITES.md, fuites résiduelles</span></li>
-      <li><strong>Communes et lieux isolés.</strong> Une commune seule, une
-        profession ou une pathologie fréquente reste en clair : seule une
-        adresse complète est masquée. <span class="limites-ref" data-titre="3. Lieux et quasi-identifiants">LIMITES.md, § 3</span></li>
-      <li><strong>Images.</strong> Photos, scans, PDF-image et manuscrit ne
-        sont pas lus : ils sont refusés avec un motif, jamais lus.
-        <span class="limites-ref" data-titre="Ce qu&#39;Écluse ne lit pas (formats)">LIMITES.md, formats</span></li>
-      <li><strong>Restauration avec un vrai LLM.</strong> Elle n'a pas été
-        mesurée avec un vrai LLM : un jeton réécrit par le modèle est signalé,
-        pas toujours restauré. <span class="limites-ref" data-titre="Restauration">LIMITES.md, restauration</span></li>
-    </ul>
-    <p class="limites-pied">Liste non exhaustive : le détail fait foi dans
-      LIMITES.md.</p>
-  </section>
 
-  <div class="controls" id="samples-btns">
-  </div>
+  <div class="ouverture">
+    <section class="colonne colonne-chez" id="col-chez">
+      <p class="surtitre">Chez vous</p>
+      <h2><label for="free-text">Votre texte</label></h2>
+      <textarea id="free-text" rows="10" autocomplete="off" placeholder="Collez ici un texte, choisissez un exemple ou déposez un fichier."></textarea>
+      <div class="dropzone" id="dropzone">
+        <div class="depot-boutons">
+          <button type="button" id="browse-btn">Déposer un fichier</button>
+          <input type="file" id="file-input" accept=".txt,.md,.pdf" />
+          <select id="samples-btns" aria-label="Essayer un exemple">
+            <option value="">Essayer un exemple</option>
+          </select>
+        </div>
+        <p id="depot-refus" class="depot-refus" role="alert" hidden></p>
+        <p id="dropzone-filename"></p>
+        <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
+        <details>
+          <summary>Formats et tailles acceptés</summary>
+          <p id="depot-phrase">Formats lus (.txt, .md, .pdf). Vous pouvez aussi glisser un fichier dans cette colonne.</p>
+          <p id="depot-option" class="depot-option" hidden></p>
+          <p id="depot-bornes" class="depot-option">Bornes : un fichier de moins de 15 Mio, au plus 500 000 caractères de texte. Un texte qui contient trop de nombres écrits en toutes lettres est refusé en entier : rien n'est envoyé, le motif s'affiche ici.</p>
+        </details>
+      </div>
+    </section>
 
-  <div class="dropzone" id="dropzone">
-    <p id="depot-phrase">Glissez-déposez un compte rendu (.txt, .md, .pdf), ou</p>
-    <button type="button" id="browse-btn">Parcourir…</button>
-    <p id="dropzone-filename"></p>
-    <p id="depot-option" class="depot-option" hidden></p>
-    <p id="depot-bornes" class="depot-option">Bornes : un fichier de moins de 15 Mio, au plus 500 000 caractères de texte. Un texte qui contient trop de nombres écrits en toutes lettres est refusé en entier : rien n'est envoyé, le motif s'affiche ici.</p>
-    <p id="depot-refus" class="depot-refus" role="alert" hidden></p>
-    <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
-    <input type="file" id="file-input" accept=".txt,.md,.pdf" />
-  </div>
-
-  <div class="field">
-    <label for="free-text">Texte à traiter</label>
-    <textarea id="free-text" autocomplete="off" placeholder="Collez ici un texte, ou chargez un exemple ci-dessus, ou déposez un fichier."></textarea>
-  </div>
-
-  <div class="field">
-    <label for="instruction">Consigne pour l'IA</label>
-    <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
-  </div>
-
-  <div class="dial-field">
-    <div class="dial-head">
-      <span id="dial-label">LLM cible</span>
-      <button type="button" id="settings-btn">⚙ Paramètres</button>
+    <div class="demande" id="demande">
+      <p id="texte-long" role="status"></p>
+      <div class="demande-ligne">
+        <label for="instruction">Votre demande à l'IA</label>
+        <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
+        <span class="au-bouton">
+          <button id="send-btn" type="button">Ouvrir la porte</button>
+          <span id="attente-envoi" class="attente" aria-hidden="true"></span>
+        </span>
+      </div>
+      <div id="status" role="status"></div>
+      <div id="duree" role="timer"></div>
+      <div id="annulation" hidden><button id="annuler-analyse" type="button">Annuler l'analyse</button></div>
     </div>
-    <div class="dial" id="dial">
-      <div class="dial-ring"></div>
-      <div class="dial-knob" id="dial-knob" role="slider" tabindex="0"
-           aria-labelledby="dial-label" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
-      <div class="dial-center" id="dial-center"></div>
-    </div>
-    <span class="llm-hint" id="llm-hint"></span>
+
+    <section class="colonne colonne-sas" id="col-sas">
+      <p class="surtitre">Dans le sas</p>
+      <h2>Ce qui reste ici</h2>
+      <p class="vide" id="sas-vide">Rien encore : écrivez ou déposez un texte.</p>
+      <p class="sas-pied">Cette liste ne quitte jamais ce poste.</p>
+    </section>
+
+    <section class="colonne colonne-ia" id="col-ia">
+      <p class="surtitre">Vers l'IA</p>
+      <h2>Ce qui part</h2>
+      <p class="vide" id="ia-vide">Rien encore.</p>
+    </section>
   </div>
-
-  <dialog id="settings" aria-labelledby="settings-title">
-    <h2 id="settings-title">Paramètres d'Écluse — LLM cibles</h2>
-    <p class="llm-hint">
-      Tous les modèles sont définis ici ; cochez ceux qui apparaissent sur la
-      molette (<span id="settings-max"></span> au plus). Les clés ne se saisissent
-      jamais ici : elles restent dans les variables d'environnement du serveur,
-      dont seul le nom est indiqué.
-    </p>
-    <div id="settings-list"></div>
-    <p id="settings-error" role="alert"></p>
-    <div class="settings-buttons">
-      <button type="button" id="settings-add">+ Ajouter un modèle</button>
-      <span>
-        <button type="button" id="settings-cancel">Annuler</button>
-        <button type="button" id="settings-save">Enregistrer</button>
-      </span>
-    </div>
-  </dialog>
-
-  <fieldset class="etendu">
-    <legend>Masquer en plus (le texte devient moins lisible pour le modèle)</legend>
-    <div class="etendu-choix">
-      <label class="verif" for="etendu-dates">
-        <input type="checkbox" id="etendu-dates" autocomplete="off"
-            aria-describedby="etendu-dates-limite" />
-        Les dates écrites
-      </label>
-      <p id="etendu-dates-limite">Les mois et les jours seuls (« en juin », « le 20 ») restent lisibles.</p>
-    </div>
-    <div class="etendu-choix">
-      <label class="verif" for="etendu-communes">
-        <input type="checkbox" id="etendu-communes" autocomplete="off"
-            aria-describedby="etendu-communes-limite" />
-        Les communes
-      </label>
-      <p id="etendu-communes-limite">Une commune n'est lue que derrière une préposition (« à », « de »…) ou un code postal.</p>
-    </div>
-  </fieldset>
-
-  <details class="personnes" id="personnes">
-    <summary>Personnes connues (facultatif)</summary>
-    <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
-    <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
-        aria-describedby="personnes-limite"></textarea>
-    <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
-    <p class="personnes-boutons">
-      <button type="button" id="personnes-fichier-btn">Charger un CSV…</button>
-      <button type="button" id="personnes-effacer">Effacer la liste</button>
-      <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
-    </p>
-    <p id="personnes-etat" role="status"></p>
-  </details>
-
-  <p id="texte-long" role="status"></p>
-
-  <div class="controls">
-    <label class="verif" for="verif-toggle">
-      <input type="checkbox" id="verif-toggle" autocomplete="off" />
-      Vérifier avant d'envoyer
-    </label>
-    <label class="verif" for="dates-toggle"
-        title="Exemple : « Mme X, 14/03/1958, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
-      <input type="checkbox" id="dates-toggle" autocomplete="off" />
-      Masquer les dates de naissance déduites d'un âge
-    </label>
-    <span class="au-bouton">
-      <button id="send-btn" type="button">Envoyer à l'IA</button>
-      <span id="attente-envoi" class="attente" aria-hidden="true"></span>
-    </span>
-  </div>
-
-  <div id="status" role="status"></div>
-  <div id="duree" role="timer"></div>
-  <div id="annulation" hidden><button id="annuler-analyse" type="button">Annuler l'analyse</button></div>
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
     <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
@@ -1120,6 +998,32 @@
       </span>
       <button id="apercu-annuler" type="button">Annuler</button>
     </div>
+  </section>
+
+  <section class="limites" id="limites" aria-labelledby="limites-titre">
+    <p class="limites-phrase">Écluse réduit le risque, il ne l'annule pas. Un nom de
+      famille seul peut passer, les images ne sont pas lues. Relisez toujours ce qui part.</p>
+    <details>
+    <summary>Le détail des limites</summary>
+    <h2 id="limites-titre">Ce qu'Écluse ne fait pas</h2>
+    <ul>
+      <li><strong>Fuite résiduelle.</strong> Écluse réduit le risque, il ne
+        l'annule pas : un nom, une adresse ou un identifiant peut rester en
+        clair, et l'estimation de ré-identification est un rapport, pas une
+        garantie. <span class="limites-ref" data-titre="Fuites résiduelles">LIMITES.md, fuites résiduelles</span></li>
+      <li><strong>Communes et lieux isolés.</strong> Une commune seule, une
+        profession ou une pathologie fréquente reste en clair : seule une
+        adresse complète est masquée. <span class="limites-ref" data-titre="3. Lieux et quasi-identifiants">LIMITES.md, § 3</span></li>
+      <li><strong>Images.</strong> Photos, scans, PDF-image et manuscrit ne
+        sont pas lus : ils sont refusés avec un motif, jamais lus.
+        <span class="limites-ref" data-titre="Ce qu&#39;Écluse ne lit pas (formats)">LIMITES.md, formats</span></li>
+      <li><strong>Restauration avec un vrai LLM.</strong> Elle n'a pas été
+        mesurée avec un vrai LLM : un jeton réécrit par le modèle est signalé,
+        pas toujours restauré. <span class="limites-ref" data-titre="Restauration">LIMITES.md, restauration</span></li>
+    </ul>
+    <p class="limites-pied">Liste non exhaustive : le détail fait foi dans
+      LIMITES.md.</p>
+    </details>
   </section>
 
   <div class="legend" id="legend"></div>
@@ -1183,6 +1087,89 @@
       </div>
     </section>
   </div>
+
+  <section class="reglages" aria-labelledby="reglages-titre">
+    <h2 id="reglages-titre">Réglages</h2>
+    <div class="controls">
+      <label class="verif" for="verif-toggle">
+        <input type="checkbox" id="verif-toggle" autocomplete="off" />
+        Vérifier avant d'envoyer
+      </label>
+      <label class="verif" for="dates-toggle"
+          title="Exemple : « Mme X, 14/03/1958, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
+        <input type="checkbox" id="dates-toggle" autocomplete="off" />
+        Masquer les dates de naissance déduites d'un âge
+      </label>
+    </div>
+
+  <fieldset class="etendu">
+    <legend>Masquer en plus (le texte devient moins lisible pour le modèle)</legend>
+    <div class="etendu-choix">
+      <label class="verif" for="etendu-dates">
+        <input type="checkbox" id="etendu-dates" autocomplete="off"
+            aria-describedby="etendu-dates-limite" />
+        Les dates écrites
+      </label>
+      <p id="etendu-dates-limite">Les mois et les jours seuls (« en juin », « le 20 ») restent lisibles.</p>
+    </div>
+    <div class="etendu-choix">
+      <label class="verif" for="etendu-communes">
+        <input type="checkbox" id="etendu-communes" autocomplete="off"
+            aria-describedby="etendu-communes-limite" />
+        Les communes
+      </label>
+      <p id="etendu-communes-limite">Une commune n'est lue que derrière une préposition (« à », « de »…) ou un code postal.</p>
+    </div>
+  </fieldset>
+
+  <details class="personnes" id="personnes">
+    <summary>Personnes connues (facultatif)</summary>
+    <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
+    <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
+        aria-describedby="personnes-limite"></textarea>
+    <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
+    <p class="personnes-boutons">
+      <button type="button" id="personnes-fichier-btn">Charger un CSV…</button>
+      <button type="button" id="personnes-effacer">Effacer la liste</button>
+      <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
+    </p>
+    <p id="personnes-etat" role="status"></p>
+  </details>
+
+  <div class="dial-field">
+    <div class="dial-head">
+      <span id="dial-label">LLM cible</span>
+      <button type="button" id="settings-btn">⚙ Paramètres</button>
+    </div>
+    <div class="dial" id="dial">
+      <div class="dial-ring"></div>
+      <div class="dial-knob" id="dial-knob" role="slider" tabindex="0"
+           aria-labelledby="dial-label" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+      <div class="dial-center" id="dial-center"></div>
+    </div>
+    <span class="llm-hint" id="llm-hint"></span>
+  </div>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Paramètres d'Écluse — LLM cibles</h2>
+    <p class="llm-hint">
+      Tous les modèles sont définis ici ; cochez ceux qui apparaissent sur la
+      molette (<span id="settings-max"></span> au plus). Les clés ne se saisissent
+      jamais ici : elles restent dans les variables d'environnement du serveur,
+      dont seul le nom est indiqué.
+    </p>
+    <div id="settings-list"></div>
+    <p id="settings-error" role="alert"></p>
+    <div class="settings-buttons">
+      <button type="button" id="settings-add">+ Ajouter un modèle</button>
+      <span>
+        <button type="button" id="settings-cancel">Annuler</button>
+        <button type="button" id="settings-save">Enregistrer</button>
+      </span>
+    </div>
+  </dialog>
+
+  </section>
 
   <section class="export-session" id="export-session" aria-label="Export de la session">
     <p><strong>Session de démonstration</strong> (données synthétiques, seuil d'agrégation abaissé à 1 pour la démonstration).
@@ -1345,7 +1332,7 @@
   function setBusy(busy) {
     if (busy) effaceRefusDepot();
     document.getElementById('send-btn').disabled = busy;
-    document.querySelectorAll('#samples-btns button').forEach((b) => { b.disabled = busy; });
+    document.getElementById('samples-btns').disabled = busy;
     document.getElementById('apercu-envoyer').disabled = busy;
     document.getElementById('dates-toggle').disabled = busy;
     FAMILLES_ETENDUES.forEach((f) => { document.getElementById('etendu-' + f).disabled = busy; });
@@ -1867,6 +1854,11 @@
     // Après un aperçu, la réponse ne porte pas de comptes : on garde ceux de
     // l'aperçu.
     if (data.personnes) annoncePersonnes(data.personnes);
+    // Les colonnes du haut ne disent plus « rien encore » une fois le texte
+    // parti ; P2-1617 les remplira.
+    ['sas-vide', 'ia-vide'].forEach((id) => {
+      document.getElementById(id).textContent = 'Envoyé. Le détail est plus bas, sous « Ce qui part vers l\'IA ».';
+    });
     setPanel('panel-original', highlightByOffsets(data.originalText, data.entities), false);
     setPanel('panel-masked', highlightTokens(data.maskedText), false);
     setPanel('panel-llm', rendreGras(highlightTokens(data.llmResponse)), false);
@@ -1969,14 +1961,12 @@
     try {
       const res = await fetch('/api/samples');
       samples = await res.json();
-      const zone = document.getElementById('samples-btns');
-      zone.innerHTML = '';
+      const liste = document.getElementById('samples-btns');
       samples.forEach((sample, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = 'Charger : ' + sample.title;
-        b.addEventListener('click', () => loadSample(i));
-        zone.appendChild(b);
+        const choix = document.createElement('option');
+        choix.value = String(i);
+        choix.textContent = sample.title;
+        liste.appendChild(choix);
       });
     } catch (e) {
       setStatus("Impossible de charger les documents d'exemple.", true);
@@ -2013,7 +2003,7 @@
 
   function majLibelleEnvoi() {
     const v = document.getElementById('verif-toggle').checked;
-    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : "Envoyer à l'IA";
+    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : 'Ouvrir la porte';
   }
 
   // Un long traitement ne montrait qu'un message immobile (P2-1076) : on
@@ -2141,7 +2131,7 @@
     document.getElementById('file-input').accept = lus.map(e => '.' + e).join(',');
     const cites = lus.filter(e => FORMATS_CITES.includes(e));
     document.getElementById('depot-phrase').textContent =
-      'Glissez-déposez un compte rendu (' + cites.map(e => '.' + e).join(', ') + '), ou';
+      'Formats lus (' + cites.map(e => '.' + e).join(', ') + '). Vous pouvez aussi glisser un fichier dans cette colonne.';
     const option = Array.isArray(etat.formatsEnOption) ? etat.formatsEnOption : [];
     // `.odt` et `.ods` portent le même nom : cité une fois.
     const noms = [...new Set(option.map(e => NOMS_FORMATS_OPTION[e]).filter(Boolean))];
@@ -2159,6 +2149,7 @@
       const etat = await (await fetch('/api/etat')).json();
       if (etat.referenceChargee) {
         zone.textContent = 'Référence chargée : prénoms INSEE, maladies rares, risque.';
+        zone.hidden = true;
       } else {
         zone.innerHTML = '<strong>⚠ Référence absente : prénoms INSEE, maladies rares et rapport de risque désactivés.</strong>';
       }
@@ -2875,7 +2866,7 @@
   }
 
   function setupDropzone() {
-    const dropzone = document.getElementById('dropzone');
+    const dropzone = document.getElementById('col-chez');
     const fileInput = document.getElementById('file-input');
 
     document.getElementById('browse-btn').addEventListener('click', () => {
@@ -2922,6 +2913,11 @@
     });
   }
 
+  document.getElementById('samples-btns').addEventListener('change', (e) => {
+    if (e.target.value === '') return;
+    loadSample(Number(e.target.value));
+    e.target.value = '';
+  });
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
