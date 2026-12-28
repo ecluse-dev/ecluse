@@ -1708,7 +1708,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | P2-1640 | à faire |
 | P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
 | P2-1643 | mesure | Sixième corpus à l’aveugle : 400 phrases neuves du soin, du social, des ressources humaines et du droit | - | à faire |
-| P2-1644 | mesure | Corpus à l’aveugle P2-1307 et P2-1358 : ce qui reste en clair sur `main`, forme par forme | - | à faire |
+| P2-1644 | mesure | Corpus à l’aveugle P2-1307 et P2-1358 : ce qui reste en clair sur `main`, forme par forme | - | PR ouverte |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.

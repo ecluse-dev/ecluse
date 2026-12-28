@@ -1,0 +1,28 @@
+// Mesure P2-1644 : les deux corpus avec un `Dossier` par domaine, les textes
+// dans l'ordre. Chemin mesuré : `Ecluse.redact(texte, dossier: …)`. Écrit les
+// deux fichiers de textes et de passages pour les corpus passés en argument.
+//
+// Usage : dart --packages=.dart_tool/package_config.json p2-1644.dart \
+//   <corpus P2-1307 (jsonl)> <prédictions à écrire> <corpus P2-1358>
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main(List<String> args) async {
+  final dossiers = <String, Dossier>{};
+  final sortie = StringBuffer();
+  for (final l in File(args[0]).readAsLinesSync()) {
+    final d = jsonDecode(l) as Map<String, dynamic>;
+    final r = await Ecluse.redact(d['text'] as String,
+        dossier: dossiers.putIfAbsent(d['genre'] as String, Dossier.new));
+    final e = [
+      for (final e in r.entities) [e.type.name, e.start, e.end],
+    ];
+    sortie.writeln(jsonEncode({'id': d['id'], 'defaut': e, 'inclusion': e}));
+  }
+  File(args[1]).writeAsStringSync(sortie.toString());
+  for (final d in dossiers.values) {
+    d.fermer();
+  }
+}
