@@ -119,6 +119,7 @@ Chaque ligne a été rejouée.
 | LibreOffice | `classeur_exemple.ods`, « Envoyer » | les mêmes 10 éléments |
 | Word et PDF | `contrat.docx` puis `contrat.pdf` | 17 éléments, puis 18 (une adresse coupée par la mise en page devient deux jetons) ; pour le PDF : « Les métadonnées de ce PDF (auteur, titre…) ne sont pas lues ni masquées. » |
 | Nom composé, code, cases | texte B, cocher « Les dates écrites » et « Les communes », « Envoyer », puis **les décocher** | 5 éléments : 2 noms, 1 date, 1 commune, 1 secret ; les deux écritures du nom portent le même numéro ; « ⚠ Un secret … a été masqué » et « ⚠ 1 jeton non restauré » ; « lieu « PIN » » resté visible, une erreur (« Pin » est aussi une commune). Cases décochées : date et commune visibles, risque « non évaluable » |
+| Liste des personnes connues | recoller le courrier et sa consigne, déplier « Personnes connues », écrire `Tassvaux`, « Envoyer » ; puis « Effacer la liste » | 8 éléments au lieu de 7 : « Tassvaux » ne part plus. Dire : « la liste ne protège que les personnes qui y sont » (rejoué par le serveur, pas à la page) |
 | Un autre raté | texte C, « Envoyer » | « Aucun élément détecté. » ; **« Drouvier » reste en clair** : derrière « Tuteur », sans « Mme » ni « M. » et sans autre indice de formulaire |
 | Un refus sur un texte | coller les trois lignes du texte D, « Envoyer » | « Envoi refusé : un tableau de noms n'a pas pu être lu sans ambiguïté, rien n'a été envoyé. », puis quoi corriger ; les panneaux d'avant restent affichés |
 

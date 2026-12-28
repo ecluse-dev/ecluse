@@ -534,6 +534,14 @@ Future<Response> _handleProcess(
   final (annulationId, illisible) = _lireAnnulation(body);
   if (illisible != null) return illisible;
 
+  // Comme « datesDeduites » : le dossier de l'aperçu a déjà sa liste.
+  if (apercuId != null && body.containsKey('personnes')) {
+    return _errorResponse(400,
+        'Le champ « personnes » se choisit à l\'aperçu : refaire l\'aperçu.');
+  }
+  final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
+  if (refusPersonnes != null) return refusPersonnes;
+
   // LLM cible : celui demandé par la page, sinon la présélection. Un
   // identifiant inconnu est refusé plutôt que remplacé en silence : le
   // texte masqué ne doit pas partir chez un autre fournisseur que celui
@@ -567,7 +575,8 @@ Future<Response> _handleProcess(
           llm: choice?.client,
           datesDeduites: datesDeduites,
           etendu: etendu,
-          annulationId: annulationId);
+          annulationId: annulationId,
+          connus: personnes?.connus);
     } else {
       final DecisionApercu decision;
       final List<AjoutManuel> ajoutsConsigne;
@@ -613,6 +622,7 @@ Future<Response> _handleProcess(
           _encodeRisque(result.risque, expliqueAvec: redactService.reference),
       'simule': result.simule,
       if (choice != null) 'llm': choice.toJson(),
+      if (personnes != null) 'personnes': personnes.toJson(),
     });
   } on LlmError catch (error) {
     stdout.writeln("Écluse démo : erreur LLM ('${error.message}').");
@@ -635,6 +645,31 @@ Future<Response> _handleProcess(
   } on FilInterrompuException {
     return _refusInterrompu(redactService);
   }
+}
+
+/// Refus d'une liste de personnes connues trop longue ou illisible. Fixe :
+/// jamais une ligne de la liste.
+const String _personnesIllisibles =
+    'Champ « personnes » illisible (texte attendu, une personne par ligne).';
+const String messagePersonnesTropLongues =
+    'Liste des personnes connues de plus de 100 000 caractères : refusée en '
+    'entier, rien n\'a été envoyé. Réduisez la liste aux personnes du document.';
+
+/// Liste des personnes connues (P2-1561) : `(null, null)` si la demande n'en
+/// porte pas, `(null, refus)` si elle ne peut pas être prise en entier.
+Future<(PersonnesConnues?, Response?)> _lirePersonnes(
+    Map<String, dynamic> body, RedactService redactService) async {
+  if (!body.containsKey('personnes')) return (null, null);
+  final liste = body['personnes'];
+  if (liste is! String) {
+    return (null, _errorResponse(400, _personnesIllisibles));
+  }
+  if (liste.length > maxCaracteresPersonnes) {
+    stdout.writeln('Écluse démo : requête refusée (liste trop longue).');
+    await redactService.journaliseRefusSansLecture(motif: AuditReason.tooLarge);
+    return (null, _errorResponse(413, messagePersonnesTropLongues));
+  }
+  return (PersonnesConnues.lit(liste), null);
 }
 
 const String _datesDeduitesIllisible =
@@ -789,12 +824,15 @@ Future<Response> _handleApercu(
   if (etendu == null) return _errorResponse(400, _etenduIllisible);
   final (annulationId, illisible) = _lireAnnulation(body);
   if (illisible != null) return illisible;
+  final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
+  if (refusPersonnes != null) return refusPersonnes;
   try {
     final r = await redactService.propose(text,
         instruction: instruction,
         datesDeduites: datesDeduites,
         etendu: etendu,
-        annulationId: annulationId);
+        annulationId: annulationId,
+        connus: personnes?.connus);
     final p = r.proposition;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
@@ -828,6 +866,7 @@ Future<Response> _handleApercu(
         ],
       },
       'risque': _encodeRisque(p.risque),
+      if (personnes != null) 'personnes': personnes.toJson(),
     });
   } on LlmError catch (error) {
     return _jsonResponse({'error': error.message});

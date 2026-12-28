@@ -5246,6 +5246,23 @@ l'application déclenche en la fournissant :
   distincts, une passe sur 397 documents prend environ trois fois plus de temps
   qu'avec 0 nom (voir `bench/ETAT.md`).
 
+**La liste dans la démo (P2-1561).** La page a un champ « Personnes connues »
+(une personne par ligne, ou un fichier CSV lu par le navigateur). La démo ne
+passe pas les lignes telles quelles : **chaque mot** devient une entrée (et la
+ligne entière, jusqu'à quatre mots), civilités, titres de colonne et particules
+seules mis à part ; un mot refusé (lettre seule, sigle en capitales) ou portant
+un chiffre ou « @ » est écarté seul et compté. Conséquences : tout autre mot
+d'un CSV (un service, une ville) est lui aussi masqué partout où il porte une
+majuscule, et une personne nommée comme une particule ou un titre de colonne
+(« Ben » à côté d'un autre mot, « Agent ») n'est pas retenue par ce mot. La
+liste part avec la demande, vit dans le fil d'analyse et disparaît avec lui ; ni
+disque, ni journal, ni message d'erreur. Elle reste dans le champ de la page
+jusqu'à « Effacer la liste » ou la fermeture de l'onglet. Au-delà de 100 000
+caractères, elle est refusée en entier. Le sas n'a pas ce champ. Mesuré sur les
+200 documents de P2-1358 par `/api/process` : 28 mots de noms sur 539 en clair
+sans liste, 0 avec la liste exacte du corpus, ce qui ne dit rien d'une liste
+imparfaite (P2-1562 : en minuscules la liste ne sert à rien).
+
 
 ### IBAN à clé fausse écrit en groupes inhabituels (P2-300, 26 novembre 2026)
 
