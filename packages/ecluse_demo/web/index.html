@@ -848,6 +848,11 @@
   .etendu-choix { flex: 1 1 14rem; }
   .etendu-choix .verif { min-height: 2rem; }
   .etendu-choix p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+  .personnes { margin: 0.6rem 0; }
+  .personnes summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
+  .personnes textarea { min-height: 6rem; }
+  .personnes p { margin: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
+  #personnes-etat:empty { margin: 0; }
   .apercu {
     border: 2px solid var(--teal); border-radius: 10px; background: var(--panel-bg);
     padding: 0.9rem 1rem; margin: 0.8rem 0;
@@ -1042,6 +1047,20 @@
       <p id="etendu-communes-limite">Une commune n'est lue que derrière une préposition (« à », « de »…) ou un code postal.</p>
     </div>
   </fieldset>
+
+  <details class="personnes" id="personnes">
+    <summary>Personnes connues (facultatif)</summary>
+    <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
+    <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
+        aria-describedby="personnes-limite"></textarea>
+    <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
+    <p class="personnes-boutons">
+      <button type="button" id="personnes-fichier-btn">Charger un CSV…</button>
+      <button type="button" id="personnes-effacer">Effacer la liste</button>
+      <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
+    </p>
+    <p id="personnes-etat" role="status"></p>
+  </details>
 
   <p id="texte-long" role="status"></p>
 
@@ -1845,6 +1864,9 @@
   };
 
   function renderResult(data) {
+    // Après un aperçu, la réponse ne porte pas de comptes : on garde ceux de
+    // l'aperçu.
+    if (data.personnes) annoncePersonnes(data.personnes);
     setPanel('panel-original', highlightByOffsets(data.originalText, data.entities), false);
     setPanel('panel-masked', highlightTokens(data.maskedText), false);
     setPanel('panel-llm', rendreGras(highlightTokens(data.llmResponse)), false);
@@ -2170,17 +2192,78 @@
   }
 
   // Option « date + âge » (P2-488) : transmise seulement si la case est cochée.
+  // Texte du dernier PDF déposé, tel qu'il a été lu (P2-1582) : tant que le
+  // champ le porte, un tableau refusé appelle un autre conseil.
+  let texteDuPdf = null;
+
+  // Partent aussi : la case « date + âge » et l'origine « pdf ».
   function optionDates() {
-    return document.getElementById('dates-toggle').checked ? { datesDeduites: true } : {};
+    const depuisPdf = texteDuPdf !== null &&
+      document.getElementById('free-text').value === texteDuPdf;
+    return { ...(document.getElementById('dates-toggle').checked ? { datesDeduites: true } : {}),
+      ...(depuisPdf ? { origine: 'pdf' } : {}) };
   }
 
-  // Cases du masquage étendu (P2-1037) : rien n'est envoyé si aucune n'est
-  // cochée.
+  // Cases du masquage étendu (P2-1037) et liste des personnes connues
+  // (P2-1561) : rien n'est envoyé si aucune case n'est cochée ni rien saisi.
   const FAMILLES_ETENDUES = ['dates', 'communes'];
 
   function optionEtendu() {
     const choisies = FAMILLES_ETENDUES.filter((f) => document.getElementById('etendu-' + f).checked);
-    return choisies.length ? { etendu: choisies } : {};
+    return { ...(choisies.length ? { etendu: choisies } : {}), ...optionPersonnes() };
+  }
+
+  // Personnes connues (P2-1561) : envoyées avec la demande, jamais gardées par
+  // la page hors de ce champ (ni stockage du navigateur, ni nom de fichier).
+  function optionPersonnes() {
+    const liste = document.getElementById('personnes-liste').value;
+    return liste.trim() ? { personnes: liste } : {};
+  }
+
+  function direPersonnes(message) {
+    document.getElementById('personnes-etat').textContent = message;
+  }
+
+  // Ce que le serveur a pris de la liste : deux comptes, jamais un nom.
+  function annoncePersonnes(comptes) {
+    if (!comptes) return direPersonnes('');
+    direPersonnes(`Liste : ${comptes.retenus} écriture(s) de nom prise(s), ${comptes.ecartes} mot(s) écarté(s) (lettre seule, sigle, chiffre).`
+      + (comptes.retenus ? '' : ' Aucune entrée utilisable : la liste n\'a rien ajouté.'));
+  }
+
+  function listeModifiee() {
+    direPersonnes('');
+    if (apercu) { fermerApercu(); setStatus('Liste modifiée : refaire l\'aperçu.'); }
+  }
+
+  // Un CSV d'Excel est souvent en Windows-1252 : lu en UTF-8, ses accents
+  // seraient perdus et les noms ne correspondraient plus.
+  function decodeListe(octets) {
+    const utf16 = octets[0] === 0xFF && octets[1] === 0xFE ? 'utf-16le'
+      : octets[0] === 0xFE && octets[1] === 0xFF ? 'utf-16be' : null;
+    if (utf16) return new TextDecoder(utf16).decode(octets);
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(octets);
+    } catch (e) {
+      return new TextDecoder('windows-1252').decode(octets);
+    }
+  }
+
+  async function chargerListe(file) {
+    let texte = null;
+    try {
+      if (file.size <= 1024 * 1024) {
+        texte = decodeListe(new Uint8Array(await file.arrayBuffer()));
+      }
+    } catch (e) {
+      texte = null;
+    }
+    if (texte === null || texte.includes('\u0000') || texte.startsWith('PK') || texte.startsWith('%PDF')) {
+      direPersonnes('Fichier refusé : ce n\'est pas un CSV lisible de moins de 1 Mio. La liste affichée n\'a pas changé. Enregistrez le tableur en CSV.');
+      return;
+    }
+    document.getElementById('personnes-liste').value = texte;
+    listeModifiee();
   }
 
   async function ouvrirApercu() {
@@ -2202,7 +2285,7 @@
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { setStatus(data.error, true); return; }
-      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], decochees: new Set(), avertissement: null, enAttente: false };
+      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], decochees: new Set(), avertissement: null, enAttente: false, personnes: data.personnes };
       setStatus('');
       renderApercu();
       renderApercuRisque(data.risque);
@@ -2368,6 +2451,7 @@
   }
 
   function renderApercu() {
+    annoncePersonnes(apercu.personnes);
     dessineZone('apercu-texte', apercu.texte, segmentsApercu(apercu.entites, apercu.ajouts));
     ajusteColonnes(document.getElementById('apercu-texte'));
     dessineZone('apercu-consigne', apercu.consigne, segmentsApercu(apercu.entitesConsigne, apercu.ajoutsConsigne));
@@ -2778,6 +2862,7 @@
       formatDepose = data.format;
       ajusteColonnes(document.getElementById('free-text'));
       invalideApercuTexteRemplace();
+      texteDuPdf = data.format === 'pdf' ? document.getElementById('free-text').value : null;
       document.getElementById('dropzone-filename').textContent =
         `Fichier chargé : ${file.name}`;
       afficheAvertissementsIngestion(data.avertissements);
@@ -2855,6 +2940,18 @@
       renderLegend();
       if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
     });
+  });
+  document.getElementById('personnes-liste').addEventListener('input', listeModifiee);
+  document.getElementById('personnes-fichier-btn').addEventListener('click',
+    () => document.getElementById('personnes-fichier').click());
+  document.getElementById('personnes-fichier').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) chargerListe(file);
+  });
+  document.getElementById('personnes-effacer').addEventListener('click', () => {
+    document.getElementById('personnes-liste').value = '';
+    listeModifiee();
   });
   document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu, 'attente-apercu'));
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);

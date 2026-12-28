@@ -140,6 +140,113 @@ final class _Annulable {
   }
 }
 
+/// Nombre de caractères au-delà duquel une liste de personnes connues est
+/// refusée : environ 4 000 lignes « Prénom Nom ».
+const int maxCaracteresPersonnes = 100000;
+
+/// La liste des personnes connues (P2-1561), prête pour un dossier. Aucune
+/// valeur n'est gardée hors de [connus] : le reste ne porte que des comptes.
+final class PersonnesConnues {
+  const PersonnesConnues._(this.connus, this.ecartes);
+
+  /// `null` quand la liste ne contient aucun mot utilisable.
+  final PatronymesConnus? connus;
+
+  /// Mots écartés : une lettre, sigle en capitales, ou contenant un chiffre
+  /// ou « @ ». Les civilités, particules et titres de colonne ne comptent pas.
+  final int ecartes;
+
+  Map<String, int> toJson() =>
+      {'retenus': connus?.length ?? 0, 'ecartes': ecartes};
+
+  /// Une personne par ligne, ou des lignes de CSV. **Chaque mot compte**
+  /// (P2-1574) : avec la seule entrée « Julie Zorbanec », « Zorbanec » écrit
+  /// seul resterait en clair. L'entrée entière est gardée aussi, pour les noms
+  /// à particule (« Le Goff »). Chaque mot est validé seul : un refus n'écarte
+  /// que lui.
+  static PersonnesConnues lit(String liste) {
+    final retenus = <String>{};
+    var ecartes = 0;
+    bool retient(String entree) {
+      // Seuls un mot d'une lettre ou en capitales peuvent être refusés : les
+      // autres ne sont pas essayés un à un, une liste de 1 000 lignes suffit à
+      // le sentir.
+      if (entree.length < 2 || entree == entree.toUpperCase()) {
+        try {
+          PatronymesConnus([entree]).vider();
+        } on PatronymesRefusesException {
+          return false;
+        }
+      }
+      retenus.add(entree);
+      return true;
+    }
+
+    for (final ligne in liste.split(RegExp(r'[\r\n]+'))) {
+      final mots = <String>[];
+      for (final brut in ligne.split(RegExp(r'[\s;,|/"«»()\[\]:]+'))) {
+        final mot = brut.replaceAll(_bords, '');
+        if (mot.isEmpty) continue;
+        final bas = mot.toLowerCase();
+        if (_civilites.contains(bas) || _titresDeColonne.contains(bas)) {
+          continue;
+        }
+        if (_chiffreOuArobase.hasMatch(mot)) {
+          ecartes++;
+          continue;
+        }
+        mots.add(mot);
+      }
+      if (mots.length > 1 && mots.length <= PatronymesConnus.motsMax) {
+        for (final entree in _apostrophes(mots.join(' '))) {
+          retient(entree);
+        }
+      }
+      for (final mot in mots) {
+        if (mots.length > 1 && _particules.contains(mot.toLowerCase())) {
+          continue;
+        }
+        final elision = _particuleElidee.firstMatch(mot);
+        final formes = [
+          ..._apostrophes(mot),
+          if (elision != null) mot.substring(elision.end),
+        ];
+        var retenu = false;
+        for (final forme in formes) {
+          retenu = retient(forme) || retenu;
+        }
+        if (!retenu) ecartes++;
+      }
+    }
+    return PersonnesConnues._(
+        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes);
+  }
+
+  /// Le texte peut écrire « O’ » là où la liste écrit « O' », et l'inverse.
+  static Iterable<String> _apostrophes(String mot) =>
+      mot.contains("'") || mot.contains('’')
+          ? {mot, mot.replaceAll('’', "'"), mot.replaceAll("'", '’')}
+          : [mot];
+
+  static final RegExp _bords =
+      RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
+  static final RegExp _chiffreOuArobase = RegExp(r'[\p{N}@]', unicode: true);
+  static final RegExp _particuleElidee = RegExp(r"^[dlDL]['’]");
+
+  static const Set<String> _particules = {
+    'de', 'du', 'des', 'la', 'le', 'les', 'd', 'l', 'von', 'van', 'den', //
+    'der', 'ben',
+  };
+  static const Set<String> _civilites = {
+    'm', 'mr', 'mme', 'mmes', 'mlle', 'monsieur', 'madame', 'mademoiselle', //
+    'dr', 'docteur', 'pr', 'me', 'maître',
+  };
+  static const Set<String> _titresDeColonne = {
+    'nom', 'noms', 'prénom', 'prénoms', 'prenom', 'prenoms', 'patient', //
+    'patiente', 'résident', 'résidente', 'agent', 'personne', 'civilité',
+  };
+}
+
 /// Orchestre le trajet complet : masquage local, appel LLM, restauration
 /// locale. La table de correspondance jeton ↔ valeur réelle (`mapping`)
 /// ne sort jamais de cette méthode.
@@ -154,8 +261,20 @@ final class RedactService {
   })  : apercus = apercus ?? ApercuStore(),
         _horloge = horloge ?? DateTime.now,
         _numerotationDecalee = numerotationDecalee {
-    unawaited(_prepareReserve());
+    // Tables pas encore chargées : la copie serait vide. La première réserve
+    // est alors préparée après la première réponse.
+    if (_tables.$1) unawaited(_prepareReserve());
   }
+
+  /// Ce qui est chargé dans la référence. Un fil préparé garde la copie de
+  /// l'instant de sa préparation : si cet état a changé, il ne sert pas.
+  /// Les tables du score n'ont pas d'indicateur : `preload` se fait avant le
+  /// chargement du catalogue des maladies rares.
+  (bool, bool) get _tables => (
+        reference?.rareDiseases.isLoaded ?? false,
+        reference?.firstNameFrequencies.isLoaded ?? false,
+      );
+  (bool, bool)? _tablesDeLaReserve;
 
   /// Le fil préparé pour la prochaine requête (P2-1581), s'il est prêt.
   FilAnalyse? _reserve;
@@ -180,6 +299,8 @@ final class RedactService {
     if (_arrete || reference == null || _reserve != null) return Future.value();
     return _preparation ??= () async {
       try {
+        // Lu avant la préparation, qui copie la référence à son lancement.
+        _tablesDeLaReserve = _tables;
         final fil = await FilAnalyse.prepare(reference);
         if (_arrete) {
           fil.fermer();
@@ -264,7 +385,8 @@ final class RedactService {
   /// l'horloge n'est pas lue et la règle « date + âge » reste inactive.
   /// Désactivée par défaut : elle masque trop de dates qui ne sont pas des
   /// naissances (décision 94, P2-488).
-  Future<FilAnalyse> _ouvreFil({required bool datesDeduites}) async {
+  Future<FilAnalyse> _ouvreFil(
+      {required bool datesDeduites, PatronymesConnus? connus}) async {
     final jour = datesDeduites ? _horloge() : null;
     final alea = _numerotationDecalee;
     final date = jour == null ? null : (jour.year, jour.month, jour.day);
@@ -275,12 +397,16 @@ final class RedactService {
           dateDeReference: date,
           graineTexte: graineTexte,
           graineConsigne: graineConsigne,
+          connus: connus,
         );
     final pret = _reserve;
     _reserve = null;
     if (pret != null && !pret.estFerme) {
-      await pret.sert(contexte(null));
-      return pret;
+      if (_tablesDeLaReserve == _tables) {
+        await pret.sert(contexte(null));
+        return pret;
+      }
+      pret.fermer();
     }
     return FilAnalyse.ouvre(contexte(reference));
   }
@@ -384,6 +510,9 @@ final class RedactService {
   ///
   /// [etendu] : familles du masquage étendu (P2-1037), aucune par défaut ;
   /// elles valent pour le texte et pour la consigne, qui part elle aussi.
+  ///
+  /// [connus] : personnes connues de l'utilisateur (P2-1561), pour ce seul
+  /// envoi.
   Future<ProcessResult> process(
     String text, {
     required String instruction,
@@ -391,6 +520,7 @@ final class RedactService {
     bool datesDeduites = false,
     Set<FamilleEtendue> etendu = const {},
     String? annulationId,
+    PatronymesConnus? connus,
   }) async {
     // Le texte et la consigne sont masqués séparément, dans un même
     // `Dossier` : une personne citée dans la consigne (« résume le cas de
@@ -405,7 +535,8 @@ final class RedactService {
     final analyse = _suit(annulationId);
     FilAnalyse? fil;
     try {
-      fil = analyse.fil = await _ouvreFil(datesDeduites: datesDeduites);
+      fil = analyse.fil =
+          await _ouvreFil(datesDeduites: datesDeduites, connus: connus);
       analyse.verifie();
       final redacted = await fil.demande(OrdreMasque(text, familles),
           journal: audit?.journal);
@@ -495,13 +626,15 @@ final class RedactService {
     bool datesDeduites = false,
     Set<FamilleEtendue> etendu = const {},
     String? annulationId,
+    PatronymesConnus? connus,
   }) async {
     await _refuseNul(text, instruction);
     final libere = await _place();
     final analyse = _suit(annulationId);
     FilAnalyse? fil;
     try {
-      fil = analyse.fil = await _ouvreFil(datesDeduites: datesDeduites);
+      fil = analyse.fil =
+          await _ouvreFil(datesDeduites: datesDeduites, connus: connus);
       analyse.verifie();
       final (proposition, consigne) = await fil.demande(OrdrePropose(
           text, instruction, Set<FamilleEtendue>.unmodifiable(etendu)));

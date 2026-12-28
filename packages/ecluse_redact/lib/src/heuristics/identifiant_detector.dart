@@ -586,6 +586,8 @@ final class IdentifiantDetector implements EntityDetector {
       '(?:passeport|permis$_h+de$_h+conduire|sécurité$_h+sociale|'
       'assurance$_h+(?:sociale|nationale|maladie)|titre$_h+de$_h+séjour|'
       '(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
+      // P2-1576 : « numéro étranger », « n° d’étranger », clé comprise.
+      '|$_libelleEtranger'
       '|passeport|permis$_h+de$_h+conduire|(?:carte|pièce)$_h+d[\'’]identité'
       // P2-1409 : « titre de séjour », « carte de séjour » sans « numéro ».
       '|(?:titre|carte)$_h+de$_h+s[ée]jour'
@@ -599,6 +601,11 @@ final class IdentifiantDetector implements EntityDetector {
       ')';
 
   static const String _joint = '(?:$_h|[_-])*';
+
+  static const String _libelleEtranger =
+      '(?:num[ée]ro|num\\.?|n[°º]|no\\.?)$_joint(?:d[\'’]$_h*)?[ée]tranger';
+  static final RegExp _numeroEtranger =
+      RegExp(_libelleEtranger, caseSensitive: false);
 
   static const String
       _valeurPiece = // Assurance nationale britannique, lettre finale comprise.
@@ -909,7 +916,14 @@ final class IdentifiantDetector implements EntityDetector {
       final brut = match.group(1)!;
       final valeur = brut.replaceFirst(_motEnTete, '');
       final debut = match.end - brut.length + (brut.length - valeur.length);
-      if (!_estUnePiece(text, debut, valeur)) continue;
+      // P2-1576 : dix chiffres derrière « numéro étranger » ne sont pas un
+      // montant suivi d'une année, même écrits « 566 506 1976 ».
+      final dixChiffres = _chiffres.allMatches(valeur).length == 10 &&
+          _numeroEtranger
+              .hasMatch(text.substring(match.start, match.end - brut.length));
+      if (!_estUnePiece(text, debut, valeur, montantPossible: !dixChiffres)) {
+        continue;
+      }
       trouves.add(DetectedEntity(
         type: EntityType.pieceIdentite,
         start: debut,
@@ -923,7 +937,8 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
-  static bool _estUnePiece(String text, int debut, String valeur) {
+  static bool _estUnePiece(String text, int debut, String valeur,
+      {bool montantPossible = true}) {
     final longueur = _alnum.allMatches(valeur).length;
     return longueur >= 6 &&
         longueur <= 24 &&
@@ -931,7 +946,7 @@ final class IdentifiantDetector implements EntityDetector {
         _ressembleAUnIdentifiant(valeur) &&
         !_formeDeDate.hasMatch(valeur) &&
         !_desAnnees.hasMatch(valeur) &&
-        !_estUnMontant(text, debut, valeur);
+        !(montantPossible && _estUnMontant(text, debut, valeur));
   }
 
   /// Numéro de compte lu à partir de [brut], qui finit à [fin] ; null s'il n'en

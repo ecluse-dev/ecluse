@@ -637,6 +637,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   clair** : le numéro sans libellé, derrière « récépissé », « visa » ou « carte
   de résident », ou séparé du libellé par une phrase sans « : » ni « est ».
   **Masqué à tort** : un autre nombre assez long écrit juste derrière le libellé.
+  **Numéro étranger** (P2-1576) : « numéro étranger », « n° d’étranger » sont lus
+  comme ces libellés ; un numéro de téléphone ou de commande écrit juste derrière
+  est masqué lui aussi (`[PIECE_IDENTITE_n]` s'il n'a pas d'autre type).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
@@ -1504,6 +1507,19 @@ Limites propres au PDF :
   (« DN », « DOB »), et des colonnes mal lues que l'extraction ne juge pas
   douteuses. Une lettre à deux colonnes qui remplit les trois conditions est
   refusée à tort.
+- **Dates de naissance sous un en-tête soudé** (P2-1577). Sans colonnes
+  douteuses, un PDF est aussi **refusé** quand une rangée d'au moins trois
+  cellules porte une date sous un en-tête de naissance qui ne la couvre pas :
+  libellé fondu avec son voisin, ou rangée d'un autre nombre de colonnes.
+  Passent encore : une rangée de deux cellules, des rangées sans tabulation,
+  une page suivante séparée par une ligne vide, un en-tête qui n'écrit que
+  « Naissance », « DN » ou « DOB » au milieu d'une cellule soudée. Refusé à
+  tort : un tableau lisible dont une rangée datée a un autre nombre de
+  colonnes que l'en-tête. Mesuré sur 120 plannings PDF inventés (graines 1523
+  et 9901) : Chromium, 463 dates de naissance sur 469 en clair avant, 18
+  documents lus qui sont maintenant refusés (60 refus sur 60, aucun planning
+  imprimé par ce navigateur n'est plus lu) ; LibreOffice, résultats
+  identiques.
 - **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
   reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
   autres formes de repli referment toujours le tableau. Mesuré sur trente
@@ -3234,7 +3250,10 @@ et, derrière un contexte anglais (« DOB », « Date of birth », « Birth date
 anglais. Tests d'abord (18 rouges) ; banc inchangé octet pour octet ; 617 tests ; coût linéaire.
 Le contexte de naissance reste obligatoire : « Rendez-vous le mardi 12 mars 1950 », « le 12 mars 50 » et
 « on 12 March 1950 the board met » ne sont pas des dates de naissance (7 contre-exemples testés).
-**Restent non détectées** : « 12-mars-1950 », les mois en chiffres romains (« 12.III.1950 »), une date
+Depuis P2-1575, « 12-mars-1950 » et « 12-sept.-1950 » sont lus derrière un libellé de naissance ou dans
+une colonne de naissance ; sans libellé, ils restent en clair. Les séparateurs mêlés (« 12/mars/1950 »,
+« 12-mars 1950 ») ne sont pas couverts par cette règle.
+**Restent non détectées** : les mois en chiffres romains (« 12.III.1950 »), une date
 écrite en toutes lettres (« douze mars mille neuf cent cinquante »), et une année seule.
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
@@ -4050,6 +4069,14 @@ qu'un patronyme en clair. **Limite de lecture** : la restauration reste exacte
 (chaque écriture a son jeton, `[NOM_1]` et `[NOM_1.2]`), mais le LLM voit le
 même numéro et croit à une seule personne. P2-401 réduit le cas « NOM, Prénom »
 suivi d'un verbe ; le reste est assumé.
+
+**Segments identiques (P2-1563).** Une mention qui répète exactement les mots
+d'une identité la rejoint, même si d'autres identités partielles la recoupent
+(« Julie », « M. Zorbel », puis deux fois « Julie Zorbel » : un seul numéro pour
+les deux dernières). Avant, chacune recevait un numéro neuf. Deux conséquences
+restent : deux personnes écrites avec les mêmes mots (même sexe ou sans
+civilité) partagent ce numéro ; « Julie », « M. Zorbel » et « Julie Zorbel »
+gardent trois numéros.
 
 Le texte restauré est donc octet-pour-octet identique à l'original pour les
 noms, **hors dossier** comme dans un dossier (voir ci-dessous).
@@ -5255,6 +5282,23 @@ l'application déclenche en la fournissant :
 - **Coût linéaire en la taille de la liste, à chaque pièce** : à 10 000 noms
   distincts, une passe sur 397 documents prend environ trois fois plus de temps
   qu'avec 0 nom (voir `bench/ETAT.md`).
+
+**La liste dans la démo (P2-1561).** La page a un champ « Personnes connues »
+(une personne par ligne, ou un fichier CSV lu par le navigateur). La démo ne
+passe pas les lignes telles quelles : **chaque mot** devient une entrée (et la
+ligne entière, jusqu'à quatre mots), civilités, titres de colonne et particules
+seules mis à part ; un mot refusé (lettre seule, sigle en capitales) ou portant
+un chiffre ou « @ » est écarté seul et compté. Conséquences : tout autre mot
+d'un CSV (un service, une ville) est lui aussi masqué partout où il porte une
+majuscule, et une personne nommée comme une particule ou un titre de colonne
+(« Ben » à côté d'un autre mot, « Agent ») n'est pas retenue par ce mot. La
+liste part avec la demande, vit dans le fil d'analyse et disparaît avec lui ; ni
+disque, ni journal, ni message d'erreur. Elle reste dans le champ de la page
+jusqu'à « Effacer la liste » ou la fermeture de l'onglet. Au-delà de 100 000
+caractères, elle est refusée en entier. Le sas n'a pas ce champ. Mesuré sur les
+200 documents de P2-1358 par `/api/process` : 28 mots de noms sur 539 en clair
+sans liste, 0 avec la liste exacte du corpus, ce qui ne dit rien d'une liste
+imparfaite (P2-1562 : en minuscules la liste ne sert à rien).
 
 
 ### IBAN à clé fausse écrit en groupes inhabituels (P2-300, 26 novembre 2026)

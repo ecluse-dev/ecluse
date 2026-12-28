@@ -3707,3 +3707,13 @@ restent révisables par le mainteneur.
     3. **Prénom seul** (P2-1569) : la fuite est dans « Prénom : … » en tête de ligne, 82 sur 200, les prénoms absents de la liste écrite. **Noms à apostrophe** (P2-1565) : même cause, P2-1586. **Numéros** (P2-1570) : une personne sur deux a plusieurs numéros quand le prénom ou le nom seul précède le nom complet ; P2-1563 corrige.
     4. **Sas et patronyme en minuscules** (P2-1583) : question posée au mainteneur, trois choix chiffrés.
     5. **Abandonnées après une deuxième sonde bloquante** : P2-1571 (les cinq souhaits lisibles), P2-1557 (liste de prénoms d’autres langues), P2-1498 (sigle devant une date). Les accords du mainteneur sur ces mots restent écrits, sans effet tant qu’aucune règle sûre n’existe. **P2-1531** : reprise en P2-1585.
+
+372. **28 décembre, 7 h 15 (décision du pilote, révisable par le mainteneur).** Liste des personnes dans la démo, spec du modèle local, PDF, dossier.
+    1. **La démo prend la liste des personnes connues** (P2-1561) : texte collé, une personne par ligne ; le serveur ne rend que deux comptes (retenues, écartées), jamais une valeur ; 100 000 caractères au plus.
+    2. **Spec du modèle local** (P2-1573, `agent/specs/P2-1573.md`), aucun code. Trois points : brancher un modèle par `detectors:` découvrirait du texte, il faut un paramètre neuf ; modèle et découpage en jetons font déjà 342,6 Mo ; la mesure du pilote n’est pas rejouable depuis le dépôt. Sept décisions sont demandées au mainteneur ; aucune tâche n’est lancée avant ses réponses.
+    3. **PDF** (P2-1577) : un PDF à en-tête soudé est refusé quand une date de naissance resterait lisible. Le message d’un tableau PDF refusé dit quoi faire (P2-1582).
+    4. **Dossier** (P2-1563) : une mention aux segments identiques rejoint son identité avant tout test d’ambiguïté ; « Julie Zorbel » garde un seul numéro.
+    5. **Dates de naissance** « 12-mars-1950 » derrière leur libellé (P2-1575) et **« Numéro étranger »** (P2-1576) : masqués.
+    6. **Surnoms** (P2-1580, #2224) : toujours pas fusionnée. Sa sonde est « à arbitrer » : un sigle écrit avec une seule capitale (« Ssiad », « Samu », « Ehpad »), un jour ou un mois placé devant « (Mme X) » est pris pour un surnom. À corriger par l’agent B dans la même PR.
+    7. **Plannings Word, Excel, CSV à graine neuve** (P2-1572) : mesure reçue, deux fiches (P2-1592, P2-1593).
+    8. **P2-1581** (#2236) : en conflit avec P2-1561 dans `redact_service.dart`, à remettre sur `main` par l’agent D.

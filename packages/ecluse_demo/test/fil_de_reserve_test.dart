@@ -64,4 +64,26 @@ void main() {
     expect(r.restoredText, contains('Zorbanec'));
     expect(fil.estFerme, isTrue);
   });
+
+  // Un fil préparé garde les tables telles qu'elles étaient à sa préparation.
+  for (final apresReserve in [false, true]) {
+    test(
+        'tables chargées après la création du service'
+        '${apresReserve ? ', réserve déjà prête' : ''} : la requête les voit',
+        () async {
+      final reference =
+          EcluseReference(fileAssets(assetsDir: '../ecluse_reference/assets'));
+      final tardif = RedactService(_Echo(), reference: reference);
+      addTearDown(tardif.arrete);
+      if (apresReserve) await tardif.reservePrete();
+      await reference.preload();
+      await reference.rareDiseases.load();
+      await reference.firstNameFrequencies.load();
+
+      final r = await tardif.process(
+          'Son frère est porteur d’une drépanocytose.',
+          instruction: 'Résume.');
+      expect(r.maskedText, isNot(contains('drépanocytose')));
+    });
+  }
 }
