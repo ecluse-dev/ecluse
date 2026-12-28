@@ -586,6 +586,8 @@ final class IdentifiantDetector implements EntityDetector {
       '(?:passeport|permis$_h+de$_h+conduire|sécurité$_h+sociale|'
       'assurance$_h+(?:sociale|nationale|maladie)|titre$_h+de$_h+séjour|'
       '(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
+      // P2-1576 : « numéro étranger », « n° d’étranger », clé comprise.
+      '|(?:num[ée]ro|num\\.?|n[°º]|no\\.?)$_joint(?:d[\'’]$_h*)?[ée]tranger'
       '|passeport|permis$_h+de$_h+conduire|(?:carte|pièce)$_h+d[\'’]identité'
       // P2-1409 : « titre de séjour », « carte de séjour » sans « numéro ».
       '|(?:titre|carte)$_h+de$_h+s[ée]jour'
