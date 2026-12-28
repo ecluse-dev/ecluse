@@ -7313,6 +7313,14 @@ chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à ma
 indice (« Ch 3 Siphon bouché » sort `Ch 3 [NOM_1] bouché` ; « Ch 34 Pyrexie » n'est plus masqué, rejoué le 26 décembre 2026) ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
 
+**Nom derrière une heure de relève (P2-1610).** « relève 21h : Zelgof dort », « 16h Zelgof fébrile » : le nom est masqué si
+l'heure suit « relève » ou ouvre la ligne (puce admise, ou après un point) et si un mot le suit que la chambre reconnaît
+(verbe, état, participe, « RAS »). **Restent en clair** : « 16h Zelgof » seul, « 16h Zelgof : » suivi d'autre chose, les suites
+« chute », « douleur », « à revoir » (83 et 70 sur 200 dans la mesure P2-1601, 184 et 139 avant), une heure au milieu d'une
+phrase (« De 8h à 16h Zelgof dort »), une ligne tout en minuscules, et les suites qui disent le sort d'un évènement
+(« annulé », « reporté », « présent », « a lieu »), même quand le mot est un nom. **Masqué à tort** : un mot d'agenda absent
+des listes du soin devant un verbe ou un participe d'un autre sens (« 14h Scrabble continue » sort `14h [NOM_1] continue`).
+
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
 un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
