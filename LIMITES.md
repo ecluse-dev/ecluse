@@ -677,8 +677,14 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 - **BIC** (P2-1008) : masqué (`[IDENTIFIANT_n]`) derrière « BIC », « SWIFT » ou
   « code banque international », ou à côté d'un IBAN du même pays. Un BIC n'a pas
   de clé de contrôle et a la forme d'un mot en capitales : seul dans une phrase,
-  écrit en minuscules, ou dans une colonne de tableau sans libellé sur sa ligne,
-  il reste en clair.
+  ou dans une colonne de tableau sans libellé sur sa ligne, il reste en clair.
+  **En minuscules** (P2-1637), il est lu derrière son libellé, d'un bloc
+  seulement. **Restent en clair** : écrit par groupes (« zzza fr pp »), en casse
+  mêlée, à côté d'un IBAN sans libellé, ou d'un pays autre que la France au fil
+  d'une phrase sans deux-points, « est » ni « n° ». **Masqués à tort** : un mot
+  de huit ou onze lettres sans accent qui porte un code pays en cinquième et
+  sixième position, derrière « BIC » ou « SWIFT », hors d'une courte liste
+  (« manquant », « bancaire », « transmis », « virement »…).
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
   la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;
