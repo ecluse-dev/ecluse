@@ -35,12 +35,17 @@ final class ContexteAnalyse {
     this.dateDeReference,
     this.graineTexte,
     this.graineConsigne,
+    this.connus,
   });
 
   final EcluseReference? reference;
   final (int, int, int)? dateDeReference;
   final int? graineTexte;
   final int? graineConsigne;
+
+  /// Personnes connues fournies avec la demande (P2-1561). Les dossiers du fil
+  /// en gardent leur copie, effacée avec lui.
+  final PatronymesConnus? connus;
 }
 
 /// Ce que la page montre d'une proposition. La `Proposition` elle-même est
@@ -357,6 +362,7 @@ final class _Etat {
         regle: RegleNoms.inclusion,
         dateDeReference: c.dateDeReference,
         numerotationDecalee: graine == null ? null : Random(graine),
+        patronymesConnus: c.connus,
       );
 
   final EcluseReference? reference;
