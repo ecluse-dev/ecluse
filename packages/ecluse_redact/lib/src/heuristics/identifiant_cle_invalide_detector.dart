@@ -83,11 +83,34 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// Un numéro coupé par un retour à la ligne (P2-1518), derrière son libellé
   /// seulement : trois chiffres au moins de chaque côté (« 123456789⏎12
   /// patients » n'en est pas un), et rien qui prolonge un nombre ou une date.
-  /// Huit au plus d'un côté (P2-1636) : 3 + 8 et 8 + 3 compris.
   static final RegExp _candidatRppsCoupe = RegExp(
-    '(?=$_d{3})$_d(?:$_sepChiffres$_d){2,7}$_h*\\r?\\n$_h*'
-    '$_d(?:$_sepChiffres$_d){2,7}(?![0-9])(?![/.,:][0-9])',
+    '(?=$_d{3})$_d(?:$_sepChiffres$_d){2,6}$_h*\\r?\\n$_h*'
+    '$_d(?:$_sepChiffres$_d){2,6}(?![0-9])(?![/.,:][0-9])',
   );
+
+  /// P2-1636 : 3 + 8 à 8 + 3, chaque moitié **au chiffre près**, onze en tout.
+  static final List<RegExp> _candidatsRppsCoupeExacts = [
+    for (var n = 3; n <= 8; n++)
+      RegExp(
+        '$_d(?:$_sepChiffres$_d){${n - 1}}$_h*\\r?\\n$_h*'
+        '$_d(?:$_sepChiffres$_d){${10 - n}}(?![0-9])(?![/.,:][0-9])',
+      ),
+  ];
+
+  /// Le numéro coupé qui commence en [debut], s'il fait onze chiffres.
+  static Match? _rppsCoupe(String text, int debut) {
+    final m = _candidatRppsCoupe.matchAsPrefix(text, debut);
+    if (m != null && m.group(0)!.replaceAll(_separators, '').length == 11) {
+      return m;
+    }
+    // À défaut seulement : une borne simplement élargie avalait le téléphone ou
+    // le compteur écrit après le numéro, qui repartait alors en clair.
+    for (final candidat in _candidatsRppsCoupeExacts) {
+      final exact = candidat.matchAsPrefix(text, debut);
+      if (exact != null) return exact;
+    }
+    return null;
+  }
 
   /// Libellés forts d'un NIR : le sigle, « N° de sécurité sociale », «
   /// numéro de sécurité sociale », « numéro SS », « n° SS ».
@@ -336,11 +359,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       }
       var c = candidat.matchAsPrefix(text, sepMatch.end);
       if (rpps && (c == null || !_nonChiffreApres(text, c.end))) {
-        final coupe = _candidatRppsCoupe.matchAsPrefix(text, sepMatch.end);
-        if (coupe != null &&
-            coupe.group(0)!.replaceAll(_separators, '').length == 11) {
-          c = coupe;
-        }
+        c = _rppsCoupe(text, sepMatch.end) ?? c;
       }
       if (c == null) continue;
       final brut = c.group(0)!;

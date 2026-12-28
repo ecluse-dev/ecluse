@@ -58,4 +58,22 @@ void main() {
       expect(r.maskedText, t);
     }
   });
+
+  // Sonde de la PR : une borne élargie avalait le groupe écrit après le numéro.
+  test('un groupe de chiffres après la seconde moitié', () async {
+    for (final suite in [
+      '10000\n000001 06 39 98 00 00',
+      '100000\n00001 101 patients',
+      '1000\n0000001 2 sites',
+      '1000000\n0001 - 2026',
+      '100000\n00001 12 03 1950',
+      '100000\n00001 25 lits',
+      '100000\n00001 14 h',
+      '100\n00000001 06 39 98 00 00',
+      '10000000\n001 101 patients',
+    ]) {
+      final r = await Ecluse.redact('RPPS : $suite');
+      expect(r.maskedText, startsWith('RPPS : [RPPS_1]'), reason: suite);
+    }
+  });
 }
