@@ -1482,16 +1482,69 @@ final class AdresseDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     try {
-      return _avecColonnes(
+      return _sansCodesDePlanning(
           text,
-          _avecNumeroAvant(
+          _avecColonnes(
               text,
-              _sansCodes(text,
-                  _avecEtrangeres(text, _avecComplements(text, _lues(text))))));
+              _avecNumeroAvant(
+                  text,
+                  _sansCodes(
+                      text,
+                      _avecEtrangeres(
+                          text, _avecComplements(text, _lues(text)))))));
     } finally {
       // P2-1217 : les clés disent les départements des adresses lues.
       _communesLues.clear();
     }
+  }
+
+  /// Un code de planning d'au moins deux caractères. Une lettre seule (« J »,
+  /// « S ») n'en est pas un ici : c'est peut-être une initiale.
+  static const String _codeDePlanning =
+      '(?:matin|soir|nuit|jour(?:née)?|repos|formation|cong[ée]s?|ca|cp|rtt|rh'
+      '|rc|récup(?:ération)?|férié|astreinte|maladie|absente?|absence'
+      '|[mjsn][0-9])';
+
+  /// Cinq chiffres, au moins une tabulation, puis un code et rien d'autre.
+  static final RegExp _cinqChiffresPuisCode = RegExp(
+    '^[0-9]{5}[ \\u00A0\\u202F]*\\t[ \\t\\u00A0\\u202F]*$_codeDePlanning\$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Ce qui doit suivre : une autre cellule qui est un code ou un horaire
+  /// (« 7h-14h »), seule dans sa cellule.
+  static final RegExp _celluleDeCodeSuivante = RegExp(
+    '[ \\u00A0\\u202F]*\\t[ \\t\\u00A0\\u202F]*'
+    '(?:$_codeDePlanning|[0-9]{1,2}h(?:[0-9]{2})?[-–][0-9]{1,2}h(?:[0-9]{2})?)'
+    '(?=[ \\u00A0\\u202F]*(?:[\\t\\r\\n]|\$))',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// P2-1579 : sur un planning, « A92734⇥Soir⇥Nuit » est un matricule suivi de
+  /// codes, pas un code postal et sa commune. L'« adresse » est **raccourcie**
+  /// aux cinq chiffres, jamais écartée : sans colonne reconnue, elle seule les
+  /// masque (sonde de P2-1532, 42 régressions). Il faut **deux** codes dans
+  /// deux cellules qui se suivent : avec un seul, « Repos » ou « Jour » peut
+  /// être le patronyme d'une liste « matricule, nom, prénom ».
+  static List<DetectedEntity> _sansCodesDePlanning(
+      String text, List<DetectedEntity> entites) {
+    if (!text.contains('\t')) return entites;
+    return [
+      for (final e in entites)
+        if (_cinqChiffresPuisCode.hasMatch(e.value) &&
+            _celluleDeCodeSuivante.matchAsPrefix(text, e.end) != null)
+          DetectedEntity(
+            type: e.type,
+            start: e.start,
+            end: e.start + 5,
+            value: e.value.substring(0, 5),
+            confidence: e.confidence,
+          )
+        else
+          e,
+    ];
   }
 
   /// Numéro de voie coupé de sa voie par une fin de ligne (P2-1319). Ni une

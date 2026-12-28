@@ -7526,3 +7526,12 @@ avec des espaces. Derrière « NIR », « IBAN », « RPPS » ou « ADELI », la
 
 **Restent en clair** : un RPPS écrit ainsi **sans libellé** (la clé de Luhn prendrait une plage de nombres sur dix : 16
 masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans libellé ; le tiret cadratin.
+
+## Planning : matricule suivi de codes (P2-1579)
+
+« A92734⇥Soir⇥Nuit » : les cinq chiffres restent masqués, les codes restent lisibles. Il faut **deux cellules de code qui
+se suivent** (liste fermée de mots, « M1 », « J2 », ou un horaire « 7h-14h » en second).
+
+**Restent masqués à tort** : le code d'un planning d'un seul jour ; le premier code suivi d'une cellule vide jusqu'au
+bout de la ligne ou d'un mot hors liste ; les codes d'une seule lettre (« J », « S »), qui peuvent être des initiales.
+
