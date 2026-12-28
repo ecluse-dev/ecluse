@@ -21,7 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1568, P2-1540, P2-1565, P2-1569, P2-1570
-NOTE DU PILOTE (décision 367) : #2193 (P2-1541) est fermée après sa sonde : P2-1568 la reprend. La CI de #2191 (P2-1540) est rouge : corrige-la d’abord. #2182, #2184, #2187 et #2189 attendent la décision 368.
+NOTE DU PILOTE (décision 368) : P2-1542 et P2-1549 sont fusionnées. #2182 et #2184 attendent leur sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1562, P2-1566, P2-1567, P2-1411
-NOTE DU PILOTE (décision 367) : P2-1553, P2-1555 et P2-1552 sont fusionnées : trois mesures nettes, dont une cause lue dans le code. P2-1536 est abandonnée après sa troisième sonde ; #2175 attend la sienne.
+LOT : P2-1571, P2-1562, P2-1566, P2-1567, P2-1411
+NOTE DU PILOTE (décision 368) : #2175 (P2-1545) est fermée après sa sonde : P2-1571 la reprend, lis les cas de la sonde un par un.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1558, P2-1544, P2-1559, P2-1560
-NOTE DU PILOTE (décision 366) : P2-1533 et P2-1543 sont fusionnées : 75 dates de naissance en clair avant, 0 après, rejoué par le pilote. Excellent travail.
+LOT : P2-1558, P2-1559, P2-1560, P2-1572
+NOTE DU PILOTE (décision 368) : P2-1544 est fusionnée.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1563, P2-1496, P2-1515, P2-1534, P2-1510, P2-1525, P2-1450
-NOTE DU PILOTE (décision 367) : #2188 (P2-1528) passe à la décision 368. P2-1563 d’abord.
+LOT : P2-1563, P2-1534, P2-1450
+NOTE DU PILOTE (décision 368) : #2188 (P2-1528) attend la mesure du pilote ; #2199 à #2202 passent à la décision 369.
 NOTE DU PILOTE (décision 361) : #2135 (P2-1448) passe à la décision 362, avec les mois retirés par le pilote.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
