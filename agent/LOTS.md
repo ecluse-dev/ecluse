@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1579, P2-1565, P2-1569, P2-1570
-NOTE DU PILOTE (décision 369) : #2182 (P2-1532) est fermée après sa sonde (42 régressions) : P2-1579 la reprend. #2208 et #2191 passent à la décision 370.
+LOT : P2-1568, P2-1579, P2-1565, P2-1569, P2-1570
+NOTE DU PILOTE (décision 370) : P2-1540 est fusionnée. **#2208 (P2-1568) d’abord** : remets-la sur `main` (conflit avec P2-1540 dans `nir_detector.dart`), et corrige la phrase de `LIMITES.md` que la sonde dit trop large (premier chiffre 7 ou 8, nombre voisin, corse chiffre par chiffre).
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -123,7 +123,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT F
 LOT : P2-1573, P2-1415, P2-1416, P2-1417, P2-1395
-NOTE DU PILOTE (décision 369) : **P2-1573 d’abord** : le mainteneur attend cette spec. #2214 et #2216 passent à la décision 370.
+NOTE DU PILOTE (décision 370) : P2-1564 est fusionnée. **P2-1573 d’abord** : le mainteneur attend cette spec. #2214 attend sa sonde.
 NOTE DU PILOTE (décision 347) : P2-1418 et P2-1419 sont fusionnées : la première montre une promesse trop forte, P2-1452 la retire.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
 NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.

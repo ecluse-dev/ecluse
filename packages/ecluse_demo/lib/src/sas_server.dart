@@ -33,11 +33,13 @@ final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
 /// clair.
 ///
 /// La détection passe aussi par un [Dossier] gardé avec la session (P2-1313),
-/// qui apprend un nom seul lu par son contexte (« que Zebesque a chuté »). Il
-/// sert de **mémoire de détection seulement** : ses numéros ne sortent pas, la
-/// session numérote par valeur écrite. Avec ses numéros, une mention ambiguë
-/// (deux « Quorvaux ») en recevrait un nouveau à chaque message. Limite
-/// assumée : « Kowalski » seul reçoit un jeton distinct du nom complet.
+/// qui apprend un nom seul lu par son contexte (« que Zebesque a chuté »). La
+/// session numérote d'abord par valeur écrite : avec les seuls numéros du
+/// dossier, une mention ambiguë (deux « Quorvaux ») en recevrait un nouveau à
+/// chaque message. Une écriture nouvelle que le dossier reconnaît comme la
+/// même personne (« Julie Zorbel » après « Mme Julie Zorbel ») devient la
+/// variante suivante de son numéro de session (P2-1564). Limite assumée :
+/// « Kowalski » seul reçoit un jeton distinct du nom complet.
 final class SasSession {
   SasSession({
     bool datesDeduites = false,
@@ -87,6 +89,10 @@ final class SasSession {
   /// Dernier numéro de variante attribué par jeton de base de session.
   final Map<String, int> _variantesParBase = {};
 
+  /// Jeton de base `NOM` du dossier de la session → jeton de base de la
+  /// session (P2-1564). Des numéros seulement, aucune valeur.
+  final Map<String, String> _baseParDossier = {};
+
   /// Dernière utilisation (masquage ou restauration) : sert à l'expiration
   /// par inactivité de [SasStore].
   late DateTime lastUse;
@@ -108,6 +114,7 @@ final class SasSession {
     _valueByToken.clear();
     _tokenByIdentity.clear();
     _variantesParBase.clear();
+    _baseParDossier.clear();
     _patronymes.clear();
     _dossier?.fermer();
   }
@@ -120,7 +127,7 @@ final class SasSession {
     final result = await _masque(
         text, datesDeduites ? _horloge() : null, _patronymesConnus(), dossier);
     _garde(dossier);
-    return _attribue(result, text);
+    return _attribue(result, text, duDossier: identical(_dossier, dossier));
   }
 
   /// Attache [dossier] à la session après un masquage réussi : un texte refusé
@@ -310,9 +317,25 @@ final class SasSession {
     }
   }
 
+  /// Note à quel numéro de session correspond chaque numéro `NOM` du dossier.
+  /// Le premier lien reste : un numéro déjà montré ne change pas de personne.
+  void _retiensBases(Map<String, String> sessionTokenByLocal) {
+    final nom = entityTypeLabel(EntityType.nom);
+    for (final MapEntry(key: local, value: session)
+        in sessionTokenByLocal.entries) {
+      final duDossier = _tokenPattern.matchAsPrefix(local)!;
+      if (duDossier[1] != nom) continue;
+      _baseParDossier.putIfAbsent('[${nom}_${duDossier[2]}]',
+          () => '[${nom}_${_tokenPattern.matchAsPrefix(session)![2]}]');
+    }
+  }
+
   /// Remplace les jetons du moteur par ceux de la session. Synchrone : deux
-  /// prompts simultanés ne se mélangent pas.
-  ({String text, int entities}) _attribue(RedactResult result, String texte) {
+  /// prompts simultanés ne se mélangent pas. [duDossier] : [result] numérote
+  /// avec le dossier gardé par la session. De deux premiers messages simultanés,
+  /// un seul dossier est gardé ; les numéros de l'autre ne rattachent rien.
+  ({String text, int entities}) _attribue(RedactResult result, String texte,
+      {required bool duDossier}) {
     lastUse = _maintenant();
     for (final e in result.entities) {
       if (e.type != EntityType.nom) continue;
@@ -343,12 +366,12 @@ final class SasSession {
         });
         continue;
       }
-      // Variante : rattachée au numéro de sa base quand celle-ci est dans le
-      // même texte. Sinon (base lue dans un message précédent du dossier,
-      // P2-1313), numéro neuf : une écriture nouvelle d'une personne, comme
-      // entre deux messages avant le dossier.
+      // Variante : rattachée au numéro de sa base, lue dans le même texte ou
+      // dans un message précédent du dossier (P2-1564). Base inconnue de la
+      // session : numéro neuf.
       final baseLocale = '[${label}_${match.group(2)}]';
-      final jetonDeBase = sessionTokenByLocal[baseLocale];
+      final jetonDeBase = sessionTokenByLocal[baseLocale] ??
+          (duDossier ? _baseParDossier[baseLocale] : null);
       if (jetonDeBase == null) {
         sessionTokenByLocal[jeton] = _tokenByIdentity.putIfAbsent(identity, () {
           final token = '[${label}_${_numeros.suivant(label)}]';
@@ -370,6 +393,8 @@ final class SasSession {
         return token;
       });
     }
+
+    if (duDossier) _retiensBases(sessionTokenByLocal);
 
     // Une seule passe : pas d'enchaînement de remplacements
     // ([NOM_1] -> [NOM_2] -> [NOM_3]).
@@ -642,7 +667,8 @@ final class SasStore {
         ouverte?._patronymesConnus(),
         dossier);
     final session = sessionFor(id).._garde(dossier);
-    return session._attribue(result, text);
+    return session._attribue(result, text,
+        duDossier: identical(session._dossier, dossier));
   }
 
   /// Session existante, ou `null` : une restauration ne crée jamais de
