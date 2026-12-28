@@ -7489,12 +7489,13 @@ derrière « dit » ou « dite » (« Mme X, dite Nat ») et avec « surnommé(e
   qui est un mot courant ou une fonction, ou, devant une parenthèse seulement, certains noms de commune
   (« Besançon (Mme X) »), et le surnom **repris ailleurs** (« Nat a mal dormi ») : il
   n'est pas appris. Un surnom à côté d'un nom resté en clair n'est pas vu.
-- Masqué à tort (restaurable) : un mot qui n'est ni courant ni dans la liste fermée des fonctions,
-  à la même place (« Pavillon (Mme X) » serait lisible, « Valmorin (Mme X) », un lieu, ne le
-  serait pas). C'est fréquent devant une parenthèse : des étiquettes (« Tél », « Mail », « Née »), des
-  jours (« Jeudi »), des sigles en casse de titre (« Ssiad », « Ehpad ») et des communes à trait
-  d'union (« Saint-Claude », « Lons-le-Saunier ») sont masqués comme des noms (20 essais sur 20,
-  `Ecluse.redact`).
+- Masqué à tort (restaurable) : un mot qui n'est ni courant, ni dans la liste fermée des fonctions,
+  ni dans celle des jours, des mois, des sigles, des étiquettes et des mots relevés par la sonde
+  (décision 372), à la même place : un sigle, un service, un médicament ou un lieu absent de ces
+  listes (« Valmorin (Mme X) ») est masqué comme un nom. Ces listes ne couvrent que ce qui a été
+  essayé ; elles ne donnent pas un taux sur du texte réel.
+- Reste en clair en conséquence : un surnom égal à l'un de ces mots (« Mme X, dite Avril »), ou,
+  devant une parenthèse, au nom d'une commune à trait d'union.
 
 ### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
 

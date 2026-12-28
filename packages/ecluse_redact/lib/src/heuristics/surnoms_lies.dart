@@ -126,13 +126,42 @@ const _roles = {
   'salon', 'senior', 'taxi', 'usine', 'veille', 'vendeur', 'villa', //
 };
 
+/// Jours, mois, organismes, étiquettes de formulaire et mots rencontrés à la
+/// place d'un surnom par la sonde de #2224 (décision 372), sans accent. La
+/// liste est fermée : un mot qu'elle ignore reste masqué à tort.
+const _jamaisSurnom = {
+  // Jours, mois, fête.
+  'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+  'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+  'septembre', 'octobre', 'novembre', 'decembre', 'paques',
+  // Sigles et organismes écrits en casse de titre.
+  'samu', 'smur', 'savs', 'sessad', 'itep', 'cada', 'chrs', 'rh', 'drh',
+  'caf', 'cpam', 'cnam', 'cnav', 'cram', 'msa', 'urssaf', 'ars', 'ddets',
+  'dreets', 'ddcs', 'ofii', 'ase', 'pjj', 'pmi', 'cmp', 'cmpp', 'camsp',
+  // Étiquettes.
+  'tel', 'telephone', 'portable', 'mail', 'email', 'courriel', 'fax', 'nir',
+  'nee', 'ne', 'domicile', 'adresse', 'nom', 'prenom', 'signe', 'expediteur',
+  'destinataire',
+  // Mots d'usage, documents, services, produits et lieux.
+  'aie', 'alerte', 'valide', 'stop', 'clos', 'voir', 'arrive', 'presente',
+  'brouillon', 'devis', 'annexe', 'dossier', 'courrier', 'classeur',
+  'formulaire', 'protocole', 'logiciel', 'projet', 'regime', 'atelier',
+  'cerfa', 'netsoins', 'horizon', 'vitale', 'mixe', 'braden', 'scrabble',
+  'doliprane', 'lovenox', 'levothyrox', 'alzheimer', 'cardiologie',
+  'chirurgie', 'maternite', 'menuiserie', 'glycines', 'tilleuls', 'mimosas',
+  'planoise', 'palente', 'pont-de-roide', 'belle-fille', 'coordonnatrice',
+};
+
 /// Vrai si [mot] n'est pas un surnom : sigle, mot grammatical ou courant,
 /// fonction.
 bool _ordinaire(String mot) {
   final bas = mot.toLowerCase();
   // « JP » est un surnom ; « DRH » ou « AS » n'en sont pas.
   if (mot.length > 2 && mot == mot.toUpperCase()) return true;
-  if (mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot)) return true;
+  if (_jamaisSurnom.contains(_sansAccent(bas))) return true;
+  // Un sigle écrit avec la seule capitale initiale : « Ssiad », « Ehpad ».
+  // « Eva » reste un prénom, malgré l'échelle « EVA ».
+  if (bas != 'eva' && NameDetector.estSigleExclu(mot)) return true;
   return _roles.contains(bas) ||
       estMotCourant(_sansAccent(bas), aussiEs: true) ||
       estMotNeutre(bas) ||

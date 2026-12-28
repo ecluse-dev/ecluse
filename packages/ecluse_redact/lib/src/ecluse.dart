@@ -929,13 +929,21 @@ abstract final class Ecluse {
   static bool _estCommune(String mot) =>
       communesGrandes.contains(normName(mot)) ||
       _communesDUnMot.contains(normName(mot)) ||
-      _communesDUnMot.contains(normName(mot).replaceAll('-', ' '));
+      // « Saint-Claude », « Lons-le-Saunier » : un nom à trait d'union est
+      // cherché dans toutes les communes ([normName] l'écrit avec des espaces).
+      (mot.contains('-') && _communes.contains(normName(mot)));
 
-  /// Communes dont le nom est un seul mot, lues à la première demande.
-  static final Set<String> _communesDUnMot = {
+  /// Communes du référentiel, lues à la première demande.
+  static final Set<String> _communes = {
     for (final liste in communesParDepartement.values)
       for (final cle in liste.split('\n'))
-        if (cle.isNotEmpty && !cle.contains(' ')) cle,
+        if (cle.isNotEmpty) cle,
+  };
+
+  /// Communes dont le nom est un seul mot.
+  static final Set<String> _communesDUnMot = {
+    for (final cle in _communes)
+      if (!cle.contains(' ')) cle,
   };
 
   static Future<List<DetectedEntity>> _detecterAvecOe(

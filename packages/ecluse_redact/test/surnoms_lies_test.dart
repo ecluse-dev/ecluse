@@ -55,6 +55,20 @@ void main() {
       'M. Vastorin dit Bonjour.',
       'Mme Bresquin « RAS » ce matin.',
       'M. Vastorin, dit inapte au port de charges, change de poste.',
+      'Ssiad (Mme Bresquin) prévenu.',
+      'Ehpad (M. Vastorin) prévenu.',
+      'Samu (M. Vastorin) appelé.',
+      'Cpam (Mme Bresquin) relancée.',
+      'Jeudi (Mme Bresquin) sortie.',
+      'Août (M. Vastorin) absence.',
+      'Mme Bresquin « Mercredi » au planning.',
+      'Tél (M. Vastorin) rappeler.',
+      'Mail (Mme Bresquin) envoyé.',
+      'Devis (Mme Bresquin) envoyé.',
+      'Mme Bresquin « Alerte » à 8 h.',
+      'Saint-Claude (M. Vastorin) entretien.',
+      'Lons-le-Saunier (Mme Bresquin) entretien.',
+      'Pont-de-Roide (Mme Bresquin) entretien.',
     ];
     for (final t in temoins) {
       test(t, () async {
@@ -63,6 +77,17 @@ void main() {
             t.replaceAll(RegExp(r'(?:M\. |Mme )?(?:Bresquin|Vastorin)'), '§'));
       });
     }
+  });
+
+  test('un surnom à trait d\'union qui n\'est pas une commune reste masqué',
+      () async {
+    expect(await _masque('Jean-Mi (M. Vastorin) est sorti.'),
+        isNot(contains('Jean-Mi')));
+  });
+
+  test('« Eva » reste un prénom, malgré l\'échelle EVA', () async {
+    expect(
+        await _masque('Mme Bresquin, dite Eva, dort.'), isNot(contains('Eva')));
   });
 
   test('le surnom n\'est pas appris par le dossier', () async {
