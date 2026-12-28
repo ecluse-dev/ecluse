@@ -5209,9 +5209,19 @@ l'application déclenche en la fournissant :
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par
   une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
-  masqué dans un lieu homonyme (« Rue de La Fontaine »). Tout autre nom à
-  plusieurs mots ne correspond à rien (la liste l'accepte, jusqu'à quatre
-  mots) ; un pluriel, une faute ou une variante d'accent ne sont pas rattrapés.
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel, une faute ou
+  une variante d'accent ne sont pas rattrapés.
+- **Une entrée de plusieurs mots vaut aussi pour chacun (P2-1574).** « Julie
+  Zorbanec » ou « ZORBANEC Julie » (jusqu'à quatre mots) masquent « Zorbanec »
+  et « Julie » écrits seuls, avec leur coût : chaque mot de l'entrée qui est aussi
+  un mot courant ou une commune est masqué partout où il porte une majuscule
+  (« Julie Petit » masque « Petit déjeuner »), et « Saint » d'un nom « Saint
+  Martin » aussi. Ne sont pas retenus seuls : particules, civilités, titres,
+  « née », « épouse », initiales, mots d'une lettre et sigles exclus écrits en
+  capitales (une « EVA » d'une liste tout en capitales n'est donc pas rattrapée
+  seule). Une entrée faite de particules et d'un seul autre mot (« de La
+  Fontaine », « Le Gall ») reste cherchée en entier seulement : « Fontaine » écrit
+  sans sa particule n'est pas rattrapé par la liste.
 - **Deux noms de la liste côte à côte** (« Verdier Lenoir a confirmé ») donnent
   **un seul** jeton (une seule entité) ; une re-mention par un seul des deux noms
   reçoit une variante (`[NOM_1.2]`) et se restaure telle qu'écrite (P2-400).
