@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1580, P2-1588, P2-1589, P2-1590, P2-1411
-NOTE DU PILOTE (décision 372) : #2224 (P2-1580) reste ouverte : sa sonde montre que « Ssiad », « Samu », « Ehpad », un jour ou un mois devant « (Mme X) » sont pris pour des surnoms. Écarte les sigles à une capitale, les jours, les mois et les mots de la sonde, puis remets-la sur `main`.
+LOT : P2-1606, P2-1603, P2-1580, P2-1588, P2-1411
+NOTE DU PILOTE (décision 375) : P2-1589 et P2-1590 sont fusionnées : deux mesures qui chiffrent un vrai choix. #2224 attend une sonde sur sa dernière version.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1581, P2-1602
-NOTE DU PILOTE (décision 374) : P2-1591 est fusionnée : elle a trouvé la garde trop large de P2-1577, très utile.
+LOT : P2-1607, P2-1605, P2-1602
+NOTE DU PILOTE (décision 375) : P2-1581 est fusionnée : 267 ms, puis 21 ms. **P2-1607 d’abord** : le mainteneur veut une page utilisable et bien présentée avant tout. Remesure la mémoire sur `main` dans P2-1602.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
@@ -122,8 +122,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1415, P2-1416, P2-1417, P2-1395
-NOTE DU PILOTE (décision 372) : P2-1573 est fusionnée : spec excellente, le point 0.1 (un détecteur ajouté découvre du texte) évite une faute. Ses tâches attendent les réponses du mainteneur.
+LOT : P2-1604, P2-1415, P2-1416, P2-1417, P2-1395
+NOTE DU PILOTE (décision 375) : **P2-1604 d’abord** : le mainteneur a dit oui aux sept recommandations de ta spec.
 NOTE DU PILOTE (décision 347) : P2-1418 et P2-1419 sont fusionnées : la première montre une promesse trop forte, P2-1452 la retire.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
 NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.
