@@ -7580,3 +7580,11 @@ avec des espaces. Derrière « NIR », « IBAN », « RPPS » ou « ADELI », la
 
 **Restent en clair** : un RPPS écrit ainsi **sans libellé** (la clé de Luhn prendrait une plage de nombres sur dix : 16
 masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans libellé ; le tiret cadratin.
+
+## Prénom hors liste et nom en « M’ » ou « N’ » (P2-1586)
+
+« Mathéo N’Zorel » est masqué quand le patronyme s'élide devant une **consonne**, en casse de titre ou en capitales.
+
+**Restent en clair** : la paire prise dans une suite de prénoms (« Nadia Mathéo N’Zorel ») ou coupée par une tabulation,
+pour ne pas évincer la lecture qui apprend le nom au dossier ; devant une voyelle ou un h (« Mathéo N’Aït »), l'écriture se confond avec « me » et « ne » élidés ;
+le nom seul, sans civilité ; « N’Zorel Mathéo », nom puis prénom. « M’Sieur » et « M’Dame » ne sont pas lus comme des noms.
