@@ -327,7 +327,14 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{4}-\\d{2}-\\d{2}'
       // Date compacte JJMMAAAA (exports de logiciels), bornes de jour et de mois.
       '|(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\\d{2}(?!\\d)'
-      '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))';
+      '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))'
+      // « 12-mars-1950 » (P2-1575), exports de logiciels : un tiret des deux
+      // côtés du mois, et comme le reste seulement derrière un contexte.
+      '|\\d{1,2}(?:er|ᵉʳ)?$_tiret(?:${_months.join('|')})\\.?$_tiret'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))';
+
+  /// Trait d'union, ou sa forme insécable et typographique.
+  static const String _tiret = '[\\-\u2010\u2011]';
 
   static final RegExp _pattern = RegExp(
     '$_contexte$_sepContexte(?:$_jours)?($_formesDeDate)',
