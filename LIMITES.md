@@ -7549,7 +7549,7 @@ prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rang
 de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
 PDF produit par Word n'a été essayé.
 
-**Liste à matricules (P2-1558).** Une liste « Agent Matricule Lundi … » exportée en PDF perd des tabulations : le
+**Liste à matricules (P2-1558, repris en P2-1578).** Une liste « Agent Matricule Lundi … » exportée en PDF perd des tabulations : le
 matricule n'est alors plus lu comme une colonne. Les colonnes sont reconstituées si l'en-tête (« Agent », « Nom »,
 « Nom Prénom » ou « Salarié », puis « Matricule », puis au moins deux jours) et **toutes** les rangées jusqu'à la ligne
 vide s'y conforment : un nom, un matricule, un code de planning connu par jour (liste fermée : un remplaçant écrit dans
