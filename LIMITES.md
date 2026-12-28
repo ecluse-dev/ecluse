@@ -7535,3 +7535,7 @@ se suivent** (liste fermée de mots, « M1 », « J2 », ou un horaire « 7h-14h
 **Restent masqués à tort** : le code d'un planning d'un seul jour ; le premier code suivi d'une cellule vide jusqu'au
 bout de la ligne ou d'un mot hors liste ; les codes d'une seule lettre (« J », « S »), qui peuvent être des initiales.
 
+
+**Peut rester en clair** : dans une liste sans en-tête de nom, un patronyme qui est aussi un code (« Repos », « Jour »,
+« Matin »…) placé entre les cinq chiffres et une autre cellule de code (« 92734⇥Repos⇥Nuit », « 92734⇥Jour⇥RH⇥Julie »).
+Il était masqué comme « commune » avant P2-1579.
