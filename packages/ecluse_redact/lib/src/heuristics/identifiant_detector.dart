@@ -162,6 +162,73 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1434 : « Compte 1234567890 », « son compte est le … » restaient en
+  /// clair. « compte » seul désigne aussi une écriture comptable (huit chiffres
+  /// au plus) et un verbe : il faut dix chiffres, les quatre premiers d'un
+  /// tenant (« il compte 1 500 000 000 habitants » reste).
+  static final RegExp _compteNu = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])compte(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))?'
+    '$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '(?=[0-9]{4})($_valeurCompte)',
+    caseSensitive: false,
+  );
+
+  /// P2-1496 : « il compte 1500000000 habitants » est le verbe. Le nom porte
+  /// une capitale, ouvre la ligne ou suit une ponctuation, ou un déterminant.
+  static final RegExp _avantCompteNom = RegExp(
+    '(?:^|[\\n\\r\\t:;,.!?()\\[\\]|/•*>"«»=\\u001F–—-]|'
+    '(?<![A-Za-zÀ-ÿ])(?:le|son|mon|ton|ce|du|au|un|votre|notre|leur|de|ledit|'
+    'n[°º]|numéro|num\\.?))[ \\u00A0\\u202F]*\$',
+    caseSensitive: false,
+  );
+
+  static bool _compteEstUnNom(String text, int debut) {
+    if (text[debut] == 'C') return true;
+    final avant = text.substring(debut < 24 ? 0 : debut - 24, debut);
+    return _avantCompteNom.hasMatch(avant);
+  }
+
+  /// P2-1595 : « Total du compte : 1500000000 euros » est un montant.
+  static final RegExp _montantApres =
+      RegExp('^$_h*(?:€|euros?(?![A-Za-zÀ-ÿ]))', caseSensitive: false);
+
+  /// Un total rond ou un code comptable (« 6061000000 »), et non un compte.
+  static final RegExp _nombreRond =
+      RegExp('0(?:[^0-9A-Za-z]*0){5}[^0-9A-Za-z]*\$');
+  static final RegExp _annees =
+      RegExp('^(?:19|20)[0-9]{2}(?:$_h+(?:19|20)[0-9]{2})+\$');
+
+  /// « compte » verbe, devant dix chiffres ou plus, compte des choses au
+  /// pluriel : « habitants », « visites », « pas », « fois ». Les mots outils
+  /// finissant en s ou x, qui suivent aussi un numéro de compte, sont écartés.
+  static final RegExp _plurielApres = RegExp(
+      '^$_h+(?!(?:des|aux|dans|sous|sans|depuis|puis|mais|chez|dès|vers|après|'
+      'toujours|jamais|désormais|alors|ailleurs|plus|très|clos|ouverts?|'
+      'au[- ]dessus|ainsi|hors|envers|parmi)(?![A-Za-zÀ-ÿ]))'
+      '[a-zà-ÿ]+[sx](?![A-Za-zÀ-ÿ\'’-])');
+
+  /// Derrière « : », « n° » ou « est », c'est une étiquette, pas un verbe.
+  static final RegExp _compteEtiquete = RegExp(
+      '^compte$_h*(?:[:=#\u001F]|n[°º]|no\\.|numéro|est(?![A-Za-zÀ-ÿ]))',
+      caseSensitive: false);
+
+  static bool _nEstPasUnCompte(
+      String text, Match match, int debut, String valeur) {
+    final fin = debut + valeur.length;
+    final apres =
+        text.substring(fin, fin + 40 < text.length ? fin + 40 : text.length);
+    if (_montantApres.hasMatch(apres) ||
+        _nombreRond.hasMatch(valeur) ||
+        _annees.hasMatch(valeur)) {
+      return true;
+    }
+    return text[match.start] == 'c' &&
+        !_compteEtiquete.hasMatch(text.substring(match.start, debut)) &&
+        _plurielApres.hasMatch(apres);
+  }
+
   static final RegExp _motOutil =
       RegExp(r'^(?![A-Z]{2}[ \u00A0\u202F])[A-Za-z]{2}[ \u00A0\u202F]');
   static final RegExp _codePays = RegExp(r'^[A-Za-z]{2}[ \u00A0\u202F]');
@@ -1964,6 +2031,22 @@ final class IdentifiantDetector implements EntityDetector {
         end: debut + valeur.length,
         value: valeur,
         confidence: 0.6,
+      ));
+    }
+    for (final match in _compteNu.allMatches(text)) {
+      if (!_compteEstUnNom(text, match.start)) continue;
+      final compte = _compteLu(text, match.group(1)!, match.end);
+      if (compte == null) continue;
+      final (debut, valeur) = compte;
+      if (_chiffres.allMatches(valeur).length < 10) continue;
+      if (_nEstPasUnCompte(text, match, debut, valeur)) continue;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        // Sous tous les autres : un téléphone ou un NIR garde son type.
+        confidence: 0.25,
       ));
     }
     for (final match in _ibanTronque.allMatches(text)) {
