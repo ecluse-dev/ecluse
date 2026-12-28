@@ -1653,7 +1653,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1585 | code | Planning : un nom n’avale pas la cellule suivante, sans démasquer « Mme Julie Matin » (décision 371) | - | abandonnée (deuxième sonde bloquante sur le code derrière un nom) |
 | P2-1586 | code | Fuite : prénom hors liste et nom en « M’ » ou « N’ » devant une consonne (décision 371) | - | fusionnée |
 | P2-1587 | mesure | « Mot : » en tête de ligne : quels libellés sont aussi des prénoms de l’Insee (décision 371) | - | fusionnée |
-| P2-1588 | code | Surnoms : « N (S) » et le signe égal, avec une liste fermée de rôles écartés (décision 371) | - | à faire |
+| P2-1588 | code | Surnoms : « N (S) » et le signe égal, avec une liste fermée de rôles écartés (décision 371) | - | abandonnée (décision 383) |
 | P2-1589 | mesure | Dossier : le nom d’une paire lue par la table de l’Insee n’est pas retenu (décision 371) | - | fusionnée |
 | P2-1590 | mesure | Liste des personnes connues face aux noms en minuscules (décision 371) | - | fusionnée |
 | P2-1591 | mesure | Démo : les documents du scénario de dix minutes rejoués sur `main` (décision 371) | - | fusionnée |
@@ -1672,7 +1672,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | fusionnée |
 | P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | à faire |
 | P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | fusionnée |
-| P2-1608 | code | « Patient : J. Nom » : l’initiale et le nom derrière un rôle de la personne (mesure P2-1600) | - | fusionnée |
+| P2-1608 | code | « Patient : J. Nom » : l’initiale et le nom derrière un rôle de la personne (mesure P2-1600) | - | retirée (décision 383), reprise dans P2-1624 |
 | P2-1609 | code | « S. Quorvaux, T. Zelgof » : deux initiales qui se suivent dans l’alphabet ne font pas une liste lettrée (mesure P2-1600) | - | à faire |
 | P2-1610 | code | Relève : « relève 21h : Nom dort » lu comme « Ch 6 Nom dort » (mesure P2-1601) | - | à faire |
 | P2-1611 | code | Chambre : « Ch 6 Nom chute », « douleur », « à revoir » (mesure P2-1601) | P2-1610 | à faire |
@@ -1688,7 +1688,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | à faire |
 | P2-1622 | mesure | « Rôle : J. Nom » hors de la liste de P2-1608 : autres rôles, sans deux-points, en cellule de tableau | - | fusionnée |
 | P2-1623 | mesure | Patronyme seul derrière un lit, un box, un numéro de dossier ou de séjour | - | fusionnée |
-| P2-1624 | code | « Rôle : J. Nom » : trente autres rôles, deux-points exigé (mesure P2-1622) | P2-1608 | à faire |
+| P2-1624 | code | « Rôle : J. Nom » : trente autres rôles, deux-points exigé (mesure P2-1622) | - | à faire |
 | P2-1625 | code | « Rôle : J. Nom » derrière une tabulation, dans une cellule ou après un point-virgule (mesure P2-1622) | P2-1624 | à faire |
 | P2-1626 | code | « Box », « Séjour n° », « Dossier N » et « UF N » lus comme la chambre (mesure P2-1623) | P2-1611 | à faire |
 | P2-1627 | mesure | RPPS : les écritures que le détecteur ne lit pas | - | fusionnée |
@@ -9575,7 +9575,7 @@ Agent A. Suite de `agent/specs/P2-1601.md` (chambre et heure de relève). Mesure
 
 ### P2-1624 (décision 379)
 
-Agent A. Fiche 1 de `agent/specs/P2-1622.md`. Fichiers prévus : `initiale_libelle_detector.dart`, `initiale_champ_de_role_test.dart`, `LIMITES.md`. Ajouter les rôles de la mesure à la liste et ses dix mentions de formulaire aux exclusions du champ. **Fini quand** : au plus 5 en clair sur les 200 phrases « 30 autres rôles, deux-points » ; les 100 témoins « rôle : mention » inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+Agent A. Fiche 1 de `agent/specs/P2-1622.md`. Fichiers prévus : `initiale_libelle_detector.dart`, `initiale_champ_de_role_test.dart`, `LIMITES.md`. Ajouter les rôles de la mesure à la liste et ses dix mentions de formulaire aux exclusions du champ. **Fini quand** : au plus 5 en clair sur les 200 phrases « 30 autres rôles, deux-points » ; les 100 témoins « rôle : mention » inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion. **Ajout de la décision 383** : le code de P2-1608 est retiré de `main` (il faisait repartir en clair un patronyme repris plus loin : « Patient : J. France QUORVAUX, chambre 12. Quorvaux dort. »). Cette tâche porte donc aussi la règle de P2-1608 (`agent/specs/P2-1600.md`, 0 en clair sur les 200 phrases « 30 rôles ») **et** son correctif. **Fini quand, en plus** : les phrases de la seconde sonde de #2264 (premier mot France, Saint, Sainte, Nancy, Olive, Ange, Aimé, Parfait, Modeste, Désiré, Juste, Prudence, Soleil, Avril, Toussaint, Reine, Merveille, Fortuné, Paris, Perle, Lune, Ciel, Grâce, Espérance, Fidèle ; puis le patronyme repris seul) sans rien de moins masqué que sur `main`, texte seul et dossiers ; test écrit avant le correctif.
 
 ### P2-1625 (décision 379)
 
