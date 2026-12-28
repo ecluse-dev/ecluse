@@ -187,6 +187,12 @@ void main() {
         'Gauvoni Nadia\t11/04/1961',
   );
   refuse(
+    'en-tête coupé, ligne « né le » puis page sans en-tête',
+    '$coupe$rangee'
+        'Merci de vérifier « né le »\n\n'
+        'Gauvoni\tNadia\t11/04/1961\t102\tDr Quorvaux',
+  );
+  refuse(
     'second en-tête coupé à une autre colonne',
     '$coupe$rangee'
         'Nom\tDate de \t\t\t\n'

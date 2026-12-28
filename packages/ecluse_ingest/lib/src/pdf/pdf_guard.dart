@@ -432,40 +432,50 @@ int _colonneCoupee(String haut, String bas) {
 bool _dateHorsColonneDeNaissance(String text) {
   List<String>? entete;
   var colonne = -1;
+  // P2-1597 : une fois un en-tête coupé vu, seule sa colonne couvre, jusqu'à la
+  // fin du document. [largeur] vaut 0 quand le tableau n'est plus tenu ouvert.
   var coupe = false;
-  // Colonne du tableau coupé que la détection tient ouvert, ou -1.
-  var ouvert = -1;
+  var largeur = 0;
   final lignes = text.split('\n');
   for (var n = 0; n < lignes.length; n++) {
     final ligne = lignes[n];
-    if (ligne.trim().isEmpty) {
-      // Un tableau coupé continue parfois sur la page suivante, sans en-tête :
-      // la détection ne l'y suit pas.
-      if (coupe) {
-        ouvert = colonne = -1;
-      } else {
-        entete = null;
-      }
-      continue;
-    }
-    final cellules = ligne.split('\t');
     final haut =
         n + 1 < lignes.length ? _colonneCoupee(ligne, lignes[n + 1]) : -1;
     if (haut >= 0) {
       // Un second en-tête à une autre place, tableau encore ouvert : la
       // détection garde la première colonne.
-      if (ouvert < 0) ouvert = haut;
-      colonne = haut == ouvert ? haut : -1;
-      entete = cellules;
+      if (largeur == 0) {
+        colonne = haut;
+        largeur = ligne.split('\t').length;
+      } else if (haut != colonne) {
+        colonne = -1;
+      }
       coupe = true;
       n++;
       continue;
     }
-    // La détection referme le tableau sur une ligne d'une seule cellule, et lit
-    // autrement une ligne à guillemet : plus rien n'est alors couvert.
-    if (coupe && (cellules.length < 2 || ligne.contains('"'))) {
-      ouvert = colonne = -1;
+    if (coupe) {
+      final cellules = ligne.split('\t');
+      // La détection referme le tableau sur une ligne d'une seule cellule (une
+      // ligne vide, une page suivante sans en-tête), et lit autrement une ligne
+      // à guillemet : plus rien n'est alors couvert.
+      if (cellules.length < 2 || ligne.contains('"')) largeur = 0;
+      if (!_dateDansUneLigne.hasMatch(ligne)) continue;
+      final couverte = colonne >= 0 &&
+          cellules.length == largeur &&
+          colonne < cellules.length &&
+          (cellules[colonne].trim().isEmpty ||
+              _dateSeule.hasMatch(cellules[colonne])) &&
+          _dateDansUneLigne.allMatches(ligne).length ==
+              _dateDansUneLigne.allMatches(cellules[colonne]).length;
+      if (!couverte) return true;
+      continue;
     }
+    if (ligne.trim().isEmpty) {
+      entete = null;
+      continue;
+    }
+    final cellules = ligne.split('\t');
     // Un en-tête soudé peut porter les dates de ses jours.
     if (!_dateDansUneLigne.hasMatch(ligne) ||
         ligne.contains('\t') &&
@@ -476,19 +486,12 @@ bool _dateHorsColonneDeNaissance(String text) {
       if (i >= 0 || _libelleDeDate.hasMatch(ligne)) {
         entete = cellules;
         colonne = i;
-        coupe = false;
       }
-    } else if (entete != null && (coupe || cellules.length >= 3)) {
+    } else if (entete != null && cellules.length >= 3) {
       final couverte = colonne >= 0 &&
           cellules.length == entete.length &&
-          colonne < cellules.length &&
           (cellules[colonne].trim().isEmpty ||
-              (coupe
-                  ? _dateSeule.hasMatch(cellules[colonne])
-                  : _dateDansUneLigne.hasMatch(cellules[colonne]))) &&
-          (!coupe ||
-              _dateDansUneLigne.allMatches(ligne).length ==
-                  _dateDansUneLigne.allMatches(cellules[colonne]).length);
+              _dateDansUneLigne.hasMatch(cellules[colonne]));
       if (!couverte) return true;
     }
   }
