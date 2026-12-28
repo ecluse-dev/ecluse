@@ -7478,6 +7478,15 @@ prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rang
 de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
 PDF produit par Word n'a été essayé.
 
+**Liste à matricules (P2-1558).** Une liste « Agent Matricule Lundi … » exportée en PDF perd des tabulations : le
+matricule n'est alors plus lu comme une colonne. Les colonnes sont reconstituées si l'en-tête (« Agent », « Nom »,
+« Nom Prénom » ou « Salarié », puis « Matricule », puis au moins deux jours) et **toutes** les rangées jusqu'à la ligne
+vide s'y conforment : un nom, un matricule, un mot par jour. **Ne sont pas reconstituées** : une liste avec une autre
+colonne, une case vide ou de deux mots (« Repos matin »), une ligne de pied de page collée à la liste, et les pages
+suivantes d'une liste, qui n'ont pas d'en-tête. Sur ces cas, le matricule peut rester en clair. Mesuré sur trente
+plannings inventés à la graine 1523 et trente à la graine 9901, PDF de LibreOffice : dans les listes lues, 18 et 18
+matricules portaient un caractère en clair avant, aucun après.
+
 **Réponse structurée (P2-1516).** La restauration remplace du texte brut : elle n'échappe rien. Une réponse qui était,
 en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par `restoreAvecRapport` (démo et sas :
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML

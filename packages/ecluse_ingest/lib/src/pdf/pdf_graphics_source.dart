@@ -613,7 +613,7 @@ final class _Open implements PdfOpenDocument {
     if (motsCoupes(extrait)) _splitPages.add(index);
     final lu = avecColonnes(extrait);
     if (lu.frontiereDouteuse) _doubtfulPages.add(index);
-    return lu.texte;
+    return _avecListeDeMatricules(lu.texte);
   }
 
   /// Pages dont une frontière de colonne est douteuse (P2-1271).
@@ -4379,6 +4379,98 @@ bool _courrielCoupe(
   }
   return mot.contains('@') ||
       suite.contains('@') && _debutDeCourriel.hasMatch(mot);
+}
+
+/// Seuls en-têtes de la colonne des noms d'une liste à matricules (P2-1558).
+const _colonneDesNoms = {'agent', 'nom', 'nom prénom', 'salarié'};
+
+final _blancs = RegExp(r'[ \t]+');
+
+final _jour = RegExp(
+    r'^(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:dredi)?|'
+    r'sam(?:edi)?|dim(?:anche)?)\.?$',
+    caseSensitive: false);
+
+final _jourDate = RegExp(r'^\d{1,2}/\d{1,2}$');
+
+/// Un matricule, seul ou collé à la fin d'un prénom (« SarahA40707 »).
+final _matricule =
+    RegExp(r'^(\p{L}*\p{Ll})?(\p{Lu}{0,3}\d{4,8})$', unicode: true);
+
+final _motDeNom = RegExp(r"^\p{L}[\p{L}\p{M}'’.-]*$", unicode: true);
+
+/// Colonnes de l'en-tête « Agent Matricule Lundi … », ou `null`. Liste fermée :
+/// des noms, le matricule, puis au moins deux jours, datés ou non.
+List<String>? _enTeteAMatricules(String ligne) {
+  if (ligne.length > 200) return null;
+  final mots = ligne.trim().split(_blancs);
+  final m = mots.indexWhere((mot) => mot.toLowerCase() == 'matricule');
+  if (m < 1 || m > 2) return null;
+  final noms = mots.sublist(0, m).join(' ');
+  if (!_colonneDesNoms.contains(noms.toLowerCase())) return null;
+  final colonnes = [noms, mots[m]];
+  for (var i = m + 1; i < mots.length; i++) {
+    if (!_jour.hasMatch(mots[i])) return null;
+    if (i + 1 < mots.length && _jourDate.hasMatch(mots[i + 1])) {
+      colonnes.add('${mots[i]} ${mots[++i]}');
+    } else {
+      colonnes.add(mots[i]);
+    }
+  }
+  return colonnes.length >= 4 ? colonnes : null;
+}
+
+/// La rangée [ligne] en ses [colonnes] cellules, ou `null` si elle n'a pas
+/// exactement un nom, un matricule, puis un mot par jour.
+List<String>? _rangeeAMatricule(String ligne, int colonnes) {
+  if (ligne.length > 200) return null;
+  final mots = ligne.trim().split(_blancs);
+  for (var i = 0; i < mots.length && i <= 5; i++) {
+    final lu = _matricule.firstMatch(mots[i]);
+    if (lu == null) continue;
+    final noms = [...mots.take(i), if (lu.group(1) != null) lu.group(1)!];
+    if (noms.isEmpty ||
+        !noms.every(_motDeNom.hasMatch) ||
+        mots.length - i - 1 != colonnes - 2) {
+      return null;
+    }
+    return [noms.join(' '), lu.group(2)!, ...mots.skip(i + 1)];
+  }
+  return null;
+}
+
+/// P2-1558 : [texte] où les listes « Agent Matricule Lundi … » retrouvent leurs
+/// colonnes. Une liste à tabulations exportée en PDF en perd : l'en-tête n'est
+/// plus reconnu, et le matricule reste en clair, en tout ou partie.
+///
+/// Rien n'est deviné : il faut un en-tête de liste fermée, encore non tabulé
+/// après sa première colonne, et au moins deux rangées qui ont exactement ses
+/// colonnes jusqu'à la ligne vide ou la fin. Une seule ligne irrégulière laisse
+/// tout tel quel : couper un tableau en deux démasquerait ses dernières rangées.
+String _avecListeDeMatricules(String texte) {
+  if (!texte.toLowerCase().contains('matricule')) return texte;
+  final lignes = texte.split('\n');
+  for (var i = 0; i < lignes.length; i++) {
+    final entete = _enTeteAMatricules(lignes[i]);
+    if (entete == null || lignes[i].trim().startsWith('${entete.first}\t')) {
+      continue;
+    }
+    final rangees = <List<String>>[];
+    var j = i + 1;
+    for (; j < lignes.length && lignes[j].trim().isNotEmpty; j++) {
+      final rangee = _rangeeAMatricule(lignes[j], entete.length);
+      if (rangee == null) break;
+      rangees.add(rangee);
+    }
+    final entiere = j == lignes.length || lignes[j].trim().isEmpty;
+    if (entiere && rangees.length >= 2) {
+      lignes[i] = entete.join('\t');
+      lignes.setRange(i + 1, j, [for (final r in rangees) r.join('\t')]);
+    }
+    // La liste est lue une fois : le coût reste linéaire.
+    i = j - 1;
+  }
+  return lignes.join('\n');
 }
 
 /// Texte de [page] où l'espace entre deux colonnes devient une tabulation
