@@ -21,7 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1594, P2-1608, P2-1610, P2-1609, P2-1611
-NOTE DU PILOTE (décision 376) : Tes trois documents sont fusionnés. **P2-1608 d’abord** : « Patient : J. Nom » en clair 161 fois sur 200. P2-1599 : pas de code sans l’accord du mainteneur.
+NOTE DU PILOTE (décision 377) : Ton arrêt sur P2-1610 était juste : les fiches P2-1610 et P2-1611 nomment maintenant `introducteur_nom_detector.dart`. Reprends P2-1610 avec ton essai, test compris.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1606, P2-1612, P2-1580, P2-1588, P2-1411
-NOTE DU PILOTE (décision 376) : P2-1603 est abandonnée, ta note de blocage est fusionnée : merci de t’être arrêté. P2-1612 mesure le choix 2.
+LOT : P2-1606, P2-1580, P2-1588, P2-1411
+NOTE DU PILOTE (décision 377) : P2-1612 est fusionnée : mesure claire, pas de tâche de code pour l’instant.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1607, P2-1605, P2-1613, P2-1614
-NOTE DU PILOTE (décision 376) : P2-1602 est fusionnée. P2-1607 : l’utilisateur visé est un cadre de santé et un décideur, sur ordinateur d’abord, puis sur téléphone. Le mainteneur choisit une maquette hors du dépôt : **ne refais pas la présentation de la page** avant une fiche qui le dit.
+LOT : P2-1616, P2-1605, P2-1617, P2-1613, P2-1614
+NOTE DU PILOTE (décision 377) : Ta revue P2-1607 est fusionnée et sert de base. **P2-1616 d’abord**, puis P2-1617 à P2-1621 dans l’ordre : la présentation est décrite par `agent/specs/P2-1615.md`, choisie par le mainteneur. #2261 sera relue à la prochaine décision.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
