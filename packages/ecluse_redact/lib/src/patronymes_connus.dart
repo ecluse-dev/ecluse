@@ -81,7 +81,8 @@ final class PatronymesConnus {
   /// n'est pas construite. Les doublons (casse et blancs ignorés) comptent pour
   /// une entrée.
   factory PatronymesConnus(Iterable<String> noms) {
-    final retenus = <String>{};
+    final entrees = <String>{};
+    final seuls = <String>{};
     final refus = <MotifPatronymeRefuse, int>{};
     void refuse(MotifPatronymeRefuse m) => refus[m] = (refus[m] ?? 0) + 1;
     for (final brut in noms) {
@@ -98,30 +99,95 @@ final class PatronymesConnus {
           NameDetector.estSigleExclu(mots.first)) {
         refuse(MotifPatronymeRefuse.sigleExclu);
       } else {
-        retenus.add(mots.join(' ').toLowerCase());
+        entrees.add(mots.join(' ').toLowerCase());
+        if (mots.length > 1 && !_estNomAParticule(mots)) {
+          seuls.addAll(_motsSeuls(mots));
+        }
       }
     }
     if (refus.isNotEmpty) throw PatronymesRefusesException(refus);
-    return PatronymesConnus._(retenus);
+    return PatronymesConnus._(entrees, {...entrees, ...seuls});
   }
 
-  PatronymesConnus._(this._noms);
+  PatronymesConnus._(this._entrees, this._noms);
 
   /// Liste vide (pour l'état d'un dossier sans liste).
-  PatronymesConnus._vide() : _noms = <String>{};
+  PatronymesConnus._vide()
+      : _entrees = <String>{},
+        _noms = <String>{};
 
-  // Minuscules, blancs normalisés. Privé : visible seulement de la bibliothèque
-  // `ecluse.dart` (détection), jamais d'un appelant.
+  /// « de La Fontaine », « Le Gall » : des particules et **un seul** autre mot.
+  /// C'est un seul nom, déjà cherché en entier (P2-1063) ; en retenir le
+  /// dernier mot couperait la mention entière en deux jetons.
+  static bool _estNomAParticule(List<String> mots) =>
+      mots.any((m) => _particules.contains(m.toLowerCase())) &&
+      mots.where((m) => !_particules.contains(m.toLowerCase())).length == 1;
+
+  /// Les mots d'une entrée de plusieurs mots qui valent aussi seuls. Chacun est
+  /// jugé seul et écarté **sans refuser l'entrée** : une particule, une
+  /// civilité, un titre ou une marque de naissance n'est pas un nom (le retenir
+  /// masquerait « La », « Docteur » ou « Née » partout) ; une initiale, un mot
+  /// d'une lettre et un sigle exclu en capitales suivent la règle d'une entrée
+  /// d'un seul mot. Une élision (« d'Artigues ») donne aussi le mot détaché.
+  static Iterable<String> _motsSeuls(List<String> mots) sync* {
+    for (final brut in mots) {
+      if (_initiales.hasMatch(brut)) continue;
+      final mot = brut.replaceAll(_bordsSansLettre, '');
+      final elision = _elision.firstMatch(mot);
+      for (final m in [mot, if (elision != null) mot.substring(elision.end)]) {
+        if (m.runes.length < 2) continue;
+        final bas = m.toLowerCase();
+        final titre = bas[0].toUpperCase() + bas.substring(1);
+        if (_particules.contains(bas) ||
+            _jamaisSeuls.contains(bas) ||
+            NameDetector.estCiviliteDeGenre(m) ||
+            NameDetector.estCiviliteDeGenre(titre) ||
+            NameDetector.estTitreProfessionnel(m) ||
+            NameDetector.estTitreProfessionnel(titre) ||
+            (m == m.toUpperCase() && NameDetector.estSigleExclu(m))) {
+          continue;
+        }
+        yield bas;
+      }
+    }
+  }
+
+  static const Set<String> _particules = {
+    'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'di', //
+    'da', 'del', 'della', 'das', 'do', 'dos', 'el', 'al', 'ben', 'bin', //
+    'bint', 'ibn', 'ter', 'ten', 'zu', 'af', //
+  };
+
+  /// Marques de naissance et civilités plurielles.
+  static const Set<String> _jamaisSeuls = {
+    'né', 'née', 'ne', 'nee', 'ép', 'ep', 'épouse', 'epouse', 'veuve', //
+    'vve', 'dit', 'dite', 'et', //
+    'mm', 'mmes', 'mesdames', 'messieurs', 'mesdemoiselles', //
+  };
+
+  static final RegExp _initiales = RegExp(r'^(?:\p{L}\.-?)+$', unicode: true);
+  static final RegExp _bordsSansLettre =
+      RegExp(r'^[^\p{L}]+|[^\p{L}]+$', unicode: true);
+  static final RegExp _elision =
+      RegExp(r"^[dDlL]['’](?=\p{Lu})", unicode: true);
+
+  // Minuscules, blancs normalisés : les entrées, et les mots de celles qui en
+  // ont plusieurs. Privé : visible seulement de la bibliothèque `ecluse.dart`
+  // (détection), jamais d'un appelant.
   final Set<String> _noms;
+  final Set<String> _entrees;
 
-  /// Nombre d'entrées distinctes.
-  int get length => _noms.length;
+  /// Nombre d'entrées distinctes (les mots d'une entrée ne comptent pas).
+  int get length => _entrees.length;
 
   bool get isEmpty => _noms.isEmpty;
   bool get isNotEmpty => _noms.isNotEmpty;
 
   /// Efface la copie en mémoire. Ne touche pas aux copies de l'application.
-  void vider() => _noms.clear();
+  void vider() {
+    _entrees.clear();
+    _noms.clear();
+  }
 
   /// Jamais un nom : seulement le nombre d'entrées.
   @override
