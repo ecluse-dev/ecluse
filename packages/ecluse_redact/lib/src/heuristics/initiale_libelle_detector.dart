@@ -2,6 +2,8 @@ import 'package:ecluse_core/ecluse_core.dart';
 
 import 'casse.dart';
 import 'metier_patronyme_detector.dart';
+import 'name_detector.dart';
+import 'prenom_insee_detector.dart';
 
 /// Initiale et patronyme après un libellé qui annonce une personne (P2-147) :
 /// « Présent : T. Lefèvre », « Présents : S. Verdier, K. Perrot et
@@ -74,6 +76,29 @@ final class InitialeLibelleDetector implements EntityDetector {
     // Groupe sanguin : « A. Positif ».
     'positif', 'négatif',
   };
+
+  static final PrenomInseeDetector _prenomsInsee =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  static final RegExp _unAutreMot =
+      RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true);
+
+  /// « J. France QUORVAUX » : « France » est le prénom d'un nom complet. Lu
+  /// comme « initiale, patronyme », il faisait perdre « QUORVAUX », qui
+  /// repartait en clair plus loin (sonde de #2264). La ligne est alors laissée
+  /// aux détecteurs de noms.
+  static bool _prenomDUnNom(String text, int debutMot, int finBloc) {
+    if (_unAutreMot.matchAsPrefix(text, finBloc) == null) return false;
+    final debutLigne = text.lastIndexOf('\n', debutMot) + 1;
+    var finLigne = text.indexOf('\n', debutMot);
+    if (finLigne < 0) finLigne = text.length;
+    final ligne = text.substring(debutLigne, finLigne);
+    return [
+      ..._prenomsInsee.detect(ligne),
+      ...const NameDetector().detect(ligne),
+    ].any((e) =>
+        e.start == debutMot - debutLigne && e.end > finBloc - debutLigne);
+  }
 
   /// Particule d'un nom derrière l'initiale (« A. du Plessac », « J. Le
   /// Gall »). Sans elle, la ligne n'était pas lue.
@@ -254,8 +279,10 @@ final class InitialeLibelleDetector implements EntityDetector {
       final base = champ.end - liste.length;
       for (final m in _unNom.allMatches(liste)) {
         final nom = m.group(0)!;
-        if (!_germesEtMaladies.contains(
-            nom.substring(nom.lastIndexOf('.') + 1).trim().toLowerCase())) {
+        final patronyme = nom.substring(nom.lastIndexOf('.') + 1).trimLeft();
+        final fin = base + m.end;
+        if (!_germesEtMaladies.contains(patronyme.trim().toLowerCase()) &&
+            !_prenomDUnNom(text, fin - patronyme.length, fin)) {
           autres.add((base + m.start, nom));
         }
       }

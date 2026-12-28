@@ -67,6 +67,27 @@ void main() {
     }
   });
 
+  test('prénom pris pour le patronyme : le nom repris seul reste masqué',
+      () async {
+    // Régression de P2-1608 (sonde de #2264) : « J. France » lu d'un bloc
+    // faisait perdre le patronyme qui suit.
+    const premiers = [
+      'France', 'Saint', 'Sainte', 'Nancy', 'Olive', 'Ange', 'Juste', //
+      'Reine', 'Paris', 'Lune', 'Martin', 'Jean',
+    ];
+    final fuites = <String>[];
+    for (final premier in premiers) {
+      for (final champ in ['Patient : J.', 'Assuré : A.', 'Agent : J.']) {
+        for (final nom in ['QUORVAUX', 'Zeltrozel']) {
+          final texte = '$champ $premier $nom\n$nom revient.';
+          final m = await _masque(texte);
+          if (_enClair(m, nom)) fuites.add('$texte => $m');
+        }
+      }
+    }
+    expect(fuites, isEmpty);
+  });
+
   test('au fil d\'une phrase, sans champ : inchangé', () async {
     const texte = 'Le patient : J. Zeltrozel';
     expect(await _masque(texte), texte);
