@@ -52,13 +52,36 @@ final class InitialeLibelleDetector implements EntityDetector {
       r'H[ée]riti(?:er|[èe]re)|Cr[ée]anci(?:er|[èe]re)|D[ée]bit(?:eur|rice)|'
       r'Tut(?:eur|rice)|Curat(?:eur|rice)|Mandataire)';
 
+  /// Trente autres rôles (P2-1624, mesure P2-1622) : entourage, soignants,
+  /// travail et droit.
+  static const String _autresRoles =
+      r'(?:Personne[ \t]+de[ \t]+confiance|Personne[ \t]+[àa][ \t]+pr[ée]venir|'
+      r'M[ée]decin[ \t]+(?:traitant|coordonnateur)|Repr[ée]sentant[ \t]+l[ée]gal|'
+      r'(?:Proche[ \t]+a|A)idant|Conjointe?|Enfant|P[èe]re|M[èe]re|Candidate?|'
+      r'Agent|Stagiaire|Int[ée]rimaire|Employeur|[ÉE]l[èe]ve|B[ée]n[ée]vole|'
+      r'Adh[ée]rent|Client|Avocat|Notaire|Infirmi[èe]re[ \t]+r[ée]f[ée]rente|'
+      r'Aide-soignante|Assistante[ \t]+sociale|Chef[ \t]+de[ \t]+service|'
+      r'Accompagnant|D[ée]funt)';
+
   /// En tête de ligne ou de puce, deux-points exigé : « Le patient : J. Nom »
   /// au fil d'une phrase n'est pas un champ.
-  static final RegExp _champDeRole = RegExp(
-      '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?$_rolesDeLaPersonne'
+  static RegExp _champ(String roles) => RegExp(
+      '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?$roles'
       '[ \\t\\u00A0\\u202F]*:[ \\t\\u00A0\\u202F]*'
       '((?:$_nom)(?:[ \\t]*(?:,|et)[ \\t]*$_nom)*)',
       multiLine: true);
+
+  static final RegExp _champDeRole = _champ(_rolesDeLaPersonne);
+  static final RegExp _champAutreRole = _champ(_autresRoles);
+
+  /// Mentions de formulaire (« Agent : N. Néant », « Aidant : R. Actif »),
+  /// derrière les seuls [_autresRoles] : les appliquer aux rôles de P2-1608
+  /// démasquerait un patient nommé « Connu » ou « Voir ». « M. Idem » est lu
+  /// comme une civilité par ailleurs.
+  static const Set<String> _mentions = {
+    'néant', 'connu', 'actif', 'domicile', 'objet', 'définir', 'cours', //
+    'voir', 'idem', 'préciser',
+  };
 
   /// « Patient : E. Coli », « Victime : A. Grippe » : derrière un champ, ce
   /// qui suit l'initiale peut être un germe ou un virus. Liste fermée : un mot ordinaire (« Noir », « Petit ») y reste un patronyme.
@@ -274,14 +297,20 @@ final class InitialeLibelleDetector implements EntityDetector {
       }
     }
     final autres = <(int, String)>[..._placesDeCompteRendu(text)];
-    for (final champ in _champDeRole.allMatches(text)) {
+    for (final champ in [
+      ..._champDeRole.allMatches(text),
+      ..._champAutreRole.allMatches(text),
+    ]) {
+      final autreRole = champ.pattern == _champAutreRole;
       final liste = champ.group(1)!;
       final base = champ.end - liste.length;
       for (final m in _unNom.allMatches(liste)) {
         final nom = m.group(0)!;
         final patronyme = nom.substring(nom.lastIndexOf('.') + 1).trimLeft();
         final fin = base + m.end;
-        if (!_germesEtMaladies.contains(patronyme.trim().toLowerCase()) &&
+        final mot = patronyme.trim().toLowerCase();
+        if (!_germesEtMaladies.contains(mot) &&
+            !(autreRole && _mentions.contains(mot)) &&
             !_prenomDUnNom(text, fin - patronyme.length, fin)) {
           autres.add((base + m.start, nom));
         }

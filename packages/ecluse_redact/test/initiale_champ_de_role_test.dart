@@ -88,6 +88,46 @@ void main() {
     expect(fuites, isEmpty);
   });
 
+  test('P2-1624 : trente autres rôles, deux-points exigé', () async {
+    const autres = [
+      'Personne de confiance', 'Personne à prévenir', 'Médecin traitant', //
+      'Médecin coordonnateur', 'Représentant légal', 'Aidant', 'Proche aidant',
+      'Conjoint', 'Conjointe', 'Enfant', 'Père', 'Mère', 'Candidat',
+      'Candidate',
+      'Agent', 'Stagiaire', 'Intérimaire', 'Employeur', 'Élève', 'Bénévole',
+      'Adhérent', 'Client', 'Avocat', 'Notaire', 'Infirmière référente',
+      'Aide-soignante', 'Assistante sociale', 'Chef de service',
+      'Accompagnant', 'Défunt',
+    ];
+    final fuites = <String>[];
+    for (var i = 0; i < autres.length; i++) {
+      final nom = _noms[i % _noms.length];
+      final texte = '${autres[i]} : J. $nom';
+      if (_enClair(await _masque(texte), nom)) fuites.add(texte);
+    }
+    expect(fuites, isEmpty);
+  });
+
+  test('P2-1624 : mention de formulaire derrière un nouveau rôle, lisible',
+      () async {
+    for (final mention in [
+      'N. Néant', 'N. Connu', 'R. Actif', 'A. Domicile', 'S. Objet', //
+      'A. Définir', 'E. Cours', 'P. Voir', 'A. Préciser',
+    ]) {
+      for (final role in ['Agent', 'Conjoint', 'Médecin traitant']) {
+        final texte = '$role : $mention';
+        expect(await _masque(texte), texte);
+      }
+    }
+  });
+
+  test('P2-1624 : derrière les rôles de P2-1608, ces mots restent masqués',
+      () async {
+    for (final nom in ['Connu', 'Actif', 'Voir']) {
+      expect(_enClair(await _masque('Patient : J. $nom'), nom), isFalse);
+    }
+  });
+
   test('au fil d\'une phrase, sans champ : inchangé', () async {
     const texte = 'Le patient : J. Zeltrozel';
     expect(await _masque(texte), texte);
