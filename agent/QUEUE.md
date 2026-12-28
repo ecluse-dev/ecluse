@@ -1607,7 +1607,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1539 | code | Fuite, PRIORITAIRE : un NIR sans sa clé, derrière « NIR : » (décision 363) | - | fusionnée |
 | P2-1540 | code | NIR, RPPS, IBAN : « espace, tiret, espace » entre les groupes (décision 363) | P2-1539 | à faire |
 | P2-1541 | code | NIR à clé fausse par paires ou chiffre par chiffre, derrière un libellé (décision 363) | P2-1539 | reportée (sonde bloquante, reprise en P2-1568) |
-| P2-1542 | code | FINESS, ADELI, SIREN, SIRET : points et tirets derrière un libellé (décision 363) | - | à faire |
+| P2-1542 | code | FINESS, ADELI, SIREN, SIRET : points et tirets derrière un libellé (décision 363) | - | PR ouverte |
 | P2-1543 | code | Fuite : « DURAND⏎Julie » au milieu d’un tableau PDF (décision 363) | P2-1511 | fusionnée |
 | P2-1544 | code | PDF : lire une police d’émojis faite d’images (décision 363) | - | PR ouverte |
 | P2-1545 | code | Les souhaits lisibles, fichiers élargis (décision 363) | - | à faire |

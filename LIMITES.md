@@ -7494,3 +7494,12 @@ en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
 cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
 ne lit pas encore ce champ.
+
+## FINESS, ADELI, SIREN, SIRET ponctués (P2-1542)
+
+Écrits avec des points, des traits d'union, des barres ou « espace, tiret, espace », ces numéros sont masqués derrière
+leur sigle (même ligne, ligne précédente, collé, parenthèses) et sous une colonne qui porte le sigle, **à clé de Luhn
+juste seulement**.
+
+**Restent en clair** : les mêmes écritures sans sigle ; à clé fausse ; derrière un autre libellé (« RCS », « n°
+d'établissement ») ; sous une colonne d'un tableau à virgules ; une cellule qui porte autre chose que le numéro.
