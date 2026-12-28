@@ -1766,6 +1766,117 @@ final class IdentifiantDetector implements EntityDetector {
         (chiffres >= 3 && lettres >= 1 && valeur.length >= 6);
   }
 
+  /// P2-1542 : sigles des numéros professionnels et d'établissement, avec la
+  /// longueur et le type de chacun.
+  static const Map<String, (int, EntityType)> _numerosNommes = {
+    'finess': (9, EntityType.finess),
+    'adeli': (9, EntityType.adeli),
+    'siren': (9, EntityType.siren),
+    'siret': (14, EntityType.siren),
+  };
+
+  static final RegExp _sigle = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(FINESS|ADELI|SIREN|SIRET)(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Entre le sigle et son numéro : collé, deux points, « n° », ou le sigle
+  /// seul à la ligne précédente, parenthèse ouvrante permise.
+  static final RegExp _apresSigle = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_h*:$_h*|$_h+(?:(?:n[°º]|numéro)$_h*:?$_h*)?'
+    '|(?=[0-9(]))(?:\\($_h*)?',
+  );
+
+  /// Des chiffres séparés par des blancs, des points, des traits d'union ou des
+  /// barres ; jamais une fin de ligne, rien qui les prolonge.
+  static final RegExp _chiffresSepares = RegExp(
+    '[0-9](?:(?:$_h*[.\\-\\u2011/]$_h*|$_h+)?[0-9])*'
+    '(?![0-9A-Za-z])',
+  );
+
+  static final RegExp _ponctuationDeNumero = RegExp('[.\\-\\u2011/]');
+  static final RegExp _nonChiffre = RegExp('[^0-9]');
+  static final RegExp _separateurDeColonne = RegExp('[;|\\t]');
+
+  /// Le numéro qui commence en [debut], s'il porte une ponctuation (les autres
+  /// écritures sont l'affaire des détecteurs de `ecluse_core`), a la longueur
+  /// de son [sigle] et une clé de Luhn juste.
+  static DetectedEntity? _numeroNomme(String text, int debut, String sigle) {
+    final m = _chiffresSepares.matchAsPrefix(text, debut);
+    if (m == null || !_ponctuationDeNumero.hasMatch(m[0]!)) return null;
+    final (longueur, type) = _numerosNommes[sigle]!;
+    final chiffres = m[0]!.replaceAll(_nonChiffre, '');
+    if (chiffres.length != longueur || !isLuhnValid(chiffres)) return null;
+    return DetectedEntity(
+      type: type,
+      start: debut,
+      end: m.end,
+      value: m[0]!,
+      confidence: 0.9,
+    );
+  }
+
+  /// P2-1542 : « FINESS : 39.000.000.1 » ou « 390-000-001 » partait en clair
+  /// (mesure P2-1521). Derrière son sigle, ou sous une colonne qui le porte
+  /// (tableau à points-virgules, barres ou tabulations).
+  static List<DetectedEntity> _numerosASeparateurs(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final e in _sigle.allMatches(text)) {
+      final sep = _apresSigle.matchAsPrefix(text, e.end);
+      if (sep == null) continue;
+      final n = _numeroNomme(text, sep.end, e[1]!.toLowerCase());
+      if (n != null) trouves.add(n);
+    }
+    if (!_sigle.hasMatch(text) || !_separateurDeColonne.hasMatch(text)) {
+      return trouves;
+    }
+    var colonnes = const <int, String>{};
+    String? separateur;
+    var debut = 0;
+    for (final ligne in text.split('\n')) {
+      final sep = separateur;
+      if (sep == null || !ligne.contains(sep)) {
+        separateur = _separateurDeColonne.firstMatch(ligne)?[0];
+        colonnes = const {};
+        if (separateur != null) {
+          final titres = ligne.split(separateur);
+          colonnes = {
+            for (var i = 0; i < titres.length; i++)
+              if (_enteteDeNumero.firstMatch(titres[i].trim()) case final t?)
+                i: t[1]!.toLowerCase(),
+          };
+          if (colonnes.isEmpty) separateur = null;
+        }
+      } else {
+        var position = debut;
+        final cellules = ligne.split(sep);
+        for (var i = 0; i < cellules.length; i++) {
+          final sigle = colonnes[i];
+          if (sigle != null) {
+            // La cellule entière est le numéro, entre parenthèses au plus.
+            var marge = cellules[i].length - cellules[i].trimLeft().length;
+            var fin = position + cellules[i].trimRight().length;
+            if (cellules[i].startsWith('(', marge)) {
+              marge++;
+              if (text.startsWith(')', fin - 1)) fin--;
+            }
+            final n = _numeroNomme(text, position + marge, sigle);
+            if (n != null && n.end >= fin) trouves.add(n);
+          }
+          position += cellules[i].length + 1;
+        }
+      }
+      debut += ligne.length + 1;
+    }
+    return trouves;
+  }
+
+  /// En-tête de colonne « FINESS », « N° SIRET », « Numéro ADELI ».
+  static final RegExp _enteteDeNumero = RegExp(
+    r'^(?:(?:n[°º]?|no|num\.?|numéro)[ \u00A0]*)?(finess|adeli|siren|siret)$',
+    caseSensitive: false,
+  );
+
   @override
   List<DetectedEntity> detect(String text) {
     final trouves = <DetectedEntity>[];
@@ -1977,6 +2088,6 @@ final class IdentifiantDetector implements EntityDetector {
       }
       sortie.add(e);
     }
-    return _jointes(text, sortie);
+    return [..._jointes(text, sortie), ..._numerosASeparateurs(text)];
   }
 }
