@@ -3775,3 +3775,11 @@ restent révisables par le mainteneur.
     1. **Initiale et nom derrière un rôle** (P2-1608) : en tête de ligne, deux-points exigé, derrière une liste fermée de rôles de la personne. Mesure P2-1600 : 161 noms inventés en clair sur 200 avant, 0 après ; 145 patronymes qui sont des mots, 0 après.
     2. **Coût accepté par le pilote** (sonde « à arbitrer », rien de bloquant) : derrière un tel champ, un mot à majuscule qui suit une initiale est masqué (« Patient : A. Autonome », « S.A. Habitat », un germe hors de la liste fermée). La forme est rare et rien n’est découvert ; écrit dans `LIMITES.md`.
     3. Contrôles : suite entière de `ecluse_redact` (15 019 tests), 25 000 textes et 12 000 dossiers au hasard sans un mot devenu lisible, témoin 0 sur 480, garde de couverture sans document moins masqué, indicateur inchangé (16 sur 6 570 ; 19 sur 467).
+
+381. **28 décembre, 20 h 15 (décision du pilote, révisable par le mainteneur).** Quatre mesures, une spec, quatre tâches abandonnées ; aucun code de bibliothèque.
+    1. **RPPS** (P2-1627) : clé juste sur une ligne, 0 en clair dans toutes les écritures essayées. Trous : numéro à clé fausse coupé par un saut de ligne après 3 ou 8 chiffres (200 sur 200), ligne vide au milieu devant un mot. Fiche P2-1636.
+    2. **Cartes, comptes, pièces, adresses IP** (P2-1628) : le BIC reste la première fuite (149 en clair sur 200, comme à la mesure P2-1351) ; en minuscules derrière son libellé, 33 sur 33. Fiches P2-1637 et P2-1638.
+    3. **Heures** (P2-1631) : mesure faite ; l’option est éteinte par défaut, pas de tâche.
+    4. **Noms à particule** (P2-1632) : dans un dossier, « particule + Nom » d’une personne déjà masquée reste lisible ; fiche P2-1639. Les minuscules attendent P2-1606.
+    5. **Résumé de `LIMITES.md`** (P2-1633) : proposition reçue ; le pilote l’appliquera à part.
+    6. **Abandonnées**, sondes défavorables répétées, PR fermées sans fusion : P2-1580 (surnoms, quatre sondes au-dessus du budget de mots masqués à tort), P2-1595 (« Compte » seul, quatre sondes), P2-1596 (« affaire », « succession », deux sondes, « Fini quand » non tenu), P2-1578 (liste PDF à matricules : un nom masqué sur `main` part en clair). P2-1584, qui en dépendait, est reportée.
