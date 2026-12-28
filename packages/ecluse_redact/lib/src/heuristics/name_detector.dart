@@ -8712,7 +8712,9 @@ final class NameDetector implements EntityDetector {
 
   /// Des initiales dans l'ordre de l'alphabet : une énumération (sonde de
   /// #1929) si la suite commence à « A. », comme une liste lettrée, ou si l'une
-  /// de ses rubriques n'est pas un nom possible ([nomPossible]). Sinon
+  /// de ses rubriques n'est pas un nom possible ([nomPossible]), ou si toutes
+  /// s'énumèrent d'ordinaire ([_seRangeDansUneListe] : une seule ne suffit
+  /// pas, beaucoup de patronymes sont aussi des communes). Sinon
   /// (« S. Quorvaux, T. Zelgof »), deux signataires dont les initiales se
   /// suivent par hasard (P2-1609).
   static bool _listeLettree(String liste, bool Function(String) nomPossible) {
@@ -8722,7 +8724,26 @@ final class NameDetector implements EntityDetector {
       if (lettres[i] != lettres[i - 1] + 1) return false;
     }
     return lettres.first == 0x41 ||
-        !rubriques.every((m) => nomPossible(m.namedGroup('patronyme')!));
+        !rubriques.every((m) => nomPossible(m.namedGroup('patronyme')!)) ||
+        rubriques
+            .every((m) => _seRangeDansUneListe(m.namedGroup('patronyme')!));
+  }
+
+  /// Genres de germes : « C. Proteus, D. Candida » est une liste (sonde de
+  /// #2267), pas deux signataires.
+  static const Set<String> _genresDeGermes = {
+    'candida', 'clostridium', 'enterobacter', 'enterococcus', 'klebsiella',
+    'proteus', 'pseudomonas', 'serratia', 'staphylococcus', 'streptococcus', //
+  };
+
+  /// Ce qui s'énumère aussi : un jour, un mois, un germe, une commune. Ne sert
+  /// qu'à [_listeLettree] : ailleurs ces mots restent des noms possibles.
+  static bool _seRangeDansUneListe(String mot) {
+    final bas = _foldAccents(mot.toLowerCase());
+    return _joursEtMoisPlats.contains(bas) ||
+        _genresDeGermes.contains(bas) ||
+        _especesDeGermes.contains(bas) ||
+        _communesDuReferentiel.contains(_cleCommune(mot));
   }
 
   static final RegExp _unSignataire = RegExp(

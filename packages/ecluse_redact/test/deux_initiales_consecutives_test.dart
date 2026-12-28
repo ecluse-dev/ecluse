@@ -79,6 +79,23 @@ void main() {
     expect(touchees, isEmpty);
   });
 
+  test('jours, mois, germes et communes après « A. » : inchangés', () async {
+    const listes = [
+      'C. Lundi, D. Mardi',
+      'B. Mars, C. Avril',
+      'C. Proteus, D. Candida',
+      'D. Montbéliard / E. Pontarlier',
+    ];
+    for (final liste in listes) {
+      expect(await _masque(liste), liste);
+    }
+  });
+
+  test('un seul patronyme qui est aussi une commune : masqués', () async {
+    final masque = await _masque('S. Roux, T. Zelagof');
+    expect(_enClair(masque, 'Roux') || _enClair(masque, 'Zelagof'), isFalse);
+  });
+
   test('suite qui commence à « A. » : lue comme une liste', () async {
     const texte = 'A. Zelagof, B. Quorivaux';
     expect(await _masque(texte), texte);
