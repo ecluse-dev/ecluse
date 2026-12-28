@@ -3124,6 +3124,11 @@ final RegExp _finAParticule = RegExp(
     r'(\p{Lu}[\p{L}\p{M}’\x27-]+(?:\s+\p{Lu}[\p{L}\p{M}’\x27-]+)?)\s*$',
     unicode: true);
 
+const _pasUnNomSeul = {
+  'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'ben', //
+  'el',
+};
+
 /// Première lettre en capitale, après un trait d'union ou une apostrophe aussi.
 String _enTitre(String mot) => mot.toLowerCase().replaceAllMapped(
     RegExp(r'(^|[-’\x27\s])(\p{L})', unicode: true),
@@ -3137,7 +3142,11 @@ List<DetectedEntity> _reprisesAParticule(String vue, Iterable<String> valeurs) {
   final formes = <String>{};
   for (final valeur in valeurs) {
     final m = _finAParticule.firstMatch(valeur);
-    if (m == null) continue;
+    // « Anne DE LA », valeur coupée devant son nom : « LA » n'est pas un nom.
+    if (m == null ||
+        m[2]!.toLowerCase().split(RegExp(r'\s+')).any(_pasUnNomSeul.contains)) {
+      continue;
+    }
     String mots(String s, String Function(String) un) =>
         s.trim().split(RegExp(r'\s+')).map(un).join(r'\s+');
     final particule = mots(

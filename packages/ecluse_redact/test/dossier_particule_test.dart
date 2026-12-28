@@ -79,4 +79,12 @@ void main() {
       expect((await Ecluse.redact(t, dossier: d)).maskedText, t);
     }
   });
+
+  test('une particule seule n’est pas prise pour un nom', () async {
+    final d = Dossier();
+    await Ecluse.redact('Mme Anne DE LA\n', dossier: d);
+    const t = 'La salle DE LA FONTAINE est ouverte.';
+    final sans = await Ecluse.redact(t);
+    expect((await Ecluse.redact(t, dossier: d)).maskedText, sans.maskedText);
+  });
 }
