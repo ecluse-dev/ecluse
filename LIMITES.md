@@ -3504,6 +3504,17 @@ chemin `Ecluse.redact` : avec étiquette, 58 sur 202 en clair avant, 0 après. *
 P2-1408) ; une étiquette séparée du numéro par d'autres mots, hors des cas décrits plus bas. **En contrepartie**, un
 nombre de six chiffres ou plus écrit juste après « CNI : » ou « permis : » sans être un numéro de pièce est masqué.
 
+**BIC et « Compte » seul (P2-1434, repris en P2-1496).** « Son BIC est le … » est lu comme « BIC est … », pour un
+BIC écrit sans blanc ou dont un groupe porte un chiffre : « BIC est le PAUL ROUX » reste un nom. « compte » en
+minuscules n'est lu qu'en tête de ligne, après une ponctuation ou un déterminant : « il compte », « le stock compte »
+sont le verbe, et « DUPONT Jean compte 4815162342 », sans ponctuation, reste en clair. « Compte » seul est suivi d'un
+numéro masqué s'il a dix chiffres ou plus, les quatre premiers d'un tenant. Mesuré sur les textes inventés de P2-1425,
+chemin `Ecluse.redact`, avec étiquette : 26 BIC et 18 comptes en clair sur 101 avant, 3 et 0 après (les trois : un
+BIC espacé sans chiffre derrière « est le », « XLFX FR PP »). **Restent en clair** : un
+BIC ou un numéro de compte sans étiquette ; un BIC en minuscules ; « Compte » suivi de moins de dix chiffres (la forme
+d'une écriture comptable) ; une étiquette séparée du numéro par d'autres mots, hors des cas décrits plus bas. **En
+contrepartie**, une écriture comptable de dix chiffres ou plus derrière « Compte » est masquée.
+
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
 d'un libellé de pièce d'identité, de compte, de routage, de client ou de salarié, et que ces mots finissent par « est »,

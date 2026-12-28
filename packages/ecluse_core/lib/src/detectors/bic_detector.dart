@@ -68,11 +68,33 @@ final class BicDetector implements EntityDetector {
 
   static final RegExp _separator = RegExp(
     r'(?:[^\S\r\n]*(?:[/()&-]|code\b|n°|bic\b|swift\b|de la banque\b))*'
-    r'[^\S\r\n]*(?:[:=]|est\b)?[^\S\r\n]*(?:\r?\n[^\S\r\n]*)?["«]?[^\S\r\n]*',
+    r'[^\S\r\n]*(?:[:=]|est\b(?:[^\S\r\n]+(?:le|la)\b)?)?'
+    r'[^\S\r\n]*(?:\r?\n[^\S\r\n]*)?["«]?[^\S\r\n]*',
     caseSensitive: false,
   );
 
   static final RegExp _value = RegExp(_shape);
+
+  /// « est le », « est la » (P2-1496) : un nom suit aussi souvent qu'un code.
+  static final RegExp _article = RegExp(
+    r'est\b[^\S\r\n]+(?:le|la)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _blank = RegExp(r'[ \u00A0]');
+  static final RegExp _digit = RegExp('[0-9]');
+
+  /// Derrière un article, un BIC sans blanc, ou dont un groupe porte un
+  /// chiffre : « PAUL ROUX » a la forme d'un BIC, et lu comme tel, le dossier
+  /// n'apprendrait plus le patronyme. Deux mots de quatre lettres suivis d'un
+  /// numéro (« PAUL ROUX 250 ») restent un nom.
+  static bool _plausibleAfterArticle(String value) {
+    final groups = value.split(_blank);
+    if (groups.length == 1) return true;
+    if (!value.contains(_digit)) return false;
+    return !(groups[0].length == 4 &&
+        groups[1].length == 4 &&
+        !groups[1].contains(_digit));
+  }
 
   /// Entre un IBAN et le BIC voisin : blancs, ponctuation, une fin de ligne.
   static final RegExp _between = RegExp(r'^[\s,;:/|()\[\]–—-]{0,12}$');
@@ -85,7 +107,10 @@ final class BicDetector implements EntityDetector {
       final start = separator?.end ?? label.end;
       if (start == label.end) continue;
       final value = _value.matchAsPrefix(text, start);
-      if (value != null && _countries.contains(value.group(1))) {
+      if (value != null &&
+          _countries.contains(value.group(1)) &&
+          (!_article.hasMatch(separator!.group(0)!) ||
+              _plausibleAfterArticle(value.group(0)!))) {
         found[start] = value.end;
       }
     }
