@@ -31,4 +31,22 @@ void main() {
       expect(r.maskedText, texte);
     });
   }
+
+  // La nouvelle paire n'évince pas la lecture qui apprend le nom au dossier.
+  for (final (premiere, seconde, nom) in [
+    ('Solène N\'Diaye Karim voir.', 'N\'Diaye lundi.', 'N\'Diaye'),
+    ('Nadia Nguyen N\'Diaye 2', 'Nguyen lundi.', 'Nguyen'),
+    (
+      'Ville\tAgent\nParis\tN\'DIAYE Jean\nDole\tpaul ferrandou',
+      'Nouvelles de N\'Diaye ce jour.',
+      'N\'Diaye'
+    ),
+  ]) {
+    test('le dossier retient encore « $nom »', () async {
+      final dossier = Dossier();
+      await Ecluse.redact(premiere, dossier: dossier);
+      final r = await Ecluse.redact(seconde, dossier: dossier);
+      expect(r.maskedText, isNot(contains(nom)), reason: r.maskedText);
+    });
+  }
 }

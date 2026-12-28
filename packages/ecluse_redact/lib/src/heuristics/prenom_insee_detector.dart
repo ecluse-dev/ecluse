@@ -928,6 +928,10 @@ final class PrenomInseeDetector implements EntityDetector {
         continue;
       }
       if (!_patronymePlausible(patronyme)) continue;
+      if (_elisionEnTete.hasMatch(patronyme) &&
+          !_paireIsolee(text, m.start, m.group(2)!, fin)) {
+        continue;
+      }
       if (patronymesExclus.contains(_plie(patronyme)) ||
           pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
         continue;
@@ -1985,6 +1989,30 @@ final class PrenomInseeDetector implements EntityDetector {
       }
     }
     return estPrenom(normName(mot));
+  }
+
+  static final RegExp _elisionEnTete = RegExp('^$_elisionDeNom');
+
+  static final RegExp _motColleAvant = RegExp(
+      '([$_majuscule][$_minuscule$_majuscule\'’-]*)[ \\t\u00A0\u202F]+\$');
+
+  static final RegExp _motColleApres =
+      RegExp('[ \\t\u00A0\u202F]+([$_majuscule][$_minuscule$_majuscule\'’-]*)');
+
+  /// P2-1586 : la paire « Prénom N’Nom » n'est lue que seule, et dans une seule
+  /// cellule. Prise dans « Nadia Nguyen N’Diaye », « Solène N’Diaye Karim » ou
+  /// « Paris⇥N’DIAYE Jean », elle évinçait la lecture qui apprend le nom au
+  /// dossier, et la pièce suivante le laissait en clair.
+  bool _paireIsolee(String text, int debut, String entre, int fin) {
+    bool prenom(String? mot) =>
+        mot != null &&
+        (frenchFirstNames.contains(mot.toLowerCase()) ||
+            estPrenom(normName(mot)));
+    return !entre.contains('\t') &&
+        !prenom(_motColleAvant
+            .firstMatch(text.substring(debut > 40 ? debut - 40 : 0, debut))
+            ?.group(1)) &&
+        !prenom(_motColleApres.matchAsPrefix(text, fin)?.group(1));
   }
 
   bool _patronymePlausible(String mot) {
