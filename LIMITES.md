@@ -217,7 +217,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (P2-400). Limite restante : une variante que le LLM invente est restaurée par
   l'écriture principale et signalée. Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Deux personnes de même patronyme**, de même sexe ou sans civilité : peuvent partager un
-  numéro (`[NOM_1]`, `[NOM_1.2]`), et l'IA croit à une seule personne. Voir
+  numéro (`[NOM_1]`, `[NOM_1.2]`), et l'IA croit à une seule personne. Au sas,
+  c'est aussi le cas de deux personnes de mêmes prénom et nom écrites
+  différemment d'un message à l'autre, dont au moins une sans civilité (« Mme
+  Julie Zorbel », puis une autre « Julie Zorbel ») : aucune valeur ne fuit et
+  chaque jeton se restaure sur sa propre écriture. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
@@ -269,7 +273,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Sas Claude Code : mémoire de détection par session** (P2-1313). Chaque
   session garde un `Dossier`, qui apprend aussi un nom lu seul par son contexte
   (« que Zebesque a chuté », « Nom : Kowalski ») ; les numéros restent ceux de la
-  session. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
+  session. Depuis P2-1564, une écriture nouvelle du même nom complet (« Julie
+  Zorbel » après « Mme Julie Zorbel ») garde le numéro de la personne ; une
+  mention partielle (« Mme Zorbel ») en reçoit toujours un autre. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
   P2-1306) : noms en clair de 332 à 84 (patronymes inventés), de 316 à 86
   (Insee), de 313 à 141 (les 400 plus fréquents). Restent en clair : un prénom
   absent des listes et un nom jamais masqué ; un nom appris par le seul dossier
@@ -5212,9 +5218,19 @@ l'application déclenche en la fournissant :
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par
   une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
-  masqué dans un lieu homonyme (« Rue de La Fontaine »). Tout autre nom à
-  plusieurs mots ne correspond à rien (la liste l'accepte, jusqu'à quatre
-  mots) ; un pluriel, une faute ou une variante d'accent ne sont pas rattrapés.
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel, une faute ou
+  une variante d'accent ne sont pas rattrapés.
+- **Une entrée de plusieurs mots vaut aussi pour chacun (P2-1574).** « Julie
+  Zorbanec » ou « ZORBANEC Julie » (jusqu'à quatre mots) masquent « Zorbanec »
+  et « Julie » écrits seuls, avec leur coût : chaque mot de l'entrée qui est aussi
+  un mot courant ou une commune est masqué partout où il porte une majuscule
+  (« Julie Petit » masque « Petit déjeuner »), et « Saint » d'un nom « Saint
+  Martin » aussi. Ne sont pas retenus seuls : particules, civilités, titres,
+  « née », « épouse », initiales, mots d'une lettre et sigles exclus écrits en
+  capitales (une « EVA » d'une liste tout en capitales n'est donc pas rattrapée
+  seule). Une entrée faite de particules et d'un seul autre mot (« de La
+  Fontaine », « Le Gall ») reste cherchée en entier seulement : « Fontaine » écrit
+  sans sa particule n'est pas rattrapé par la liste.
 - **Deux noms de la liste côte à côte** (« Verdier Lenoir a confirmé ») donnent
   **un seul** jeton (une seule entité) ; une re-mention par un seul des deux noms
   reçoit une variante (`[NOM_1.2]`) et se restaure telle qu'écrite (P2-400).
@@ -7515,3 +7531,11 @@ posés ainsi le sont aussi.
 
 **Restent en clair** : la même signature sous « -- », en tête de message ou en fin de texte sans formule (200 sur 200,
 mesure P2-1522) ; en minuscules ; un nom de famille qui est aussi un mot courant.
+
+## « espace, tiret, espace » entre les groupes (P2-1540)
+
+Un NIR ou un IBAN FR écrit « 1 - 85 - 05… » (trait d'union ou tiret demi-cadratin, deux tirets au moins) est lu comme
+avec des espaces. Derrière « NIR », « IBAN », « RPPS » ou « ADELI », la même écriture est masquée aussi.
+
+**Restent en clair** : un RPPS écrit ainsi **sans libellé** (la clé de Luhn prendrait une plage de nombres sur dix : 16
+masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans libellé ; le tiret cadratin.
