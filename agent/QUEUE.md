@@ -1695,7 +1695,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1628 | mesure | Cartes, comptes, pièces d’identité, adresses IP : la fuite d’ensemble aujourd’hui | - | à faire |
 | P2-1629 | mesure | Démo : aucune valeur dans un journal, une exception ou une réponse d’erreur, après les changements du 28 décembre | - | à faire |
 | P2-1630 | mesure | PDF : où en sont les refus et les fuites sur les listes et les plannings, sur `main` | - | à faire |
-| P2-1631 | mesure | Heures (masquage étendu) : d’où viennent les 6 % de faux positifs | - | à faire |
+| P2-1631 | mesure | Heures (masquage étendu) : d’où viennent les 6 % de faux positifs | - | PR ouverte |
 | P2-1632 | mesure | Noms à particule écrits en minuscules : « de la tour », « le goff », « van hove » | - | à faire |
 | P2-1633 | spec | `LIMITES.md` : un résumé à jour en tête, pour quelqu’un qui n’a pas le dépôt | - | PR ouverte |
 | P2-1634 | mesure | Rejouer `bench/etat.sh` et dire ce qui a bougé depuis le 25 décembre | - | à faire |
