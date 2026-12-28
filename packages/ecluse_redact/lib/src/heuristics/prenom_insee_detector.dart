@@ -136,9 +136,19 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _motif = RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
       '([$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)?)'
       '(?=([ \\t\\u00A0]+)'
-      '([$_majuscule](?:[$_minuscule]+(?:[\'’-][$_majuscule]?[$_minuscule]+)*'
+      '((?:$_elisionDeNom)?'
+      '[$_majuscule](?:[$_minuscule]+(?:[\'’-][$_majuscule]?[$_minuscule]+)*'
       '|[$_majuscule]+(?:[\'’-][$_majuscule]+)*))'
       '(?![\\w$_minuscule$_majuscule]))');
+
+  /// « M’ » ou « N’ » devant une **consonne** (P2-1586) : « N’Zorel »,
+  /// « M'BAREK ». En français, « me » et « ne » ne s'élident que devant une
+  /// voyelle ou un h (« M’appelle », « N’hésite ») : devant une consonne ce
+  /// n'est pas un pronom. Devant une voyelle les deux se confondent, et rien
+  /// n'est ajouté. « M’Sieur » et « M’Dame », du parlé, restent lisibles.
+  static const String _elisionDeNom = '[MN][\'’](?=[BCDFGJ-NP-TVWXZÇ])'
+      '(?!(?:[Ss][Ii][Ee][Uu][Rr]|[Dd][Aa][Mm][Ee]|'
+      '[Dd][Ee][Mm][Oo][Ii][Ss][Ee][Ll][Ll][Ee])[Ss]?(?![$_minuscule$_majuscule]))';
 
   /// « NOM Prénom » (P2-878) : le nom en capitales, composé ou précédé de ses
   /// particules (« LE GALL »), puis le prénom en casse de titre. Ni virgule ni
