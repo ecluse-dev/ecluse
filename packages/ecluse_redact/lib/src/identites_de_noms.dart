@@ -11,7 +11,9 @@ String _identityKey(DetectedEntity entity) =>
 /// Ensemble de segments (minuscules) déjà associés à un jeton `nom`.
 final class _NomIdentity {
   _NomIdentity(this.segments, this.token, this.gender, this.doc,
-      {Map<String, String>? surfaces, this.variantes = 1})
+      {Map<String, String>? surfaces,
+      this.variantes = 1,
+      this.exacteSeulement = false})
       : surfaces = surfaces ?? {};
 
   /// Dernier document (numéro d'appel dans le dossier) où l'identité a été
@@ -36,6 +38,11 @@ final class _NomIdentity {
   /// `'m'`, `'f'` ou `null` : sexe indiqué par la civilité qui précède la
   /// mention (« M. », « Mme »…), quand il y en a une.
   String? gender;
+
+  /// P2-1563 : l'identité a été rejointe à segments identiques alors que
+  /// d'autres la recoupaient. Elle n'accueille plus une mention plus complète
+  /// ou plus courte, qui reste ambiguë.
+  bool exacteSeulement;
 }
 
 /// Sexe indiqué par la civilité qui précède immédiatement [start] dans
@@ -123,7 +130,11 @@ String? _genreEnTete(String value) {
 /// identités déjà établies et distinctes (deux personnes homonymes déjà
 /// identifiées séparément dans le document), aucune fusion n'est risquée —
 /// mieux vaut un jeton supplémentaire qu'une mauvaise attribution
-/// d'identité.
+/// d'identité. **Segments identiques** (P2-1563) : ils passent avant cette
+/// ambiguïté. « Julie Zorbel » répété après « Julie » et « M. Zorbel » recoupe
+/// trois identités mais n'en répète qu'une, et la reprend. À plusieurs
+/// identités identiques (« M. Zorbel », « Mme Zorbel »), seul le même sexe,
+/// ou son absence des deux côtés, départage.
 String _resolveNomToken(
   DetectedEntity entity,
   _Etat etat,
@@ -152,8 +163,28 @@ String _resolveNomToken(
       )
       .toList();
 
+  final identiques = [
+    for (final identity in matches)
+      if (identity.segments.length == segments.length &&
+          segments.every(identity.segments.contains))
+        identity
+  ];
+
+  _NomIdentity? retenue;
   if (matches.length == 1) {
-    final identity = matches.single;
+    if (!matches.single.exacteSeulement || identiques.length == 1) {
+      retenue = matches.single;
+    }
+  } else {
+    final memeSexe = identiques.where((i) => i.gender == gender).toList();
+    final departagees = memeSexe.length == 1 ? memeSexe : identiques;
+    if (departagees.length == 1) {
+      retenue = departagees.single..exacteSeulement = true;
+    }
+  }
+
+  if (retenue != null) {
+    final identity = retenue;
     identity.doc = docId;
     identity.gender ??= gender;
     if (segments.length > identity.segments.length) {
@@ -170,7 +201,7 @@ String _resolveNomToken(
   // Entre documents d'un dossier (N1, `agent/specs/P2-05.md` § 5) : seule une
   // identité complète identique (deux segments au moins) rejoint une identité
   // d'un document précédent ; une mention partielle reçoit un nouveau jeton.
-  if (matches.isEmpty &&
+  if (identiques.isEmpty &&
       etat.regle == RegleNoms.identiteComplete &&
       segments.length >= 2) {
     final anterieures = etat
@@ -185,6 +216,7 @@ String _resolveNomToken(
       final identity = anterieures.single;
       identity.doc = docId;
       identity.gender ??= gender;
+      if (matches.isNotEmpty) identity.exacteSeulement = true;
       return _jetonDeSurface(identity, entity.value, etat);
     }
   }

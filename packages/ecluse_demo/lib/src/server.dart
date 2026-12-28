@@ -67,7 +67,7 @@ Handler buildHandler({
           _handleDossierDePreuve(redactService);
     }
     if (request.method == 'POST' && path == 'api/apercu') {
-      return _handleApercu(request, redactService);
+      return _handleApercu(request, redactService, formats);
     }
     if (request.method == 'POST' && path == 'api/apercu/risque') {
       return _handleApercuRisque(request, redactService);
@@ -90,7 +90,7 @@ Handler buildHandler({
       if (request.method == 'POST') return _handleSettings(request, settings);
     }
     if (request.method == 'POST' && path == 'api/process') {
-      return _handleProcess(request, redactService, currentLlms());
+      return _handleProcess(request, redactService, currentLlms(), formats);
     }
     if (request.method == 'POST' && path == 'api/ingest') {
       return _handleIngest(request, redactService, formats);
@@ -192,13 +192,39 @@ const String messageTableauAmbigu =
     'que l\'en-tête, qu\'aucun guillemet ne reste seul, et qu\'une ligne vide '
     'sépare le tableau du texte qui le suit ; puis recommencez.';
 
+/// P2-1582 : dans un PDF, personne ne peut « vérifier les colonnes ». Le
+/// message ne cite que les formats que ce serveur lit, jamais le fichier.
+String messageTableauAmbiguPdf(Set<IngestFormat> formats) {
+  final lus = [
+    'CSV',
+    if (formats.contains(IngestFormat.docx)) 'Word',
+    if (formats.contains(IngestFormat.xlsx)) 'Excel',
+  ];
+  final choix = lus.length == 1
+      ? lus.single
+      : '${lus.sublist(0, lus.length - 1).join(', ')} ou ${lus.last}';
+  return 'Envoi refusé : un tableau de ce PDF n\'a pas pu être lu sans '
+      'ambiguïté, rien n\'a été envoyé. Ouvrez le fichier d\'origine '
+      '(traitement de texte ou tableur), enregistrez-le en $choix et déposez '
+      'ce fichier, ou saisissez son texte.';
+}
+
+/// Le message du refus selon l'origine du texte : la page dit « pdf » quand le
+/// champ porte encore le texte d'un PDF déposé, tel qu'il a été lu.
+String _messageDuTableau(
+        Map<String, dynamic> body, Set<IngestFormat> formats) =>
+    body['origine'] == 'pdf'
+        ? messageTableauAmbiguPdf(formats)
+        : messageTableauAmbigu;
+
 /// Refus (422) journalisé d'un tableau de noms ambigu (règle 4). Sans ce cas,
 /// la page affichait « Erreur interne » : l'utilisateur ne savait ni que
 /// c'était un refus ni quoi corriger. L'exception n'est ni recopiée ni lue.
-Future<Response> _refusTableauAmbigu(RedactService redactService) async {
+Future<Response> _refusTableauAmbigu(
+    RedactService redactService, String message) async {
   stdout.writeln('Écluse démo : requête refusée (tableau de noms ambigu).');
   await redactService.journaliseRefusSansLecture();
-  return _errorResponse(422, messageTableauAmbigu);
+  return _errorResponse(422, message);
 }
 
 /// Refus (429) d'une troisième analyse simultanée (P2-1505) ; il est déjà
@@ -496,6 +522,7 @@ Future<Response> _handleProcess(
   Request request,
   RedactService redactService,
   LlmCatalogue? llms,
+  Set<IngestFormat> formats,
 ) async {
   final parsed = await _readCorpsTexte(request, redactService);
   if (parsed is Response) return parsed;
@@ -534,6 +561,14 @@ Future<Response> _handleProcess(
   final (annulationId, illisible) = _lireAnnulation(body);
   if (illisible != null) return illisible;
 
+  // Comme « datesDeduites » : le dossier de l'aperçu a déjà sa liste.
+  if (apercuId != null && body.containsKey('personnes')) {
+    return _errorResponse(400,
+        'Le champ « personnes » se choisit à l\'aperçu : refaire l\'aperçu.');
+  }
+  final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
+  if (refusPersonnes != null) return refusPersonnes;
+
   // LLM cible : celui demandé par la page, sinon la présélection. Un
   // identifiant inconnu est refusé plutôt que remplacé en silence : le
   // texte masqué ne doit pas partir chez un autre fournisseur que celui
@@ -567,7 +602,8 @@ Future<Response> _handleProcess(
           llm: choice?.client,
           datesDeduites: datesDeduites,
           etendu: etendu,
-          annulationId: annulationId);
+          annulationId: annulationId,
+          connus: personnes?.connus);
     } else {
       final DecisionApercu decision;
       final List<AjoutManuel> ajoutsConsigne;
@@ -613,6 +649,7 @@ Future<Response> _handleProcess(
           _encodeRisque(result.risque, expliqueAvec: redactService.reference),
       'simule': result.simule,
       if (choice != null) 'llm': choice.toJson(),
+      if (personnes != null) 'personnes': personnes.toJson(),
     });
   } on LlmError catch (error) {
     stdout.writeln("Écluse démo : erreur LLM ('${error.message}').");
@@ -627,7 +664,7 @@ Future<Response> _handleProcess(
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
-    return _refusTableauAmbigu(redactService);
+    return _refusTableauAmbigu(redactService, _messageDuTableau(body, formats));
   } on AnalyseOccupeeException {
     return _refusOccupe();
   } on AnalyseAnnuleeException {
@@ -635,6 +672,31 @@ Future<Response> _handleProcess(
   } on FilInterrompuException {
     return _refusInterrompu(redactService);
   }
+}
+
+/// Refus d'une liste de personnes connues trop longue ou illisible. Fixe :
+/// jamais une ligne de la liste.
+const String _personnesIllisibles =
+    'Champ « personnes » illisible (texte attendu, une personne par ligne).';
+const String messagePersonnesTropLongues =
+    'Liste des personnes connues de plus de 100 000 caractères : refusée en '
+    'entier, rien n\'a été envoyé. Réduisez la liste aux personnes du document.';
+
+/// Liste des personnes connues (P2-1561) : `(null, null)` si la demande n'en
+/// porte pas, `(null, refus)` si elle ne peut pas être prise en entier.
+Future<(PersonnesConnues?, Response?)> _lirePersonnes(
+    Map<String, dynamic> body, RedactService redactService) async {
+  if (!body.containsKey('personnes')) return (null, null);
+  final liste = body['personnes'];
+  if (liste is! String) {
+    return (null, _errorResponse(400, _personnesIllisibles));
+  }
+  if (liste.length > maxCaracteresPersonnes) {
+    stdout.writeln('Écluse démo : requête refusée (liste trop longue).');
+    await redactService.journaliseRefusSansLecture(motif: AuditReason.tooLarge);
+    return (null, _errorResponse(413, messagePersonnesTropLongues));
+  }
+  return (PersonnesConnues.lit(liste), null);
 }
 
 const String _datesDeduitesIllisible =
@@ -767,6 +829,7 @@ List<AjoutManuel> _lireAjouts(Object? brut) {
 Future<Response> _handleApercu(
   Request request,
   RedactService redactService,
+  Set<IngestFormat> formats,
 ) async {
   final parsed = await _readCorpsTexte(request, redactService);
   if (parsed is Response) return parsed;
@@ -789,12 +852,15 @@ Future<Response> _handleApercu(
   if (etendu == null) return _errorResponse(400, _etenduIllisible);
   final (annulationId, illisible) = _lireAnnulation(body);
   if (illisible != null) return illisible;
+  final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
+  if (refusPersonnes != null) return refusPersonnes;
   try {
     final r = await redactService.propose(text,
         instruction: instruction,
         datesDeduites: datesDeduites,
         etendu: etendu,
-        annulationId: annulationId);
+        annulationId: annulationId,
+        connus: personnes?.connus);
     final p = r.proposition;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
@@ -828,6 +894,7 @@ Future<Response> _handleApercu(
         ],
       },
       'risque': _encodeRisque(p.risque),
+      if (personnes != null) 'personnes': personnes.toJson(),
     });
   } on LlmError catch (error) {
     return _jsonResponse({'error': error.message});
@@ -836,7 +903,7 @@ Future<Response> _handleApercu(
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
-    return _refusTableauAmbigu(redactService);
+    return _refusTableauAmbigu(redactService, _messageDuTableau(body, formats));
   } on AnalyseOccupeeException {
     return _refusOccupe();
   } on AnalyseAnnuleeException {

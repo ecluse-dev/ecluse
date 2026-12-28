@@ -302,7 +302,9 @@ IngestResult ingestPdf(
   // P2-1533 : sous des colonnes douteuses, une date de naissance n'est plus
   // rattachée à son en-tête et repartait en clair. Refus plutôt que lecture de
   // travers. Message fixe, aucun mot du document.
-  if (doubtfulPages.isNotEmpty && _naissancesEnRangees(text)) {
+  // P2-1577 : même fuite sans colonnes douteuses, quand l'en-tête sort soudé.
+  if (doubtfulPages.isNotEmpty && _naissancesEnRangees(text) ||
+      _dateHorsColonneDeNaissance(text)) {
     return _refuse(
       pdfRefusalUnreadableText,
       'PDF avec des dates de naissance dans un tableau dont les colonnes ne '
@@ -359,6 +361,67 @@ bool _naissancesEnRangees(String text) {
   for (final ligne in text.split('\n')) {
     if (ligne.contains('\t') && _dateDansUneLigne.hasMatch(ligne)) {
       if (++rangees == 2) return true;
+    }
+  }
+  return false;
+}
+
+/// Libellés de colonne que la détection sait lire (`tableau_csv.dart`,
+/// P2-78), sans accents ni ponctuation. Une cellule d'en-tête doit en être un
+/// **entier** pour que la date de la colonne soit masquée.
+const Set<String> _colonnesDeNaissance = {
+  'datedenaissance', 'naissance', 'nele', 'neele', 'ddn', 'dn', 'dob',
+  'datenaissance', 'datenaiss', 'datenais', 'dateofbirth', 'birthdate', //
+};
+
+/// Un libellé de date de naissance n'importe où dans une ligne. « Lieu de
+/// naissance » ou « Nom de naissance » n'en sont pas.
+final RegExp _libelleDeDate = RegExp(
+    r'date\s+(?:de\s+)?naiss|\bn[ée](?:\(e\)|e)?\s+le\b|\bddn\b',
+    caseSensitive: false);
+
+String _cleDeColonne(String cellule) => cellule
+    .toLowerCase()
+    .replaceAll(RegExp('[éè]'), 'e')
+    .replaceAll(RegExp('[^a-z]'), '');
+
+/// Le libellé suivi de sa date : une donnée, pas un en-tête.
+final RegExp _naissanceSuivieDUneDate = RegExp(
+    r'(?:naissance|\bn[ée](?:\(e\)|e)?\s+le|\bddn)\b[\s:]*[0-9]',
+    caseSensitive: false);
+
+/// P2-1577 : une rangée tabulée porte une date sous un en-tête de naissance qui
+/// ne la couvre pas. La détection ne rattache une date à sa colonne que si
+/// l'en-tête a une cellule de naissance entière et la rangée autant de colonnes
+/// que lui : sinon la date reste en clair. Un navigateur soude les dernières
+/// cellules de l'en-tête à l'impression. Seules les rangées d'au moins trois
+/// cellules comptent : en dessous, c'est un formulaire « libellé, valeur ».
+bool _dateHorsColonneDeNaissance(String text) {
+  List<String>? entete;
+  var colonne = -1;
+  for (final ligne in text.split('\n')) {
+    if (ligne.trim().isEmpty) {
+      entete = null;
+      continue;
+    }
+    final cellules = ligne.split('\t');
+    // Un en-tête soudé peut porter les dates de ses jours.
+    if (!_dateDansUneLigne.hasMatch(ligne) ||
+        ligne.contains('\t') &&
+            _libelleDeDate.hasMatch(ligne) &&
+            !_naissanceSuivieDUneDate.hasMatch(ligne)) {
+      final i = cellules
+          .indexWhere((c) => _colonnesDeNaissance.contains(_cleDeColonne(c)));
+      if (i >= 0 || _libelleDeDate.hasMatch(ligne)) {
+        entete = cellules;
+        colonne = i;
+      }
+    } else if (entete != null && cellules.length >= 3) {
+      final couverte = colonne >= 0 &&
+          cellules.length == entete.length &&
+          (cellules[colonne].trim().isEmpty ||
+              _dateDansUneLigne.hasMatch(cellules[colonne]));
+      if (!couverte) return true;
     }
   }
   return false;
