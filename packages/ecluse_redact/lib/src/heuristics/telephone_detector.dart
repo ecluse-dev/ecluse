@@ -598,7 +598,91 @@ final class TelephoneDetector implements EntityDetector {
   /// retirée ni raccourcie.
   @override
   List<DetectedEntity> detect(String text) =>
-      _coupeAuxDates(text, _lisToutes(text));
+      _sansColonnesDeDates(text, _coupeAuxDates(text, _lisToutes(text)));
+
+  /// Cellule entière « jj/mm », sans année.
+  static final RegExp _celluleJourMois = RegExp(
+    r'^[ \u00A0\u202F]*(?:0?[1-9]|[12][0-9]|3[01])/(?:0?[1-9]|1[0-2])'
+    r'[ \u00A0\u202F]*$',
+  );
+
+  /// Cellule entière qui dit une heure ou un horaire : « 21h », « 7h30 »,
+  /// « 14:00 », « 21h-7h ». Le premier « h » ou « : » est obligatoire.
+  static final RegExp _celluleHoraire = RegExp(
+    r'^[ \u00A0\u202F]*(?:[01]?[0-9]|2[0-3]) ?[hH:] ?(?:[0-5][0-9])?'
+    r'(?:[ \u00A0\u202F]*[\-–/][ \u00A0\u202F]*'
+    r'(?:[01]?[0-9]|2[0-3]) ?[hH:]? ?(?:[0-5][0-9])?)?[ \u00A0\u202F]*$',
+  );
+
+  static final RegExp _finDeCellule = RegExp(r'[\t\r\n]');
+
+  /// P2-1592 : « 01/04⇥02/04⇥03/04 » (en-tête d'un planning Word) était lu
+  /// comme un numéro, les blancs étant régularisés (P2-1337). Une lecture est
+  /// retirée quand **chacune** des cellules qu'elle touche est, en entier, une
+  /// date « jj/mm » ou un horaire, et qu'elle traverse une tabulation ; de même
+  /// le morceau resté dans un horaire après la coupe de [_coupeAuxDates]
+  /// (« 04/05/1998⇥21h-7h »). Une seule cellule d'une autre forme, et la
+  /// lecture reste entière : un numéro réparti en cellules reste masqué.
+  static List<DetectedEntity> _sansColonnesDeDates(
+    String text,
+    List<DetectedEntity> lues,
+  ) {
+    if (lues.isEmpty || !text.contains('\t')) return lues;
+    // Bornes des cellules, cherchées une seule fois pour tout le texte.
+    final bornes = [
+      -1,
+      for (final m in _finDeCellule.allMatches(text)) m.start,
+      text.length,
+    ];
+    bool blanc(int i) => _blancs.matchAsPrefix(text, i) != null;
+    // Ce que la lecture prend d'une cellule. Une relecture à lignes recollées
+    // (P2-1011) met « 05/04 A12345 » dans la même : la rive non lue est
+    // admise si un blanc la détache et qu'elle n'est pas faite de chiffres.
+    bool estDateOuHoraire(int i, DetectedEntity e) {
+      var a = bornes[i] + 1, b = bornes[i + 1];
+      if (e.start > a &&
+          blanc(e.start - 1) &&
+          (e.start < 2 || !_estChiffre(text, e.start - 2))) {
+        a = e.start;
+      }
+      if (e.end < b &&
+          blanc(e.end) &&
+          (e.end + 1 >= text.length || !_estChiffre(text, e.end + 1))) {
+        b = e.end;
+      }
+      final cellule = text.substring(a, b);
+      return cellule.trim().isEmpty ||
+          _celluleJourMois.hasMatch(cellule) ||
+          _celluleHoraire.hasMatch(cellule);
+    }
+
+    bool estDeColonnes(DetectedEntity e) {
+      // Cellule du premier caractère lu.
+      var bas = 0, haut = bornes.length - 1;
+      while (haut - bas > 1) {
+        final milieu = (bas + haut) >> 1;
+        if (bornes[milieu] < e.start) {
+          bas = milieu;
+        } else {
+          haut = milieu;
+        }
+      }
+      if (e.end <= bornes[bas + 1]) {
+        return _celluleHoraire
+            .hasMatch(text.substring(bornes[bas] + 1, bornes[bas + 1]));
+      }
+      if (!e.value.contains('\t')) return false;
+      for (var i = bas; i + 1 < bornes.length && bornes[i] + 1 < e.end; i++) {
+        if (!estDateOuHoraire(i, e)) return false;
+      }
+      return true;
+    }
+
+    return [
+      for (final e in lues)
+        if (!estDeColonnes(e)) e,
+    ];
+  }
 
   /// Date entière (jour, mois, année pleine, même séparateur) suivie d'une
   /// **tabulation**, la limite d'une colonne : « 12/05/1950⇥06 39 … ». Devant

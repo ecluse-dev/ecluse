@@ -94,6 +94,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   écrite ainsi (« paul veux. » en début de ligne), reste donc en clair, y compris ses reprises avec capitale. Précédé
   d'un autre mot ou d'une puce, ou sous une civilité, le mot reste pris avec le prénom. « sest » n'est pas concerné.
 
+- **Dates « jj/mm » et horaires en colonnes (P2-1592)** : « 01/04⇥02/04⇥03/04 » et l'heure qui suit une date de
+  naissance ne sont plus lus comme un téléphone quand **toutes** les cellules touchées sont des dates « jj/mm » ou des
+  horaires. Un numéro réparti en cellules qui auraient toutes cette forme (« 06/12⇥05/04 ») partirait donc en clair.
+  Restent masqués : un identifiant lu derrière « Matricule » dans la cellule voisine, et les lettres de jours d'un
+  en-tête (« J », « V », « S ») lues comme des noms.
+
 - **Fonction derrière une tabulation (P2-1322)** : « M. X⇥Infirmière » laisse la fonction lisible pour une liste fermée de
   fonctions absentes des fichiers de l'Insee. « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef »,
   « Cuisinier », « Veilleur » et « Jardinier » sont aussi des noms et restent masqués avec le nom.
