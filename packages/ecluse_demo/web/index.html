@@ -453,12 +453,34 @@
   .depot-option[hidden] { display: none; }
 
   .depot-refus {
-    font-weight: 600;
     color: var(--alerte);
     background: var(--alerte-bg);
     border-radius: 14px;
-    padding: 0.5rem 0.7rem;
+    padding: 0.6rem 0.8rem;
+    overflow-wrap: anywhere;
+    scroll-margin-top: 4rem;
   }
+  .depot-refus h3 { margin: 0 0 0.2rem; font-size: 1.15rem; font-weight: 800; }
+  .depot-refus p { margin: 0.2rem 0; }
+  .depot-refus ul { margin: 0.2rem 0 0.5rem; padding-left: 1.1rem; }
+  .refus-quoi { font-weight: 700; }
+  .colonne-chez textarea { scroll-margin-top: 4rem; }
+
+  /* P2-1618 : la réponse, bloc clair sous l'ouverture. */
+  .reponse {
+    background: var(--text); color: var(--sur-vif); border-radius: 28px;
+    padding: 1.2rem 1.4rem; margin-bottom: 1rem; scroll-margin-top: 4rem;
+  }
+  .reponse[hidden] { display: none; }
+  .reponse h2 { margin: 0 0 0.6rem; font-size: 1.6rem; font-weight: 800; line-height: 1.15; }
+  .reponse h3 { margin: 0.4rem 0; font-size: 1rem; }
+  .reponse .panel-content { max-height: 50vh; }
+  .reponse .warnings { color: var(--text); margin-bottom: 0.7rem; }
+  .reponse .llm-hint { color: var(--sur-vif); }
+  .reponse summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
+  .reponse :focus-visible { outline: 2px solid var(--sur-vif); outline-offset: 1px; }
+  .reponse button:hover:not(:disabled) { color: var(--text); border-color: var(--sur-vif); }
+  .reponse-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.6rem 0; }
 
   .depot-refus[hidden] { display: none; }
 
@@ -614,13 +636,6 @@
     box-shadow: none;
   }
 
-  /* Panneau 4 : l'aboutissement du trajet — la preuve de réversibilité. */
-  .panel-restored {
-    border-color: var(--vert);
-    border-width: 1.5px;
-    box-shadow: none;
-  }
-
   .panel-head {
     display: flex;
     align-items: center;
@@ -644,29 +659,11 @@
     font-weight: 700;
   }
 
-  .step-badge--done {
-    background: var(--vif);
-    color: var(--sur-vif);
-  }
-
   .panel-head h2 {
     margin: 0;
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--text);
-  }
-
-  .restored-tag {
-    margin-left: auto;
-    flex: 0 0 auto;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text);
-    background: var(--vert-light);
-    border: 1px solid var(--vert);
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
-    white-space: nowrap;
   }
 
   .counter-wrap {
@@ -941,6 +938,15 @@
     <section class="colonne colonne-chez" id="col-chez">
       <p class="surtitre">Chez vous</p>
       <h2><label for="free-text">Votre texte</label></h2>
+      <div id="depot-refus" class="depot-refus" role="alert" hidden>
+        <h3 id="refus-titre"></h3>
+        <p>Rien n'a été envoyé à l'IA.</p>
+        <p id="refus-fichier"></p>
+        <p><strong>Pourquoi :</strong> <span id="refus-motif"></span></p>
+        <p class="refus-quoi">Ce que vous pouvez faire</p>
+        <ul id="refus-faire"></ul>
+        <button type="button" id="refus-fermer">Fermer</button>
+      </div>
       <textarea id="free-text" rows="10" autocomplete="off" placeholder="Collez ici un texte, choisissez un exemple ou déposez un fichier."></textarea>
       <div class="dropzone" id="dropzone">
         <div class="depot-boutons">
@@ -950,7 +956,6 @@
             <option value="">Essayer un exemple</option>
           </select>
         </div>
-        <p id="depot-refus" class="depot-refus" role="alert" hidden></p>
         <p id="dropzone-filename"></p>
         <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
         <details>
@@ -1039,6 +1044,22 @@
     </div>
   </section>
 
+  <section class="reponse" id="reponse" aria-labelledby="titre-resultat" hidden>
+    <h2 id="titre-resultat" tabindex="-1">Votre réponse, avec les vrais noms</h2>
+    <div class="warnings" id="warnings" role="status" hidden></div>
+    <div class="panel-content empty" id="panel-restored"></div>
+    <div class="reponse-gestes">
+      <button type="button" id="copier-reponse">Copier la réponse</button>
+      <span id="copie-etat" role="status"></span>
+    </div>
+    <details>
+      <summary>Voir ce que l'IA a écrit</summary>
+      <h3 id="titre-llm">Réponse de l'IA</h3>
+      <p class="llm-hint" id="llm-used" hidden></p>
+      <div class="panel-content empty" id="panel-llm"></div>
+    </details>
+  </section>
+
   <section class="limites" id="limites" aria-labelledby="limites-titre">
     <p class="limites-phrase">Écluse réduit le risque, il ne l'annule pas. Un nom de
       famille seul peut passer, les images ne sont pas lues. Relisez toujours ce qui part.</p>
@@ -1092,7 +1113,6 @@
         </svg>
         <div class="counter" id="counter" role="status"></div>
       </div>
-      <div class="warnings" id="warnings" role="status" hidden></div>
       <div class="warnings" id="risque" role="status" hidden></div>
       <div class="panel-content empty" id="panel-masked">
         Le texte masqué apparaîtra ici.
@@ -1100,31 +1120,6 @@
       <p class="llm-hint">Le numéro à la fin d'un jeton est un compteur par type, pas un numéro de personne : NOM_2 et NIR_2 ne désignent pas forcément la même personne.</p>
     </section>
 
-    <div class="flow-arrow" aria-hidden="true">→</div>
-
-    <section class="panel">
-      <div class="panel-head">
-        <span class="step-badge">3</span>
-        <h2 id="titre-llm">Réponse de l'IA</h2>
-      </div>
-      <p class="llm-hint" id="llm-used" hidden></p>
-      <div class="panel-content empty" id="panel-llm">
-        La réponse brute du LLM (jetons visibles) apparaîtra ici.
-      </div>
-    </section>
-
-    <div class="flow-arrow" aria-hidden="true">→</div>
-
-    <section class="panel panel-restored">
-      <div class="panel-head">
-        <span class="step-badge step-badge--done">4</span>
-        <h2 id="titre-resultat" tabindex="-1">Résultat final restauré</h2>
-        <span class="restored-tag">Réversible</span>
-      </div>
-      <div class="panel-content empty" id="panel-restored">
-        Le texte restauré apparaîtra ici.
-      </div>
-    </section>
   </div>
 
   <section class="reglages" aria-labelledby="reglages-titre">
@@ -1445,6 +1440,7 @@
   }
 
   let samples = [];
+  let reponseACopier = '';
 
   function escapeHtml(s) {
     return s
@@ -1474,14 +1470,61 @@
   // du texte, jamais de HTML.
   function afficheRefusDepot(message) {
     const zone = document.getElementById('depot-refus');
-    zone.textContent = message;
+    document.getElementById('refus-motif').textContent = message;
+    direRefus('Ce texte n\'est pas parti.', '', [
+      'Raccourcir le texte, ou l\'envoyer en plusieurs parties.',
+      'Suivre le conseil du motif ci-dessus, s\'il en donne un.',
+    ]);
     zone.hidden = false;
+    zone.scrollIntoView({ block: 'nearest' });
+  }
+
+  // P2-1618 : le refus d'un fichier le nomme. Aucun conseil ne propose de
+  // coller à la main sans relire : un fichier refusé peut porter des noms que
+  // la lecture n'aurait pas reconnus.
+  function nommeRefus(fichier) {
+    direRefus('Ce fichier n\'est pas parti.', 'Fichier : ' + fichier.name + texteInchange().replace(/^ /, '. '), [
+      'Suivre le conseil du motif ci-dessus, s\'il en donne un, puis redéposer le fichier.',
+      'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
+      'Si vous collez le texte à la main, cocher d\'abord « Vérifier avant d\'envoyer » (sous Réglages) et relire chaque ligne.',
+    ]);
+    document.getElementById('depot-refus').scrollIntoView({ block: 'nearest' });
+  }
+
+  function direRefus(titre, fichier, gestes) {
+    document.getElementById('refus-titre').textContent = titre;
+    document.getElementById('refus-fichier').textContent = fichier;
+    document.getElementById('refus-faire').replaceChildren(...gestes.map((geste) => {
+      const li = document.createElement('li');
+      li.textContent = geste;
+      return li;
+    }));
   }
 
   function effaceRefusDepot() {
     const zone = document.getElementById('depot-refus');
-    zone.textContent = '';
+    for (const id of ['refus-titre', 'refus-fichier', 'refus-motif']) {
+      document.getElementById(id).textContent = '';
+    }
+    document.getElementById('refus-faire').replaceChildren();
     zone.hidden = true;
+  }
+
+  // La réponse affichée est celle du dernier envoi : retirée au suivant.
+  function cacheReponse() {
+    document.getElementById('reponse').hidden = true;
+    document.getElementById('copie-etat').textContent = '';
+    for (const id of ['panel-restored', 'panel-llm']) document.getElementById(id).replaceChildren();
+  }
+
+  async function copierReponse() {
+    const etat = document.getElementById('copie-etat');
+    try {
+      await navigator.clipboard.writeText(reponseACopier);
+      etat.textContent = 'Réponse copiée.';
+    } catch (e) {
+      etat.textContent = 'Copie impossible : sélectionnez le texte et copiez-le.';
+    }
   }
 
   function setBusy(busy) {
@@ -2017,6 +2060,9 @@
     used.textContent = data.llm ? 'Répondu par : ' + llmLabel(data.llm) : '';
     used.hidden = !data.llm;
     setPanel('panel-restored', rendreGras(highlightByValues(data.restoredText, data.entities)), false);
+    reponseACopier = data.restoredText;
+    document.getElementById('copie-etat').textContent = '';
+    document.getElementById('reponse').hidden = false;
     document.getElementById('counter').textContent =
       data.entities.length > 0 ? countsSentence(data.entities) : 'Aucun élément détecté.';
     const warnings = document.getElementById('warnings');
@@ -2048,6 +2094,10 @@
     const actif = document.activeElement;
     if (!actif || actif.tagName === 'BODY' || actif.tagName === 'BUTTON') {
       document.getElementById('titre-resultat').focus({ preventScroll: true });
+      // P2-1618 : le titre de la réponse vient à l'écran, sauf si la personne
+      // a repris un champ pendant l'attente.
+      // Après le retrait de la ligne d'attente, qui décale la page.
+      setTimeout(() => document.getElementById('reponse').scrollIntoView({ block: 'start' }), 0);
     }
   }
 
@@ -2136,12 +2186,21 @@
     if (ligne.textContent !== message) ligne.textContent = message;
   }
 
+  // P2-1618 : le début du texte chargé se voit, où que soit la page.
+  function montreTexteCharge() {
+    const champ = document.getElementById('free-text');
+    champ.scrollTop = 0;
+    champ.scrollIntoView({ block: 'nearest' });
+  }
+
   function loadSample(index) {
     const sample = samples[index];
     if (!sample) return;
     effaceIngestion();
     document.getElementById('free-text').value = sample.text;
     document.getElementById('instruction').value = sample.instruction;
+    effaceRefusDepot();
+    montreTexteCharge();
     majTexteLong();
     // `.value = …` n'émet pas d'événement `input` : sans cet appel l'aperçu
     // du texte précédent restait ouvert sous le nouveau texte (P2-774).
@@ -2974,6 +3033,7 @@
     if (file.size <= TAILLE_MAX_DEPOT) return false;
     const motif = 'Fichier trop gros : le dépôt accepte un fichier de moins de 15 Mio. Il n\'a été ni lu ni envoyé.';
     afficheRefusDepot(motif);
+    nommeRefus(file);
     setStatus(motif + texteInchange(), true);
     return true;
   }
@@ -2995,12 +3055,14 @@
       const data = await res.json();
       if (data.error) {
         afficheRefusDepot(data.error);
+        nommeRefus(file);
         setStatus(data.error + texteInchange(), true);
         return;
       }
       effaceIngestion();
       document.getElementById('free-text').value = data.text;
       majTexteLong();
+      montreTexteCharge();
       texteDeTableur = data.format === 'xlsx' || data.format === 'ods';
       formatDepose = data.format;
       ajusteColonnes(document.getElementById('free-text'));
@@ -3073,7 +3135,10 @@
   // Posés avant l'envoi : les colonnes sont vides dès le bouton pressé.
   for (const id of ['send-btn', 'apercu-envoyer']) {
     document.getElementById(id).addEventListener('click', videColonnes);
+    document.getElementById(id).addEventListener('click', cacheReponse);
   }
+  document.getElementById('refus-fermer').addEventListener('click', effaceRefusDepot);
+  document.getElementById('copier-reponse').addEventListener('click', copierReponse);
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);

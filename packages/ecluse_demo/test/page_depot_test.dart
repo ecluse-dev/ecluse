@@ -35,7 +35,7 @@ void main() {
   });
 
   test('un dépôt refusé dit que le texte affiché est celui d\'avant', () {
-    final f = corps('async function ingestFile(file)');
+    final f = corps('async function ingestFile(file)', 2200);
     expect(f, contains('setStatus(data.error + texteInchange(), true)'));
     expect(
         f,
