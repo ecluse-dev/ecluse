@@ -1638,7 +1638,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1570 | mesure | Numéros par personne dans un seul texte (décision 367) | - | fusionnée |
 | P2-1571 | code | Les cinq souhaits lisibles, sans démasquer un nom d’en-tête ou de dossier (décision 368) | - | abandonnée (deuxième sonde bloquante sur les souhaits) |
 | P2-1572 | mesure | Plannings Word, Excel et CSV : trente plannings à graine neuve (décision 368) | - | à faire |
-| P2-1573 | spec | Modèle local de détection des noms : spec d’intégration, sans code dans la bibliothèque (accord du mainteneur, décision 369) | - | à faire |
+| P2-1573 | spec | Modèle local de détection des noms : spec d’intégration, sans code dans la bibliothèque (accord du mainteneur, décision 369) | - | PR ouverte |
 | P2-1574 | code | Liste des personnes connues : une entrée de plusieurs mots vaut pour chacun (décision 369) | - | fusionnée |
 | P2-1575 | code | Fuite : « 12-mars-1950 » derrière un libellé de naissance (décision 369) | - | à faire |
 | P2-1576 | code | Fuite : « Numéro étranger » comme libellé d’un titre de séjour (décision 369) | - | à faire |
