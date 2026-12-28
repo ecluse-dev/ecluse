@@ -2415,7 +2415,6 @@
       setStatus('Collez un texte ou chargez un exemple avant de continuer.', true);
       return;
     }
-    videColonnes();
     setBusy(true);
     setStatus('Analyse en cours…');
     try {
@@ -2841,7 +2840,6 @@
     const text = document.getElementById('free-text').value;
     const instruction = document.getElementById('instruction').value;
     if (!apercu) return;
-    videColonnes();
     setBusy(true);
     setStatus('Traitement en cours…');
     try {
@@ -2874,7 +2872,6 @@
       return;
     }
 
-    videColonnes();
     setBusy(true);
     setStatus('Traitement en cours…');
     try {
@@ -3073,6 +3070,10 @@
     loadSample(Number(e.target.value));
     e.target.value = '';
   });
+  // Posés avant l'envoi : les colonnes sont vides dès le bouton pressé.
+  for (const id of ['send-btn', 'apercu-envoyer']) {
+    document.getElementById(id).addEventListener('click', videColonnes);
+  }
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
