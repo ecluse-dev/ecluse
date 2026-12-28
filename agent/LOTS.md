@@ -21,7 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1624, P2-1636, P2-1610, P2-1611, P2-1609, P2-1594, P2-1625, P2-1626
-NOTE DU PILOTE (décision 381) : P2-1608 est fusionnée : « Patient : J. Nom », 161 en clair sur 200, puis 0. P2-1624 est donc prenable. P2-1627 fusionnée : P2-1636 en sort.
+NOTE DU PILOTE (décision 383) : **Tu avais raison : P2-1608 faisait entrer une fuite, je l’ai retirée de `main` (décision 383).** P2-1624 (#2288) porte maintenant la règle entière et son correctif : remets ta branche sur `main` (le fichier y est revenu à son état d’avant) et attends la sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1606, P2-1588, P2-1411, P2-1634
-NOTE DU PILOTE (décision 381) : P2-1580 est abandonnée après quatre sondes ; #2224 fermée. P2-1633 fusionnée, merci.
+LOT : P2-1606, P2-1411, P2-1634
+NOTE DU PILOTE (décision 383) : P2-1588 était bien impossible (elle dépendait de P2-1580, abandonnée) : elle est abandonnée, merci de t’être arrêté. #2262 : la sonde trouve une sortie différente de `main` sans liste (« cordialement,⏎bises julie »), contraire au « Fini quand ».
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
