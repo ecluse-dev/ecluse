@@ -7503,3 +7503,12 @@ juste seulement**.
 
 **Restent en clair** : les mêmes écritures sans sigle ; à clé fausse ; derrière un autre libellé (« RCS », « n°
 d'établissement ») ; sous une colonne d'un tableau à virgules ; une cellule qui porte autre chose que le numéro.
+
+## « Prénom⏎Nom » en signature, prénom rare (P2-1549)
+
+Juste sous une formule de clôture (« Cordialement », « Bien à vous »…), deux lignes d'un mot à majuscule chacune sont
+masquées, sauf mot courant, sigle, statut ou mot de structure. Aucune liste de prénoms ne le prouve : deux noms communs
+posés ainsi le sont aussi.
+
+**Restent en clair** : la même signature sous « -- », en tête de message ou en fin de texte sans formule (200 sur 200,
+mesure P2-1522) ; en minuscules ; un nom de famille qui est aussi un mot courant.
