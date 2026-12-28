@@ -3800,3 +3800,9 @@ restent révisables par le mainteneur.
     1. **Page de la démo, étape 3** (P2-1618) : après l’envoi, le bloc « Votre réponse, avec les vrais noms » est en haut de l’écran (titre à 83 points du haut à 1280 × 800 et à 84 à 390 × 844, mesuré par le pilote) ; la réponse telle que l’IA l’a écrite est repliée ; le refus d’un fichier s’affiche à côté du geste. Les quatre anciens panneaux restent dessous jusqu’à P2-1621. Bibliothèque et serveur identiques à `main`.
     2. **Rejeu de `bench/etat.sh`** (P2-1634) : mesure fusionnée.
     3. Deux mesures nouvelles pour l’agent B (P2-1643, P2-1644), dont un sixième corpus à l’aveugle.
+
+386. **29 décembre, 0 h 45 (décisions du mainteneur et du pilote).** Une règle de fusion de plus ; la mesure du modèle local entre sous `bench/`.
+    1. **Règle du mainteneur** (29 décembre, 0 h 10) : aucune PR qui touche la bibliothèque n’est fusionnée sans une sonde passée sur sa version exacte, relue au moment de pousser la PR de décision ; une sonde arrivée entre-temps arrête la fusion. Elle suit le retour arrière de la décision 383.
+    2. **Mesure du modèle local** (P2-1604) : `bench/modele_noms/` et son test, hors bibliothèque et hors CI. Le mainteneur confirme (0 h 10) que ses dépendances Python de mesure peuvent entrer, à cet endroit seulement. Le modèle n’est téléchargé que sur option, à une révision écrite, empreintes vérifiées avant tout chargement ; il n’a été ni téléchargé ni exécuté par l’agent. Les choix que l’agent a dû fixer (score d’un jeton, découpage en mots, grille de seuils) sont à comparer au protocole du pilote avant toute mesure de décision.
+    3. **Longs textes** (P2-1635) : mesure fusionnée.
+    4. **Page de la démo** (mainteneur, 0 h 10) : polices du système, aucune police dans le dépôt ; pas de second agent pour l’instant.
