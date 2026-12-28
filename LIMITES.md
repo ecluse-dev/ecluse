@@ -1527,7 +1527,12 @@ Limites propres au PDF :
   (vu avec une colonne « Téléphone »), et un autre tableau daté sans ligne
   d'en-tête reconnaissable. Passent encore : une suite à une seule cellule par
   rangée, un en-tête de naissance de page précédente écrit sans tabulation, et
-  une ligne vide à l'intérieur d'une même page.
+  une ligne vide à l'intérieur d'une même page. Passe aussi une suite dont la
+  première ligne ne porte aucun chiffre et aucune case vide (« NC » ou
+  « inconnue » pour la date, dernière colonne en lettres) : elle est prise pour
+  un en-tête. Mesuré sur 20 listes de 70 personnes inventées (graine 7,
+  LibreOffice) : 29 dates en clair sur 270 lues, 10 listes refusées ; `main`
+  d'avant : 180 sur 542.
 - **Dates de naissance sous des colonnes douteuses** (P2-1533). Un PDF dont
   les colonnes sont douteuses, qui dit « naissance », « né le » ou « DDN » et
   porte au moins deux rangées tabulées datées, est **refusé** : la date ne se
