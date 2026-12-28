@@ -8710,16 +8710,19 @@ final class NameDetector implements EntityDetector {
       multiLine: true,
       unicode: true);
 
-  /// Des initiales dans l'ordre de l'alphabet (« A. … B. … ») : une
-  /// énumération, pas des signataires (sonde de #1929).
-  static bool _lettresQuiSeSuivent(String liste) {
-    final lettres = [
-      for (final m in _unSignataire.allMatches(liste)) m.group(0)!.codeUnitAt(0)
-    ];
+  /// Des initiales dans l'ordre de l'alphabet : une énumération (sonde de
+  /// #1929) si la suite commence à « A. », comme une liste lettrée, ou si l'une
+  /// de ses rubriques n'est pas un nom possible ([nomPossible]). Sinon
+  /// (« S. Quorvaux, T. Zelgof »), deux signataires dont les initiales se
+  /// suivent par hasard (P2-1609).
+  static bool _listeLettree(String liste, bool Function(String) nomPossible) {
+    final rubriques = _unSignataire.allMatches(liste).toList();
+    final lettres = [for (final m in rubriques) m.group(0)!.codeUnitAt(0)];
     for (var i = 1; i < lettres.length; i++) {
       if (lettres[i] != lettres[i - 1] + 1) return false;
     }
-    return lettres.length > 1;
+    return lettres.first == 0x41 ||
+        !rubriques.every((m) => nomPossible(m.namedGroup('patronyme')!));
   }
 
   static final RegExp _unSignataire = RegExp(
@@ -8849,7 +8852,7 @@ final class NameDetector implements EntityDetector {
     for (final ligne in _ligneDeSignataires.allMatches(text)) {
       final liste = ligne.namedGroup('liste')!;
       // « A. Lundi, B. Mardi » énumère. Un libellé de signature lève le doute.
-      if (!ligne.group(0)!.contains(':') && _lettresQuiSeSuivent(liste)) {
+      if (!ligne.group(0)!.contains(':') && _listeLettree(liste, signataire)) {
         continue;
       }
       final base = ligne.start + ligne.group(0)!.indexOf(liste);

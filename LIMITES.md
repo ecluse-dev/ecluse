@@ -109,6 +109,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
   absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
+- **Deux initiales qui se suivent (P2-1609)** : sur une ligne qui ne porte que des « X. Nom », la suite
+  (« S. Quorvaux, T. Zelgof ») est masquée. **Restent en clair** : une suite qui commence à « A. », lue comme une liste
+  lettrée ; une suite dont une rubrique est un mot courant ; deux noms reliés par « et ». **Masqué à tort** : une liste
+  lettrée qui commence après « A. » et dont aucun mot n'est au vocabulaire courant (« C. Ascenseur, D. Portail »),
+  comme l'était déjà la même liste aux lettres qui ne se suivent pas.
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
