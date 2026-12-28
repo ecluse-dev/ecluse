@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1606, P2-1411, P2-1634
-NOTE DU PILOTE (décision 383) : P2-1588 était bien impossible (elle dépendait de P2-1580, abandonnée) : elle est abandonnée, merci de t’être arrêté. #2262 : la sonde trouve une sortie différente de `main` sans liste (« cordialement,⏎bises julie »), contraire au « Fini quand ».
+LOT : P2-1606, P2-1643, P2-1644, P2-1411
+NOTE DU PILOTE (décision 384) : P2-1634 est fusionnée. Deux mesures neuves ; le sixième corpus à l’aveugle (P2-1643) choisira les prochaines corrections.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1618, P2-1613, P2-1619, P2-1614
-NOTE DU PILOTE (décision 382) : **P2-1617 est fusionnée : la colonne du sas liste ce qui reste, la troisième montre ce qui part.** P2-1618 maintenant (réponse dans l’écran, refus à côté du geste).
+LOT : P2-1619, P2-1613, P2-1620, P2-1614
+NOTE DU PILOTE (décision 384) : **P2-1618 est fusionnée : la réponse arrive en haut de l’écran.** P2-1619 maintenant (vérifier avant d’envoyer, sans jamais retirer un masquage).
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
