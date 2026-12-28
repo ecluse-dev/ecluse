@@ -105,6 +105,7 @@ void main() {
     for (final t in [
       'Total du compte : 1587463219 euros',
       'Total du compte : 1587463219,50 €',
+      'Total du compte : 1587463219,50 EUR',
       'Besançon, compte 1287456321 € de budget.',
       'Compte 2025 2026 2027',
       'Compte 6061000000 fournitures.',
