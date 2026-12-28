@@ -42,6 +42,7 @@ import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/organisation_detector.dart';
 import 'heuristics/pays_detector.dart';
 import 'heuristics/positions_fixes_detector.dart';
+import 'heuristics/surnoms_lies.dart';
 import 'heuristics/tableau_csv.dart'
     show
         TableauAmbiguException,
@@ -533,8 +534,9 @@ abstract final class Ecluse {
   }
 
   /// Lecture de [_detecterAvecReprises], puis les initiales des personnes
-  /// nommées dans le texte ou le dossier (P2-1360), en tout dernier et
-  /// additives : elles ne sont pas apprises comme des patronymes.
+  /// nommées dans le texte ou le dossier (P2-1360) et les surnoms écrits à côté
+  /// d'un nom (P2-1580), en tout dernier et additifs : ils ne sont pas appris
+  /// comme des patronymes.
   static Future<List<DetectedEntity>> _detecter(
     String text,
     _Etat etat,
@@ -549,8 +551,11 @@ abstract final class Ecluse {
     if (detectors != null) return entites;
     final initiales =
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
-    final complet =
+    final avecInitiales =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
+    // P2-1580 : les surnoms liés à un nom, additifs et non appris, eux aussi.
+    final complet = _avecEtablissementsAjoutes(
+        text, avecInitiales, surnomsLies(text, avecInitiales), (e) => e);
     if (identical(complet, entites)) return entites;
     final avant = {...entites};
     for (final ajout in complet) {

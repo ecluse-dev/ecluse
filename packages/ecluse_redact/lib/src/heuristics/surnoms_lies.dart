@@ -1,0 +1,146 @@
+import 'package:ecluse_core/ecluse_core.dart';
+
+import 'mot_courant.dart';
+import 'mots_neutres.dart';
+import 'name_detector.dart';
+
+/// Surnoms écrits à côté d'un nom (P2-1580, tâche 1 de
+/// `agent/specs/P2-1567.md`) : « Mme Bresquin « Nat » », « Nat (Mme
+/// Bresquin) », « Mme Bresquin, dite Nat », « surnommée Nat ».
+///
+/// Pourquoi à partir des noms déjà lus, et d'eux seuls : un mot entre
+/// guillemets ou devant une parenthèse ne désigne quelqu'un que parce qu'il
+/// touche un nom. Seules les formes sûres sont lues ; « X (Y) » et « X = Y »
+/// ne le sont pas.
+///
+/// [noms] : les entités du texte. Seules celles de type nom servent d'ancre ;
+/// les surnoms rendus peuvent recouvrir une entité, à l'appelant de ne garder
+/// que ce qui reste en clair.
+List<DetectedEntity> surnomsLies(String text, List<DetectedEntity> noms) {
+  final lus = <int, DetectedEntity>{};
+  for (final e in noms) {
+    if (e.type != EntityType.nom) continue;
+    final debut = e.start > _fenetre ? e.start - _fenetre : 0;
+    final avant = text.substring(debut, e.start);
+    final fin = e.end + _fenetre < text.length ? e.end + _fenetre : text.length;
+    final apres = text.substring(e.end, fin);
+
+    void retient(int position, String mot) {
+      if (_ordinaire(mot)) return;
+      lus[position] = DetectedEntity(
+        type: EntityType.nom,
+        start: position,
+        end: position + mot.length,
+        value: mot,
+        confidence: 0.6,
+      );
+    }
+
+    for (final motif in _apresLeNom) {
+      final m = motif.firstMatch(apres);
+      if (m == null) continue;
+      // Le mot (ou son guillemet fermant) termine la lecture.
+      final mot = m.namedGroup('s')!;
+      retient(e.end + m[0]!.lastIndexOf(mot), mot);
+    }
+    final cite = _citeDevant.firstMatch(avant);
+    if (cite != null) {
+      final mot = cite.namedGroup('s')!;
+      retient(debut + cite.start + cite[0]!.indexOf(mot), mot);
+    }
+    final surnomme = _surnommeDevant.firstMatch(avant);
+    if (surnomme != null) {
+      final mot = surnomme.namedGroup('s')!;
+      retient(debut + surnomme.start + surnomme[0]!.lastIndexOf(mot), mot);
+    }
+    final parenthese = _parentheseOuverte.firstMatch(avant);
+    if (parenthese != null && apres.startsWith(')')) {
+      retient(debut + parenthese.start, parenthese.namedGroup('s')!);
+    }
+  }
+  return lus.values.toList();
+}
+
+const _fenetre = 80;
+
+const _b = r'[ \t\u00A0\u202F]';
+
+/// Un mot à majuscule, entier.
+const _mot = r"(?<s>\p{Lu}[\p{L}\p{M}'’-]*\p{L})(?![\p{L}\p{M}\p{N}_])";
+const _ouvre = '[«"“]';
+const _ferme = '[»"”]';
+
+RegExp _r(String motif) => RegExp(motif, unicode: true);
+
+/// Motif lu juste derrière le nom.
+RegExp _derriere(String motif) => _r('^(?:$motif)');
+
+/// Un mot entre guillemets doit les refermer aussitôt : « dit « Arrêtez de… » »
+/// est un propos rapporté, pas un surnom.
+final _apresLeNom = [
+  _derriere('$_b+$_ouvre$_b*$_mot$_b*$_ferme'),
+  _derriere('$_b*,?$_b+dite?$_b+$_ouvre$_b*$_mot$_b*$_ferme'),
+  _derriere('$_b*,?$_b+dite?$_b+$_mot'),
+  _derriere('$_b*,?(?:$_b+que$_b+l[\'’]on)?$_b+surnomm(?:e|é|ée)$_b+'
+      '(?:$_ouvre$_b*)?$_mot'),
+];
+
+final _citeDevant = _r('$_ouvre$_b*$_mot$_b*$_ferme$_b+\$');
+
+final _surnommeDevant = _r('[Ss]urnomm(?:e|é|ée)$_b+(?:$_ouvre$_b*)?$_mot'
+    '(?:$_b*$_ferme)?$_b*,$_b*\$');
+
+/// « Nat (Mme Bresquin) » : ce qui précède le nom dans la parenthèse.
+final _parentheseOuverte = _r(r'(?<![\p{L}\p{M}\p{N}_.@-])'
+    '$_mot$_b*\\($_b*(?:(?:Mme|M\\.|Mlle|Madame|Monsieur|Dr|Pr|Me)$_b+)?\$');
+
+/// Fonctions, liens de parenté et mots d'écrit qui sont aussi des patronymes de
+/// l'Insee : le vocabulaire courant, qui les exclut, ne les arrête pas.
+const _roles = {
+  'accueil', 'adjoint', 'adjointe', 'aide', 'aidant', 'aidante', 'ami', //
+  'amie', 'appel', 'arrêtez', 'attention', 'avis', 'avocat', 'avocate', //
+  'bâtiment', 'bonjour', 'cadre', 'chambre', 'compagne', 'compagnon', //
+  'confidentiel', 'demande', 'docteur', 'docteure', 'équipe', 'femme', //
+  'fille', 'fils', 'foyer', 'frère', 'frangin', 'gérant', 'gérante', //
+  'gouvernante', 'hôpital', 'juin', 'kiné', 'lit', 'lundi', 'maire', 'mai', //
+  'maman', 'mamie', 'mandataire', 'mardi', 'mari', 'médecin', 'merci', //
+  'matin', 'neveu', 'nièce', 'nord', 'notaire', 'papa', 'papi', //
+  'personne', 'point', 'pôle', 'président', 'présidente', 'rappel', //
+  'refus', 'résidence', 'retour', 'salle', 'signataire', 'soeur', 'sœur', //
+  'soir', 'sud', 'tata', 'témoin', 'tonton', 'trésorier', 'tuteur', //
+  'tutrice', 'urgent', 'victime', 'voisin', 'voisine', 'janvier', //
+  'abbé', 'aile', 'aîné', 'apprenti', 'aumônier', 'bureau', 'cadet', //
+  'caisse', 'copain', 'copine', 'cousin', 'cuisine', 'cuisinier', 'curé', //
+  'doyen', 'école', 'ergo', 'expert', 'garde', 'gendre', 'greffier', //
+  'huissier', 'intérim', 'jardin', 'juge', 'junior', 'kine', 'labo', //
+  'mairie', 'maison', 'oncle', 'parrain', 'patron', 'pavillon', //
+  'podologue', 'police', 'policier', 'pompier', 'poste', 'psy', 'sage', //
+  'salon', 'senior', 'taxi', 'usine', 'veille', 'vendeur', 'villa', //
+};
+
+/// Vrai si [mot] n'est pas un surnom : sigle, mot grammatical ou courant,
+/// fonction.
+bool _ordinaire(String mot) {
+  final bas = mot.toLowerCase();
+  // « JP » est un surnom ; « DRH » ou « AS » n'en sont pas.
+  if (mot.length > 2 && mot == mot.toUpperCase()) return true;
+  if (mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot)) return true;
+  return _roles.contains(bas) ||
+      estMotCourant(_sansAccent(bas), aussiEs: true) ||
+      estMotNeutre(bas) ||
+      NameDetector.estGrammatical(mot) ||
+      NameDetector.estMotDeFichier(mot) ||
+      NameDetector.estCiviliteDeGenre(mot) ||
+      NameDetector.estTitreProfessionnel(mot);
+}
+
+String _sansAccent(String mot) {
+  const accentues = 'àâäéèêëîïôöùûüç';
+  const nus = 'aaaeeeeiioouuuc';
+  final sortie = StringBuffer();
+  for (final c in mot.split('')) {
+    final i = accentues.indexOf(c);
+    sortie.write(i < 0 ? c : nus[i]);
+  }
+  return sortie.toString();
+}
