@@ -1,9 +1,9 @@
-// Mesure P2-1644 : les deux corpus avec un `Dossier` par domaine, les textes
+// Mesure P2-1644 : le corpus P2-1307 avec un `Dossier` par métier, les textes
 // dans l'ordre. Chemin mesuré : `Ecluse.redact(texte, dossier: …)`. Écrit les
-// deux fichiers de textes et de passages pour les corpus passés en argument.
+// passages masqués, au format de `bench/run_spans.dart`.
 //
-// Usage : dart --packages=.dart_tool/package_config.json p2-1644.dart \
-//   <corpus P2-1307 (jsonl)> <prédictions à écrire> <corpus P2-1358>
+// Usage (racine du dépôt) : dart --packages=.dart_tool/package_config.json \
+//   p2-1644.dart <corpus jsonl> <prédictions à écrire>
 import 'dart:convert';
 import 'dart:io';
 
