@@ -109,6 +109,22 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
   absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
+- **« Patient : J. Nom » (P2-1608, P2-1624)** : masqué en tête de ligne ou de puce, deux-points exigé, derrière un rôle de la
+  personne d'une liste fermée (patient, résident, usager, salarié, assuré, allocataire, bénéficiaire, demandeur,
+  défendeur, intimé, requérant, appelant, prévenu, plaignant, victime, témoin, bailleur, locataire, héritier,
+  créancier, débiteur, tuteur, curateur, mandataire) et, depuis P2-1624, derrière trente autres : personne de confiance,
+  personne à prévenir, médecin traitant ou coordonnateur, représentant légal, (proche) aidant, conjoint(e), enfant,
+  père, mère, candidat(e), agent, stagiaire, intérimaire, employeur, élève, bénévole, adhérent, client, avocat,
+  notaire, infirmière référente, aide-soignante, assistante sociale, chef de service, accompagnant, défunt. Seules les
+  formes écrites ici sont lues (« Aidante », « Cliente », « Aide-soignant » ne le sont pas). **Restent comme avant** : un
+  autre rôle, le champ au milieu d'une phrase, sans deux-points, derrière une tabulation, un point-virgule ou en cellule
+  de tableau, et un texte écrit en majuscules ou en minuscules (lu par d'autres règles). Quand le mot derrière
+  l'initiale est le prénom d'un nom complet (« Patient : J. France QUORVAUX »), la règle s'abstient : le nom est lu par
+  les détecteurs de noms et l'initiale reste lisible. Derrière ces champs, un germe ou un virus d'une liste fermée
+  reste lisible (« E. Coli », « A. Grippe ») : une personne qui porterait ce nom n'est pas masquée par cette règle ;
+  derrière les trente rôles de P2-1624, de même « Néant », « Connu », « Actif », « Domicile », « Objet », « Définir »,
+  « Cours », « Voir », « Idem », « Préciser ». **Masqué à tort** : un autre mot à majuscule derrière l'initiale
+  (« Patient : A. Diabétique », « Agent : B. Retraité »).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
