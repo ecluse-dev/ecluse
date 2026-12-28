@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1627, P2-1608, P2-1610, P2-1611, P2-1609, P2-1594, P2-1624, P2-1625, P2-1626
-NOTE DU PILOTE (décision 379) : P2-1622 et P2-1623 sont fusionnées : trois tâches de code en sortent, après tes PR ouvertes. En attendant, P2-1627.
+LOT : P2-1624, P2-1636, P2-1610, P2-1611, P2-1609, P2-1594, P2-1625, P2-1626
+NOTE DU PILOTE (décision 381) : P2-1608 est fusionnée : « Patient : J. Nom », 161 en clair sur 200, puis 0. P2-1624 est donc prenable. P2-1627 fusionnée : P2-1636 en sort.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1606, P2-1588, P2-1411, P2-1633, P2-1634, P2-1580
-NOTE DU PILOTE (décision 379) : #2262 : la dernière sonde ne trouve plus rien de bloquant ; dis dans la PR ce que tu fais des noms à particule en minuscules (P2-1632 les mesure) et remets-la sur `main`.
+LOT : P2-1606, P2-1588, P2-1411, P2-1634
+NOTE DU PILOTE (décision 381) : P2-1580 est abandonnée après quatre sondes ; #2224 fermée. P2-1633 fusionnée, merci.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1597, P2-1598, P2-1628, P2-1629, P2-1630, P2-1578, P2-1584
-NOTE DU PILOTE (décision 379) : P2-1598 est libérée de sa dépendance. Trois mesures nouvelles, prenables tout de suite. #2255 et #2242 : sondes bloquantes, à corriger ou à abandonner en le disant.
+LOT : P2-1597, P2-1629, P2-1630, P2-1598
+NOTE DU PILOTE (décision 381) : P2-1578 est abandonnée (un nom masqué sur `main` partait en clair) ; #2242 fermée ; P2-1584 reportée. P2-1628 fusionnée.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1534, P2-1631, P2-1632, P2-1635, P2-1592, P2-1595, P2-1596
-NOTE DU PILOTE (décision 379) : P2-1450 est abandonnée (P2-1610 la reprend). Trois mesures nouvelles, prenables tout de suite.
+LOT : P2-1637, P2-1639, P2-1638, P2-1534, P2-1635, P2-1592
+NOTE DU PILOTE (décision 381) : P2-1595 et P2-1596 sont abandonnées ; #2250 et #2251 fermées. Trois tâches de code neuves, plus étroites, tirées des mesures.
 NOTE DU PILOTE (décision 361) : #2135 (P2-1448) passe à la décision 362, avec les mois retirés par le pilote.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
