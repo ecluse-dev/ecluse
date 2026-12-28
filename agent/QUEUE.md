@@ -1575,12 +1575,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-1507 | mesure | Démo : les soixante documents rejoués après les décisions 340 à 357 (décision 357) | - | fusionnée |
 | P2-1508 | code | Fuite : signature en minuscules après « Cordialement, » (décision 357) | - | fusionnée |
 | P2-1509 | mesure | RPPS : toutes les écritures d’un numéro (décision 357) | - | fusionnée |
-| P2-1510 | mesure | Cartes, comptes, pièces, adresses réseau : la couverture d’ensemble, remesurée (décision 357) | - | à faire |
+| P2-1510 | mesure | Cartes, comptes, pièces, adresses réseau : la couverture d’ensemble, remesurée (décision 357) | - | fusionnée |
 | P2-1511 | code | Fuite, PRIORITAIRE : une liste à tabulations exportée en PDF laisse les noms en clair (décision 359) | - | fusionnée |
 | P2-1512 | spec | PDF exporté avec un émoji : refus `type3_ressource_citee` (décision 359) | - | fusionnée |
 | P2-1513 | code | Une courte liste écrite de prénoms d’autres langues (décision 359) | - | reportée (grille du pilote, reprise en P2-1557) |
 | P2-1514 | code | Score : « né en 1944 » compte comme un âge (décision 359) | - | fusionnée |
-| P2-1515 | code | Vocabulaire courant : quatorze mots écrits à la main, dans un fichier à part (décision 359) | - | à faire |
+| P2-1515 | code | Vocabulaire courant : quatorze mots écrits à la main, dans un fichier à part (décision 359) | - | abandonnée (sonde bloquante : un patronyme suivi du mot repart en clair) |
 | P2-1516 | code | Restauration : signaler un JSON devenu invalide, fichiers élargis (décision 359) | - | fusionnée |
 | P2-1517 | code | Fuite : un mot de passe entre accents inverses qui porte un blanc (décision 359) | P2-1503 | fusionnée |
 | P2-1518 | code | RPPS à clé fausse : libellé à la ligne précédente, collé, ou numéro entre parenthèses (décision 359) | - | fusionnée |
@@ -1590,14 +1590,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-1522 | mesure | Signatures : la même mesure à graine neuve, après P2-1480 à P2-1482 et P2-1508 (décision 359) | P2-1508 | fusionnée |
 | P2-1523 | mesure | Le même planning en Word, Excel, CSV et PDF (décision 359) | - | fusionnée |
 | P2-1524 | mesure | Démo : dossier de cinq pièces en formats mêlés (décision 359) | - | fusionnée |
-| P2-1525 | mesure | Dates de naissance : toutes les écritures (décision 359) | - | à faire |
+| P2-1525 | mesure | Dates de naissance : toutes les écritures (décision 359) | - | fusionnée |
 | P2-1526 | code | « Bonne journée », « Bon courage » : les souhaits lisibles (décision 360) | - | reportée (bloquée, reprise en P2-1545) |
 | P2-1527 | code | Numérotation décalée par défaut dans la bibliothèque (décision 360) | P2-636 | à faire |
 | P2-1528 | code | Fuite : patronyme derrière « affaire », « succession », « divorce », sans casser « c/ » (décision 360) | - | à faire |
 | P2-1529 | spec | Un patronyme seul : le signaler plutôt que le masquer (décision 360) | - | fusionnée |
 | P2-1530 | mesure | Dossier : le nom seul vient avant sa présentation (décision 360) | - | fusionnée |
 | P2-1531 | code | Planning : un nom n’avale pas la cellule suivante, derrière une tabulation (décision 361) | - | à faire |
-| P2-1532 | code | Planning : « A92734⇥Soir » n’est pas une adresse (décision 361) | - | à faire |
+| P2-1532 | code | Planning : « A92734⇥Soir » n’est pas une adresse (décision 361) | - | reportée (sonde bloquante, reprise en P2-1579) |
 | P2-1533 | code | Fuite : dates de naissance d’un planning PDF aux colonnes douteuses (décision 361) | P2-1511 | fusionnée |
 | P2-1534 | mesure | « Mme David marche » : un verbe masqué avec le nom quand la phrase se répète (décision 361) | - | à faire |
 | P2-1535 | mesure | PDF : le nom de famille seul sur sa ligne après une cellule repliée (décision 361) | - | fusionnée |
@@ -1615,29 +1615,41 @@ tâches copiées ici sont prises par l'agent.
 | P2-1547 | code | Dossier : la reprise d’un nom ignore l’accent (décision 363) | - | fusionnée |
 | P2-1548 | code | Dossier : « Julie de X » apprend « X » (décision 363) | P2-1547 | fusionnée |
 | P2-1549 | code | Fuite : prénom rare et nom sur deux lignes en signature (décision 363) | - | fusionnée |
-| P2-1550 | mesure | Démo : les trente plannings rejoués après P2-1511 (décision 363) | P2-1511 | à faire |
-| P2-1551 | spec | Démo : une conversation qui garde son dossier (décision 365) | - | à faire |
+| P2-1550 | mesure | Démo : les trente plannings rejoués après P2-1511 (décision 363) | P2-1511 | fusionnée |
+| P2-1551 | spec | Démo : une conversation qui garde son dossier (décision 365) | - | fusionnée |
 | P2-1552 | mesure | Dossier : huit numéros pour une personne quand une mention partielle vient d’abord (décision 365) | - | fusionnée |
 | P2-1553 | mesure | Ce qu’un dossier masque à tort dans un texte ordinaire (décision 365) | - | fusionnée |
-| P2-1554 | mesure | Planning : les formats non joués par P2-1523 (décision 365) | - | à faire |
+| P2-1554 | mesure | Planning : les formats non joués par P2-1523 (décision 365) | - | fusionnée |
 | P2-1555 | mesure | Transmissions de soin : un corpus neuf, écrit à l’aveugle (décision 365) | - | fusionnée |
-| P2-1556 | mesure | Démo : ce que coûte un fil par requête (décision 365) | - | à faire |
+| P2-1556 | mesure | Démo : ce que coûte un fil par requête (décision 365) | - | fusionnée |
 | P2-1557 | code | Prénoms d’autres langues : la liste écrite, sans démasquer « D’Chidi QUILMAR » (décision 366) | - | à faire |
-| P2-1558 | code | PDF : matricules d’une liste à tabulations encore en clair (décision 366) | P2-1533 | à faire |
-| P2-1559 | spec | PDF : lire les plannings aujourd’hui refusés (décision 366) | P2-1533 | à faire |
-| P2-1560 | mesure | PDF imprimés depuis un navigateur : les trente plannings (décision 366) | - | à faire |
+| P2-1558 | code | PDF : matricules d’une liste à tabulations encore en clair (décision 366) | P2-1533 | reportée (sonde bloquante, reprise en P2-1578) |
+| P2-1559 | spec | PDF : lire les plannings aujourd’hui refusés (décision 366) | P2-1533 | fusionnée |
+| P2-1560 | mesure | PDF imprimés depuis un navigateur : les trente plannings (décision 366) | - | fusionnée |
 | P2-1561 | code | Démo : fournir la liste des personnes connues (accord du mainteneur, décision 367) | - | à faire |
-| P2-1562 | mesure | Liste des personnes connues : ce qu’elle laisse passer quand elle est imparfaite (décision 367) | - | à faire |
+| P2-1562 | mesure | Liste des personnes connues : ce qu’elle laisse passer quand elle est imparfaite (décision 367) | - | fusionnée |
 | P2-1563 | code | Dossier : des segments identiques passent avant l’ambiguïté (décision 367) | - | à faire |
 | P2-1564 | code | Sas : la session suit les numéros du dossier pour une même personne (décision 367) | - | PR ouverte |
 | P2-1565 | mesure | Noms à apostrophe : « N’Diaye », « M’Barek » (décision 367) | - | à faire |
-| P2-1566 | mesure | Dossier : la garde de P2-1279 appliquée aux patronymes appris en minuscules (décision 367) | - | à faire |
-| P2-1567 | spec | Dossier : les surnoms donnés à côté du nom (décision 367) | - | à faire |
+| P2-1566 | mesure | Dossier : la garde de P2-1279 appliquée aux patronymes appris en minuscules (décision 367) | - | fusionnée |
+| P2-1567 | spec | Dossier : les surnoms donnés à côté du nom (décision 367) | - | fusionnée |
 | P2-1568 | code | NIR par paires ou chiffre par chiffre, sans découvrir la commune qui suit (décision 367) | - | à faire |
 | P2-1569 | mesure | Prénom seul en tête de note, au milieu et en signature (décision 367) | - | à faire |
 | P2-1570 | mesure | Numéros par personne dans un seul texte (décision 367) | - | à faire |
 | P2-1571 | code | Les cinq souhaits lisibles, sans démasquer un nom d’en-tête ou de dossier (décision 368) | - | à faire |
 | P2-1572 | mesure | Plannings Word, Excel et CSV : trente plannings à graine neuve (décision 368) | - | à faire |
+| P2-1573 | spec | Modèle local de détection des noms : spec d’intégration, sans code dans la bibliothèque (accord du mainteneur, décision 369) | - | à faire |
+| P2-1574 | code | Liste des personnes connues : une entrée de plusieurs mots vaut pour chacun (décision 369) | - | à faire |
+| P2-1575 | code | Fuite : « 12-mars-1950 » derrière un libellé de naissance (décision 369) | - | à faire |
+| P2-1576 | code | Fuite : « Numéro étranger » comme libellé d’un titre de séjour (décision 369) | - | à faire |
+| P2-1577 | code | Fuite : PDF avec « naissance », refuser si une date d’une rangée reste lisible (décision 369) | - | à faire |
+| P2-1578 | code | PDF : matricules d’une liste à tabulations, sans découvrir une case de jour (décision 369) | P2-1577 | à faire |
+| P2-1579 | code | Planning : « A92734⇥Soir » n’est pas une adresse, sans démasquer un matricule (décision 369) | - | à faire |
+| P2-1580 | code | Surnoms donnés à côté du nom : les formes sûres (décision 369) | - | à faire |
+| P2-1581 | code | Démo : un fil de réserve, préparé et chauffé (décision 369) | - | à faire |
+| P2-1582 | code | Démo : dire quoi faire quand le tableau d’un PDF est refusé (décision 369) | - | à faire |
+| P2-1583 | spec | Le sas face au patronyme en minuscules (décision 369) | - | à faire |
+| P2-1584 | code | PDF : recoller l’année coupée et l’en-tête de jours d’un tableau (décision 369) | P2-1578 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -9298,3 +9310,51 @@ Agent B. Reprise de P2-1545, partir de la branche de #2175. Sonde : des noms mas
 ### P2-1572 (décision 368)
 
 Agent C. Les « 0 en clair » de P2-1523 viennent d’une seule graine. Trente plannings neufs (autre graine, autres mises en page : nom et prénom dans une colonne ou deux, matricule avant ou après, cellules fusionnées, deux feuilles), par `/api/process`. **Fini quand** : le tableau de P2-1523 pour ces fichiers, et les refus avec leur motif. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1573 (décision 369)
+
+Agent F. Le mainteneur l’a demandé le 28 décembre. Un modèle ouvert tient le critère de la décision 250 révisé par la décision 368 (mesure du pilote hors du dépôt, noms seuls, union avec `Ecluse.redact`) : `bardsai/eu-pii-anonimization-multilang-v3`, révision `091984b5fbce4c161abc4776ed0f4e3206e1b374`, fichier `onnx/model_quantized.onnx` de 308 593 401 octets, SHA-256 `762c851fd948915cc40c5b226f0c8d19dd3a48064a171368fbc56ba97a8d1ce5`, poids sous Apache 2.0. Fichier prévu : `agent/specs/P2-1573.md`. **Aucune ligne dans `packages/`, aucune dépendance, aucun téléchargement** (lire les pages de l’éditeur suffit ; sinon s’arrêter et le dire). **Fini quand** la spec dit : (1) la licence de chaque jeu d’entraînement cité par l’éditeur, lue à la source et datée, « non vérifié » sinon, en particulier `ai4privacy/pii-masking-openpii-1m` ; (2) les voies d’exécution depuis Dart sans Flutter et sans réseau (`dart:ffi` et onnxruntime selon la section « Bibliothèques natives » de `CLAUDE.md`, processus à part, autre), avec pour chacune la taille livrée, les systèmes couverts et ce qu’il faut compiler ; (3) le découpage en jetons à écrire en Dart (`tokenizer.json`, 34 Mo) et comment prouver qu’il donne les mêmes jetons que la référence ; (4) où le modèle se branche (paquet à part, hors de `Ecluse.defaultDetectors`, option éteinte par défaut, type « nom » seul, seuil fixe, les détecteurs à clé passent devant) et ce que deviennent les positions exactes ; (5) ce qui reste à mesurer avant un GO du mainteneur, et sur quelle graine neuve (7, 2027, 2028 et 2029 sont brûlées) ; (6) les risques : mémoire, premier appel, textes longs, mise à jour du modèle ; (7) des tâches avec leurs fichiers. Le GO reste au mainteneur (règle 7).
+
+### P2-1574 (décision 369)
+
+Agent B. Fiche 1 de `agent/specs/P2-1562.md` : avec une entrée « Julie Zorbanec », « Zorbanec » seul reste en clair (17 mots sur 377 contre 1 avec un mot par entrée). Fichiers prévus : `packages/ecluse_redact/lib/src/patronymes_connus.dart`, un test, `LIMITES.md`. **Fini quand** : « Zorbanec » seul masqué avec l’entrée « Julie Zorbanec » ; P2-1555 « une entrée par personne » au niveau « un mot par entrée » ; particules et civilités de la liste jamais retenues seules ; un mot refusé seul (sigle) n’entraîne pas le refus de l’entrée ; 0 nom démasqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1575 (décision 369)
+
+Agent E. Fiche 1 de `agent/specs/P2-1525.md` : 600 en clair sur 600. Fichiers prévus : `date_naissance_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 sur 200 dans chacune des trois présentations, mois abrégés compris ; `12-mars-1950` sans libellé inchangé. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1576 (décision 369)
+
+Agent E. Fiche 1 de `agent/specs/P2-1510.md` : 41 sur 101 et 34 sur 101 en clair. Fichiers prévus : `identifiant_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 en clair derrière ce libellé sur les trois graines ; les 200 témoins de chaque jeu inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1577 (décision 369)
+
+Agent C. Fiche 1 de `agent/specs/P2-1560.md` : un PDF imprimé par un navigateur laisse les dates de naissance en clair. **Avant toutes tes autres tâches.** Fichiers prévus : `pdf_guard.dart`, un test, `LIMITES.md`. **Fini quand** : 0 date de naissance en clair sur les 60 PDF de la mesure (lus sans fuite, ou refusés avec un motif) ; une lettre à une seule date reste lue ; les PDF de LibreOffice inchangés.
+
+### P2-1578 (décision 369)
+
+Agent C. Reprise de P2-1558, partir de la branche de #2210. Sonde : un nom ou un matricule en case de jour d’une liste reconstituée, masqué sur `main`, repart en clair (38 cas). **Fini quand** : les 38 cas masqués comme sur `main` ; les chiffres de P2-1558 tenus ; sonde sans défaut bloquant avant fusion.
+
+### P2-1579 (décision 369)
+
+Agent A. Reprise de P2-1532, partir de la branche de #2182. Sonde, 42 régressions : le matricule à lettre collée n’est plus masqué hors d’une colonne d’identifiant reconnue ; des initiales « J. », « S. » et des patronymes (« Repos », « Jour ») suivis du prénom à la ligne passent en clair. **Fini quand** : les 42 cas masqués comme sur `main` ; le code du premier jour lisible dans les cas de la fiche P2-1532 ; sonde sans défaut bloquant avant fusion. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1580 (décision 369)
+
+Agent B. Tâche 1 de `agent/specs/P2-1567.md` : guillemets, « S (N) », « dit », « surnommé », ancrés sur un nom déjà masqué. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/surnoms_lies.dart` (neuf), `ecluse.dart`, un test, `LIMITES.md`. **Fini quand** : au moins 35 surnoms rattrapés sur le jeu de l’annexe ; 0 témoin masqué sur 480 ; 0 document moins masqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1581 (décision 369)
+
+Agent D. Fiche 1 de `agent/specs/P2-1556.md` : 214 ms par requête courte dans un fil neuf, 8 ms à chaud. Fichiers prévus : `fil_analyse.dart`, `redact_service.dart`, un test. **Fini quand** : médiane de `/api/process` sous 30 ms sur 30 requêtes courtes espacées d’une seconde ; au plus 25 Mo de plus au repos ; un test prouve que deux requêtes ne partagent ni dossier ni fil.
+
+### P2-1582 (décision 369)
+
+Agent D. Tâche 3 de `agent/specs/P2-1559.md`. Fichiers prévus : `packages/ecluse_demo/lib/src/server.dart`, la page, un test. **Fini quand** : le message de la spec s’affiche après le dépôt d’un planning PDF refusé (exporter en CSV, Word ou Excel) ; aucun nom de fichier ni contenu dans le message.
+
+### P2-1583 (décision 369)
+
+Agent B. Fiche 1 de `agent/specs/P2-1566.md` : le sas laisse 152 noms sur 200 en clair là où le dossier les masque tous. Fichier prévu : `agent/specs/P2-1583.md`. **Fini quand** : les options chiffrées (garde actuelle, masquer comme le dossier) et la question à poser au mainteneur, en une phrase.
+
+### P2-1584 (décision 369)
+
+Agent C. Tâche 1 de `agent/specs/P2-1559.md`. Fichiers prévus : `pdf_guard.dart`, un test, `LIMITES.md`. **Fini quand** : les 9 et 8 documents concernés sont lus avec 0 nom, matricule et date de naissance en clair, ou refusés ; aucun autre document ne change.

@@ -3686,3 +3686,12 @@ restent révisables par le mainteneur.
     3. **Signature** : un prénom rare et un nom, chacun seul sur sa ligne après une formule de clôture, sont masqués (P2-1549). Coût dit par la sonde et accepté : après une formule de clôture, deux lignes d’un mot qui ne sont pas un nom (« Ville », puis une commune ; un sigle ; un établissement) sont masquées aussi. Le témoin de 480 reste à 0.
     4. **PDF** : une police d’émojis faite d’images ne fait plus refuser le document (P2-1544).
     5. **Reportées** : P2-1545 (sonde bloquante, reprise P2-1571). P2-1528 (#2188) attend : sa sonde ne trouve aucune fuite nouvelle, mais des libellés (« Affaire Montant », « Succession Notaire ») sont masqués ; le pilote mesure le coût avant de trancher.
+
+369. **28 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur ; point 1 : mainteneur).** Onze mesures et specs, sans code.
+    1. **Modèle local de détection des noms** (mainteneur, 28 décembre, 2 h 41) : une spec d’intégration est demandée, sans code dans la bibliothèque (P2-1573). Mesure du pilote hors du dépôt, modèle compressé de 308 Mo, noms seuls, graine neuve : gain de 60 % sur ce qu’Écluse laisse en clair, 3 et 0 témoins touchés sur 400 ; vitesse mesurée par le mainteneur sur son poste : 1,85 s pour 1 000 mots au 95e centile. Les cinq conditions sont tenues en mesure ; le GO d’intégration reste à donner.
+    2. **Liste des personnes connues** (P2-1562) : une entrée « Prénom Nom » ne protège pas le nom écrit seul, et la liste ne fait rien pour un nom en minuscules ; P2-1574 corrige le premier point. À lire avant P2-1561.
+    3. **PDF** : un PDF imprimé par un navigateur laisse les dates de naissance en clair (P2-1560) ; P2-1577 passe devant. Les causes des refus sont lues (P2-1559).
+    4. **Planning** (P2-1554) : CSV à virgule montrable ; tableur libre, CSV à tabulation et texte collé sans fuite, avec le code du premier jour masqué derrière un matricule.
+    5. **Dates de naissance** (P2-1525) : « 12-mars-1950 » derrière son libellé reste en clair, P2-1575. **Titres de séjour** (P2-1510) : P2-1576.
+    6. **Dossier en cours dans la démo** (P2-1551) : spec reçue ; ses points marqués M attendent le mainteneur.
+    7. **P2-1515 abandonnée** : ajouter des mots au vocabulaire démasque le patronyme qui les précède. **P2-1558** et **P2-1532** : sondes bloquantes, reprises en P2-1578 et P2-1579.
