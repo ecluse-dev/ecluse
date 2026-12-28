@@ -146,15 +146,39 @@ const _jamaisSurnom = {
   'aie', 'alerte', 'valide', 'stop', 'clos', 'voir', 'arrive', 'presente',
   'brouillon', 'devis', 'annexe', 'dossier', 'courrier', 'classeur',
   'formulaire', 'protocole', 'logiciel', 'projet', 'regime', 'atelier',
+  // Sigles d'étiquette et d'écrit, à une seule capitale (2e sonde de #2224).
+  'gsm', 'iban', 'bic', 'rib', 'rpps', 'adeli', 'immat', 'obs', 'ref', 'uhr',
+  'usld', 'mjpm', 'bmr', 'pasa', 'ircem',
   'cerfa', 'netsoins', 'horizon', 'vitale', 'mixe', 'braden', 'scrabble',
   'doliprane', 'lovenox', 'levothyrox', 'alzheimer', 'cardiologie',
   'chirurgie', 'maternite', 'menuiserie', 'glycines', 'tilleuls', 'mimosas',
   'planoise', 'palente', 'pont-de-roide', 'belle-fille', 'coordonnatrice',
 };
 
-/// Vrai si [mot] n'est pas un surnom : sigle, mot grammatical ou courant,
+/// Lettres accentuées écrites en deux signes (forme décomposée, courante dans
+/// un texte copié d'un PDF) et la lettre unique qu'elles valent.
+const _composees = {
+  'a\u0300': 'à', 'a\u0302': 'â', 'a\u0308': 'ä', 'c\u0327': 'ç', //
+  'e\u0300': 'è', 'e\u0301': 'é', 'e\u0302': 'ê', 'e\u0308': 'ë',
+  'i\u0302': 'î', 'i\u0308': 'ï', 'o\u0302': 'ô', 'o\u0308': 'ö',
+  'u\u0300': 'ù', 'u\u0302': 'û', 'u\u0308': 'ü',
+  'A\u0300': 'À', 'A\u0302': 'Â', 'C\u0327': 'Ç', 'E\u0300': 'È', //
+  'E\u0301': 'É', 'E\u0302': 'Ê', 'E\u0308': 'Ë', 'I\u0302': 'Î',
+  'O\u0302': 'Ô',
+};
+
+final _decomposee = RegExp('[aceiouACEIO][\u0300-\u0327]');
+
+String _compose(String mot) =>
+    mot.replaceAllMapped(_decomposee, (m) => _composees[m[0]] ?? m[0]!);
+
+/// Vrai si [ecrit] n'est pas un surnom : sigle, mot grammatical ou courant,
 /// fonction.
-bool _ordinaire(String mot) {
+bool _ordinaire(String ecrit) {
+  // Les listes sont écrites en lettres uniques : sans cela, « Août » ou
+  // « Née » décomposés leur échappent. Seule la comparaison change, pas la
+  // position lue dans le texte.
+  final mot = _compose(ecrit);
   final bas = mot.toLowerCase();
   // « JP » est un surnom ; « DRH » ou « AS » n'en sont pas.
   if (mot.length > 2 && mot == mot.toUpperCase()) return true;

@@ -80,6 +80,35 @@ void main() {
     }
   });
 
+  group('sigles et étiquettes devant une parenthèse (décision 372)', () {
+    for (final mot in const [
+      'Gsm', 'Iban', 'Bic', 'Rib', 'Rpps', 'Adeli', 'Immat', 'Obs', 'Ref', //
+      'Uhr', 'Usld', 'Mjpm', 'Bmr', 'Pasa', 'Ircem',
+    ]) {
+      test(mot, () async {
+        expect(await _masque('$mot (Mme Bresquin) à voir.'), startsWith(mot));
+      });
+    }
+  });
+
+  group('accents décomposés : lus comme les accents composés', () {
+    // U+0301, U+0302, U+0308 : aigu, circonflexe, tréma, en signes à part.
+    for (final mot in const [
+      'Aou\u0302t', 'De\u0301cembre', 'Fe\u0301vrier', 'Ne\u0301e', //
+      'Te\u0301l', 'Te\u0301le\u0301phone', 'Pre\u0301nom', //
+      'Re\u0301gime', 'Pre\u0301sente', 'E\u0301quipe', 'Ho\u0302pital',
+    ]) {
+      test(mot, () async {
+        expect(await _masque('$mot (Mme Bresquin) à voir.'), startsWith(mot));
+      });
+    }
+
+    test('un surnom accentué décomposé reste masqué', () async {
+      expect(await _masque('Mme Bresquin, dite Le\u0301a, dort.'),
+          isNot(contains('Le\u0301a')));
+    });
+  });
+
   test('un surnom à trait d\'union qui n\'est pas une commune reste masqué',
       () async {
     expect(await _masque('Jean-Mi (M. Vastorin) est sorti.'),
