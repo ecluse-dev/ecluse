@@ -21,7 +21,10 @@ Uint8List _page(List<String> lignes) {
     c.write('BT /F1 10 Tf 72 $y Td ($ligne) Tj ET\n');
     y -= 16;
   }
-  final flux = latin1.encode(c.toString());
+  return _pdf(latin1.encode(c.toString()));
+}
+
+Uint8List _pdf(List<int> flux) {
   return pdfObjets([
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -41,6 +44,25 @@ Uint8List _page(List<String> lignes) {
 
 String _lu(List<String> lignes) =>
     (ingestFile(_page(lignes), filename: 'a.pdf') as IngestedText).text;
+
+/// Colonnes « Nom » et « Prénom » séparées par de grands blancs : elles sortent
+/// tabulées, la suite de l'en-tête non.
+String _page2() {
+  final c = StringBuffer();
+  var y = 760.0;
+  for (final (a, b, suite) in [
+    ('Nom', 'Prenom', 'Matricule Lundi Mardi'),
+    ('Vordu', 'Emma', 'A11111 Soir CA'),
+    ('Rodu', 'Paul', 'A22222 CA CA'),
+  ]) {
+    c.write('BT /F1 10 Tf 72 $y Td ($a) Tj ET\n');
+    c.write('BT /F1 10 Tf 172 $y Td ($b) Tj ET\n');
+    c.write('BT /F1 10 Tf 272 $y Td ($suite) Tj ET\n');
+    y -= 16;
+  }
+  final flux = latin1.encode(c.toString());
+  return (ingestFile(_pdf(flux), filename: 'a.pdf') as IngestedText).text;
+}
 
 void main() {
   test('matricule séparé par une espace ou collé au prénom : ses colonnes', () {
@@ -98,6 +120,11 @@ void main() {
         'Nom\tMatricule\tLun 05/10\tMar 06/10\n'
         'Vordu Emma\tA11111\tSoir\tCA\n'
         'Rodu Paul\tA22222\tCA\tCA');
+  });
+
+  test('un tableau déjà tabulé n\'est pas refait', () {
+    final lu = _page2();
+    expect(lu, contains('Vordu\tEmma\tA11111'));
   });
 
   test('témoins : sans en-tête complet ou sans deux rangées, rien ne change',

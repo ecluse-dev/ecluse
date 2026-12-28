@@ -4497,6 +4497,10 @@ const _colonneDesNoms = {'agent', 'nom', 'nom prénom', 'salarié'};
 
 final _blancs = RegExp(r'[ \t]+');
 
+/// Un en-tête dont le premier mot porte déjà sa tabulation : un tableau, dont
+/// les colonnes ne sont pas à refaire.
+final _premierMotTabule = RegExp(r'^[ ]*[^ \t]+\t');
+
 final _jour = RegExp(
     r'^(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:dredi)?|'
     r'sam(?:edi)?|dim(?:anche)?)\.?$',
@@ -4563,9 +4567,7 @@ String _avecListeDeMatricules(String texte) {
   final lignes = texte.split('\n');
   for (var i = 0; i < lignes.length; i++) {
     final entete = _enTeteAMatricules(lignes[i]);
-    if (entete == null || lignes[i].trim().startsWith('${entete.first}\t')) {
-      continue;
-    }
+    if (entete == null || _premierMotTabule.hasMatch(lignes[i])) continue;
     final rangees = <List<String>>[];
     var j = i + 1;
     for (; j < lignes.length && lignes[j].trim().isNotEmpty; j++) {
