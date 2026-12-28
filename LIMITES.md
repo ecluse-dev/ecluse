@@ -637,6 +637,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   clair** : le numéro sans libellé, derrière « récépissé », « visa » ou « carte
   de résident », ou séparé du libellé par une phrase sans « : » ni « est ».
   **Masqué à tort** : un autre nombre assez long écrit juste derrière le libellé.
+  **Numéro étranger** (P2-1576) : « numéro étranger », « n° d’étranger » sont lus
+  comme ces libellés ; un numéro de téléphone ou de commande écrit juste derrière
+  est masqué lui aussi (`[PIECE_IDENTITE_n]` s'il n'a pas d'autre type).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
