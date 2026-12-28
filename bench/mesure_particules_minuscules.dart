@@ -11,6 +11,7 @@
 /// Aucune graine : le produit particule × nom × tournure est énuméré en entier.
 library;
 
+import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 
 /// Vingt noms : dix noms communs, dix inventés.
@@ -284,7 +285,7 @@ String _titre(String n) => n[0].toUpperCase() + n.substring(1);
 
 /// Masque [texte] par le chemin [chemin], la ou les personnes [personnes] étant
 /// celles que ce chemin connaît.
-Future<RedactionResult> masque(
+Future<RedactResult> masque(
   String chemin,
   List<String> personnes,
   String texte,
@@ -308,10 +309,9 @@ Future<RedactionResult> masque(
   }
 }
 
-bool couvert(RedactionResult r, int d, int f) {
+bool couvert(RedactResult r, String texte, int d, int f) {
   for (var i = d; i < f; i++) {
-    if (r.originalText[i] != ' ' &&
-        !r.entities.any((e) => e.start <= i && i < e.end)) {
+    if (texte[i] != ' ' && !r.entities.any((e) => e.start <= i && i < e.end)) {
       return false;
     }
   }
@@ -338,12 +338,12 @@ Future<void> main(List<String> args) async {
             final d = tournures[t].indexOf('{X}');
             final r = await masque(chemin, [titre], phrase);
             if (Ecluse.restore(r.maskedText, r.mapping) != phrase) fausses++;
-            if (!couvert(r, d + usuelle.length + 1, d + ecrit.length)) {
+            if (!couvert(r, phrase, d + usuelle.length + 1, d + ecrit.length)) {
               nomClair++;
               final cle = '$chemin | $casse | ${tournures[t]}';
               formes[cle] = (formes[cle] ?? 0) + 1;
             }
-            if (!couvert(r, d, d + usuelle.length)) partClair++;
+            if (!couvert(r, phrase, d, d + usuelle.length)) partClair++;
           }
         }
         print('$part | $casse | $chemin | $nomClair | $partClair');
