@@ -3689,6 +3689,10 @@ final class NameDetector implements EntityDetector {
   static const Set<String> libellesDeDossier = {
     'nom', 'heritier', 'heritiere', 'notaire', 'avocat', 'juge', 'tuteur', //
     'tutrice', 'curateur', 'partie', 'temoin', 'montant',
+    // Libellés d'une donnée (sonde de #2251) : « Affaire Portable 06 … ».
+    'nir', 'rpps', 'iban', 'siret', 'siren', 'finess', 'adeli', 'rib', 'bic',
+    'tel', 'telephone', 'portable', 'fax', 'mail', 'courriel', 'email',
+    'domicile', 'adresse', 'date', 'mot',
   };
 
   /// « c/ » plus loin sur la même ligne (borné : une ligne sans fin coûterait).

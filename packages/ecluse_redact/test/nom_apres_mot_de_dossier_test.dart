@@ -93,6 +93,27 @@ void main() {
     });
   }
 
+  // Sonde de #2251 : le libellé d'un formulaire reste lisible devant sa donnée.
+  for (final texte in const [
+    'Affaire Nir 184073961204559',
+    'Affaire Rpps 10004382171',
+    'Affaire Iban FR3230004000310000123456743',
+    'Affaire Siret 73210485600016',
+    'Affaire Tel 06 39 98 41 27',
+    'Affaire Portable 06 39 98 41 27',
+    'Affaire Fax 06 39 98 41 27',
+    'Affaire Mail paul.morel@example.org',
+    'Affaire Domicile 12 rue Haute, 25000 Besançon',
+    'Affaire Date de naissance : 04/05/1998',
+    'Affaire Mot de passe : Xk9!mzPq',
+  ]) {
+    test('libellé intact : $texte', () async {
+      final libelle = texte.split(' ')[1];
+      expect((await Ecluse.redact(texte)).maskedText,
+          startsWith('Affaire $libelle '));
+    });
+  }
+
   // Le libellé reste lisible, le nom qui le suit reste masqué.
   for (final libelle in const [
     'Nom', 'Héritier', 'Notaire', 'Avocat', 'Juge', 'Tuteur', 'Partie', //

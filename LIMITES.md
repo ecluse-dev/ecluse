@@ -7625,7 +7625,10 @@ suivi d'une tabulation (en-têtes, colonnes) : « Affaire⇥Zorvanec » reste en
 clair. « Nom », « Héritier », « Héritière », « Notaire », « Avocat », « Juge »,
 « Tuteur », « Tutrice », « Curateur », « Partie », « Témoin » et « Montant »
 sont des libellés : le mot qui les suit est lu, eux jamais, même quand l'un est
-le patronyme d'une personne. « Chiffre d'affaire » est reconnu avec tout blanc
+le patronyme d'une personne. De même les libellés d'une donnée : « Nir »,
+« Rpps », « Iban », « Siret », « Siren », « Finess », « Adeli », « RIB », « BIC »,
+« Tel », « Téléphone », « Portable », « Fax », « Mail », « Courriel », « Email »,
+« Domicile », « Adresse », « Date », « Mot ». « Chiffre d'affaire » est reconnu avec tout blanc
 (dans les 40 caractères qui précèdent).
 
 **Masqués à tort.** Le coût demandé (10 % au plus) n'est **pas** tenu : sur 100
