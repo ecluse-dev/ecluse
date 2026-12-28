@@ -160,7 +160,13 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// garde [_sepGroupe] : son corps admet des lettres, un espacement libre
   /// prendrait les mots voisins.
   static const String _sepChiffres =
-      '(?:$_blanc+|[.\\-\\u2011]|$_h*\\r?\\n$_h*\\r?\\n$_h*)?';
+      '(?:$_blanc*[\\-\\u2011\\u2013]$_blanc*|$_blanc+|\\.'
+      '|$_h*\\r?\\n$_h*\\r?\\n$_h*)?';
+
+  /// P2-1540 : « espace, tiret, espace » entre deux groupes, que le détecteur
+  /// strict ne lit pas partout : masqué ici même à clé juste.
+  static final RegExp _tiretEspace =
+      RegExp('$_blanc[\\-\\u2011\\u2013]|[\\-\\u2011\\u2013]$_blanc');
 
   /// Un chiffre ou sa confusion de lecture courante (O, o pour 0 ; l, I pour 1).
   static const String _d = '[0-9OoIl]';
@@ -195,7 +201,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   );
 
   static final RegExp _separators =
-      RegExp(r'[ .\-\t\r\n\u00A0\u2000-\u200A\u2011\u202F\u3000]');
+      RegExp(r'[ .\-\t\r\n\u00A0\u2000-\u200A\u2011\u2013\u202F\u3000]');
 
   /// Le dernier groupe d'un candidat IBAN, quand il n'est fait que de
   /// lettres et qu'un séparateur le précède (P2-1074).
@@ -356,6 +362,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
           .toUpperCase();
       if (normalise.length != longueur) continue;
       final atypique = RegExp(r'[\r\n]').hasMatch(brut) ||
+          _tiretEspace.hasMatch(brut) ||
           (iban
               ? RegExp(r'[OoIl]').hasMatch(sansSeparateur.substring(2, 4))
               : RegExp(r'[OoIl]').hasMatch(sansSeparateur));

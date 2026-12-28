@@ -3679,3 +3679,24 @@ restent révisables par le mainteneur.
     3. **Un patronyme qui est un mot** (P2-1553) : après « Mme Julie Petit », « petit » est masqué dans 198 phrases sur 200, dossier ou non. Sur-masquage, pas fuite. À dire avant de garder un dossier entre deux envois (P2-1551).
     4. **Huit numéros pour une personne** (P2-1552) : confirmé, et la cause est lue ; P2-1563 corrige. Le sas perd le lien entre deux écritures (P2-1537) ; P2-1564 corrige.
     5. **P2-1536 abandonnée** : troisième sonde bloquante (« Poste », « Grade », « Salaire » en clair avec un prénom en accents décomposés). **P2-1541** : sonde bloquante, reprise en P2-1568.
+
+368. **28 décembre, 2 h 15 (décision du pilote, révisable par le mainteneur ; point 1 : mainteneur).** Identifiants d’établissement à séparateurs, signature sur deux lignes, PDF à émojis.
+    1. **Critère du modèle local révisé par le mainteneur** (28 décembre, 1 h 17), conditions 4 et 5 de la décision 250 : taille **350 Mo** au plus, **2,5 s** au plus pour 1 000 mots. Masquages à tort : 1 % au plus, moins si possible. Gain de moitié et aucun recul : inchangés. Trois modèles français ouverts mesurés hors du dépôt cette nuit, noms seuls : STOP pour les trois (aucun seuil ne tient 1 % de témoins avec un gain utile). Rien n’est intégré.
+    2. **FINESS, ADELI, SIREN, SIRET** écrits avec des points, des tirets ou des barres derrière leur libellé ou sous leur colonne : masqués si la clé est juste (P2-1542).
+    3. **Signature** : un prénom rare et un nom, chacun seul sur sa ligne après une formule de clôture, sont masqués (P2-1549). Coût dit par la sonde et accepté : après une formule de clôture, deux lignes d’un mot qui ne sont pas un nom (« Ville », puis une commune ; un sigle ; un établissement) sont masquées aussi. Le témoin de 480 reste à 0.
+    4. **PDF** : une police d’émojis faite d’images ne fait plus refuser le document (P2-1544).
+    5. **Reportées** : P2-1545 (sonde bloquante, reprise P2-1571). P2-1528 (#2188) attend : sa sonde ne trouve aucune fuite nouvelle, mais des libellés (« Affaire Montant », « Succession Notaire ») sont masqués ; le pilote mesure le coût avant de trancher.
+
+369. **28 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur ; point 1 : mainteneur).** Onze mesures et specs, sans code.
+    1. **Modèle local de détection des noms** (mainteneur, 28 décembre, 2 h 41) : une spec d’intégration est demandée, sans code dans la bibliothèque (P2-1573). Mesure du pilote hors du dépôt, modèle compressé de 308 Mo, noms seuls, graine neuve : gain de 60 % sur ce qu’Écluse laisse en clair, 3 et 0 témoins touchés sur 400 ; vitesse mesurée par le mainteneur sur son poste : 1,85 s pour 1 000 mots au 95e centile. Les cinq conditions sont tenues en mesure ; le GO d’intégration reste à donner.
+    2. **Liste des personnes connues** (P2-1562) : une entrée « Prénom Nom » ne protège pas le nom écrit seul, et la liste ne fait rien pour un nom en minuscules ; P2-1574 corrige le premier point. À lire avant P2-1561.
+    3. **PDF** : un PDF imprimé par un navigateur laisse les dates de naissance en clair (P2-1560) ; P2-1577 passe devant. Les causes des refus sont lues (P2-1559).
+    4. **Planning** (P2-1554) : CSV à virgule montrable ; tableur libre, CSV à tabulation et texte collé sans fuite, avec le code du premier jour masqué derrière un matricule.
+    5. **Dates de naissance** (P2-1525) : « 12-mars-1950 » derrière son libellé reste en clair, P2-1575. **Titres de séjour** (P2-1510) : P2-1576.
+    6. **Dossier en cours dans la démo** (P2-1551) : spec reçue ; ses points marqués M attendent le mainteneur.
+    7. **P2-1515 abandonnée** : ajouter des mots au vocabulaire démasque le patronyme qui les précède. **P2-1558** et **P2-1532** : sondes bloquantes, reprises en P2-1578 et P2-1579.
+
+370. **28 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** P2-1540 (#2191) et P2-1564 (#2216).
+    1. **NIR, RPPS, IBAN** écrits avec « espace, tiret, espace » entre leurs groupes : masqués (P2-1540).
+    2. **Sas** : la session suit le numéro du dossier, « Mme Julie Zorbel » et « Julie Zorbel » gardent le même numéro d’un message à l’autre (P2-1564).
+    3. **P2-1568** (#2208) est en conflit avec P2-1540 dans `nir_detector.dart` : à l’agent A de la remettre sur `main`. Sa sonde est « à arbitrer » ; la phrase de `LIMITES.md` qu’elle ajoute promet plus que le code, à corriger dans la même PR.

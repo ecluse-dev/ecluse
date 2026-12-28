@@ -217,7 +217,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (P2-400). Limite restante : une variante que le LLM invente est restaurée par
   l'écriture principale et signalée. Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Deux personnes de même patronyme**, de même sexe ou sans civilité : peuvent partager un
-  numéro (`[NOM_1]`, `[NOM_1.2]`), et l'IA croit à une seule personne. Voir
+  numéro (`[NOM_1]`, `[NOM_1.2]`), et l'IA croit à une seule personne. Au sas,
+  c'est aussi le cas de deux personnes de mêmes prénom et nom écrites
+  différemment d'un message à l'autre, dont au moins une sans civilité (« Mme
+  Julie Zorbel », puis une autre « Julie Zorbel ») : aucune valeur ne fuit et
+  chaque jeton se restaure sur sa propre écriture. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
@@ -269,7 +273,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Sas Claude Code : mémoire de détection par session** (P2-1313). Chaque
   session garde un `Dossier`, qui apprend aussi un nom lu seul par son contexte
   (« que Zebesque a chuté », « Nom : Kowalski ») ; les numéros restent ceux de la
-  session. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
+  session. Depuis P2-1564, une écriture nouvelle du même nom complet (« Julie
+  Zorbel » après « Mme Julie Zorbel ») garde le numéro de la personne ; une
+  mention partielle (« Mme Zorbel ») en reçoit toujours un autre. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
   P2-1306) : noms en clair de 332 à 84 (patronymes inventés), de 316 à 86
   (Insee), de 313 à 141 (les 400 plus fréquents). Restent en clair : un prénom
   absent des listes et un nom jamais masqué ; un nom appris par le seul dossier
@@ -1459,7 +1465,7 @@ avec un motif stable (`IngestRefused.code`) :
 | `plafond_taille`, `plafond_pages`, `plafond_duree` | plus de 50 Mo de fichier, ou flux décompressés de plus de 32 Mio pour une page ou 128 Mio pour le document (P2-430) ; plus de 200 pages ; plus de 30 s |
 | `filtre_non_pris_en_charge` | flux compressé dont les paramètres de décompression ne sont pas pris en charge par la mesure des octets décodés : prédicteur hors de la norme (autre que 1, 2 et 10 à 15), nombre de composantes, de bits par composante ou de colonnes hors des valeurs admises (P2-460). Le flux n'est pas décodé ; le message ne cite ni le paramètre ni sa valeur. Une ligne de prédicteur plus longue que le plafond reste `plafond_taille` |
 | `imbrication_excessive` | formulaires, motifs de pavage ou procédures de glyphe de polices Type3 imbriqués sur plus de huit niveaux (P2-466, décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le texte au-delà : le PDF était accepté sans ce texte, et la mesure des octets décodés s'y arrêtait. Le message est fixe |
-| `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
+| `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. **Lue depuis P2-1544** : une police d'émojis en images (voir plus bas). Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
 | `texte_masque_souple` | texte affiché dans le groupe `/G` d'un masque souple cité par un contenu lu (P2-518) : la bibliothèque exécute ce groupe pour calculer le masque, pas pour la page, et ce texte était absent de l'extraction. Message fixe |
 | `texte_taille_nulle` | texte affiché en taille de police nulle (taille `0`, `0.0`, absente ou non numérique), ou **avant toute police** (tête de page, cellule de motif de pavage, formulaire qui en hérite). La bibliothèque ne l'extrait pas : le PDF était accepté sans ce texte, sans refus (perte ancienne relevée par la sonde de #955). Refusé depuis P2-587 (#976, décision 120 ; décision 123), règle 4 de CLAUDE.md. Message fixe, sans valeur du document. Voir [ce que le motif couvre ou non](#texte-en-taille-de-police-nulle--ce-que-texte_taille_nulle-couvre-ou-non-p2-594) |
 
@@ -1513,6 +1519,17 @@ Limites propres au PDF :
   (« Matin⇥Soir »), un nom coupé sur deux lignes. Mesuré sur 100 plannings
   étroits inventés (graine 1535) : sur les 34 PDF lus, 60 noms repliés sur 86
   en clair avant, 0 après ; 66 refusés, inchangé.
+
+- **Émojis en images** (P2-1544). Une police Type3 est lue quand chaque glyphe
+  ne pose que des images (`/Image`) et annonce, par `/ToUnicode`, des symboles
+  seulement (ni lettre ni chiffre) ; la page porte alors
+  `images_non_traitees`. Ce que la règle ne ferme pas : une image de texte
+  derrière un symbole annoncé (un « ⚠ » qui montre un nom) n'est pas lue,
+  comme toute image d'une page. L'émoji écrit en tête de ligne ressort en fin
+  de ligne. Essayé sur des exports de LibreOffice (police Noto Color Emoji)
+  seulement ; aucun PDF de Word ni d'un navigateur ; les polices d'émojis
+  vectorielles ne sont pas essayées. Une page très courte faite surtout de
+  symboles reste refusée par la garde de qualité du texte.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
@@ -7484,13 +7501,44 @@ champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un 
 cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
 ne lit pas encore ce champ.
 
-**NIR épelé ou par paires (P2-1541).** Derrière « NIR », « sécurité sociale »,
-« N° SS » ou « n° d'assuré », quinze caractères de NIR découpés n'importe où
-sont masqués, clé juste ou fausse. Ils doivent être en groupes d'un ou deux
-caractères : un groupe plus long (code postal, année) arrête la lecture
-(P2-1568). Sans libellé, seuls restent masqués un NIR
-par paires ou chiffre par chiffre **à clé juste** (corses compris) : à clé
-fausse il part en clair, car il ne se distingue pas d'une suite de numéros de
-téléphone. Sous une colonne « NIR » d'un tableau, la cellule entière ainsi
-écrite est masquée comme derrière le libellé.
+## FINESS, ADELI, SIREN, SIRET ponctués (P2-1542)
+
+Écrits avec des points, des traits d'union, des barres ou « espace, tiret, espace », ces numéros sont masqués derrière
+leur sigle (même ligne, ligne précédente, collé, parenthèses) et sous une colonne qui porte le sigle, **à clé de Luhn
+juste seulement**.
+
+**Restent en clair** : les mêmes écritures sans sigle ; à clé fausse ; derrière un autre libellé (« RCS », « n°
+d'établissement ») ; sous une colonne d'un tableau à virgules ; une cellule qui porte autre chose que le numéro.
+
+## « Prénom⏎Nom » en signature, prénom rare (P2-1549)
+
+Juste sous une formule de clôture (« Cordialement », « Bien à vous »…), deux lignes d'un mot à majuscule chacune sont
+masquées, sauf mot courant, sigle, statut ou mot de structure. Aucune liste de prénoms ne le prouve : deux noms communs
+posés ainsi le sont aussi.
+
+**Restent en clair** : la même signature sous « -- », en tête de message ou en fin de texte sans formule (200 sur 200,
+mesure P2-1522) ; en minuscules ; un nom de famille qui est aussi un mot courant.
+
+## « espace, tiret, espace » entre les groupes (P2-1540)
+
+Un NIR ou un IBAN FR écrit « 1 - 85 - 05… » (trait d'union ou tiret demi-cadratin, deux tirets au moins) est lu comme
+avec des espaces. Derrière « NIR », « IBAN », « RPPS » ou « ADELI », la même écriture est masquée aussi.
+
+**Restent en clair** : un RPPS écrit ainsi **sans libellé** (la clé de Luhn prendrait une plage de nombres sur dix : 16
+masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans libellé ; le tiret cadratin.
+
+**NIR épelé ou par paires (P2-1541).** Derrière « NIR », « sécurité sociale », « N° SS » ou « n° d'assuré » (même
+ligne ou ligne suivante), un NIR **dont le premier chiffre est 1 ou 2** est masqué, clé juste ou fausse, quand il est
+écrit en groupes d'un ou deux caractères séparés par des blancs, un point ou un trait d'union. Un groupe plus long
+(code postal, année) arrête la lecture (P2-1568). Sous une colonne « NIR » d'un tableau, la cellule entière ainsi écrite
+est masquée de même.
+
+**Restent en clair**, en tout ou en partie :
+
+- derrière le libellé, à clé fausse, un premier chiffre 3 à 8 ; des paires ou des chiffres séparés par « espace, tiret, espace » ;
+- derrière un autre libellé (« N° INSEE », « NIR n° », « NIR = ») ;
+- sans libellé, à clé fausse : il ne se distingue pas d'une suite de numéros de téléphone ;
+- sans libellé, par paires ou chiffre par chiffre, même à clé juste : avec des points ou des traits d'union entre les groupes ; avec un nombre juste devant
+  ou juste derrière ; un NIR corse chiffre par chiffre séparé par des tabulations, des espaces insécables (U+00A0) ou des
+  espaces doubles.
 

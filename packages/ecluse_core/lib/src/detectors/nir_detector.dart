@@ -81,7 +81,7 @@ final class NirDetector implements EntityDetector {
 
     final results = <DetectedEntity>[];
     for (final match in [
-      ...compaction.candidates(_candidate),
+      ...compaction.candidates(_candidate, tiretsEspaces: true),
       ...compaction.candidates(_candidateCorseEpele),
     ]) {
       final start = match.start;
