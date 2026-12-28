@@ -1633,7 +1633,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1565 | mesure | Noms à apostrophe : « N’Diaye », « M’Barek » (décision 367) | - | fusionnée |
 | P2-1566 | mesure | Dossier : la garde de P2-1279 appliquée aux patronymes appris en minuscules (décision 367) | - | fusionnée |
 | P2-1567 | spec | Dossier : les surnoms donnés à côté du nom (décision 367) | - | fusionnée |
-| P2-1568 | code | NIR par paires ou chiffre par chiffre, sans découvrir la commune qui suit (décision 367) | - | PR ouverte |
+| P2-1568 | code | NIR par paires ou chiffre par chiffre, sans découvrir la commune qui suit (décision 367) | - | fusionnée |
 | P2-1569 | mesure | Prénom seul en tête de note, au milieu et en signature (décision 367) | - | fusionnée |
 | P2-1570 | mesure | Numéros par personne dans un seul texte (décision 367) | - | fusionnée |
 | P2-1571 | code | Les cinq souhaits lisibles, sans démasquer un nom d’en-tête ou de dossier (décision 368) | - | abandonnée (deuxième sonde bloquante sur les souhaits) |
@@ -1651,14 +1651,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1583 | spec | Le sas face au patronyme en minuscules (décision 369) | - | fusionnée |
 | P2-1584 | code | PDF : recoller l’année coupée et l’en-tête de jours d’un tableau (décision 369) | P2-1578 | à faire |
 | P2-1585 | code | Planning : un nom n’avale pas la cellule suivante, sans démasquer « Mme Julie Matin » (décision 371) | - | à faire |
-| P2-1586 | code | Fuite : prénom hors liste et nom en « M’ » ou « N’ » devant une consonne (décision 371) | - | PR ouverte |
-| P2-1587 | mesure | « Mot : » en tête de ligne : quels libellés sont aussi des prénoms de l’Insee (décision 371) | - | PR ouverte |
+| P2-1586 | code | Fuite : prénom hors liste et nom en « M’ » ou « N’ » devant une consonne (décision 371) | - | fusionnée |
+| P2-1587 | mesure | « Mot : » en tête de ligne : quels libellés sont aussi des prénoms de l’Insee (décision 371) | - | fusionnée |
 | P2-1588 | code | Surnoms : « N (S) » et le signe égal, avec une liste fermée de rôles écartés (décision 371) | - | à faire |
 | P2-1589 | mesure | Dossier : le nom d’une paire lue par la table de l’Insee n’est pas retenu (décision 371) | - | à faire |
 | P2-1590 | mesure | Liste des personnes connues face aux noms en minuscules (décision 371) | - | à faire |
 | P2-1591 | mesure | Démo : les documents du scénario de dix minutes rejoués sur `main` (décision 371) | - | à faire |
 | P2-1592 | code | Planning Word : un téléphone ne traverse pas une tabulation entre deux dates ou deux horaires (décision 372) | - | à faire |
 | P2-1593 | code | Planning : les lettres de jours d’un en-tête (« L Ma Me J V S D ») ne sont pas des noms (décision 372) | - | à faire |
+| P2-1594 | code | Fuite : « Prénom : … » en tête de ligne, prénom de la table de l’Insee (décision 373) | - | à faire |
+| P2-1595 | code | BIC et « Compte » seul, sans masquer « compte » verbe ni un total (décision 373) | - | à faire |
+| P2-1596 | code | « Affaire Nom », « succession Nom » : sans masquer un libellé ni un en-tête de tableau (décision 373) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -9403,3 +9406,15 @@ Agent E. Fiche 1 de `agent/specs/P2-1572.md`. Fichiers prévus : le détecteur d
 ### P2-1593 (décision 372)
 
 Agent C. Fiche 2 de `agent/specs/P2-1572.md`. Fichiers prévus : `tableau_csv.dart`, un test. **Fini quand** : 0 jour masqué sur ces en-têtes ; une initiale devant un patronyme reste masquée ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1594 (décision 373)
+
+Agent A. Fiche 2 de `agent/specs/P2-1569.md`, après la mesure P2-1587 : aucun libellé ordinaire masqué à aucun seuil sur 98 759 textes et 232 libellés écrits à la main ; 82 prénoms en clair sur 200 aujourd’hui, 6 au seuil 20. Fichiers prévus : `prenom_insee_detector.dart`, un test, `LIMITES.md`. **Fini quand** : au plus 10 sur 200 en clair sur les phrases de P2-1569 ; les 232 libellés de P2-1587 lisibles ; témoin de 480 et indicateur inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1595 (décision 373)
+
+Agent E. Reprise de P2-1496, partir de la branche de #2199. Sonde « à arbitrer » : « Compte » masque des mots d’usage, des jours, des communes et des établissements (« compte » verbe après une ponctuation ou « un », totaux, années). **Fini quand** : les familles de témoins de la sonde sous 10 % ; les chiffres de P2-1496 tenus pour les numéros ; 0 caractère démasqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1596 (décision 373)
+
+Agent E. Reprise de P2-1528, partir de la branche de #2188. Sonde « à arbitrer » : « Affaire Montant », « Succession Notaire », « Affaire Nom Zorvanec », « Succession Terrain Agricole » sont masqués. Écarter : un mot suivi d’une tabulation ou placé en en-tête, les rôles et libellés de la sonde, « chiffre d’affaire » avec tout blanc. **Fini quand** : les familles de témoins de la sonde sous 10 % ; 0 en clair sur les 100 phrases de la fiche P2-1528 ; 0 caractère démasqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.

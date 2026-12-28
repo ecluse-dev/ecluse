@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1568, P2-1579, P2-1585, P2-1586, P2-1587
-NOTE DU PILOTE (décision 371) : P2-1565, P2-1569 et P2-1570 sont fusionnées : trois mesures qui désignent la même cause, bien vu. #2184 (P2-1531) est fermée après sa sonde : P2-1585 la reprend. #2208 d’abord.
+LOT : P2-1594, P2-1579, P2-1585
+NOTE DU PILOTE (décision 373) : P2-1568, P2-1586 et P2-1587 sont fusionnées. P2-1587 est une mesure modèle : elle rend P2-1594 sûre. #2226 et #2237 attendent leur sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -83,7 +83,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT D
 LOT : P2-1581, P2-1591
-NOTE DU PILOTE (décision 372) : P2-1561 et P2-1582 sont fusionnées : la liste des personnes est dans la démo. **#2236 (P2-1581) d’abord** : remets-la sur `main` (conflit avec ta propre P2-1561 dans `redact_service.dart`).
+NOTE DU PILOTE (décision 373) : #2236 (P2-1581) : sonde bloquante (référence chargée après la création du service, 4 phrases en clair à la première requête). Corrige dans la même PR : le fil de réserve ne doit jamais servir avant que la référence soit chargée.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1592, P2-1534, P2-1450
-NOTE DU PILOTE (décision 372) : P2-1563, P2-1575 et P2-1576 sont fusionnées : trois d’un coup. #2188 et #2199 attendent l’arbitrage du pilote.
+LOT : P2-1595, P2-1596, P2-1592, P2-1534, P2-1450
+NOTE DU PILOTE (décision 373) : #2199 et #2188 sont fermées : P2-1595 et P2-1596 les reprennent, avec les familles de témoins de leurs sondes.
 NOTE DU PILOTE (décision 361) : #2135 (P2-1448) passe à la décision 362, avec les mois retirés par le pilote.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
