@@ -616,6 +616,16 @@ final class TelephoneDetector implements EntityDetector {
 
   static final RegExp _finDeCellule = RegExp(r'[\t\r\n]');
 
+  /// Mot qui annonce un numéro, en prose ou en tête de colonne. Liste large à
+  /// dessein : la reconnaître à tort laisse seulement un en-tête masqué.
+  static final RegExp _annonceTelephone = RegExp(
+    r'(?<!\p{L})(?:t[ée]l(?:[ée]phones?)?|phone|portables?|port|mobiles?|mob|'
+    r'gsm|fax|fixe|joindre|joignable|appel(?:er)?|contacts?|bip|astreinte|'
+    r'coordonn[ée]es|num[ée]ros?)(?!\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   /// P2-1592 : « 01/04⇥02/04⇥03/04 » (en-tête d'un planning Word) était lu
   /// comme un numéro, les blancs étant régularisés (P2-1337). Une lecture est
   /// retirée quand **chacune** des cellules qu'elle touche est, en entier, une
@@ -623,6 +633,8 @@ final class TelephoneDetector implements EntityDetector {
   /// le morceau resté dans un horaire après la coupe de [_coupeAuxDates]
   /// (« 04/05/1998⇥21h-7h »). Une seule cellule d'une autre forme, et la
   /// lecture reste entière : un numéro réparti en cellules reste masqué.
+  /// Rien n'est retiré après un mot de [_annonceTelephone] : sous une colonne
+  /// « Téléphone », « 06/12⇥05/04⇥08h » peut être un numéro (décision 378).
   static List<DetectedEntity> _sansColonnesDeDates(
     String text,
     List<DetectedEntity> lues,
@@ -656,7 +668,10 @@ final class TelephoneDetector implements EntityDetector {
           _celluleHoraire.hasMatch(cellule);
     }
 
+    final annonce = _annonceTelephone.firstMatch(text)?.start ?? text.length;
+
     bool estDeColonnes(DetectedEntity e) {
+      if (e.start > annonce) return false;
       // Cellule du premier caractère lu.
       var bas = 0, haut = bornes.length - 1;
       while (haut - bas > 1) {

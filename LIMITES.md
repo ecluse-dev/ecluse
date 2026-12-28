@@ -96,7 +96,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 
 - **Dates « jj/mm » et horaires en colonnes (P2-1592)** : « 01/04⇥02/04⇥03/04 » et l'heure qui suit une date de
   naissance ne sont plus lus comme un téléphone quand **toutes** les cellules touchées sont des dates « jj/mm » ou des
-  horaires. Un numéro réparti en cellules qui auraient toutes cette forme (« 06/12⇥05/04 ») partirait donc en clair.
+  horaires. Rien ne change après un mot qui annonce un numéro (« Téléphone », « Portable », « Contact », « Astreinte »…),
+  où qu'il soit plus haut dans le texte : l'en-tête reste alors masqué. Sans un tel mot, un numéro réparti en cellules
+  qui auraient toutes cette forme (« 06/12⇥05/04 ») partirait en clair.
   Restent masqués : un identifiant lu derrière « Matricule » dans la cellule voisine, et les lettres de jours d'un
   en-tête (« J », « V », « S ») lues comme des noms.
 

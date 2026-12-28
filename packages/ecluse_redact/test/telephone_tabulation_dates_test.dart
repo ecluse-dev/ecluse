@@ -53,4 +53,34 @@ void main() {
       });
     }
   });
+
+  // Note du pilote (décision 378) : sous un libellé de téléphone, une cellule
+  // « jj/mm » ou horaire peut être un morceau du numéro.
+  group('derrière un libellé de téléphone, rien n\'est retiré', () {
+    for (final texte in [
+      'Portable : 06/12\t05/04\t08h',
+      'Téléphone\t06/12\t05/04\t08h',
+      'TÉL\u00A0: 06/12\t05/04\t08h00',
+      'Lundi\tTéléphone\n\t06/12\t05/04\t08h',
+      'Mobiles\n06/12\t05/04\t08h',
+      'GSM 06/12\t05/04\t08h',
+      'Port. 06/12\t05/04\t08h',
+      'Joignable au\u202F06/12\t05/04\t08h',
+      'Contact\t06/12\t05/04\t08h',
+    ]) {
+      test(texte, () async {
+        final masque = await envoye(texte);
+        expect(masque, contains('[TELEPHONE_1]'));
+        expect(masque, isNot(contains('06/12')));
+        expect(masque, isNot(contains('05/04')));
+      });
+    }
+
+    test('un mot qui contient « tel » ou « port » n\'est pas un libellé',
+        () async {
+      const texte = 'Hôtel Support Portail\t01/04\t02/04\t03/04\t04/04\t05/04';
+      expect(
+          await envoye(texte), contains('01/04\t02/04\t03/04\t04/04\t05/04'));
+    });
+  });
 }
