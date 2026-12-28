@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ecluse_demo/ecluse_demo.dart' hide buildHandler;
+import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
@@ -127,6 +128,99 @@ void main() {
       expect(s, statut);
       expect(brut, isNot(contains('Zorbanec')));
     }
+  });
+
+  // P2-1613 : un export de tableur ne livre que ses colonnes de personnes.
+  const export = 'Chambre\tNom\tPrénom\tDate de naissance\tService\t'
+      'Régime\tRéférent\n'
+      '101\tZorbanec\tJulie\t03/02/1941\tCardiologie\tMixé\tIDE Nuit\n'
+      '102\tQuivoudic\tKarim\t12/07/1950\tGériatrie\tHaché\tKiné\n';
+  const service = 'Régime : Mixé. Service Cardiologie, Gériatrie. Kiné, Nuit.';
+
+  test('export à colonnes : les noms sont pris, pas les mots des autres',
+      () async {
+    final (_, corps, brut) = await poste('api/process', {
+      'text': 'Relève : Zorbanec fébrile. Voir Quivoudic. $service',
+      'instruction': 'Résume.',
+      'personnes': export,
+    });
+    expect(corps['maskedText'], isNot(contains('Zorbanec')));
+    expect(corps['maskedText'], isNot(contains('Quivoudic')));
+    expect(corps['maskedText'], endsWith(service));
+    expect((corps['personnes'] as Map)['colonnes'], ['Nom', 'Prénom']);
+    expect((corps['personnes'] as Map)['ecartes'], 0);
+    expect(jsonEncode(corps['personnes']), isNot(contains('Zorbanec')));
+    expect(brut, isNot(contains('Référent')));
+  });
+
+  test('l\'aperçu dit aussi les colonnes retenues', () async {
+    final (_, apercu, _) = await poste('api/apercu',
+        {'text': texte, 'instruction': consigne, 'personnes': export});
+    expect((apercu['personnes'] as Map)['colonnes'], ['Nom', 'Prénom']);
+  });
+
+  Future<Set<String>> prises(String liste, List<String> mots) async {
+    final connus = PersonnesConnues.lit(liste);
+    final texte = mots.map((m) => 'Vu $m.').join(' ');
+    final d = Dossier(patronymesConnus: connus.connus);
+    final r = await Ecluse.redact(texte, dossier: d);
+    return {
+      for (final m in mots)
+        if (!r.maskedText.contains(m)) m
+    };
+  }
+
+  test('point-virgule, virgule et cellules entre guillemets', () async {
+    for (final liste in [
+      'NOM;PRENOM;Service\nZorbanec;Julie;Cardiologie',
+      'Service,Nom,Prénom\n"Cardiologie, aile B",Zorbanec,Julie',
+      'Observations;Nom;Prénom\n"Chute\nen Mars; Kiné";Zorbanec;Julie',
+    ]) {
+      expect(await prises(liste, ['Zorbanec', 'Cardiologie', 'Kiné', 'Mars']),
+          {'Zorbanec'},
+          reason: liste.split('\n').first);
+    }
+  });
+
+  test('les autres colonnes de personnes sont gardées', () async {
+    const liste =
+        'Nom;Surnom;Médecin;Personne de confiance;Nom marital;Service\n'
+        'Zorbanec;Jojo;Dr Quivoudic;Ilda Kermarzo;Yolvarzo;Cardiologie';
+    expect(
+        await prises(liste, [
+          'Zorbanec', 'Jojo', 'Quivoudic', 'Kermarzo', 'Yolvarzo', //
+          'Cardiologie'
+        ]),
+        {'Zorbanec', 'Jojo', 'Quivoudic', 'Kermarzo', 'Yolvarzo'});
+    expect(PersonnesConnues.lit(liste).colonnes,
+        ['Nom', 'Surnom', 'Médecin', 'Personne']);
+  });
+
+  test('une ligne qui n\'a pas la forme de l\'en-tête est lue en entier',
+      () async {
+    const liste = 'Nom;Prénom;Service\nZorbanec;Julie;Cardiologie\n'
+        'Jojo\nQuivoudic;Karim';
+    expect(
+        await prises(liste, ['Zorbanec', 'Jojo', 'Quivoudic', 'Cardiologie']),
+        {'Zorbanec', 'Jojo', 'Quivoudic'});
+  });
+
+  test('sans en-tête reconnu, rien ne change', () async {
+    for (final liste in [
+      'Zorbanec;Julie;Cardiologie',
+      'Patient;Chambre\nZorbanec;Cardiologie',
+      'Nom;Prénom\nZorbanec;Cardiologie',
+      'Nom\nZorbanec\nCardiologie',
+      // Guillemet jamais fermé : la liste entière est lue.
+      'Nom;Service\n"Zorbanec;Cardiologie',
+    ]) {
+      expect(PersonnesConnues.lit(liste).colonnes, isNull, reason: liste);
+      expect(await prises(liste, ['Zorbanec', 'Cardiologie']),
+          {'Zorbanec', 'Cardiologie'},
+          reason: liste);
+    }
+    expect(
+        PersonnesConnues.lit('Zorbanec').toJson().keys, ['retenus', 'ecartes']);
   });
 
   test('la page envoie la liste, dit sa limite et ne la stocke pas', () {

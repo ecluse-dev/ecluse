@@ -147,7 +147,7 @@ const int maxCaracteresPersonnes = 100000;
 /// La liste des personnes connues (P2-1561), prête pour un dossier. Aucune
 /// valeur n'est gardée hors de [connus] : le reste ne porte que des comptes.
 final class PersonnesConnues {
-  const PersonnesConnues._(this.connus, this.ecartes);
+  const PersonnesConnues._(this.connus, this.ecartes, this.colonnes);
 
   /// `null` quand la liste ne contient aucun mot utilisable.
   final PatronymesConnus? connus;
@@ -156,8 +156,16 @@ final class PersonnesConnues {
   /// ou « @ ». Les civilités, particules et titres de colonne ne comptent pas.
   final int ecartes;
 
-  Map<String, int> toJson() =>
-      {'retenus': connus?.length ?? 0, 'ecartes': ecartes};
+  /// Natures des colonnes prises quand la liste est un export à en-têtes
+  /// (P2-1613), `null` sinon. Liste fermée de mots ([_colonnesDePersonnes]) :
+  /// jamais une cellule du fichier, pas même celle de l'en-tête.
+  final List<String>? colonnes;
+
+  Map<String, Object> toJson() => {
+        'retenus': connus?.length ?? 0,
+        'ecartes': ecartes,
+        if (colonnes != null) 'colonnes': colonnes!,
+      };
 
   /// Une personne par ligne, ou des lignes de CSV. **Chaque mot compte**
   /// (P2-1574) : avec la seule entrée « Julie Zorbanec », « Zorbanec » écrit
@@ -182,7 +190,8 @@ final class PersonnesConnues {
       return true;
     }
 
-    for (final ligne in liste.split(RegExp(r'[\r\n]+'))) {
+    final (utile, colonnes) = _colonnesDeNoms(liste);
+    for (final ligne in utile.split(RegExp(r'[\r\n]+'))) {
       final mots = <String>[];
       for (final brut in ligne.split(RegExp(r'[\s;,|/"«»()\[\]:]+'))) {
         final mot = brut.replaceAll(_bords, '');
@@ -219,8 +228,116 @@ final class PersonnesConnues {
       }
     }
     return PersonnesConnues._(
-        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes);
+        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes, colonnes);
   }
+
+  /// D'un export de tableur, ne garde que les colonnes de personnes (P2-1613) :
+  /// sinon « Service », « Lundi » ou « Nuit » deviennent des noms. La première
+  /// ligne doit porter un en-tête « Nom » ou « Prénom » et au moins une autre
+  /// colonne à écarter ; sinon la liste est rendue telle quelle.
+  ///
+  /// Écarter trop, c'est laisser un nom lisible. Sont donc gardées toutes les
+  /// colonnes dont l'en-tête désigne une personne, et lue en entier toute ligne
+  /// qui n'a pas autant de cellules que l'en-tête (surnom ajouté à la main).
+  static (String, List<String>?) _colonnesDeNoms(String liste) {
+    final entete = liste.trimLeft().split(RegExp(r'[\r\n]')).first;
+    final separateur = entete.contains('\t')
+        ? '\t'
+        : entete.contains(';')
+            ? ';'
+            : ',';
+    final lignes = _lignesCsv(liste.trimLeft(), separateur);
+    if (lignes == null || lignes.isEmpty) return (liste, null);
+    final titres = [for (final c in lignes.first.$1) c.trim().toLowerCase()];
+    if (!titres.any(_enteteDeNom.hasMatch)) return (liste, null);
+    final gardees = <int>[];
+    final natures = <String>{};
+    for (var i = 0; i < titres.length; i++) {
+      final trouvees = [
+        for (final mot in titres[i].split(_horsLettres))
+          if (_colonnesDePersonnes[mot] != null) _colonnesDePersonnes[mot]!,
+      ];
+      if (trouvees.isEmpty) continue;
+      gardees.add(i);
+      natures.addAll(trouvees);
+    }
+    if (gardees.length == titres.length) return (liste, null);
+    final utile = [
+      for (final (cellules, brute) in lignes.skip(1))
+        cellules.length == titres.length
+            ? [for (final i in gardees) cellules[i]]
+                .join(';')
+                .replaceAll(RegExp(r'[\r\n]+'), ' ')
+            : brute,
+    ].join('\n');
+    return (utile, natures.toList());
+  }
+
+  /// Découpe un CSV en lignes (cellules et texte d'origine). Une cellule entre
+  /// guillemets peut porter le séparateur ou un saut de ligne ; `null` si un
+  /// guillemet n'est jamais refermé : la liste est alors lue en entier.
+  static List<(List<String>, String)>? _lignesCsv(String texte, String sep) {
+    final lignes = <(List<String>, String)>[];
+    var cellules = <String>[];
+    final cellule = StringBuffer();
+    var guillemets = false;
+    var debut = 0;
+    void finDeLigne(int fin) {
+      cellules.add(cellule.toString());
+      cellule.clear();
+      final brute = texte.substring(debut, fin);
+      if (brute.trim().isNotEmpty) lignes.add((cellules, brute));
+      cellules = <String>[];
+      debut = fin + 1;
+    }
+
+    for (var i = 0; i < texte.length; i++) {
+      final c = texte[i];
+      if (guillemets) {
+        if (c != '"') {
+          cellule.write(c);
+        } else if (i + 1 < texte.length && texte[i + 1] == '"') {
+          cellule.write('"');
+          i++;
+        } else {
+          guillemets = false;
+        }
+      } else if (c == '"' && cellule.isEmpty) {
+        guillemets = true;
+      } else if (c == sep) {
+        cellules.add(cellule.toString());
+        cellule.clear();
+      } else if (c == '\n' || c == '\r') {
+        finDeLigne(i);
+      } else {
+        cellule.write(c);
+      }
+    }
+    if (guillemets) return null;
+    finDeLigne(texte.length);
+    return lignes;
+  }
+
+  static final RegExp _enteteDeNom =
+      RegExp(r'^(noms?|pr[ée]noms?)(?!\p{L})', unicode: true);
+  static final RegExp _horsLettres = RegExp(r'[^\p{L}]+', unicode: true);
+  static const Map<String, String> _colonnesDePersonnes = {
+    'nom': 'Nom', 'noms': 'Nom', //
+    'prénom': 'Prénom', 'prénoms': 'Prénom',
+    'prenom': 'Prénom', 'prenoms': 'Prénom',
+    'surnom': 'Surnom', 'surnoms': 'Surnom',
+    'patient': 'Patient', 'patiente': 'Patient', 'patients': 'Patient',
+    'résident': 'Résident', 'résidente': 'Résident', 'résidents': 'Résident',
+    'resident': 'Résident', 'residente': 'Résident',
+    'personne': 'Personne', 'personnes': 'Personne',
+    'contact': 'Contact', 'contacts': 'Contact',
+    'aidant': 'Aidant', 'aidante': 'Aidant',
+    'tuteur': 'Tuteur', 'tutrice': 'Tuteur',
+    'époux': 'Époux', 'épouse': 'Époux',
+    'conjoint': 'Conjoint', 'conjointe': 'Conjoint',
+    'proche': 'Proche', 'proches': 'Proche',
+    'médecin': 'Médecin', 'medecin': 'Médecin',
+  };
 
   /// Le texte peut écrire « O’ » là où la liste écrit « O' », et l'inverse.
   static Iterable<String> _apostrophes(String mot) =>

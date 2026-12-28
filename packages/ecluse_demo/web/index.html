@@ -2228,7 +2228,8 @@
   function annoncePersonnes(comptes) {
     if (!comptes) return direPersonnes('');
     direPersonnes(`Liste : ${comptes.retenus} écriture(s) de nom prise(s), ${comptes.ecartes} mot(s) écarté(s) (lettre seule, sigle, chiffre).`
-      + (comptes.retenus ? '' : ' Aucune entrée utilisable : la liste n\'a rien ajouté.'));
+      + (comptes.retenus ? '' : ' Aucune entrée utilisable : la liste n\'a rien ajouté.')
+      + (comptes.colonnes ? ` Colonnes prises : ${comptes.colonnes.join(', ')}. Les autres ne l'ont pas été.` : ''));
   }
 
   function listeModifiee() {
