@@ -423,6 +423,14 @@ final class PrenomInseeDetector implements EntityDetector {
     'france travail',
     'ange gardien',
     'patient stable',
+    // P2-1638 : « Son » est un prénom de l'Insee, « Son BIC est absent » un
+    // possessif devant une étiquette.
+    'son bic',
+    'son swift',
+    'son compte',
+    'son rib',
+    'son passeport',
+    'son permis',
   };
 
   /// Mots qui ne sont jamais un patronyme derrière un prénom du fichier de

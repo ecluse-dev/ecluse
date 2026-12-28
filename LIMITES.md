@@ -4282,6 +4282,11 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   phrases ordinaires. Le `Dossier` de la bibliothèque, lui, masquait et masque
   encore « un petit pain » après « Mme Petit » ; le sas fait de même depuis
   P2-1605.
+- **« Son BIC », « Son Compte »** (P2-1638) : « Son » suivi de « BIC »,
+  « SWIFT », « Compte », « RIB », « Passeport » ou « Permis » n'est plus lu
+  comme un prénom et un nom. **Reste en clair** : une personne prénommée Son et
+  nommée ainsi, écrite sans civilité (« M. Son Compte » reste masqué).
+  « Son IBAN », « Son Code » sont encore pris pour des noms.
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
