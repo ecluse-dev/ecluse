@@ -490,6 +490,61 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     }
   }
 
+  /// P2-1541 : un caractère de NIR puis au plus un blanc, un point ou un tiret.
+  static const String _apart = '(?:$_blanc+|[.\\-])?';
+
+  /// P2-1541 : quinze caractères d'un NIR découpés n'importe où (« 18 50 53… »,
+  /// « 1 8 5 0… », « 2 A »), sans confusion d'OCR.
+  static final RegExp _candidatNirEpele = RegExp(
+    '[12](?:$_apart[0-9]){4}$_apart(?:2$_apart[ABab]|[0-9]$_apart[0-9])'
+    '(?:$_apart[0-9]){8}(?![0-9A-Za-z])',
+  );
+
+  static final RegExp _sepNirEpele = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[12])',
+  );
+
+  static final RegExp _coupureEpele = RegExp('$_blanc+|[.\\-]');
+
+  /// P2-1541 : derrière son libellé, un NIR écrit par paires ou chiffre par
+  /// chiffre est masqué, clé juste ou fausse. Les autres détecteurs ne lisent
+  /// que les coupures d'un NIR (P2-174), que le libellé rend inutiles ici.
+  static void _detecteNirEpele(String text, List<DetectedEntity> resultats) {
+    void ajoute(int debut, {int? finDeCellule}) {
+      final m = _candidatNirEpele.matchAsPrefix(text, debut);
+      // P2-1568 : des groupes de deux au plus. Un groupe plus long est le
+      // début d'autre chose (code postal, année, nombre) : le prendre ferait
+      // écarter l'adresse entière (P2-199), et la commune partirait en clair.
+      if (m == null ||
+          (finDeCellule != null && m.end != finDeCellule) ||
+          m.group(0)!.split(_coupureEpele).any((g) => g.length > 2)) {
+        return;
+      }
+      // Déjà lu en entier par la lecture ordinaire : ne pas le doubler.
+      if (resultats.any((r) => r.start == m.start && r.end >= m.end)) return;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.nir,
+          start: m.start,
+          end: m.end,
+          value: m.group(0)!,
+          confidence: 0.3,
+        ),
+      );
+    }
+
+    for (final e in _etiquetteNirSansCle.allMatches(text)) {
+      final sep = _sepNirEpele.matchAsPrefix(text, e.end);
+      if (sep == null) continue;
+      if (sep.group(0)!.contains('\n') && _enTete(text, e.start)) continue;
+      ajoute(sep.end);
+    }
+    // Sous une colonne de NIR, la cellule entière seulement.
+    for (final c in cellulesDeNir(text)) {
+      ajoute(c.start, finDeCellule: c.end);
+    }
+  }
+
   /// P2-1519 : entre « RPPS » et un numéro écrit avec des barres. Le libellé
   /// peut être sur la même ligne, à la ligne précédente ou collé, avec ou sans
   /// parenthèse ouvrante.
@@ -568,6 +623,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
+    _detecteNirEpele(text, resultats);
     _detecteNirSansCle(text, resultats);
     _detecteColonneRpps(text, resultats);
     _detecteRppsBarres(text, resultats);
