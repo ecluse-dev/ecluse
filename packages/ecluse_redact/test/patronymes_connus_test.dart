@@ -117,8 +117,7 @@ void main() {
     test('les positions et la restauration valent pour le texte d’origine',
         () async {
       const texte = 'vu verdier ce matin.';
-      final d = Dossier(
-          patronymesConnus: PatronymesConnus(const ['Verdier']));
+      final d = Dossier(patronymesConnus: PatronymesConnus(const ['Verdier']));
       final r = await Ecluse.redact(texte, dossier: d);
       final e = r.entities.single;
       expect((e.start, e.end, e.value), (3, 10, 'verdier'));
