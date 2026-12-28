@@ -7313,6 +7313,11 @@ chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à ma
 indice (« Ch 3 Siphon bouché » sort `Ch 3 [NOM_1] bouché` ; « Ch 34 Pyrexie » n'est plus masqué, rejoué le 26 décembre 2026) ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
 
+**« chute », « douleur », « à revoir » derrière la chambre (P2-1611).** « Ch 6 Zelgof chute » est masqué (mesure P2-1601 :
+83 et 70 noms sur 200 en clair avant, 0 et 9 après). **Masqué à tort** : un mot à majuscule absent des listes du soin,
+devant ces suites (« Ch 3 Barrière à revoir ») ; sur 50 mots de matériel, de soin et de médicaments écrits avant la règle,
+16 le sont, les mêmes que `main` masque devant « dort ».
+
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
 un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,

@@ -551,8 +551,17 @@ final class IntroducteurNomDetector implements EntityDetector {
   static final RegExp _rienASignaler =
       RegExp('$_h+RAS(?![\\p{L}])', unicode: true);
 
+  /// P2-1611 : « Ch 6 Zelgof chute », « douleur 4/10 », « à revoir » : trois
+  /// suites de soin qu'aucune règle ci-dessous ne reconnaît (83 noms sur 200 en
+  /// clair, `agent/specs/P2-1601.md`). Liste fermée.
+  static final RegExp _suiteDeSoin = RegExp(
+    '$_h+(?:chutes?|douleurs?|à$_h+revoir)(?![\\p{L}\\p{N}\'’-])',
+    unicode: true,
+  );
+
   static bool _suiviDUnIndice(String text, int fin) {
-    if (_rienASignaler.matchAsPrefix(text, fin) != null ||
+    if (_suiteDeSoin.matchAsPrefix(text, fin) != null ||
+        _rienASignaler.matchAsPrefix(text, fin) != null ||
         _separateurDeNom.matchAsPrefix(text, fin) != null ||
         _ouvreUnVerbe.matchAsPrefix(text, fin) != null) {
       return true;
