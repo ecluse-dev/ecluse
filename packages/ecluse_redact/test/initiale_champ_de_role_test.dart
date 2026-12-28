@@ -72,8 +72,10 @@ void main() {
     // Régression de P2-1608 (sonde de #2264) : « J. France » lu d'un bloc
     // faisait perdre le patronyme qui suit.
     const premiers = [
-      'France', 'Saint', 'Sainte', 'Nancy', 'Olive', 'Ange', 'Juste', //
-      'Reine', 'Paris', 'Lune', 'Martin', 'Jean',
+      'France', 'Saint', 'Sainte', 'Nancy', 'Olive', 'Ange', 'Aimé', //
+      'Parfait', 'Modeste', 'Désiré', 'Juste', 'Prudence', 'Soleil', 'Avril',
+      'Toussaint', 'Reine', 'Merveille', 'Fortuné', 'Paris', 'Perle', 'Lune',
+      'Ciel', 'Grâce', 'Espérance', 'Fidèle', 'Martin', 'Jean',
     ];
     final fuites = <String>[];
     for (final premier in premiers) {
@@ -91,6 +93,19 @@ void main() {
       if (_enClair(m, 'QUORVAUX')) fuites.add('$texte => $m');
     }
     expect(fuites, isEmpty);
+  });
+
+  test('dossier : le patronyme repris dans la pièce suivante reste masqué',
+      () async {
+    for (final premier in ['France', 'Saint', 'Nancy', 'Reine']) {
+      final dossier = Dossier();
+      await Ecluse.redact('Patient : J. $premier QUORVAUX', dossier: dossier);
+      final suite = await Ecluse.redact(
+          'Il ne faut pas la lever. Quorvaux dort.',
+          dossier: dossier);
+      expect(_enClair(suite.maskedText, 'Quorvaux'), isFalse, reason: premier);
+      dossier.fermer();
+    }
   });
 
   test('P2-1624 : trente autres rôles, deux-points exigé', () async {
