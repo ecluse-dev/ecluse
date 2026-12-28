@@ -83,7 +83,7 @@ console.log(JSON.stringify({ tableur: classes.has('tableur'), tab: el.style.tabS
   test('sous le panneau 2 : le suffixe d\'un jeton n\'est pas une personne',
       () {
     final panneau = html.substring(
-        html.indexOf('id="panel-masked"'), html.indexOf('id="panel-llm"'));
+        html.indexOf('id="panel-masked"'), html.indexOf('id="reglages-titre"'));
     expect(panneau, contains('compteur par type'));
     expect(panneau, contains('pas un numéro de personne'));
   });
