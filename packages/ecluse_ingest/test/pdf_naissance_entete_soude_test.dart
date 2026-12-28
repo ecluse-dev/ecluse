@@ -81,6 +81,11 @@ void main() {
         'Tassvaux Karim\tA19262\t11/08/1961\tRTT\tMatin',
   );
   refuse(
+    'en-tête soudé dont les jours portent une date entière',
+    'Agent\tMatricule Date de naissance Lun 05/10/2026 Mar 06/10/2026\n'
+        'Tassvaux Karim\tA19262\t11/08/1961\tRTT\tMatin',
+  );
+  refuse(
     'en-tête juste mais une rangée soudée',
     'Agent\tMatricule\tDate de naissance\tLundi\n'
         'Tassvaux Karim\tA19262\t11/08/1961\tRTT\n'

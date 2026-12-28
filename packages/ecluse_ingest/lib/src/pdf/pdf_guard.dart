@@ -385,6 +385,11 @@ String _cleDeColonne(String cellule) => cellule
     .replaceAll(RegExp('[éè]'), 'e')
     .replaceAll(RegExp('[^a-z]'), '');
 
+/// Le libellé suivi de sa date : une donnée, pas un en-tête.
+final RegExp _naissanceSuivieDUneDate = RegExp(
+    r'(?:naissance|\bn[ée](?:\(e\)|e)?\s+le|\bddn)\b[\s:]*[0-9]',
+    caseSensitive: false);
+
 /// P2-1577 : une rangée tabulée porte une date sous un en-tête de naissance qui
 /// ne la couvre pas. La détection ne rattache une date à sa colonne que si
 /// l'en-tête a une cellule de naissance entière et la rangée autant de colonnes
@@ -400,7 +405,11 @@ bool _dateHorsColonneDeNaissance(String text) {
       continue;
     }
     final cellules = ligne.split('\t');
-    if (!_dateDansUneLigne.hasMatch(ligne)) {
+    // Un en-tête soudé peut porter les dates de ses jours.
+    if (!_dateDansUneLigne.hasMatch(ligne) ||
+        ligne.contains('\t') &&
+            _libelleDeDate.hasMatch(ligne) &&
+            !_naissanceSuivieDUneDate.hasMatch(ligne)) {
       final i = cellules
           .indexWhere((c) => _colonnesDeNaissance.contains(_cleDeColonne(c)));
       if (i >= 0 || _libelleDeDate.hasMatch(ligne)) {
