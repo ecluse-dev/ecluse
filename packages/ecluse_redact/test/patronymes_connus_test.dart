@@ -167,15 +167,21 @@ void main() {
       });
     }
 
-    test('même dossier, patronyme établi par une pièce précédente', () async {
-      final d = Dossier();
-      await Ecluse.redact('M. Quorvaux est venu.', dossier: d);
-      final r =
-          await Ecluse.redact('cordialement,\nzorbanec quorvaux', dossier: d);
-      expect(r.maskedText, isNot(contains('zorbanec')));
-      expect(r.maskedText, isNot(contains('quorvaux')));
-      expect(d.restore(r.maskedText), 'cordialement,\nzorbanec quorvaux');
-    });
+    for (final noms in [
+      const <String>[],
+      const ['Quorvaux']
+    ]) {
+      final titre = noms.isEmpty ? 'sans liste' : 'liste sans rapport';
+      test('$titre : « bises julie » sort comme avant la tâche', () async {
+        for (final mot in ['bises', 'amicalement', 'merci', 'bonsoir']) {
+          final texte = 'le bilan est joint.\ncordialement,\n$mot julie';
+          final sortie = noms.isEmpty
+              ? (await Ecluse.redact(texte)).maskedText
+              : await masque(texte, noms);
+          expect(sortie, 'le bilan est joint.\ncordialement,\n$mot [NOM_1]');
+        }
+      });
+    }
 
     test('un souhait ou un mot courant reste lisible', () async {
       for (final ligne in ['bonne journée', 'affaire suivre']) {

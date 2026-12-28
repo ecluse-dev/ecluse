@@ -56,6 +56,7 @@ final class NomMinusculesDetector implements EntityDetector {
   const NomMinusculesDetector({
     this.knownSurnames = const {},
     this.formesVerbales = const {},
+    this.nomsDeListe = const {},
   });
 
   /// Formes verbales (minuscules, accents conservés) fournies par
@@ -70,6 +71,11 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Patronymes (minuscules) établis ailleurs que dans le texte, par les
   /// documents précédents d'un dossier (P2-14, P2-144).
   final Set<String> knownSurnames;
+
+  /// P2-1606 : noms (minuscules) de la liste de l'application. Une signature
+  /// dont un des deux mots en vient est masquée tout entière ; sans cela, la
+  /// signature se lit comme avant.
+  final Set<String> nomsDeListe;
 
   /// Patronyme qu'une entité rendue par ce détecteur établit, ou `null`.
   /// Civilité (confiance 0.7) : le dernier mot, s'il n'est ni un prénom ni la
@@ -1625,6 +1631,7 @@ final class NomMinusculesDetector implements EntityDetector {
             'nomsMinuscules:${jsonEncode([
                   knownSurnames.toList(),
                   formesVerbales.toList(),
+                  nomsDeListe.toList(),
                 ])}',
             text,
             () => _avecSignature(text, _lus(text)),
@@ -1675,9 +1682,12 @@ final class NomMinusculesDetector implements EntityDetector {
     final fin = debut + queue.trimRight().length;
     final commence = fin - second.length;
     final ouvre = queue.lastIndexOf(premier, commence - debut - 1) + debut;
-    // Un des deux mots peut être déjà lu : un prénom connu (« [prénom] nom »)
-    // ou un nom de la liste, en tête comme en fin (sonde de P2-1606 : s'arrêter
-    // là laissait l'autre en clair). Chaque portion restée en clair s'ajoute.
+    // Un prénom connu est déjà lu (« [prénom] nom ») : seul le reste encore
+    // en clair s'ajoute. Si un des deux mots vient de la liste de
+    // l'application, la reprise a pu lire l'un ou l'autre seul, en tête comme
+    // en fin : chaque portion restée en clair s'ajoute (sonde de P2-1606).
+    final parListe =
+        nomsDeListe.contains(premier) || nomsDeListe.contains(second);
     final ajouts = <DetectedEntity>[];
     void ajoute(int de, int a) {
       while (de < a && text[de].trim().isEmpty) {
@@ -1697,10 +1707,15 @@ final class NomMinusculesDetector implements EntityDetector {
     }
 
     var reste = ouvre;
-    for (final e in [...lus]..sort((a, b) => a.start - b.start)) {
-      if (e.start >= fin || e.end <= reste) continue;
-      ajoute(reste, e.start);
-      reste = e.end;
+    for (final e
+        in parListe ? ([...lus]..sort((a, b) => a.start - b.start)) : lus) {
+      if (e.start < fin && e.end > reste) {
+        if (e.start > reste) {
+          if (!parListe) return lus;
+          ajoute(reste, e.start);
+        }
+        reste = e.end;
+      }
     }
     ajoute(reste, fin);
     if (ajouts.isEmpty) return lus;
