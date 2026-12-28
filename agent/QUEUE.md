@@ -1669,16 +1669,25 @@ tâches copiées ici sont prises par l'agent.
 | P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | fusionnée |
 | P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | fusionnée |
 | P2-1604 | mesure | Modèle local : la mesure du pilote dans le dépôt, sous `bench/` (accord du mainteneur, décision 375) | - | à faire |
-| P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | à faire |
+| P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | fusionnée |
 | P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | à faire |
-| P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | à faire |
+| P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | fusionnée |
 | P2-1608 | code | « Patient : J. Nom » : l’initiale et le nom derrière un rôle de la personne (mesure P2-1600) | - | à faire |
 | P2-1609 | code | « S. Quorvaux, T. Zelgof » : deux initiales qui se suivent dans l’alphabet ne font pas une liste lettrée (mesure P2-1600) | - | PR ouverte |
 | P2-1610 | code | Relève : « relève 21h : Nom dort » lu comme « Ch 6 Nom dort » (mesure P2-1601) | - | à faire |
 | P2-1611 | code | Chambre : « Ch 6 Nom chute », « douleur », « à revoir » (mesure P2-1601) | P2-1610 | à faire |
-| P2-1612 | mesure | Dossier : reprendre le nom d’une paire « Prénom Nom » seulement dans une tournure de personne (suite de P2-1603) | - | à faire |
+| P2-1612 | mesure | Dossier : reprendre le nom d’une paire « Prénom Nom » seulement dans une tournure de personne (suite de P2-1603) | - | fusionnée |
 | P2-1613 | code | Démo : d’un export à colonnes, la liste des personnes ne prend que les colonnes de noms (mesure P2-1602) | - | à faire |
 | P2-1614 | code | Démo : le compte « écarté » de la liste ne mêle plus les numéros et les mots refusés (mesure P2-1602) | P2-1613 | à faire |
+| P2-1615 | spec | Page de la démo : la maquette retenue par le mainteneur, « piste C, le sas » (écrite par le pilote) | - | fusionnée |
+| P2-1616 | code | Page de la démo, étape 1 : l’ouverture en trois colonnes, les couleurs, le bouton dans le premier écran | - | à faire |
+| P2-1617 | code | Page de la démo, étape 2 : « Ce qui reste ici » et « Ce qui part » | P2-1616 | à faire |
+| P2-1618 | code | Page de la démo, étape 3 : la réponse dans l’écran, le refus à côté du geste | P2-1617 | à faire |
+| P2-1619 | code | Page de la démo, étape 4 : vérifier avant d’envoyer, sans jamais retirer un masquage | P2-1618 | à faire |
+| P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | à faire |
+| P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | à faire |
+| P2-1622 | mesure | « Rôle : J. Nom » hors de la liste de P2-1608 : autres rôles, sans deux-points, en cellule de tableau | - | à faire |
+| P2-1623 | mesure | Patronyme seul derrière un lit, un box, un numéro de dossier ou de séjour | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -9491,11 +9500,11 @@ Agent A. Mesure `agent/specs/P2-1600.md` : 367 noms en clair sur 400. La garde n
 
 ### P2-1610 (décision 376)
 
-Agent A. Mesure `agent/specs/P2-1601.md` : derrière une heure, le patronyme seul part en clair 184 fois sur 200. Accorder à « relève HHh : X <suite> » et « HHh X <suite> » **les seules suites déjà reconnues derrière une chambre** ; ne pas lire tout mot à capitale (200 témoins masqués sur 200 dans la mesure). Citer d’abord la règle de `main`, avec son fichier. Fichiers prévus : `name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : « fébrile », « agité », « dort », « sorti » masquent le nom derrière une heure ; les 200 témoins de la mesure à 0 ; le compte en clair sur les 200 phrases est donné avant et après. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+Agent A. Mesure `agent/specs/P2-1601.md` : derrière une heure, le patronyme seul part en clair 184 fois sur 200. Accorder à « relève HHh : X <suite> » et « HHh X <suite> » **les seules suites déjà reconnues derrière une chambre** ; ne pas lire tout mot à capitale (200 témoins masqués sur 200 dans la mesure). Citer d’abord la règle de `main`, avec son fichier. Fichiers prévus : `introducteur_nom_detector.dart` (la règle `_chambre` et `_suiviDUnIndice` y sont, constat de #2265), un test, `LIMITES.md`. **Fini quand** : « fébrile », « agité », « dort », « sorti » masquent le nom derrière une heure ; les 200 témoins de la mesure à 0 ; le compte en clair sur les 200 phrases est donné avant et après. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
 
 ### P2-1611 (décision 376)
 
-Agent A. Mesure `agent/specs/P2-1601.md` : 83 en clair sur 200 derrière une chambre, devant ces trois suites. Fichiers prévus : `name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : le nom est masqué devant ces trois suites ; « Ch 6 Sonnette à revoir », « Ch 2 Pansement à revoir » et les 200 témoins de la mesure à 0. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+Agent A. Mesure `agent/specs/P2-1601.md` : 83 en clair sur 200 derrière une chambre, devant ces trois suites. Fichiers prévus : `introducteur_nom_detector.dart` (la règle `_chambre` et `_suiviDUnIndice` y sont, constat de #2265), un test, `LIMITES.md`. **Fini quand** : le nom est masqué devant ces trois suites ; « Ch 6 Sonnette à revoir », « Ch 2 Pansement à revoir » et les 200 témoins de la mesure à 0. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
 
 ### P2-1612 (décision 376)
 
@@ -9508,3 +9517,39 @@ Agent D. Mesure `agent/specs/P2-1602.md` : avec un export de tableur à huit col
 ### P2-1614 (décision 376)
 
 Agent D. Mesure `agent/specs/P2-1602.md` : la page annonce « 575 mot(s) écarté(s) », dont 512 numéros de chambre et morceaux de dates. Un numéro ou une date n’est pas un mot écarté ; les sigles et lettres seules sont comptés à part. Fichiers prévus : `redact_service.dart`, le test ; dans `web/index.html`, seulement la phrase du compte. **Fini quand** : avec L1, la réponse annonce 63 écartés et non 575, sans jamais rendre une valeur.
+
+### P2-1615 (décision 377)
+
+Agent D. Écrite par le pilote dans la décision 377 : `agent/specs/P2-1615.md`. Rien à faire ; elle sert de référence à P2-1616 à P2-1621.
+
+### P2-1616 (décision 377)
+
+Agent D. § 2, 4 et 7 de la spec. Présentation décrite par `agent/specs/P2-1615.md` (maquette retenue par le mainteneur). Fichiers prévus : `packages/ecluse_demo/web/index.html` et les tests de la page sous `packages/ecluse_demo/test/` (ceux que le changement touche, et un nouveau). Ne livre que cette part ; la page reste utilisable. Aucune police ni image ajoutée, aucune requête hors du serveur local, aucune valeur dans un journal. Mesures à 1280 × 800 et 390 × 844, dites dans la PR. **Fini quand** : à 1280 × 800 et à 390 × 844, le champ de texte et « Ouvrir la porte » sont dans le premier écran (1617 et 2654 points sur `main`, mesure P2-1607) ; un seul thème, aux couleurs du § 7 ; contraste 4,5 pour tout texte et 3 pour les bordures des champs et boutons ; cibles de 44 points à 390 ; les sept boutons d’exemples deviennent une liste ; les colonnes « Dans le sas » et « Vers l’IA » peuvent n’afficher que leur phrase vide (P2-1617 les remplit). Les tests de la page que le changement rend faux sont réécrits, pas supprimés.
+
+### P2-1617 (décision 377)
+
+Agent D. § 2 et 6 de la spec. Présentation décrite par `agent/specs/P2-1615.md` (maquette retenue par le mainteneur). Fichiers prévus : `packages/ecluse_demo/web/index.html` et les tests de la page sous `packages/ecluse_demo/test/` (ceux que le changement touche, et un nouveau). Ne livre que cette part ; la page reste utilisable. Aucune police ni image ajoutée, aucune requête hors du serveur local, aucune valeur dans un journal. Mesures à 1280 × 800 et 390 × 844, dites dans la PR. **Fini quand** : après une analyse, la colonne du sas liste chaque valeur retenue avec son étiquette en mots (« Personne 1 ») et la colonne « Vers l’IA » montre le texte masqué ; le texte réellement envoyé n’a pas changé d’un caractère (test) ; trois sortes de valeurs sans couleur sur `main` (INS, maladie rare, carte bancaire, défaut B4 de P2-1607) sont lisibles ; à 390, rien ne déborde.
+
+### P2-1618 (décision 377)
+
+Agent D. § 3 et 5 de la spec ; défauts B2, B3 et G1 de `agent/specs/P2-1607.md`. Présentation décrite par `agent/specs/P2-1615.md` (maquette retenue par le mainteneur). Fichiers prévus : `packages/ecluse_demo/web/index.html` et les tests de la page sous `packages/ecluse_demo/test/` (ceux que le changement touche, et un nouveau). Ne livre que cette part ; la page reste utilisable. Aucune police ni image ajoutée, aucune requête hors du serveur local, aucune valeur dans un journal. Mesures à 1280 × 800 et 390 × 844, dites dans la PR. **Fini quand** : après l’envoi, le titre « Votre réponse, avec les vrais noms » est dans l’écran aux deux largeurs, sans vol de focus nouveau ; après un fichier refusé, « Ce fichier n’est pas parti. », le motif et « Ce que vous pouvez faire » sont dans l’écran à 1280 × 800 ; après un exemple ou un dépôt, le début du texte chargé est dans l’écran.
+
+### P2-1619 (décision 377)
+
+Agent D. § 5 de la spec. Décision du mainteneur (28 décembre, 13 h 41) : la page ne propose plus de retirer un masquage. Présentation décrite par `agent/specs/P2-1615.md` (maquette retenue par le mainteneur). Fichiers prévus : `packages/ecluse_demo/web/index.html` et les tests de la page sous `packages/ecluse_demo/test/` (ceux que le changement touche, et un nouveau). Ne livre que cette part ; la page reste utilisable. Aucune police ni image ajoutée, aucune requête hors du serveur local, aucune valeur dans un journal. Mesures à 1280 × 800 et 390 × 844, dites dans la PR. **Fini quand** : un mot touché ou sélectionné peut être masqué comme personne ou comme lieu, partout dans le texte ; aucune commande de la page ne rend lisible une valeur masquée (les cases à décocher de l’aperçu disparaissent ; test : la requête d’envoi ne peut plus porter de retrait) ; « Un nom masqué reste masqué. » est affiché ; à 390, le bouton d’envoi suit le texte. Si le serveur accepte encore un retrait dans la requête, le dire dans la PR sans le corriger ici.
+
+### P2-1620 (décision 377)
+
+Agent D. § 5 de la spec ; défaut G2 de P2-1607. Accord du mainteneur (13 h 41) pour remplacer la molette. Présentation décrite par `agent/specs/P2-1615.md` (maquette retenue par le mainteneur). Fichiers prévus : `packages/ecluse_demo/web/index.html` et les tests de la page sous `packages/ecluse_demo/test/` (ceux que le changement touche, et un nouveau). Ne livre que cette part ; la page reste utilisable. Aucune police ni image ajoutée, aucune requête hors du serveur local, aucune valeur dans un journal. Mesures à 1280 × 800 et 390 × 844, dites dans la PR. **Fini quand** : la molette est remplacée par trois lignes au plus (réponse simulée, IA sur ce poste, IA en ligne avec le nom du fournisseur configuré), une ligne n’apparaissant que si le serveur l’annonce ; les deux options de « Masquer en plus » ont leur exemple ; l’écran des paramètres existant reste atteignable ; aucune clé n’est affichée.
+
+### P2-1621 (décision 377)
+
+Agent D. § 3 et 6 de la spec ; défauts G4, G5, G8, G9, D5 et les textes cités par `agent/specs/P2-1607.md`. Présentation décrite par `agent/specs/P2-1615.md` (maquette retenue par le mainteneur). Fichiers prévus : `packages/ecluse_demo/web/index.html` et les tests de la page sous `packages/ecluse_demo/test/` (ceux que le changement touche, et un nouveau). Ne livre que cette part ; la page reste utilisable. Aucune police ni image ajoutée, aucune requête hors du serveur local, aucune valeur dans un journal. Mesures à 1280 × 800 et 390 × 844, dites dans la PR. **Fini quand** : hors de la section repliée « Pour les développeurs », la page ne contient ni « LLM », « prompt », « jeton », « NIR », « RPPS », « AIPD », ni nom de fichier du dépôt, de fonction, commit ou graine (test sur le texte visible) ; la phrase de dépôt, le sélecteur et le refus citent les mêmes extensions ; exports, journal et mesures sont repliés après la réponse ; la phrase des limites du § 3 est toujours visible.
+
+### P2-1622 (décision 378)
+
+Agent A. P2-1608 (#2264) lit « X. Nom » derrière une liste fermée de rôles, deux-points exigé, en tête de ligne. Mesurer sur `main` ce qui reste en clair hors de cette forme : trente autres rôles du soin, du social, du droit et des ressources humaines (« Personne de confiance », « Médecin traitant », « Représentant légal », « Aidant », « Conjoint », « Candidat », « Agent »…), le champ sans deux-points, derrière une tabulation, en cellule d’un tableau. Ne rien corriger. Noms et phrases inventés, écrits avant toute mesure ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact`, seul et avec un `Dossier`), avec la commande et la graine. Deux fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1622.md` donne, par forme, les noms en clair sur 200 (patronymes inventés et patronymes qui sont des mots) et le coût d’une lecture plus large sur 200 témoins écrits d’avance (« Service : A. Urgences », « Objet : B. Travaux »).
+
+### P2-1623 (décision 378)
+
+Agent A. Suite de `agent/specs/P2-1601.md` (chambre et heure de relève). Mesurer sur `main` le patronyme seul, sans civilité ni prénom, derrière d’autres repères d’une transmission : « Lit 3 Zelgof », « Box 2 : Zelgof », « Dossier 24-118 Zelgof », « Séjour n° 4521 : Zelgof », « UF 12 Zelgof », avec les huit suites de la mesure. Ne rien corriger. Noms et phrases inventés, écrits avant toute mesure ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact`, seul et avec un `Dossier`), avec la commande et la graine. Deux fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1623.md` donne, par repère et par suite, les noms en clair sur 200 et, pour une lecture plus large, les témoins masqués sur 200 mots ordinaires à capitale (ceux de P2-1601 et 50 nouveaux).
