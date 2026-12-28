@@ -4508,6 +4508,13 @@ final _jour = RegExp(
 
 final _jourDate = RegExp(r'^\d{1,2}/\d{1,2}$');
 
+/// Ce qu'une case de jour peut porter. Liste fermée : une colonne de jour n'est
+/// pas masquée, un nom ou un matricule de remplaçant y resterait en clair.
+final _codeDeJour = RegExp(
+    r'^(?:matin|soir|nuit|jour|repos|formation|congé|absent|ca|cp|rtt|rh|'
+    r'[mjsn]\d?|\d{1,2}h(?:\d{2})?-\d{1,2}h(?:\d{2})?)$',
+    caseSensitive: false);
+
 /// Un matricule, seul ou collé à la fin d'un prénom (« SarahA40707 »).
 final _matricule =
     RegExp(r'^(\p{L}*\p{Ll})?(\p{Lu}{0,3}\d{4,8})$', unicode: true);
@@ -4536,7 +4543,7 @@ List<String>? _enTeteAMatricules(String ligne) {
 }
 
 /// La rangée [ligne] en ses [colonnes] cellules, ou `null` si elle n'a pas
-/// exactement un nom, un matricule, puis un mot par jour.
+/// exactement un nom, un matricule, puis un code connu par jour.
 List<String>? _rangeeAMatricule(String ligne, int colonnes) {
   if (ligne.length > 200) return null;
   final mots = ligne.trim().split(_blancs);
@@ -4546,7 +4553,8 @@ List<String>? _rangeeAMatricule(String ligne, int colonnes) {
     final noms = [...mots.take(i), if (lu.group(1) != null) lu.group(1)!];
     if (noms.isEmpty ||
         !noms.every(_motDeNom.hasMatch) ||
-        mots.length - i - 1 != colonnes - 2) {
+        mots.length - i - 1 != colonnes - 2 ||
+        !mots.skip(i + 1).every(_codeDeJour.hasMatch)) {
       return null;
     }
     return [noms.join(' '), lu.group(2)!, ...mots.skip(i + 1)];

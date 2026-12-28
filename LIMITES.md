@@ -7552,7 +7552,8 @@ PDF produit par Word n'a été essayé.
 **Liste à matricules (P2-1558).** Une liste « Agent Matricule Lundi … » exportée en PDF perd des tabulations : le
 matricule n'est alors plus lu comme une colonne. Les colonnes sont reconstituées si l'en-tête (« Agent », « Nom »,
 « Nom Prénom » ou « Salarié », puis « Matricule », puis au moins deux jours) et **toutes** les rangées jusqu'à la ligne
-vide s'y conforment : un nom, un matricule, un mot par jour. **Ne sont pas reconstituées** : une liste avec une autre
+vide s'y conforment : un nom, un matricule, un code de planning connu par jour (liste fermée : un remplaçant écrit dans
+une case de jour laisse toute la liste telle quelle). **Ne sont pas reconstituées** : une liste avec une autre
 colonne, une case vide ou de deux mots (« Repos matin »), une ligne de pied de page collée à la liste, et les pages
 suivantes d'une liste, qui n'ont pas d'en-tête. Sur ces cas, le matricule peut rester en clair. Mesuré sur trente
 plannings inventés à la graine 1523 et trente à la graine 9901, PDF de LibreOffice : dans les listes lues, 18 et 18
