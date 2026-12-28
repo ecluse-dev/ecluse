@@ -1667,7 +1667,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1599 | spec | Planning : le code du premier jour masqué derrière un nom ou un matricule, après deux corrections refusées (décision 374) | - | à faire |
 | P2-1600 | mesure | Initiale et nom : « F. Zelgof » en liste de présents, en signature, derrière « Appelant : » (décision 374) | - | à faire |
 | P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | à faire |
-| P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | à faire |
+| P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
