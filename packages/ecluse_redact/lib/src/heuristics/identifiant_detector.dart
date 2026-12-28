@@ -191,8 +191,9 @@ final class IdentifiantDetector implements EntityDetector {
   }
 
   /// P2-1595 : « Total du compte : 1500000000 euros » est un montant.
-  static final RegExp _montantApres =
-      RegExp('^$_h*(?:€|euros?(?![A-Za-zÀ-ÿ]))', caseSensitive: false);
+  static final RegExp _montantApres = RegExp(
+      '^(?:[.,][0-9]{1,2}(?![0-9]))?$_h*(?:€|euros?(?![A-Za-zÀ-ÿ]))',
+      caseSensitive: false);
 
   /// Un total rond ou un code comptable (« 6061000000 »), et non un compte.
   static final RegExp _nombreRond =
