@@ -7556,7 +7556,8 @@ vide s'y conforment : un nom, un matricule, un code de planning connu par jour (
 une case de jour laisse toute la liste telle quelle). Un patronyme écrit comme un code (« Matin », « Nuit ») dans une case de
 jour d'une liste reconstituée reste lisible, là où une fausse adresse pouvait le masquer par accident. **Ne sont pas reconstituées** : une liste avec une autre
 colonne, une case vide ou de deux mots (« Repos matin »), une ligne de pied de page collée à la liste, et les pages
-suivantes d'une liste, qui n'ont pas d'en-tête. Sur ces cas, le matricule peut rester en clair. Mesuré sur trente
+suivantes d'une liste, qui n'ont pas d'en-tête. Ni une liste collée sous un autre tableau de la même page, dont elle
+prendrait l'en-tête (envoi refusé). Sur ces cas, le matricule peut rester en clair. Mesuré sur trente
 plannings inventés à la graine 1523 et trente à la graine 9901, PDF de LibreOffice : dans les listes lues, 18 et 18
 matricules portaient un caractère en clair avant, aucun après.
 
@@ -7591,3 +7592,27 @@ avec des espaces. Derrière « NIR », « IBAN », « RPPS » ou « ADELI », la
 
 **Restent en clair** : un RPPS écrit ainsi **sans libellé** (la clé de Luhn prendrait une plage de nombres sur dix : 16
 masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans libellé ; le tiret cadratin.
+
+## Prénom hors liste et nom en « M’ » ou « N’ » (P2-1586)
+
+« Mathéo N’Zorel » est masqué quand le patronyme s'élide devant une **consonne**, en casse de titre ou en capitales.
+
+**Restent en clair** : la paire prise dans une suite de prénoms (« Nadia Mathéo N’Zorel ») ou coupée par une tabulation,
+pour ne pas évincer la lecture qui apprend le nom au dossier ; devant une voyelle ou un h (« Mathéo N’Aït »), l'écriture se confond avec « me » et « ne » élidés ;
+le nom seul, sans civilité ; « N’Zorel Mathéo », nom puis prénom. « M’Sieur » et « M’Dame » ne sont pas lus comme des noms.
+
+**NIR épelé ou par paires (P2-1541).** Derrière « NIR », « sécurité sociale », « N° SS » ou « n° d'assuré » (même
+ligne ou ligne suivante), un NIR **dont le premier chiffre est 1 ou 2** est masqué, clé juste ou fausse, quand il est
+écrit en groupes d'un ou deux caractères séparés par des blancs, un point ou un trait d'union. Un groupe plus long
+(code postal, année) arrête la lecture (P2-1568). Sous une colonne « NIR » d'un tableau, la cellule entière ainsi écrite
+est masquée de même.
+
+**Restent en clair**, en tout ou en partie :
+
+- derrière le libellé, à clé fausse, un premier chiffre 3 à 8 ; des paires ou des chiffres séparés par « espace, tiret, espace » ;
+- derrière un autre libellé (« N° INSEE », « NIR n° », « NIR = ») ;
+- sans libellé, à clé fausse : il ne se distingue pas d'une suite de numéros de téléphone ;
+- sans libellé, par paires ou chiffre par chiffre, même à clé juste : avec des points ou des traits d'union entre les groupes ; avec un nombre juste devant
+  ou juste derrière ; un NIR corse chiffre par chiffre séparé par des tabulations, des espaces insécables (U+00A0) ou des
+  espaces doubles.
+

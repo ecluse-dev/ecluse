@@ -4576,6 +4576,9 @@ String _avecListeDeMatricules(String texte) {
   for (var i = 0; i < lignes.length; i++) {
     final entete = _enTeteAMatricules(lignes[i]);
     if (entete == null || _premierMotTabule.hasMatch(lignes[i])) continue;
+    // Collée sous un tableau, la liste tabulée en prendrait l'en-tête, et
+    // l'envoi serait refusé pour ses colonnes en plus.
+    if (i > 0 && lignes[i - 1].contains('\t')) continue;
     final rangees = <List<String>>[];
     var j = i + 1;
     for (; j < lignes.length && lignes[j].trim().isNotEmpty; j++) {

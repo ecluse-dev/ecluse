@@ -168,4 +168,32 @@ void main() {
       expect(_lu(lignes), lignes.join('\n'));
     }
   });
+
+  // Sonde de #2242 : la liste refaite, tabulée, prenait l'en-tête du tableau
+  // placé au-dessus, et l'envoi était refusé pour ses colonnes en plus.
+  test('sous un tableau, la liste reste telle quelle et l\'envoi passe',
+      () async {
+    final c = StringBuffer();
+    var y = 760.0;
+    for (final cellules in const [
+      ['Nom', 'Prenom'],
+      ['Morel', 'Jean'],
+      ['Agent Matricule Lundi Mardi'],
+      ['Quelbat Hugo A38862 Soir CA'],
+      ['Linbavin Sarah A40707 Nuit Repos'],
+    ]) {
+      for (var i = 0; i < cellules.length; i++) {
+        c.write('BT /F1 10 Tf ${36 + 164 * i} $y Td (${cellules[i]}) Tj ET\n');
+      }
+      y -= 16;
+    }
+    final lu = (ingestFile(_pdf(latin1.encode(c.toString())), filename: 'a.pdf')
+            as IngestedText)
+        .text;
+    expect(lu, contains('Morel\tJean\nAgent Matricule Lundi Mardi\n'));
+    final masque = (await Ecluse.redact(lu)).maskedText;
+    expect(masque, isNot(contains('Morel')));
+    expect(masque, isNot(contains('Quelbat')));
+    expect(masque, isNot(contains('Linbavin')));
+  });
 }
