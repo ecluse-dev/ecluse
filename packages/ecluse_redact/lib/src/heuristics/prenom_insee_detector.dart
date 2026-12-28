@@ -136,9 +136,19 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _motif = RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
       '([$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)?)'
       '(?=([ \\t\\u00A0]+)'
-      '([$_majuscule](?:[$_minuscule]+(?:[\'’-][$_majuscule]?[$_minuscule]+)*'
+      '((?:$_elisionDeNom)?'
+      '[$_majuscule](?:[$_minuscule]+(?:[\'’-][$_majuscule]?[$_minuscule]+)*'
       '|[$_majuscule]+(?:[\'’-][$_majuscule]+)*))'
       '(?![\\w$_minuscule$_majuscule]))');
+
+  /// « M’ » ou « N’ » devant une **consonne** (P2-1586) : « N’Zorel »,
+  /// « M'BAREK ». En français, « me » et « ne » ne s'élident que devant une
+  /// voyelle ou un h (« M’appelle », « N’hésite ») : devant une consonne ce
+  /// n'est pas un pronom. Devant une voyelle les deux se confondent, et rien
+  /// n'est ajouté. « M’Sieur » et « M’Dame », du parlé, restent lisibles.
+  static const String _elisionDeNom = '[MN][\'’](?=[BCDFGJ-NP-TVWXZÇ])'
+      '(?!(?:[Ss][Ii][Ee][Uu][Rr]|[Dd][Aa][Mm][Ee]|'
+      '[Dd][Ee][Mm][Oo][Ii][Ss][Ee][Ll][Ll][Ee])[Ss]?(?![$_minuscule$_majuscule]))';
 
   /// « NOM Prénom » (P2-878) : le nom en capitales, composé ou précédé de ses
   /// particules (« LE GALL »), puis le prénom en casse de titre. Ni virgule ni
@@ -918,6 +928,10 @@ final class PrenomInseeDetector implements EntityDetector {
         continue;
       }
       if (!_patronymePlausible(patronyme)) continue;
+      if (_elisionEnTete.hasMatch(patronyme) &&
+          !_paireIsolee(text, m.start, m.group(2)!, fin)) {
+        continue;
+      }
       if (patronymesExclus.contains(_plie(patronyme)) ||
           pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
         continue;
@@ -1975,6 +1989,30 @@ final class PrenomInseeDetector implements EntityDetector {
       }
     }
     return estPrenom(normName(mot));
+  }
+
+  static final RegExp _elisionEnTete = RegExp('^$_elisionDeNom');
+
+  static final RegExp _motColleAvant = RegExp(
+      '([$_majuscule][$_minuscule$_majuscule\'’-]*)[ \\t\u00A0\u202F]+\$');
+
+  static final RegExp _motColleApres =
+      RegExp('[ \\t\u00A0\u202F]+([$_majuscule][$_minuscule$_majuscule\'’-]*)');
+
+  /// P2-1586 : la paire « Prénom N’Nom » n'est lue que seule, et dans une seule
+  /// cellule. Prise dans « Nadia Nguyen N’Diaye », « Solène N’Diaye Karim » ou
+  /// « Paris⇥N’DIAYE Jean », elle évinçait la lecture qui apprend le nom au
+  /// dossier, et la pièce suivante le laissait en clair.
+  bool _paireIsolee(String text, int debut, String entre, int fin) {
+    bool prenom(String? mot) =>
+        mot != null &&
+        (frenchFirstNames.contains(mot.toLowerCase()) ||
+            estPrenom(normName(mot)));
+    return !entre.contains('\t') &&
+        !prenom(_motColleAvant
+            .firstMatch(text.substring(debut > 40 ? debut - 40 : 0, debut))
+            ?.group(1)) &&
+        !prenom(_motColleApres.matchAsPrefix(text, fin)?.group(1));
   }
 
   bool _patronymePlausible(String mot) {
