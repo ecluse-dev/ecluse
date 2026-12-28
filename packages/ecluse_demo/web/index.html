@@ -867,12 +867,17 @@
   .apercu h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
   .apercu h3 { margin: 0.6rem 0 0; font-size: 0.9rem; }
   .apercu-alerte { margin: 0 0 0.6rem; font-weight: 700; }
-  .apercu-texte { white-space: pre-wrap; line-height: 1.55; margin: 0.6rem 0; }
-  .apercu mark.clair {
-    background: transparent !important; color: inherit;
-    border-bottom: 2px dashed var(--alerte);
+  .apercu-texte { cursor: pointer; }
+  /* P2-1619 : le menu du mot touché reste à l'écran, en bas. */
+  .menu-mot {
+    position: fixed; left: 50%; bottom: 0.75rem; transform: translateX(-50%); z-index: 20;
+    width: min(34rem, calc(100vw - 1.5rem)); max-height: 60vh; overflow: auto;
+    background: var(--panel-bg); border: 2px solid var(--vif); border-radius: 16px;
+    padding: 0.7rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.5rem;
   }
-  .apercu .occurrences p { margin: 0.3rem 0; font-size: 0.9rem; }
+  .menu-mot[hidden] { display: none; }
+  .menu-mot p { margin: 0; flex-basis: 100%; font-weight: 700; overflow-wrap: anywhere; }
+  .apercu-texte { white-space: pre-wrap; line-height: 1.55; margin: 0.6rem 0; }
   .apercu ul { list-style: none; padding: 0; margin: 0.4rem 0; }
   .apercu li { padding: 0.15rem 0; font-size: 0.9rem; }
   .apercu li.fixe { color: var(--muted); }
@@ -909,11 +914,6 @@
     }
     .verif, .etendu-choix .verif, .model-card .row-inline { min-height: 44px; }
     summary { min-height: 44px; padding: 11px 0; }
-    .apercu li label {
-      display: inline-block;
-      min-height: 44px;
-      padding: 12px 0;
-    }
     .export-session a {
       display: inline-flex;
       align-items: center;
@@ -1008,32 +1008,10 @@
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
     <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
-    <p class="apercu-alerte">Décocher, c'est envoyer ce passage en clair à l'IA.</p>
+    <p class="apercu-alerte">Touchez un mot pour le masquer. Un nom masqué reste masqué.</p>
     <div class="counter" id="apercu-resume" role="status"></div>
     <div class="warnings" id="apercu-risque" role="status" hidden></div>
     <div class="apercu-texte" id="apercu-texte"></div>
-    <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
-    <div class="apercu-texte" id="apercu-consigne" aria-labelledby="apercu-consigne-titre"></div>
-    <ul id="apercu-liste"></ul>
-    <div class="occurrences" id="apercu-occurrences" role="status"></div>
-    <div class="actions">
-      <label for="ajout-type">Masquer la sélection comme</label>
-      <select id="ajout-type">
-        <option value="nom">nom</option>
-        <option value="adresse">adresse</option>
-        <option value="telephone">téléphone</option>
-        <option value="email">email</option>
-        <option value="dateNaissance">date de naissance</option>
-        <option value="etablissement">établissement</option>
-        <option value="maladieRare">maladie rare</option>
-      </select>
-      <button id="ajout-btn" type="button">Ajouter</button>
-    </div>
-    <div class="actions">
-      <label for="mot-masquer">Mot à masquer (au clavier)</label>
-      <input type="text" id="mot-masquer" autocomplete="off" />
-      <button id="mot-btn" type="button">Masquer ce mot</button>
-    </div>
     <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
     <div class="actions">
       <span class="au-bouton">
@@ -1041,6 +1019,30 @@
         <span id="attente-apercu" class="attente" aria-hidden="true"></span>
       </span>
       <button id="apercu-annuler" type="button">Annuler</button>
+    </div>
+    <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
+    <div class="apercu-texte" id="apercu-consigne" aria-labelledby="apercu-consigne-titre"></div>
+    <ul id="apercu-liste"></ul>
+    <div class="actions">
+      <label for="mot-masquer">Mot à masquer (au clavier)</label>
+      <input type="text" id="mot-masquer" autocomplete="off" />
+      <label for="ajout-type">comme</label>
+      <select id="ajout-type">
+        <option value="nom">personne</option>
+        <option value="adresse">lieu ou adresse</option>
+        <option value="telephone">téléphone</option>
+        <option value="email">email</option>
+        <option value="dateNaissance">date de naissance</option>
+        <option value="etablissement">établissement</option>
+        <option value="maladieRare">maladie rare</option>
+      </select>
+      <button id="mot-btn" type="button">Masquer ce mot</button>
+    </div>
+    <div class="menu-mot" id="menu-mot" role="group" aria-labelledby="menu-mot-titre" hidden>
+      <p id="menu-mot-titre"></p>
+      <button id="menu-personne" type="button">Masquer comme une personne</button>
+      <button id="menu-lieu" type="button">Masquer comme un lieu</button>
+      <button id="menu-laisser" type="button">Laisser tel quel</button>
     </div>
   </section>
 
@@ -2209,7 +2211,7 @@
   }
 
   // --- Démo pour rendez-vous (P2-418) ---------------------------------------
-  let apercu = null; // { id, texte, entites, ajouts: [], consigne, entitesConsigne, ajoutsConsigne: [], decochees: Set, avertissement, enAttente }
+  let apercu = null; // { id, texte, entites, ajouts: [], consigne, entitesConsigne, ajoutsConsigne: [], enAttente }
 
   function majLibelleEnvoi() {
     const v = document.getElementById('verif-toggle').checked;
@@ -2381,7 +2383,7 @@
     document.getElementById('apercu-texte').replaceChildren();
     document.getElementById('apercu-consigne').replaceChildren();
     document.getElementById('apercu-liste').replaceChildren();
-    document.getElementById('apercu-occurrences').replaceChildren();
+    fermeMenuMot();
     document.getElementById('mot-masquer').value = '';
     document.getElementById('apercu').hidden = true;
   }
@@ -2486,7 +2488,7 @@
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { setStatus(data.error, true); return; }
-      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], decochees: new Set(), avertissement: null, enAttente: false, personnes: data.personnes };
+      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], enAttente: false, personnes: data.personnes };
       setStatus('');
       renderApercu();
       renderApercuRisque(data.risque);
@@ -2500,8 +2502,8 @@
   }
 
   function segmentsApercu(entites, ajouts) {
-    const segs = entites.map((e) => ({ start: e.start, end: e.end, type: e.type, id: e.id, clair: apercu.decochees.has(e.id) }));
-    ajouts.forEach((a, i) => segs.push({ start: a.start, end: a.end, type: a.type, ajout: i, clair: false }));
+    const segs = entites.map((e) => ({ start: e.start, end: e.end, type: e.type }));
+    ajouts.forEach((a, i) => segs.push({ start: a.start, end: a.end, type: a.type, ajout: i }));
     // Un ajout qui recouvre des détections les remplace (comme Apercu).
     const finals = segs.filter((s) => s.ajout !== undefined ||
       !ajouts.some((a) => a.start <= s.start && s.end <= a.end));
@@ -2514,7 +2516,7 @@
     for (const s of segments) {
       if (s.start < cur) continue;
       html += `<span data-start="${cur}">${escapeHtml(t.slice(cur, s.start))}</span>`;
-      const cls = 'tag-' + normalizeType(s.type) + (s.clair ? ' clair' : '');
+      const cls = 'tag-' + normalizeType(s.type);
       html += `<mark class="${cls}" data-start="${s.start}">${escapeHtml(t.slice(s.start, s.end))}</mark>`;
       cur = s.end;
     }
@@ -2522,133 +2524,16 @@
     document.getElementById(id).innerHTML = html;
   }
 
-  function ligneAjout(prefixe, texte, a, retirer) {
+  function ligneAjout(prefixe, texte, a) {
     const li = document.createElement('li');
-    li.textContent = prefixe + (TYPE_LABELS_UN[a.type] || a.type) + ' « ' + texte.slice(a.start, a.end) + ' » ';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = 'Retirer';
-    b.addEventListener('click', retirer);
-    li.appendChild(b);
+    li.textContent = prefixe + (TYPE_LABELS_UN[a.type] || a.type) + ' « ' + texte.slice(a.start, a.end) + ' »';
     return li;
   }
 
-  // Détections de la consigne (P2-1390) : montrées et complétables, jamais
-  // refusables. Celles qu'un ajout recouvre sont remplacées par lui.
+  // Détections de la consigne (P2-1390) : montrées et complétables. Celles qu'un ajout recouvre sont remplacées par lui.
   function consigneGardee() {
     return apercu.entitesConsigne.filter((e) =>
       !apercu.ajoutsConsigne.some((a) => a.start <= e.start && e.end <= a.end));
-  }
-
-  // Autres occurrences d'un nom ajouté ou refusé (P2-1397) : la page les
-  // propose, et rien ne change sans un clic (deux personnes peuvent porter le
-  // même patronyme). Recherche par mot entier, sans tenir compte de la casse,
-  // dans le texte et dans la consigne.
-  function positionsDuMot(texte, mot) {
-    const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const motif = new RegExp('(?<![\\p{L}\\p{N}_])' + echappe + '(?![\\p{L}\\p{N}_])', 'giu');
-    return [...texte.matchAll(motif)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
-  }
-
-  // Pour chaque mot ajouté à la main : les passages qui partiraient en clair.
-  // Un passage déjà refusé par l'utilisateur n'est pas reproposé.
-  function propositionsAjout(a) {
-    const zones = [
-      { texte: a.texte, entites: a.entites, ajouts: a.ajouts },
-      { texte: a.consigne, entites: a.entitesConsigne, ajouts: a.ajoutsConsigne },
-    ];
-    const mots = new Map();
-    for (const z of zones) {
-      for (const x of z.ajouts) {
-        const mot = z.texte.slice(x.start, x.end).trim();
-        if (mot.length > 1 && !mots.has(mot.toLowerCase())) mots.set(mot.toLowerCase(), { mot, type: x.type });
-      }
-    }
-    const coupe = (p, q) => p.start < q.end && q.start < p.end;
-    return [...mots.values()].map(({ mot, type }) => {
-      const passages = [];
-      for (const z of zones) {
-        for (const p of positionsDuMot(z.texte, mot)) {
-          const pris = z.ajouts.some((x) => coupe(p, x)) || z.entites.some((e) => coupe(p, e) &&
-            // Une détection plus courte, gardée, est recouverte par l'ajout.
-            (a.decochees.has(e.id) || !(p.start <= e.start && e.end <= p.end && e.end - e.start < p.end - p.start)));
-          if (!pris) passages.push({ ajouts: z.ajouts, start: p.start, end: p.end });
-        }
-      }
-      return { mot, type, passages };
-    }).filter((p) => p.passages.length > 0);
-  }
-
-  // Pour chaque nom refusé : les occurrences du même nom qui restent masquées,
-  // celles qu'on peut décocher et celles de la consigne.
-  function propositionsRefus(a) {
-    const contient = (grand, petit) => positionsDuMot(grand, petit).length > 0;
-    const memeNom = (r, e) => r.type === e.type && (contient(r.value, e.value) || contient(e.value, r.value));
-    // Les refus d'un même nom (« Mme X », « X ») font une seule ligne.
-    let groupes = [];
-    for (const r of a.entites.filter((e) => a.decochees.has(e.id))) {
-      const lies = groupes.filter((g) => g.some((x) => memeNom(x, r)));
-      groupes = groupes.filter((g) => !lies.includes(g)).concat([lies.flat().concat(r)]);
-    }
-    const sorties = [];
-    for (const g of groupes) {
-      const lie = (e) => g.some((r) => memeNom(r, e));
-      const ids = a.entites.filter((e) => !a.decochees.has(e.id) && e.refusable && lie(e) &&
-        !a.ajouts.some((x) => x.start <= e.start && e.end <= x.end)).map((e) => e.id);
-      const consigne = a.entitesConsigne.filter(lie).length;
-      if (ids.length + consigne > 0) sorties.push({ mot: g[0].value, ids, consigne });
-    }
-    return sorties;
-  }
-
-  function ligneProposition(phrase, action, agir) {
-    const p = document.createElement('p');
-    p.textContent = phrase + ' ';
-    if (action) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = action;
-      b.addEventListener('click', agir);
-      p.appendChild(b);
-    }
-    return p;
-  }
-
-  function renderOccurrences() {
-    const lignes = propositionsAjout(apercu).map((p) => ligneProposition(
-      '« ' + p.mot + ' » apparaît encore ' + p.passages.length + ' fois sans masque.',
-      'Masquer aussi', () => masquerPassages(p.type, p.passages)));
-    for (const p of propositionsRefus(apercu)) {
-      const total = p.ids.length + p.consigne;
-      lignes.push(ligneProposition(
-        '« ' + p.mot + ' » : ' + total + ' autre(s) occurrence(s) du même nom reste(nt) masquée(s)' +
-          (p.consigne ? ', dont ' + p.consigne + ' dans la consigne (toujours masquée).' : '.'),
-        p.ids.length ? 'Envoyer en clair aussi (' + p.ids.length + ')' : null,
-        () => decocherTout(p.ids)));
-    }
-    document.getElementById('apercu-occurrences').replaceChildren(...lignes);
-  }
-
-  async function masquerPassages(type, passages) {
-    const poses = passages.map((p) => {
-      const ajout = { start: p.start, end: p.end, type };
-      p.ajouts.push(ajout);
-      return { liste: p.ajouts, ajout };
-    });
-    renderApercu();
-    if (!(await recalculerRisque())) {
-      poses.forEach((x) => x.liste.splice(x.liste.indexOf(x.ajout), 1));
-      renderApercu();
-    }
-  }
-
-  async function decocherTout(ids) {
-    ids.forEach((id) => apercu.decochees.add(id));
-    renderApercu();
-    if (!(await recalculerRisque())) {
-      ids.forEach((id) => apercu.decochees.delete(id));
-      renderApercu();
-    }
   }
 
   function renderApercu() {
@@ -2660,38 +2545,21 @@
     const liste = document.getElementById('apercu-liste');
     liste.innerHTML = '';
     for (const e of apercu.entites) {
-      const li = document.createElement('li');
       const remplace = apercu.ajouts.some((a) => a.start <= e.start && e.end <= a.end);
       if (remplace) continue;
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = !apercu.decochees.has(e.id);
-      const libelle = TYPE_LABELS_UN[e.type] || e.type;
-      const label = document.createElement('label');
-      label.append(cb, ' ' + libelle + ' « ' + e.value + ' »');
+      const li = document.createElement('li');
+      li.textContent = (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' »';
       if (e.aVerifier) {
         const tag = document.createElement('span');
         tag.className = 'etiquette';
         tag.textContent = 'à vérifier';
-        tag.title = '« À vérifier » ne veut pas dire « probablement faux » : le nom reste masqué par défaut.';
-        label.append(tag);
-      }
-      li.appendChild(label);
-      if (!e.refusable) {
-        cb.disabled = true;
-        cb.checked = true;
-        li.classList.add('fixe');
-        const m = document.createElement('span');
-        m.className = 'etiquette';
-        m.textContent = e.motif;
-        li.appendChild(m);
-      } else {
-        cb.addEventListener('change', () => basculer(e.id, cb.checked));
+        tag.title = '« À vérifier » ne veut pas dire « probablement faux » : le nom reste masqué.';
+        li.append(tag);
       }
       liste.appendChild(li);
     }
-    apercu.ajouts.forEach((a, i) => {
-      liste.appendChild(ligneAjout('ajout manuel : ', apercu.texte, a, () => retirerAjout(apercu.ajouts, i)));
+    apercu.ajouts.forEach((a) => {
+      liste.appendChild(ligneAjout('ajout manuel : ', apercu.texte, a));
     });
     for (const e of consigneGardee()) {
       const li = document.createElement('li');
@@ -2699,44 +2567,30 @@
       li.textContent = 'consigne : ' + (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' » (toujours masqué)';
       liste.appendChild(li);
     }
-    apercu.ajoutsConsigne.forEach((a, i) => {
-      liste.appendChild(ligneAjout('ajout manuel dans la consigne : ', apercu.consigne, a, () => retirerAjout(apercu.ajoutsConsigne, i)));
+    apercu.ajoutsConsigne.forEach((a) => {
+      liste.appendChild(ligneAjout('ajout manuel dans la consigne : ', apercu.consigne, a));
     });
 
-    const masquees = apercu.entites.filter((e) => !apercu.decochees.has(e.id));
+    const masquees = apercu.entites.filter((e) => !apercu.ajouts.some((a) => a.start <= e.start && e.end <= a.end));
     document.getElementById('apercu-resume').textContent =
       resumeApercu(masquees.concat(apercu.ajouts), consigneGardee().concat(apercu.ajoutsConsigne));
-    renderOccurrences();
     document.getElementById('apercu').hidden = false;
     renderAvertissement();
   }
 
-  // Avertissement de refus (P2-638, P2-639) : types et nombres venus du
-  // serveur, jamais une valeur. Tant que le serveur n'a pas répondu pour la
-  // décision en cours, l'envoi est suspendu : on ne montre pas un avertissement
-  // périmé.
+  // Tant que le serveur n'a pas répondu pour la décision en cours, l'envoi
+  // est suspendu.
   function renderAvertissement() {
     const el = document.getElementById('apercu-avertissement');
-    const btn = document.getElementById('apercu-envoyer');
-    const w = apercu.avertissement;
-    if (apercu.enAttente) {
-      el.textContent = 'Vérification de vos choix…';
-      el.hidden = false;
-      btn.textContent = 'Envoyer à l\'IA avec ces choix';
-    } else if (w) {
-      el.textContent = w.message;
-      el.hidden = false;
-      btn.textContent = 'Envoyer quand même (' + w.total + ' en clair)';
-    } else {
-      el.textContent = '';
-      el.hidden = true;
-      btn.textContent = 'Envoyer à l\'IA avec ces choix';
-    }
-    btn.disabled = apercu.enAttente;
+    el.textContent = apercu.enAttente ? 'Vérification de vos choix…' : '';
+    el.hidden = !apercu.enAttente;
+    document.getElementById('apercu-envoyer').disabled = apercu.enAttente;
   }
 
+  // La page ne demande jamais de retirer un masquage (P2-1619) : la demande ne
+  // porte que des ajouts.
   function decisionApercu() {
-    return { refusees: [...apercu.decochees], ajouts: apercu.ajouts, ajoutsConsigne: apercu.ajoutsConsigne };
+    return { ajouts: apercu.ajouts, ajoutsConsigne: apercu.ajoutsConsigne };
   }
 
   function renderApercuRisque(r) {
@@ -2764,7 +2618,6 @@
       const data = await res.json();
       if (data.error) { setStatus(data.error, true); return false; }
       renderApercuRisque(data.risque);
-      apercu.avertissement = data.avertissement || null;
       setStatus('');
       return true;
     } catch (e) {
@@ -2775,21 +2628,6 @@
     }
   }
 
-  async function basculer(id, masque) {
-    if (masque) apercu.decochees.delete(id); else apercu.decochees.add(id);
-    renderApercu();
-    if (!(await recalculerRisque())) {
-      if (masque) apercu.decochees.add(id); else apercu.decochees.delete(id);
-      renderApercu();
-    }
-  }
-
-  async function retirerAjout(ajouts, i) {
-    const retire = ajouts.splice(i, 1)[0];
-    renderApercu();
-    if (!(await recalculerRisque())) { ajouts.splice(i, 0, retire); renderApercu(); }
-  }
-
   function positionDansTexte(noeud, decalage) {
     const el = noeud.nodeType === 3 ? noeud.parentElement : noeud;
     const seg = el && el.closest('[data-start]');
@@ -2797,39 +2635,10 @@
     return Number(seg.dataset.start) + decalage;
   }
 
-  async function ajouterSelection() {
-    const sel = window.getSelection();
-    if (!apercu || !sel || sel.rangeCount === 0 || sel.isCollapsed) {
-      setStatus('Sélectionnez d\'abord un passage dans le texte ci-dessus.', true);
-      return;
-    }
-    const r = sel.getRangeAt(0);
-    const dans = (id) => {
-      const zone = document.getElementById(id);
-      return zone.contains(r.startContainer) && zone.contains(r.endContainer);
-    };
-    const ajouts = dans('apercu-texte') ? apercu.ajouts : dans('apercu-consigne') ? apercu.ajoutsConsigne : null;
-    if (!ajouts) {
-      setStatus('La sélection doit être dans le texte ou la consigne de l\'aperçu.', true);
-      return;
-    }
-    const start = positionDansTexte(r.startContainer, r.startOffset);
-    const end = positionDansTexte(r.endContainer, r.endOffset);
-    if (start === null || end === null || start >= end) {
-      setStatus('Sélection illisible.', true);
-      return;
-    }
-    const ajout = { start, end, type: document.getElementById('ajout-type').value };
-    ajouts.push(ajout);
-    renderApercu();
-    if (!(await recalculerRisque())) { ajouts.pop(); renderApercu(); }
-    sel.removeAllRanges();
-  }
-
-  // Ajout au clavier seul (P2-1398) : chaque occurrence du mot entier, casse
-  // ignorée, dans le texte et dans la consigne, est masquée. Le mot tapé vaut
-  // demande, y compris sur une détection décochée. Un passage déjà masqué est
-  // laissé tel quel.
+  // Ajout à la main (P2-1398, P2-1619) : chaque occurrence du mot entier, casse
+  // ignorée, dans le texte et dans la consigne, est masquée. Un passage déjà
+  // masqué est laissé tel quel ; un passage qui recouvre entièrement une
+  // détection plus courte la remplace.
   function passagesDuMot(a, mot) {
     const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const motif = new RegExp('(?<![\\p{L}\\p{N}_])' + echappe + '(?![\\p{L}\\p{N}_])', 'giu');
@@ -2842,7 +2651,6 @@
       for (const m of z.texte.matchAll(motif)) {
         const p = { start: m.index, end: m.index + m[0].length };
         const pris = z.ajouts.some((x) => coupe(p, x)) || z.entites.some((e) => coupe(p, e) &&
-          !a.decochees.has(e.id) &&
           !(p.start <= e.start && e.end <= p.end && e.end - e.start < p.end - p.start));
         if (!pris) sorties.push({ ajouts: z.ajouts, start: p.start, end: p.end });
       }
@@ -2850,32 +2658,111 @@
     return sorties;
   }
 
-  async function ajouterMot() {
-    if (!apercu) return;
-    const champ = document.getElementById('mot-masquer');
-    const mot = champ.value.trim();
+  async function masquerMot(mot, type) {
+    if (!apercu) return false;
     if (mot.length < 2) {
-      setStatus('Tapez un mot d\'au moins deux caractères.', true);
-      return;
+      setStatus('Choisissez un mot d\'au moins deux caractères.', true);
+      return false;
     }
     const passages = passagesDuMot(apercu, mot);
     if (passages.length === 0) {
-      setStatus('Aucune occurrence à masquer pour ce mot.', true);
-      return;
+      setStatus('Rien à masquer de plus : ce mot est déjà masqué ou absent.', true);
+      return false;
     }
-    const type = document.getElementById('ajout-type').value;
     const poses = passages.map((p) => {
       const ajout = { start: p.start, end: p.end, type };
       p.ajouts.push(ajout);
       return { liste: p.ajouts, ajout };
     });
     renderApercu();
-    if (await recalculerRisque()) {
-      champ.value = '';
-    } else {
+    if (await recalculerRisque()) return true;
+    if (apercu) {
       poses.forEach((x) => x.liste.splice(x.liste.indexOf(x.ajout), 1));
       renderApercu();
     }
+    return false;
+  }
+
+  async function ajouterMot() {
+    const champ = document.getElementById('mot-masquer');
+    if (await masquerMot(champ.value.trim(), document.getElementById('ajout-type').value)) champ.value = '';
+  }
+
+  // Mot touché ou sélectionné (P2-1619) : la sélection est élargie aux mots
+  // entiers, ce qui ne peut qu'en masquer davantage. Le trait d'union tient les
+  // prénoms composés ensemble ; l'apostrophe sépare (« l'hôpital »).
+  function motsEntiers(texte, debut, fin) {
+    const lettre = (i) => i >= 0 && i < texte.length && /[\p{L}\p{M}\p{N}_]/u.test(texte[i]);
+    const dansMot = (i) => lettre(i) || (texte[i] === '-' && lettre(i - 1) && lettre(i + 1));
+    while (debut < fin && !dansMot(debut)) debut++;
+    while (fin > debut && !dansMot(fin - 1)) fin--;
+    if (debut === fin) {
+      if (!dansMot(debut)) return '';
+      fin = debut + 1;
+    }
+    while (dansMot(debut - 1)) debut--;
+    while (dansMot(fin)) fin++;
+    return texte.slice(debut, fin);
+  }
+
+  let motChoisi = '';
+
+  function fermeMenuMot() {
+    motChoisi = '';
+    document.getElementById('menu-mot-titre').textContent = '';
+    document.getElementById('menu-mot').hidden = true;
+  }
+
+  function ouvreMenuMot(mot) {
+    if (mot.length < 2) return;
+    motChoisi = mot;
+    const dejaMasque = passagesDuMot(apercu, mot).length === 0;
+    document.getElementById('menu-mot-titre').textContent = dejaMasque
+      ? '« ' + mot + ' » : déjà masqué. Un nom masqué reste masqué.'
+      : '« ' + mot + ' » : masqué partout où il est écrit.';
+    document.getElementById('menu-personne').hidden = dejaMasque;
+    document.getElementById('menu-lieu').hidden = dejaMasque;
+    document.getElementById('menu-mot').hidden = false;
+  }
+
+  // Un clic sans sélection désigne le mot sous le doigt ; une sélection désigne
+  // les mots qu'elle touche.
+  function choisitMot(zone, evenement) {
+    if (!apercu) return;
+    const texte = zone.id === 'apercu-consigne' ? apercu.consigne : apercu.texte;
+    const sel = window.getSelection();
+    let debut = null;
+    let fin = null;
+    if (sel && sel.rangeCount && !sel.isCollapsed) {
+      const r = sel.getRangeAt(0);
+      if (!zone.contains(r.startContainer) || !zone.contains(r.endContainer)) return;
+      debut = positionDansTexte(r.startContainer, r.startOffset);
+      fin = positionDansTexte(r.endContainer, r.endOffset);
+    } else if (evenement) {
+      const x = evenement.clientX;
+      const y = evenement.clientY;
+      let noeud = null;
+      let decalage = 0;
+      if (document.caretPositionFromPoint) {
+        const c = document.caretPositionFromPoint(x, y);
+        if (c) { noeud = c.offsetNode; decalage = c.offset; }
+      } else if (document.caretRangeFromPoint) {
+        const c = document.caretRangeFromPoint(x, y);
+        if (c) { noeud = c.startContainer; decalage = c.startOffset; }
+      }
+      if (!noeud || !zone.contains(noeud)) return;
+      debut = positionDansTexte(noeud, decalage);
+      fin = debut;
+    }
+    if (debut === null || fin === null || debut > fin) return;
+    ouvreMenuMot(motsEntiers(texte, debut, fin));
+  }
+
+  async function masqueMotChoisi(type) {
+    const mot = motChoisi;
+    fermeMenuMot();
+    window.getSelection().removeAllRanges();
+    await masquerMot(mot, type);
   }
 
   // Case « Vérifier » retenue d'une visite à l'autre (P2-1398) : un booléen,
@@ -3172,7 +3059,35 @@
   });
   document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu, 'attente-apercu'));
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
-  document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
+  for (const id of ['apercu-texte', 'apercu-consigne']) {
+    const zone = document.getElementById(id);
+    zone.addEventListener('click', (e) => choisitMot(zone, e));
+    // Au doigt, un appui long sélectionne sans « clic ».
+    zone.addEventListener('touchend', () => setTimeout(() => {
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) choisitMot(zone, null);
+    }, 300));
+  }
+  let attenteSelection = null;
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(attenteSelection);
+    attenteSelection = setTimeout(() => {
+      const sel = window.getSelection();
+      if (!apercu || !sel || sel.isCollapsed || !sel.rangeCount) return;
+      const zone = ['apercu-texte', 'apercu-consigne'].map((id) => document.getElementById(id))
+        .find((z) => z.contains(sel.getRangeAt(0).startContainer));
+      if (zone) choisitMot(zone, null);
+    }, 400);
+  });
+  document.getElementById('menu-personne').addEventListener('click', () => masqueMotChoisi('nom'));
+  document.getElementById('menu-lieu').addEventListener('click', () => masqueMotChoisi('adresse'));
+  document.getElementById('menu-laisser').addEventListener('click', () => {
+    fermeMenuMot();
+    window.getSelection().removeAllRanges();
+  });
+  document.getElementById('apercu').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') fermeMenuMot();
+  });
   document.getElementById('free-text').addEventListener('input', () => {
     majTexteLong();
     videColonnes();
