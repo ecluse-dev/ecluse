@@ -3770,3 +3770,8 @@ restent révisables par le mainteneur.
     3. **Patronyme seul derrière un autre repère** (P2-1623) : « Lit 3 » est déjà lu comme la chambre ; « Box », « Dossier N », « Séjour n° » et « UF N » laissent 200 noms inventés sur 200 en clair. Fiche P2-1626.
     4. **Files** : trois agents n’avaient plus de tâche prenable, parce que leurs fiches dépendaient d’une tâche abandonnée ou d’une PR arrêtée par sa sonde. P2-1450 est abandonnée (dépendait de P2-1515, abandonnée ; son sujet est repris par P2-1610) ; P2-1598 ne dépend plus de P2-1597. Neuf mesures et une spec nouvelles (P2-1627 à P2-1635), prenables tout de suite.
     5. **#2274** (P2-1613) n’est pas intégrée : sonde bloquante (une liste sans en-tête dont la première ligne commence par « Nom » perd des noms). La fiche P2-1614 est corrigée (constat de l’agent).
+
+380. **28 décembre, 20 h (décision du pilote, révisable par le mainteneur).** « Patient : J. Nom » est masqué.
+    1. **Initiale et nom derrière un rôle** (P2-1608) : en tête de ligne, deux-points exigé, derrière une liste fermée de rôles de la personne. Mesure P2-1600 : 161 noms inventés en clair sur 200 avant, 0 après ; 145 patronymes qui sont des mots, 0 après.
+    2. **Coût accepté par le pilote** (sonde « à arbitrer », rien de bloquant) : derrière un tel champ, un mot à majuscule qui suit une initiale est masqué (« Patient : A. Autonome », « S.A. Habitat », un germe hors de la liste fermée). La forme est rare et rien n’est découvert ; écrit dans `LIMITES.md`.
+    3. Contrôles : suite entière de `ecluse_redact` (15 019 tests), 25 000 textes et 12 000 dossiers au hasard sans un mot devenu lisible, témoin 0 sur 480, garde de couverture sans document moins masqué, indicateur inchangé (16 sur 6 570 ; 19 sur 467).
