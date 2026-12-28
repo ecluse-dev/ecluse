@@ -7604,3 +7604,30 @@ est masquée de même.
   ou juste derrière ; un NIR corse chiffre par chiffre séparé par des tabulations, des espaces insécables (U+00A0) ou des
   espaces doubles.
 
+**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
+texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
+clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
+document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
+d'origine plutôt que son export. Mesuré avec LibreOffice seulement.
+
+## Patronyme derrière « affaire », « succession », « divorce » (P2-1528, P2-1596)
+
+Jusqu'à deux mots à majuscule de la même ligne sont masqués, seulement s'ils
+étaient encore en clair. **Restent en clair** : derrière « de », « du »,
+« des », « d’ » ; un mot suivi de « : » (« Affaire Zorvanec : renvoi ») ; une
+ligne qui contient « c/ » plus loin (sa propre lecture) ; un patronyme qui est
+aussi une commune, un nom commun de dossier ou un sigle court ; les pluriels
+« affaires », « successions » ; le mot à la ligne suivante. Le dossier
+n'apprend pas ce nom.
+
+**Écartés (P2-1596).** Rien n'est lu à travers une tabulation ni sur un mot
+suivi d'une tabulation (en-têtes, colonnes) : « Affaire⇥Zorvanec » reste en
+clair. « Nom », « Héritier », « Héritière », « Notaire », « Avocat », « Juge »,
+« Tuteur », « Tutrice », « Curateur », « Partie », « Témoin » et « Montant »
+sont des libellés : le mot qui les suit est lu, eux jamais, même quand l'un est
+le patronyme d'une personne. « Chiffre d'affaire » est reconnu avec tout blanc
+(dans les 40 caractères qui précèdent).
+
+**Masqués à tort.** Le coût demandé (10 % au plus) n'est **pas** tenu : sur 100
+témoins neufs écrits sans lire le code, 23 mots ordinaires derrière ces trois
+mots sont masqués (« affaire Débours », « succession FICOBA »).

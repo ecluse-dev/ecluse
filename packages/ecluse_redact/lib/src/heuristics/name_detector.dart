@@ -3530,10 +3530,15 @@ final class NameDetector implements EntityDetector {
     final avecSignature = signature == null
         ? avecDeux
         : ([...avecDeux, signature]..sort((a, b) => a.start - b.start));
-    return [
+    final lues1528 = [
       for (final e in avecSignature)
         if (!_etiquetteRefSousUnePartie(text, e)) e,
     ];
+    // P2-1528 : en tout dernier, sur ce que toutes les autres ont laissé.
+    final dossiers = _nomsApresMotDeDossier(text, lues1528);
+    return dossiers.isEmpty
+        ? lues1528
+        : ([...lues1528, ...dossiers]..sort((a, b) => a.start - b.start));
   }
 
   /// Une ligne réduite à un mot à majuscule initiale (ou en capitales).
@@ -3607,6 +3612,555 @@ final class NameDetector implements EntityDetector {
     }
     return trouves;
   }
+
+  /// P2-1528 : « l’affaire Zorvanec », « la succession Quilmarrec », « le
+  /// divorce Brenholec » : le patronyme suit le mot de dossier sans civilité.
+  /// Jusqu'à deux mots à majuscule de la même ligne, seulement s'ils sont
+  /// encore en clair : la lecture **ajoute**, elle ne prend rien à une autre.
+  /// Rien derrière « de », « du », « de la » (la sonde de #2134 y perdait un
+  /// nom devant « c/ »).
+  static List<DetectedEntity> _nomsApresMotDeDossier(
+      String text, List<DetectedEntity> lus) {
+    final ajouts = <DetectedEntity>[];
+    var suivante = 0;
+    var finPrise = 0;
+    // Les mots de dossier et les entités viennent dans l'ordre du texte.
+    bool libre(int debut, int fin) {
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        finPrise = max(finPrise, lus[suivante++].end);
+      }
+      return finPrise <= debut &&
+          (suivante >= lus.length || lus[suivante].start >= fin);
+    }
+
+    for (final m in _motDeDossier.allMatches(text)) {
+      var debut = m.end;
+      // « X c/ Y » a sa lecture, plus large : la prendre de vitesse laissait
+      // un troisième nom en clair (sonde de #2134).
+      if (_suiteAvecContre.matchAsPrefix(text, m.end) != null) continue;
+      // « chiffre d’affaire », quel que soit le blanc.
+      if (_chiffreDAffaire
+          .hasMatch(text.substring(m.start < 40 ? 0 : m.start - 40, m.start))) {
+        continue;
+      }
+      for (var rang = 0; rang < 2; rang++) {
+        final mot = _motApresDossier.matchAsPrefix(text, debut);
+        if (mot == null) break;
+        // P2-1596 : une tabulation sépare des cellules ou des en-têtes.
+        if (text.substring(debut, mot.end).contains('\t') ||
+            _suiviDUneTabulation.matchAsPrefix(text, mot.end) != null) {
+          break;
+        }
+        // « Affaire Notaire Zorvanec » : le libellé reste, le nom est lu.
+        if (rang == 0 &&
+            libellesDeDossier
+                .contains(_foldAccents(mot.group(2)!.toLowerCase())) &&
+            _motApresDossier.matchAsPrefix(text, mot.end) != null) {
+          debut = mot.end;
+          rang--;
+          continue;
+        }
+        if (!_patronymeDeDossier(mot.group(2)!)) break;
+        final d = mot.end - mot.group(1)!.length;
+        if (!libre(d, mot.end)) break;
+        ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: d,
+          end: mot.end,
+          value: mot.group(1)!,
+          confidence: 0.7,
+        ));
+        debut = mot.end;
+      }
+    }
+    return ajouts;
+  }
+
+  static final RegExp _chiffreDAffaire =
+      RegExp(r'chiffres?\s+d[\s’\x27]*$', caseSensitive: false);
+
+  static final RegExp _suiviDUneTabulation = RegExp('$_h*\t');
+
+  /// Libellés et rôles qui précèdent un nom derrière un mot de dossier (sonde
+  /// de #2188). Sans accent. Jamais lus comme des noms ; le mot à capitale
+  /// qui les suit l'est. Plusieurs sont aussi des patronymes de l'Insee
+  /// (« Notaire », « Juge ») : seuls derrière le mot de dossier, ils restent
+  /// en clair.
+  static const Set<String> libellesDeDossier = {
+    'nom', 'heritier', 'heritiere', 'notaire', 'avocat', 'juge', 'tuteur', //
+    'tutrice', 'curateur', 'partie', 'temoin', 'montant',
+  };
+
+  /// « c/ » plus loin sur la même ligne (borné : une ligne sans fin coûterait).
+  static final RegExp _suiteAvecContre = RegExp(r'[^\r\n]{0,200}?[cC]/');
+
+  static bool _patronymeDeDossier(String mot) {
+    final bas = mot.toLowerCase();
+    final plat = _foldAccents(bas);
+    final capitales = mot == mot.toUpperCase();
+    return mot.length > 1 &&
+        !epithetesDeDossier.contains(plat) &&
+        !nomsDeDossier.contains(plat) &&
+        !libellesDeDossier.contains(plat) &&
+        !estMotCourant(bas, aussiEs: true) &&
+        !estMotCourant(plat, aussiEs: true) &&
+        !estMotNeutre(bas) &&
+        !_motsGrammaticaux.contains(plat) &&
+        !_civilitesEtTitres.contains(plat) &&
+        !_particulesCapitales.contains(mot.toUpperCase()) &&
+        !RegExp('^(?:$_moisEtJours)\$').hasMatch(mot) &&
+        !_estStatut(mot) &&
+        !_estCommuneDeDossier(mot) &&
+        // Sigle : liste connue, trois capitales au plus, ou sans voyelle.
+        !(capitales &&
+            (mot.length <= 3 ||
+                !_voyelle.hasMatch(plat) ||
+                _isExcludedAcronym(mot) ||
+                _siglesDeDossier.contains(mot)));
+  }
+
+  static bool _estCommuneDeDossier(String mot) =>
+      communesGrandes.contains(_cleCommune(mot)) ||
+      _communesDuReferentiel.contains(_cleCommune(mot));
+
+  static const Set<String> _siglesDeDossier = {
+    'URSSAF', 'CPAM', 'SNCF', 'RATP', 'MAIF', 'MACIF', 'MATMUT', 'ONIAM', //
+    'SARL', 'SASU', 'EURL', 'INPI', 'INSEE', 'CNIL', 'ASSEDIC', 'AGIRC', //
+    'ARRCO', 'CIPAV', 'ORSA',
+  };
+
+  /// « Affaire Zorvanec », pas « chiffre d’affaire Annuel ».
+  static final RegExp _motDeDossier = RegExp(
+      r'(?<![\p{L}\p{N}_-])(?:affaire|succession|divorce)(?![\p{L}\p{N}_-])',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Des blancs sur la même ligne, puis un mot à capitale entier, particules
+  /// comprises (jamais « de », « du », « des ») et non suivi de « : » (libellé
+  /// de formulaire). Le second groupe est le mot sans ses particules.
+  static final RegExp _motApresDossier =
+      RegExp('$_h+(?![Dd](?:[eu]|es|E|U|ES)$_h|[Dd][\'’])'
+          '((?:$_particules){0,3}($_cap))(?![\\wÀ-ÿ])(?!$_h*:)');
+
+  /// Adjectifs et participes qui qualifient un dossier (« Affaire Classée »).
+  /// Sans accent ; aucun n'est un nom de l'Insee (test) : ceux qui le sont
+  /// (« Grave », « Unique », « Nouvelle »…) restent masqués.
+  static final Set<String> epithetesDeDossier =
+      ('abandonne abandonnee abandonnees abandonnes accelere '
+              'acceleree accelerees acceleres accepte acceptee acceptees '
+              'acceptes accessoire accessoiree accessoires acheve achevee '
+              'achevees acheves active activee actives administratif '
+              'administratife administratifes administratifs '
+              'administrative administrativee administratives admis '
+              'admises admiss affligeante affligeantee affligeantes '
+              'agricolee agricoles alimentaire alimentairee alimentaires '
+              'amiablee amiables amoureuse amoureusee amoureuses analogue '
+              'analoguee analogues anciene ancienes ancienne anciennee '
+              'anciennes anciens annexe annexee annexes annulation '
+              'annulatione annulationes annulations annule annulee '
+              'annulees annules anomal anomale anomales anomals anomaux '
+              'anonyme anonymee anonymes anticipe anticipee anticipees '
+              'anticipes appele appeles appels arbitral arbitrale '
+              'arbitralee arbitrales archif archive archivee archivees '
+              'archives artisanal artisanale artisanalee artisanales '
+              'ascendant ascendante ascendantes ascendants assigne '
+              'assignee assignees assignes associatif associative '
+              'associativee associatives assurantiel assurantiele '
+              'assurantieles assurantielle assurantiels attente attentee '
+              'attentes attribution attributione attributiones '
+              'attributions atypique atypiquee atypiques audience '
+              'audiencee audiences autre autree autres banale banalee '
+              'banales bancaire bancairee bancaires beneficiaire '
+              'beneficiairee beneficiaires bloquee bloquees bloques '
+              'bouclee bouclees boucles breve brevee breves brouillone '
+              'brouillones brouillons brutal brutale brutalee brutales '
+              'caduce caduces caducs cantonal cantonale cantonalee '
+              'cantonales capital capitale capitales capitals capitaux '
+              'cassation cassatione cassationes cassations celebre '
+              'celebree celebres civile civilee civiles civils classee '
+              'classees classes closes cloture cloturee cloturees '
+              'clotures collateral collaterale collaterales collaterals '
+              'collateraux collectif collectife collectifes collectifs '
+              'collective collectivee collectives commercial commerciale '
+              'commercialee commerciales commercials commerciaux '
+              'communale communalee communales communautaire '
+              'communautairee communautaires communes communs complexe '
+              'complexee complexes complique compliquee compliquees '
+              'compliques conclue concluee conclues confidentiel '
+              'confidentiele confidentieles confidentielle '
+              'confidentiellee confidentielles confidentiels confie '
+              'confiee confiees confies conflictuel conflictuele '
+              'conflictueles conflictuelle conflictuellee conflictuelles '
+              'conflictuels conflite conflites conflits confuse confusee '
+              'confuses conjugal conjugale conjugalee conjugales '
+              'conjugals conjugaux connexe connexee connexes consecutif '
+              'consecutive consecutivee consecutives consensuel '
+              'consensuele consensueles consensuelle consensuellee '
+              'consensuelles consensuels consenti consentie consentiee '
+              'consenties consentis conserve conservee conservees '
+              'conserves contentieuse contentieusee contentieuses '
+              'contentieux conteste contestee contestees contestes '
+              'contradictoire contradictoiree contradictoires '
+              'conventionnel conventionnele conventionneles '
+              'conventionnelle conventionnels copiee copies correctionnel '
+              'correctionnelle correctionnellee correctionnelles courante '
+              'courantee courantes courants couteuse couteusee couteuses '
+              'criminel criminelle criminellee criminelles critique '
+              'critiquee critiques crucial cruciale crucialee cruciales '
+              'cuisante cuisantee cuisantes curieuse curieusee curieuses '
+              'decide decidee decidees decides declare declaree declarees '
+              'declares deficitaire deficitairee deficitaires definitif '
+              'definitife definitifes definitifs definitive definitivee '
+              'definitives delibere deliberee deliberes delicat delicate '
+              'delicatee delicates delicats delivrance delivrancee '
+              'delivrances demandee demandees departemental '
+              'departementale departementalee departementales deplorable '
+              'deplorablee deplorables deposee deposees deposes '
+              'derangeante derangeantee derangeantes derniere dernieree '
+              'dernieres derniers deroutante deroutantee deroutantes '
+              'deshere desheree desheres differend differende differendes '
+              'differends difficile difficilee difficiles directe '
+              'directee directes disciplinaire disciplinairee '
+              'disciplinaires discrete discretee discretes disjoint '
+              'disjointe disjointee disjointes disjoints dispute disputee '
+              'disputes distinct distincte distinctes distincts documente '
+              'documentee documentees documentes doublee doubles '
+              'douloureuse douloureusee douloureuses douloureux douteuse '
+              'douteusee douteuses douteux dramatique dramatiquee '
+              'dramatiques ecarte ecartee ecartees ecartes echue echuee '
+              'echues ecrite ecritee ecrites electoral electorale '
+              'electoralee electorales elucide elucidee elucidees '
+              'elucides embarrassante embarrassantee embarrassantes '
+              'embrouille embrouillee embrouillees embrouilles emouvante '
+              'emouvantee emouvantes enlise enlisee enlisees enlises '
+              'enorme enormee enormes enregistre enregistree enregistrees '
+              'enregistres enrole enrolee enrolees enroles entier entiere '
+              'entieree entieres envisage envisagee envisagees envisages '
+              'envoi envoie envoies envois envoye envoyee envoyes '
+              'epineuse epineusee epineuses epineux essaies essais '
+              'etouffe etouffee etouffees etouffes etrange etrangee '
+              'etranger etrangere etrangeree etrangeres etrangers '
+              'etranges europeen europeene europeenes europeenne '
+              'europeennee europeennes europeens evidente evidentee '
+              'evidentes examine examinee examinees examines exceptionnel '
+              'exceptionnele exceptionneles exceptionnelle '
+              'exceptionnellee exceptionnelles exceptionnels execution '
+              'executione executiones executions executoire executoiree '
+              'executoires exemple exemplee exemples exonere exoneree '
+              'exoneres explosif explosive explosivee explosives expose '
+              'exposee exposees exposes externe externee externes '
+              'extrajudiciaire extrajudiciairee extrajudiciaires fameuse '
+              'fameusee fameuses fameux familial familiale familialee '
+              'familiales familials familiaux faute fautee fautes fermee '
+              'fermes fictif fictive fictivee fictives final finales '
+              'finalise finalisee finalisees finalises finals financee '
+              'financees finances financier financiere financieree '
+              'financieres financiers finaux fiscale fiscalee fiscales '
+              'fiscals fiscaux fonciere foncieree foncieres fonciers '
+              'fondee fondes forclos forclose forcloses forcloss fragile '
+              'fragilee fragiles frauduleuse frauduleusee frauduleuses '
+              'frauduleux generales generals geriatrique geriatriquee '
+              'geriatriques gravee groupe groupee groupes habituel '
+              'habituele habitueles habituelle habituels hereditaire '
+              'hereditairee hereditaires homologue homologuee homologuees '
+              'homologues hospitaliere hospitalieree hospitalieres '
+              'hospitaliers houleuse houleusee houleuses houleux '
+              'identique identiquee identiques illegal illegale illegalee '
+              'illegales imminente imminentee imminentes immobilier '
+              'immobiliere immobilieree immobilieres immobiliers '
+              'important importante importantee importantes importants '
+              'imposable imposablee imposables impose imposee imposes '
+              'impossible impossiblee impossibles imprevue imprevuee '
+              'imprevues inacheve inachevee inachevees inacheves inactif '
+              'inactive inactivee inactives inattendue inattenduee '
+              'inattendues incomplete incompletee incompletes inconnue '
+              'inconnuee inconnues individuel individuele individueles '
+              'individuelle individuels indivis indivise indivisee '
+              'indivises indiviss industriel industrielle industriellee '
+              'industrielles inedite ineditee inedites infonde infondee '
+              'infondes initial initiale initialee initiales initials '
+              'initiaux initie initiee initiees inities injuste injustee '
+              'injustes inquietante inquietantee inquietantes insoluble '
+              'insolublee insolubles insolvable insolvablee insolvables '
+              'instruction instructione instructiones instructions '
+              'instruite instruitee instruites interminable interminablee '
+              'interminables international internationale internationalee '
+              'internationales internationals internationaux interne '
+              'internee internes intestat intestate intestates intestats '
+              'irrecevable irrecevablee irrecevables jointe jointee '
+              'jointes joints judiciaire judiciairee judiciaires jugee '
+              'jugees juridique juridiquee juridiques juteuse juteusee '
+              'juteuses juteux lamentable lamentablee lamentables lancee '
+              'lancees lances legales legals legeres legers legitime '
+              'legitimee legitimes lent lents licitation licitatione '
+              'licitationes licitations limite limitee limitees limites '
+              'liquidatif liquidatife liquidatifes liquidatifs '
+              'liquidative liquide liquidee liquidees liquides litige '
+              'litigee litiges litigieuse litigieusee litigieuses '
+              'litigieux local locale localee locales locals locatif '
+              'locatife locatifes locatifs locative locaux lucratif '
+              'lucrative lucrativee lucratives majeure majeuree majeures '
+              'majeurs majoritaire majoritairee majoritaires mariagee '
+              'mariages maritime maritimee maritimes matrimonial '
+              'matrimoniale matrimoniales matrimonials matrimoniaux '
+              'mediatique mediatiquee mediatiques mediatise mediatisee '
+              'mediatisees mediatises medical medicale medicalee '
+              'medicales medicals medicaux mineure mineuree mineures '
+              'mineurs minoritaire minoritairee minoritaires miserable '
+              'miserablee miserables mobilier mobiliere mobilieres '
+              'mobiliers modele modelee modeles multiple multiplee '
+              'multiples mysterieuse mysterieusee mysterieuses mysterieux '
+              'nationales nationals nationaux neglige negligee negligees '
+              'negliges negocie negociee negociees negocies non nons '
+              'notablee notables notarial notariale notarialee notariales '
+              'notarials notariaux notarie notariee notariees notaries '
+              'notifie notifiee notifies notoire notoiree notoires '
+              'nouveaue nouveaues nouveaus nul nule nules nullite '
+              'nullitee nullites nuls obscure obscuree obscures officiel '
+              'officielle officiellee officielles opposable opposablee '
+              'opposables opposition oppositione oppositiones oppositions '
+              'ordinairee ordinaires original originale originales '
+              'originals originaux ouvert ouvertes ouverts ouverture '
+              'ouverturee ouvertures pacs pacse pacses pacss parental '
+              'parentale parentales parentals parentaux partagee '
+              'partagees partages particulier particuliere particulieres '
+              'particuliers partiel partielle partiellee partielles '
+              'patrimonial patrimoniale patrimonialee patrimoniales '
+              'patrimonials patrimoniaux pedagogique pedagogiquee '
+              'pedagogiques penal penale penalee penales penals pendante '
+              'pendantee pendantes penible peniblee penibles '
+              'penitentiaire penitentiairee penitentiaires perdue perduee '
+              'perdues permanent permanente permanentes permanents '
+              'personnel personnele personneles personnelle personnellee '
+              'personnelles personnels pieuse pieusee pieuses plaide '
+              'plaidee plaidees plaides plie pliee pliees plies politique '
+              'politiquee politiques ponctuel ponctuelle ponctuellee '
+              'ponctuelles possible possiblee possibles precaire '
+              'precairee precaires precedent precedente precedentee '
+              'precedentes precedents preciput precipute preciputes '
+              'preciputs premiere premieree premieres premiers prescrit '
+              'prescrite prescritee prescrites prescrits pressante '
+              'pressantee pressantes prevu prevue prevuee prevues prevus '
+              'prif principal principale principalee principales '
+              'principals principaux prioritaire prioritairee '
+              'prioritaires privee privees prives probable probablee '
+              'probables problematique problematiquee problematiques '
+              'procese proceses process professionnel professionnele '
+              'professionneles professionnelle professionnellee '
+              'professionnelles professionnels projet projete projetes '
+              'projets prolonge prolongee prolongees prolonges prononcee '
+              'prononcees prononces provisoire provisoiree provisoires '
+              'prudhomal prudhomale prudhomalee prudhomales prudhomals '
+              'prudhomaux psychiatrique psychiatriquee psychiatriques '
+              'public publice publices publics publique publiquee '
+              'publiques querellee querelles radie radiee radiees radies '
+              'rapide rapidee rapides rapport rapporte rapportes rapports '
+              'rare raree recel recele receles recelle recels recent '
+              'recente recentee recentes recents recevable recevablee '
+              'recevables recu recue recues recurrente recurrentee '
+              'recurrentes recus reduction reductione reductiones '
+              'reductions refuse refusee refusees refuses regional '
+              'regionale regionalee regionales regionals regionaux reglee '
+              'reglees reglementaire reglementairee reglementaires regles '
+              'rejete rejetee rejetees rejetes relance relancee relancees '
+              'relances remarquable remarquablee remarquables renoncee '
+              'renoncees renonces rentable rentablee rentables renvoyee '
+              'renvoyees renvoyes reouverte reouvertee reouvertes reporte '
+              'reportee reportees reportes repousse repoussee repoussees '
+              'repousses repris reprise reprises repriss repudie repudiee '
+              'repudiees repudies reservataire reservatairee '
+              'reservataires reserve reservee reservees reserves '
+              'resiliation resiliatione resiliationes resiliations '
+              'resolue resoluee resolues resolution resolutione '
+              'resolutiones resolutions retarde retardee retardees '
+              'retardes retentissante retentissantee retentissantes '
+              'retire retiree retirees retires retoure retoures revele '
+              'revelee revelees reveles revision revisione revisiones '
+              'revisions revocation revocatione revocationes revocations '
+              'ridicule ridiculee ridicules rouverte rouvertee rouvertes '
+              'rupture rupturee ruptures rural rurale ruralee rurales '
+              'rurals ruraux saisine saisinee saisines sanitaire '
+              'sanitairee sanitaires scandal scandale scandalee scandales '
+              'scandaleuse scandaleusee scandaleuses scandaleux scolaire '
+              'scolairee scolaires secondes seconds secretes secrets '
+              'sensationnel sensationnelle sensationnellee '
+              'sensationnelles sensible sensiblee sensibles separation '
+              'separatione separationes separations separe separee '
+              'separes serieuse serieusee serieuses signee signees '
+              'signifie signifiee signifies similaire similairee '
+              'similaires simple simplee simples singulier singuliere '
+              'singulieree singulieres social sociale socialee sociales '
+              'socials sociaux solvable solvablee solvables sombre '
+              'sombree sombres sordide sordidee sordides soudaine '
+              'soudainee soudaines special speciales specials speciaux '
+              'subsidiaire subsidiairee subsidiaires successoral '
+              'successorale successorales successorals successoraux '
+              'suivante suivantee suivantes suivants suivie suiviee '
+              'suivies surveillee surveillees surveilles suspecte '
+              'suspectee suspectes suspendu suspendue suspenduee '
+              'suspendues suspendus tardive tardivee tardives taxable '
+              'taxablee taxables temporaire temporairee temporaires '
+              'tendue tenduee tendues tenebreuse tenebreusee tenebreuses '
+              'tenebreux terminee terminees termines testamentaire '
+              'testamentairee testamentaires tests tiercee tierces '
+              'tragique tragiquee tragiques traite traitee traitees '
+              'traites tranchee tranches transfrontalier transfrontaliere '
+              'transfrontalieree transfrontalieres transmis transmise '
+              'transmisee transmises transmiss transmissible '
+              'transmissiblee transmissibles triste tristee tristes type '
+              'typee types uniquee uniques urgent urgente urgentee '
+              'urgentes urgents usuel usuelle usuellee usuelles vacante '
+              'vacantee vacantes vacants validee validees valides '
+              'veritable veritablee veritables virtuel virtuelle '
+              'virtuellee virtuelles volontaire volontairee volontaires')
+          .split(' ')
+          .toSet();
+
+  /// Noms communs de rubrique derrière un mot de dossier (« Succession
+  /// Notaire ») et libellés de formulaire. Sans accent ; aucun n'est un nom de
+  /// l'Insee (test).
+  static const Set<String> nomsDeDossier = {
+    'abattement',
+    'acompte',
+    'agenda',
+    'analyse',
+    'archivage',
+    'article',
+    'assignation',
+    'association',
+    'assurance',
+    'astreinte',
+    'attestation',
+    'audience',
+    'avocate',
+    'banque',
+    'bareme',
+    'cassation',
+    'caution',
+    'certificat',
+    'circulaire',
+    'classement',
+    'cloture',
+    'code',
+    'commentaire',
+    'compensatoire',
+    'competence',
+    'conciliation',
+    'conclusions',
+    'conjoint',
+    'conseiller',
+    'contrat',
+    'convention',
+    'convocation',
+    'coproprietaires',
+    'debiteur',
+    'decision',
+    'declaration',
+    'defendeur',
+    'defunt',
+    'defunte',
+    'demandeur',
+    'doctrine',
+    'dommages',
+    'donation',
+    'droits',
+    'echeance',
+    'echec',
+    'enfants',
+    'epouse',
+    'epoux',
+    'etat',
+    'etude',
+    'expertise',
+    'facture',
+    'fiscalite',
+    'forclusion',
+    'formulaire',
+    'garantie',
+    'gestion',
+    'heritiers',
+    'honoraires',
+    'hypotheque',
+    'immobilier',
+    'impots',
+    'indemnite',
+    'indivision',
+    'instance',
+    'interets',
+    'inventaire',
+    'irrecevabilite',
+    'jugement',
+    'juridiction',
+    'jurisprudence',
+    'justificatif',
+    'legs',
+    'liquidation',
+    'madame',
+    'magistrat',
+    'mandat',
+    'mediation',
+    'memoire',
+    'mineurs',
+    'ministere',
+    'mobilier',
+    'motif',
+    'mutuelle',
+    'nullite',
+    'numero',
+    'objet',
+    'observations',
+    'ordonnance',
+    'ouverture',
+    'parties',
+    'passif',
+    'patrimoine',
+    'penalites',
+    'pension',
+    'piece',
+    'pieces',
+    'plaidoirie',
+    'planning',
+    'pourvoi',
+    'prejudice',
+    'prescription',
+    'prestation',
+    'priorite',
+    'procuration',
+    'projet',
+    'propriete',
+    'protocole',
+    'provision',
+    'recherche',
+    'recueil',
+    'reference',
+    'relance',
+    'rendez',
+    'renvoi',
+    'requete',
+    'residence',
+    'resultat',
+    'resume',
+    'reunion',
+    'saisie',
+    'signature',
+    'sinistre',
+    'societe',
+    'statut',
+    'suite',
+    'suivi',
+    'syndic',
+    'synthese',
+    'territoriale',
+    'testament',
+    'traitement',
+    'transaction',
+    'tribunal',
+    'type',
+    'urgence',
+    'usufruit',
+    'usufruitier',
+    'voisinage',
+  };
 
   /// P2-1448 : « Merci.⏎Timéo » signe un message ; la liste écrite à la main
   /// ignore ce prénom, et un mot seul en tête de ligne n'est lu par aucune
