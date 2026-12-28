@@ -137,6 +137,10 @@ void main() {
         'de naissance\t\t\tChambre\tMédecin\n'
         '$rangee',
   );
+  lu(
+    'en-tête coupé répété sur la page suivante',
+    '$coupe$rangee\n$coupe$rangee',
+  );
   refuse(
     'en-tête coupé, date hors de sa colonne',
     '$coupe$rangee'
@@ -166,6 +170,21 @@ void main() {
   refuse(
     'en-tête coupé, guillemet dans une rangée',
     '${coupe}Tassvaux\t"Karim\t11/08/1961\t101\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, rangées d\'une page suivante sans en-tête',
+    '$coupe$rangee\n'
+        'Gauvoni\tNadia\t11/04/1961\t102\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, date sur une ligne sans tabulation après le tableau',
+    '$coupe$rangee'
+        'Gauvoni Nadia 11/04/1961',
+  );
+  refuse(
+    'en-tête coupé, date sur une rangée à deux cellules',
+    '$coupe$rangee'
+        'Gauvoni Nadia\t11/04/1961',
   );
   refuse(
     'second en-tête coupé à une autre colonne',

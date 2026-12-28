@@ -427,25 +427,35 @@ int _colonneCoupee(String haut, String bas) {
 ///
 /// P2-1597 : sous un en-tête coupé en deux lignes (LibreOffice), la détection
 /// masque la colonne du haut tant que les lignes restent tabulées. La rangée
-/// n'est couverte que si sa seule date est dans cette colonne.
+/// n'est couverte que si sa seule date est dans cette colonne, et toute autre
+/// ligne datée qui suit, même après une ligne vide, fait refuser.
 bool _dateHorsColonneDeNaissance(String text) {
   List<String>? entete;
   var colonne = -1;
   var coupe = false;
+  // Colonne du tableau coupé que la détection tient ouvert, ou -1.
+  var ouvert = -1;
   final lignes = text.split('\n');
   for (var n = 0; n < lignes.length; n++) {
     final ligne = lignes[n];
     if (ligne.trim().isEmpty) {
-      entete = null;
-      coupe = false;
+      // Un tableau coupé continue parfois sur la page suivante, sans en-tête :
+      // la détection ne l'y suit pas.
+      if (coupe) {
+        ouvert = colonne = -1;
+      } else {
+        entete = null;
+      }
       continue;
     }
     final cellules = ligne.split('\t');
     final haut =
         n + 1 < lignes.length ? _colonneCoupee(ligne, lignes[n + 1]) : -1;
     if (haut >= 0) {
-      // Un second en-tête à une autre place : la détection garde la première.
-      colonne = coupe && haut != colonne ? -1 : haut;
+      // Un second en-tête à une autre place, tableau encore ouvert : la
+      // détection garde la première colonne.
+      if (ouvert < 0) ouvert = haut;
+      colonne = haut == ouvert ? haut : -1;
       entete = cellules;
       coupe = true;
       n++;
@@ -453,7 +463,9 @@ bool _dateHorsColonneDeNaissance(String text) {
     }
     // La détection referme le tableau sur une ligne d'une seule cellule, et lit
     // autrement une ligne à guillemet : plus rien n'est alors couvert.
-    if (coupe && (cellules.length < 2 || ligne.contains('"'))) colonne = -1;
+    if (coupe && (cellules.length < 2 || ligne.contains('"'))) {
+      ouvert = colonne = -1;
+    }
     // Un en-tête soudé peut porter les dates de ses jours.
     if (!_dateDansUneLigne.hasMatch(ligne) ||
         ligne.contains('\t') &&
@@ -466,9 +478,10 @@ bool _dateHorsColonneDeNaissance(String text) {
         colonne = i;
         coupe = false;
       }
-    } else if (entete != null && cellules.length >= 3) {
+    } else if (entete != null && (coupe || cellules.length >= 3)) {
       final couverte = colonne >= 0 &&
           cellules.length == entete.length &&
+          colonne < cellules.length &&
           (cellules[colonne].trim().isEmpty ||
               (coupe
                   ? _dateSeule.hasMatch(cellules[colonne])

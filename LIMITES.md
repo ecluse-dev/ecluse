@@ -1524,7 +1524,8 @@ Limites propres au PDF :
   (LibreOffice) est lu quand la rangée n'a qu'une date, seule dans sa cellule,
   sous la colonne coupée, avec autant de colonnes que la première ligne de
   l'en-tête, et tant que les lignes restent tabulées. Sinon refus : une seconde
-  date sur la rangée (date d'entrée) suffit. Une cellule repliée sur plusieurs
+  date sur la rangée (date d'entrée) suffit, comme une date écrite n'importe où
+  plus bas, même après une ligne vide (page suivante sans en-tête). Une cellule repliée sur plusieurs
   lignes (un numéro de téléphone) referme le tableau : mesuré sur 40 listes
   PDF inventées (graine 1591), 13 refus, contre 12 avant P2-1577 ; la liste en
   plus n'est couverte par sa colonne qu'à la première rangée.
