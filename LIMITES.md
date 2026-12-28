@@ -7442,12 +7442,15 @@ derrière « dit » ou « dite » (« Mme X, dite Nat ») et avec « surnommé(e
 
 - Restent en clair : les autres tournures (« Mme X (Nat) », « Nat = Mme X », « alias », « on
   l'appelle », « Nat pour les intimes »), un surnom en minuscules ou de plusieurs mots, un surnom
-  qui est un mot courant ou une fonction, ou, devant une parenthèse seulement, un nom de commune
+  qui est un mot courant ou une fonction, ou, devant une parenthèse seulement, certains noms de commune
   (« Besançon (Mme X) »), et le surnom **repris ailleurs** (« Nat a mal dormi ») : il
   n'est pas appris. Un surnom à côté d'un nom resté en clair n'est pas vu.
 - Masqué à tort (restaurable) : un mot qui n'est ni courant ni dans la liste fermée des fonctions,
   à la même place (« Pavillon (Mme X) » serait lisible, « Valmorin (Mme X) », un lieu, ne le
-  serait pas).
+  serait pas). C'est fréquent devant une parenthèse : des étiquettes (« Tél », « Mail », « Née »), des
+  jours (« Jeudi »), des sigles en casse de titre (« Ssiad », « Ehpad ») et des communes à trait
+  d'union (« Saint-Claude », « Lons-le-Saunier ») sont masqués comme des noms (20 essais sur 20,
+  `Ecluse.redact`).
 
 ### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
 
