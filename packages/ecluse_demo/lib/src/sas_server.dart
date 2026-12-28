@@ -185,13 +185,15 @@ final class SasSession {
     }
   }
 
-  /// Un nom tout en minuscules, ou que [PatronymesConnus] refuse (sigle
-  /// clinique, mot d'une lettre) : la mémoire du dossier ne suffit pas à le
-  /// masquer. Elle reprendrait « un petit pain » après « Mme Petit »
-  /// (P2-1279) ou « EVA ».
+  /// Un nom que [PatronymesConnus] refuse (sigle clinique « EVA », mot d'une
+  /// lettre) : la mémoire du dossier ne suffit pas à le masquer.
+  ///
+  /// Un nom écrit tout en minuscules n'est pas vérifié (P2-1605, choix C du
+  /// mainteneur) : il reste masqué comme dans la bibliothèque, au prix du mot
+  /// ordinaire homonyme (« un petit pain » après « Mme Petit »), qui se
+  /// restaure. Une fuite ne se rattrape pas.
   static bool _aVerifier(DetectedEntity e) {
     if (e.type != EntityType.nom) return false;
-    if (e.value == e.value.toLowerCase()) return true;
     try {
       PatronymesConnus([e.value]).vider();
       return false;

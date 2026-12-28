@@ -24,18 +24,34 @@ void main() {
     expect(sas.restore(masque).$1, reprise);
   });
 
-  group('un nom qui est aussi un mot', () {
-    const pieges = 'Il ne faut pas la lever. Il mange un petit pain blanc. '
-        'Le petit dort encore.';
+  group('un nom qui est aussi un mot (P2-1605, choix C du mainteneur)', () {
+    // Aucun verbe de personne connu, ou un déterminant devant : ces formes
+    // partaient en clair avant P2-1605. Le mot ordinaire homonyme est masqué
+    // aussi, c'est le coût accepté (décision 375), et il se restaure.
+    const phrases = [
+      'On a prévenu petit ce matin.',
+      'La chambre de petit est prête.',
+      'Il mange un petit pain blanc.',
+    ];
 
-    for (final nom in ['Petit', 'Blanc', 'Lever']) {
-      test('$nom : les phrases ordinaires restent intactes dans le sas',
-          () async {
+    for (final phrase in phrases) {
+      test('masqué et restauré à l’identique : $phrase', () async {
         final sas = SasSession();
-        await sas.redact('Mme Julie $nom est arrivée.');
-        expect((await sas.redact(pieges)).text, pieges);
+        await sas.redact('Mme Julie Petit est arrivée.');
+        final masque = (await sas.redact(phrase)).text;
+        expect(masque, isNot(contains('petit')));
+        expect(masque, contains('[NOM_'));
+        expect(sas.restore(masque).$1, phrase);
       });
     }
+
+    test('sans personne de ce nom dans la session, le mot reste lisible',
+        () async {
+      final sas = SasSession();
+      await sas.redact('Mme Julie Quorvaux est arrivée.');
+      const texte = 'Il mange un petit pain blanc.';
+      expect((await sas.redact(texte)).text, texte);
+    });
 
     test('repris devant un verbe de personne ou derrière une civilité',
         () async {
