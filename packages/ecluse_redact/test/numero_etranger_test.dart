@@ -9,7 +9,12 @@ void main() {
     'Numero etranger', 'N° étranger', 'N°étranger', 'Numéro d’étranger',
     "Numéro d'étranger", 'Numéro\u00a0étranger', 'numero_etranger',
   ];
-  const valeurs = ['4821735906', 'KQ4821735', '482 173 5906'];
+  const valeurs = [
+    '4821735906',
+    'KQ4821735',
+    '482 173 5906',
+    '566 506 1976', // finit comme une année : pas un montant ici
+  ];
   const tournures = [
     ('', ' : ', ''),
     ('', ' ', '.'),
