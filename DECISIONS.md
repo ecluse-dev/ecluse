@@ -3695,3 +3695,8 @@ restent révisables par le mainteneur.
     5. **Dates de naissance** (P2-1525) : « 12-mars-1950 » derrière son libellé reste en clair, P2-1575. **Titres de séjour** (P2-1510) : P2-1576.
     6. **Dossier en cours dans la démo** (P2-1551) : spec reçue ; ses points marqués M attendent le mainteneur.
     7. **P2-1515 abandonnée** : ajouter des mots au vocabulaire démasque le patronyme qui les précède. **P2-1558** et **P2-1532** : sondes bloquantes, reprises en P2-1578 et P2-1579.
+
+370. **28 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** P2-1540 (#2191) et P2-1564 (#2216).
+    1. **NIR, RPPS, IBAN** écrits avec « espace, tiret, espace » entre leurs groupes : masqués (P2-1540).
+    2. **Sas** : la session suit le numéro du dossier, « Mme Julie Zorbel » et « Julie Zorbel » gardent le même numéro d’un message à l’autre (P2-1564).
+    3. **P2-1568** (#2208) est en conflit avec P2-1540 dans `nir_detector.dart` : à l’agent A de la remettre sur `main`. Sa sonde est « à arbitrer » ; la phrase de `LIMITES.md` qu’elle ajoute promet plus que le code, à corriger dans la même PR.

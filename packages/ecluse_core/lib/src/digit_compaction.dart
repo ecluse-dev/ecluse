@@ -154,7 +154,8 @@ final class DigitCompaction {
   /// ses derniers chiffres sont le début de la date, pas la fin d'un
   /// identifiant (un RPPS suivi d'une date se lisait parfois comme un NIR, un
   /// FINESS suivi d'une date comme un RPPS).
-  List<CompactCandidate> candidates(RegExp pattern) {
+  List<CompactCandidate> candidates(RegExp pattern,
+      {bool tiretsEspaces = false}) {
     final found = <CompactCandidate>[];
     final seen = <(int, int)>{};
     for (final m in pattern.allMatches(compact)) {
@@ -175,6 +176,24 @@ final class DigitCompaction {
       for (final m in pattern.allMatches(texte)) {
         final start = index[m.start];
         final end = index[m.end - 1] + 1;
+        if (seen.add((start, end))) {
+          found.add(CompactCandidate(start, end, m.group(0)!));
+        }
+      }
+    }
+    // P2-1540 : quatrième passage, sur demande du détecteur : « espace, tiret,
+    // espace » entre deux groupes vaut une espace.
+    final sansTirets = tiretsEspaces ? _construitSansTirets() : null;
+    if (sansTirets != null) {
+      final (texte, index) = sansTirets;
+      for (final m in pattern.allMatches(texte)) {
+        final start = index[m.start];
+        final end = index[m.end - 1] + 1;
+        // Deux tirets au moins : « 10001 - 100050 » est une plage.
+        if (_tiretEspace.allMatches(original.substring(start, end)).length <
+            2) {
+          continue;
+        }
         if (seen.add((start, end))) {
           found.add(CompactCandidate(start, end, m.group(0)!));
         }
@@ -222,6 +241,64 @@ final class DigitCompaction {
       i = fin;
     }
     return irregulier ? (String.fromCharCodes(unites), index) : null;
+  }
+
+  /// Un trait d'union ou un tiret demi-cadratin qu'un blanc touche, jamais à
+  /// cheval sur une fin de ligne. Les regards de part et d'autre gardent la
+  /// recherche linéaire sur une longue suite de blancs.
+  static final RegExp _tiretEspace =
+      RegExp('(?<=$_classeBlancs)[\\-\\u2011\\u2013]'
+          '|[\\-\\u2011\\u2013](?=$_classeBlancs)');
+
+  static const _classeBlancs = '[ \\t\\u00A0\\u2000-\\u200A\\u202F\\u3000]';
+
+  static final RegExp _unBlanc = RegExp(_classeBlancs);
+
+  static const _tirets = {'-', '\u2011', '\u2013'};
+
+  /// Texte où chaque blanc ou « espace, tiret, espace » entre deux chiffres
+  /// devient une seule espace, avec la position d'origine de chaque caractère ;
+  /// `null` si le texte ne porte aucun tiret espacé.
+  (String, List<int>)? _construitSansTirets() {
+    if (!_tiretEspace.hasMatch(original)) return null;
+    final unites = <int>[];
+    final index = <int>[];
+    var i = 0;
+    int apresBlancs(int j) {
+      while (
+          j < original.length && _unBlanc.matchAsPrefix(original, j) != null) {
+        j++;
+      }
+      return j;
+    }
+
+    while (i < original.length) {
+      var fin = apresBlancs(i);
+      if (fin < original.length && _tirets.contains(original[fin])) {
+        final apres = apresBlancs(fin + 1);
+        // Un tiret sans aucun blanc ne compte pas.
+        fin = fin > i || apres > fin + 1 ? apres : i;
+      } else {
+        fin = i;
+        while (fin < original.length && _whitespace.contains(original[fin])) {
+          fin++;
+        }
+      }
+      if (fin > i && _digitBehind(unites) && _digitAhead(original, fin)) {
+        unites.add(0x20);
+        index.add(i);
+        i = fin;
+        continue;
+      }
+      // La suite est recopiée d'un bloc : la relire à chaque blanc serait
+      // quadratique.
+      do {
+        unites.add(original.codeUnitAt(i));
+        index.add(i);
+        i++;
+      } while (i < fin);
+    }
+    return (String.fromCharCodes(unites), index);
   }
 
   /// Date en chiffres à année sur quatre chiffres : `12/03/2024`,

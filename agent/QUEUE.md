@@ -1605,7 +1605,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1537 | spec | Dossier : « Mme Julie Zorbel » et « Julie Zorbel » sont la même personne (décision 361) | - | fusionnée |
 | P2-1538 | mesure | Démo : ce que gagnerait un dossier entre deux envois (décision 361) | - | fusionnée |
 | P2-1539 | code | Fuite, PRIORITAIRE : un NIR sans sa clé, derrière « NIR : » (décision 363) | - | fusionnée |
-| P2-1540 | code | NIR, RPPS, IBAN : « espace, tiret, espace » entre les groupes (décision 363) | P2-1539 | à faire |
+| P2-1540 | code | NIR, RPPS, IBAN : « espace, tiret, espace » entre les groupes (décision 363) | P2-1539 | fusionnée |
 | P2-1541 | code | NIR à clé fausse par paires ou chiffre par chiffre, derrière un libellé (décision 363) | P2-1539 | reportée (sonde bloquante, reprise en P2-1568) |
 | P2-1542 | code | FINESS, ADELI, SIREN, SIRET : points et tirets derrière un libellé (décision 363) | - | fusionnée |
 | P2-1543 | code | Fuite : « DURAND⏎Julie » au milieu d’un tableau PDF (décision 363) | P2-1511 | fusionnée |
@@ -1629,7 +1629,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1561 | code | Démo : fournir la liste des personnes connues (accord du mainteneur, décision 367) | - | à faire |
 | P2-1562 | mesure | Liste des personnes connues : ce qu’elle laisse passer quand elle est imparfaite (décision 367) | - | fusionnée |
 | P2-1563 | code | Dossier : des segments identiques passent avant l’ambiguïté (décision 367) | - | PR ouverte |
-| P2-1564 | code | Sas : la session suit les numéros du dossier pour une même personne (décision 367) | - | à faire |
+| P2-1564 | code | Sas : la session suit les numéros du dossier pour une même personne (décision 367) | - | fusionnée |
 | P2-1565 | mesure | Noms à apostrophe : « N’Diaye », « M’Barek » (décision 367) | - | à faire |
 | P2-1566 | mesure | Dossier : la garde de P2-1279 appliquée aux patronymes appris en minuscules (décision 367) | - | fusionnée |
 | P2-1567 | spec | Dossier : les surnoms donnés à côté du nom (décision 367) | - | fusionnée |
