@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1594, P2-1608, P2-1610, P2-1609, P2-1611
-NOTE DU PILOTE (décision 377) : Ton arrêt sur P2-1610 était juste : les fiches P2-1610 et P2-1611 nomment maintenant `introducteur_nom_detector.dart`. Reprends P2-1610 avec ton essai, test compris.
+LOT : P2-1622, P2-1623, P2-1594, P2-1608, P2-1610, P2-1609, P2-1611
+NOTE DU PILOTE (décision 378) : Tes cinq tâches sont en PR ouverte et attendent leur sonde : deux mesures en attendant. #2267 (P2-1609) : la sonde trouve jusqu’à 10 sur 10 listes lettrées qui ne commencent pas à « A. » masquées à tort ; à corriger sur la PR.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1616, P2-1605, P2-1617, P2-1613, P2-1614
-NOTE DU PILOTE (décision 377) : Ta revue P2-1607 est fusionnée et sert de base. **P2-1616 d’abord**, puis P2-1617 à P2-1621 dans l’ordre : la présentation est décrite par `agent/specs/P2-1615.md`, choisie par le mainteneur. #2261 sera relue à la prochaine décision.
+LOT : P2-1616, P2-1617, P2-1613, P2-1614
+NOTE DU PILOTE (décision 378) : P2-1605 est fusionnée ; ton arrêt sur le test contraire était juste. **P2-1616 d’abord**, puis P2-1617 à P2-1621 dans l’ordre.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1595, P2-1596, P2-1592, P2-1534, P2-1450
-NOTE DU PILOTE (décision 376) : #2250 : « Compte » seul dépasse le budget sur trois sondes ; garde le BIC, retire « Compte » ou resserre-le. #2251 : le « Fini quand » (familles sous 10 %) n’est pas tenu.
+LOT : P2-1534, P2-1450, P2-1595, P2-1596, P2-1592
+NOTE DU PILOTE (décision 378) : #2241 (P2-1592) : la ligne « un numéro réparti en cellules d’une colonne Téléphone reste masqué » du « Fini quand » n’est pas tenue (« 06/12⇥05/04⇥08h » derrière « Portable » part en clair). Garde masqué ce qui suit un libellé de téléphone, ou abandonne. #2250 et #2251 : budget de 10 % non tenu.
 NOTE DU PILOTE (décision 361) : #2135 (P2-1448) passe à la décision 362, avec les mois retirés par le pilote.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.

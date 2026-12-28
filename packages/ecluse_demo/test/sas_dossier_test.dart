@@ -45,10 +45,14 @@ void main() {
     expect(restaure(sortie), suite);
   });
 
-  test('« un petit pain » reste lisible après un nom seul appris', () async {
+  test('« un petit pain » est masqué après un nom appris, et se restaure',
+      () async {
+    // P2-1605, choix C du mainteneur : le mot homonyme est le coût accepté.
     await masque('J’ajoute que M. Petit a chuté.');
     const texte = 'Il mange un petit pain.';
-    expect(await masque(texte), texte);
+    final sortie = await masque(texte);
+    expect(sortie, isNot(contains('petit')));
+    expect(restaure(sortie), texte);
   });
 
   test('un texte refusé n’apprend rien au dossier de la session', () async {

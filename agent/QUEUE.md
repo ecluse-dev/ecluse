@@ -1669,7 +1669,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | fusionnée |
 | P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | fusionnée |
 | P2-1604 | mesure | Modèle local : la mesure du pilote dans le dépôt, sous `bench/` (accord du mainteneur, décision 375) | - | à faire |
-| P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | à faire |
+| P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | fusionnée |
 | P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | à faire |
 | P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | fusionnée |
 | P2-1608 | code | « Patient : J. Nom » : l’initiale et le nom derrière un rôle de la personne (mesure P2-1600) | - | à faire |
@@ -1686,6 +1686,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1619 | code | Page de la démo, étape 4 : vérifier avant d’envoyer, sans jamais retirer un masquage | P2-1618 | à faire |
 | P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | à faire |
 | P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | à faire |
+| P2-1622 | mesure | « Rôle : J. Nom » hors de la liste de P2-1608 : autres rôles, sans deux-points, en cellule de tableau | - | à faire |
+| P2-1623 | mesure | Patronyme seul derrière un lit, un box, un numéro de dossier ou de séjour | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -9543,3 +9545,11 @@ Agent D. § 5 de la spec ; défaut G2 de P2-1607. Accord du mainteneur (13 h 41)
 ### P2-1621 (décision 377)
 
 Agent D. § 3 et 6 de la spec ; défauts G4, G5, G8, G9, D5 et les textes cités par `agent/specs/P2-1607.md`. Présentation décrite par `agent/specs/P2-1615.md` (maquette retenue par le mainteneur). Fichiers prévus : `packages/ecluse_demo/web/index.html` et les tests de la page sous `packages/ecluse_demo/test/` (ceux que le changement touche, et un nouveau). Ne livre que cette part ; la page reste utilisable. Aucune police ni image ajoutée, aucune requête hors du serveur local, aucune valeur dans un journal. Mesures à 1280 × 800 et 390 × 844, dites dans la PR. **Fini quand** : hors de la section repliée « Pour les développeurs », la page ne contient ni « LLM », « prompt », « jeton », « NIR », « RPPS », « AIPD », ni nom de fichier du dépôt, de fonction, commit ou graine (test sur le texte visible) ; la phrase de dépôt, le sélecteur et le refus citent les mêmes extensions ; exports, journal et mesures sont repliés après la réponse ; la phrase des limites du § 3 est toujours visible.
+
+### P2-1622 (décision 378)
+
+Agent A. P2-1608 (#2264) lit « X. Nom » derrière une liste fermée de rôles, deux-points exigé, en tête de ligne. Mesurer sur `main` ce qui reste en clair hors de cette forme : trente autres rôles du soin, du social, du droit et des ressources humaines (« Personne de confiance », « Médecin traitant », « Représentant légal », « Aidant », « Conjoint », « Candidat », « Agent »…), le champ sans deux-points, derrière une tabulation, en cellule d’un tableau. Ne rien corriger. Noms et phrases inventés, écrits avant toute mesure ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact`, seul et avec un `Dossier`), avec la commande et la graine. Deux fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1622.md` donne, par forme, les noms en clair sur 200 (patronymes inventés et patronymes qui sont des mots) et le coût d’une lecture plus large sur 200 témoins écrits d’avance (« Service : A. Urgences », « Objet : B. Travaux »).
+
+### P2-1623 (décision 378)
+
+Agent A. Suite de `agent/specs/P2-1601.md` (chambre et heure de relève). Mesurer sur `main` le patronyme seul, sans civilité ni prénom, derrière d’autres repères d’une transmission : « Lit 3 Zelgof », « Box 2 : Zelgof », « Dossier 24-118 Zelgof », « Séjour n° 4521 : Zelgof », « UF 12 Zelgof », avec les huit suites de la mesure. Ne rien corriger. Noms et phrases inventés, écrits avant toute mesure ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact`, seul et avec un `Dossier`), avec la commande et la graine. Deux fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1623.md` donne, par repère et par suite, les noms en clair sur 200 et, pour une lecture plus large, les témoins masqués sur 200 mots ordinaires à capitale (ceux de P2-1601 et 50 nouveaux).
