@@ -1,10 +1,14 @@
 // Fichier fabriqué par `tools/generer_vocabulaire_courant.py` :
 // ne pas modifier à la main.
+// Seule exception (P2-1515) : la lecture de [vocabulaireEcrit] ci-dessous.
+
+import 'vocabulaire_ecrit.dart';
 
 /// Mots ordinaires du français, minuscules sans accent, absents des fichiers
 /// des noms et des prénoms de l'Insee (décision 318). Une règle qui masque le
 /// mot suivant (« la famille x ») les laisse lisibles.
 final Set<String> vocabulaireCourant = {
+  ...vocabulaireEcrit,
   ...('aaaa abaisse abandonne abandonnee abandonner abattue abattues abattus '
           'abces abcese abceses abcess abdomen abimee abimees abimes ablation abonne '
           'abonnee abonnees abonnes abrege abregee abregees abreges abreviation '

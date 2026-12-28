@@ -7483,3 +7483,9 @@ en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
 cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
 ne lit pas encore ce champ.
+
+**Vocabulaire courant écrit à la main (P2-1515, décision 359).** Quatorze mots (« amicalement », « bisous »,
+« ergothérapie », « urgent », « vacante »…) sont lus comme courants, depuis `vocabulaire_ecrit.dart` : derrière « la
+famille », « née » ou « La petite », ils restent lisibles. Aucun n'est une clé ni une partie de clé des fichiers de
+l'Insee. **En contrepartie**, une personne dont le nom absent de l'Insee serait l'un de ces mots n'est plus masquée
+à ces places.
