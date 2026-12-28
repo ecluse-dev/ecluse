@@ -1681,7 +1681,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1614 | code | Démo : le compte « écarté » de la liste ne mêle plus les numéros et les mots refusés (mesure P2-1602) | P2-1613 | à faire |
 | P2-1615 | spec | Page de la démo : la maquette retenue par le mainteneur, « piste C, le sas » (écrite par le pilote) | - | fusionnée |
 | P2-1616 | code | Page de la démo, étape 1 : l’ouverture en trois colonnes, les couleurs, le bouton dans le premier écran | - | fusionnée |
-| P2-1617 | code | Page de la démo, étape 2 : « Ce qui reste ici » et « Ce qui part » | P2-1616 | à faire |
+| P2-1617 | code | Page de la démo, étape 2 : « Ce qui reste ici » et « Ce qui part » | P2-1616 | fusionnée |
 | P2-1618 | code | Page de la démo, étape 3 : la réponse dans l’écran, le refus à côté du geste | P2-1617 | à faire |
 | P2-1619 | code | Page de la démo, étape 4 : vérifier avant d’envoyer, sans jamais retirer un masquage | P2-1618 | à faire |
 | P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | à faire |
@@ -1693,8 +1693,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1626 | code | « Box », « Séjour n° », « Dossier N » et « UF N » lus comme la chambre (mesure P2-1623) | P2-1611 | à faire |
 | P2-1627 | mesure | RPPS : les écritures que le détecteur ne lit pas | - | fusionnée |
 | P2-1628 | mesure | Cartes, comptes, pièces d’identité, adresses IP : la fuite d’ensemble aujourd’hui | - | fusionnée |
-| P2-1629 | mesure | Démo : aucune valeur dans un journal, une exception ou une réponse d’erreur, après les changements du 28 décembre | - | à faire |
-| P2-1630 | mesure | PDF : où en sont les refus et les fuites sur les listes et les plannings, sur `main` | - | à faire |
+| P2-1629 | mesure | Démo : aucune valeur dans un journal, une exception ou une réponse d’erreur, après les changements du 28 décembre | - | fusionnée |
+| P2-1630 | mesure | PDF : où en sont les refus et les fuites sur les listes et les plannings, sur `main` | - | fusionnée |
 | P2-1631 | mesure | Heures (masquage étendu) : d’où viennent les 6 % de faux positifs | - | fusionnée |
 | P2-1632 | mesure | Noms à particule écrits en minuscules : « de la tour », « le goff », « van hove » | - | fusionnée |
 | P2-1633 | spec | `LIMITES.md` : un résumé à jour en tête, pour quelqu’un qui n’a pas le dépôt | - | fusionnée |
@@ -1704,6 +1704,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1637 | code | BIC écrit en minuscules derrière « BIC », « SWIFT » ou « Code BIC » (mesure P2-1628) | - | à faire |
 | P2-1638 | code | « Son BIC », « Son Compte », « Son RIB » ne sont pas des noms (mesure P2-1628) | - | à faire |
 | P2-1639 | code | Dossier : reprendre « particule + Nom » d’une personne déjà masquée (mesure P2-1632) | - | à faire |
+| P2-1640 | code | Fuite : PDF de plusieurs pages, des cases de naissance vides laissent les autres dates en clair (mesure P2-1630) | - | à faire |
+| P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | P2-1640 | à faire |
+| P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -9633,3 +9636,15 @@ Agent E. Fiche 1 de `agent/specs/P2-1628.md`. Citer d’abord la règle en cause
 ### P2-1639 (décision 381)
 
 Agent E. Fiche 1 de `agent/specs/P2-1632.md`. Fichiers prévus : `dossier.dart`, `ecluse.dart` (deuxième passe), un test, `LIMITES.md`. **Fini quand**, sur le script de la mesure : chemin `dossier`, casse de titre et capitales, 18 en clair au plus sur 200 pour les dix particules ; témoins `dossier` 28 au plus ; « la tour de contrôle » reste lisible. Les minuscules ne sont pas demandées ici. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1640 (décision 382)
+
+Agent C. **En premier.** § 4 de `agent/specs/P2-1630.md` : sur vingt listes de 70 personnes dont une case de naissance sur quatre est vide, 414 dates de naissance sur 1 009 partent en clair sur `main`. Cause probable, non vérifiée : `_tableGoesOn` sépare les pages quand une case manque à la jointure, et l’en-tête est perdu ; la vérifier d’abord. Fichiers prévus : `packages/ecluse_ingest/lib/src/pdf/pdf_guard.dart`, un test, `LIMITES.md`. **Fini quand** : 0 date en clair sur les vingt listes (lues, ou refusées avec leur motif) ; aucun refus sur les vingt témoins ; les quarante listes du § 1 inchangées. Dans le doute, refuser. 0 nom, matricule ou date démasqué à la garde de couverture et sur les textes aléatoires ; témoin `--n 480 --seed 42` à 0 ; sonde sans défaut bloquant avant fusion.
+
+### P2-1641 (décision 382)
+
+Agent C. Fiche 2 de `agent/specs/P2-1630.md`, § 3. Fichiers prévus : `normalisation_du_texte.dart`, un test, `LIMITES.md`. **Fini quand** : 0 date en clair sur les pieds de page « 1 », « 12 », « 1/2 », « 8 résidents », avec tabulation, point-virgule et barre ; les identifiants coupés en fin de ligne restent masqués. 0 nom, matricule ou date démasqué à la garde de couverture et sur les textes aléatoires ; témoin `--n 480 --seed 42` à 0 ; sonde sans défaut bloquant avant fusion.
+
+### P2-1642 (décision 382)
+
+Agent C. P2-1578 est abandonnée (#2242 fermée) : sa dernière sonde trouvait un nom masqué sur `main` qui partait en clair (patronyme « Ben Saïd », suites du type « RoseAB »). La mesure P2-1630 montre pourtant son gain : 1 nom et 19 matricules en clair sur trente plannings, 0 et 1 avec elle. Repartir de la branche de #2242, corriger ce cas d’abord, avec un test qui échoue avant. Fichiers prévus : `pdf_graphics_source.dart`, un test, `LIMITES.md`. **Fini quand** : sur les trente plannings des deux graines de la mesure, au plus 1 matricule et 0 nom en clair ; les phrases de la sonde de #2242 sans rien de moins masqué que sur `main` ; aucun document accepté sur `main` n’est refusé. 0 nom, matricule ou date démasqué à la garde de couverture et sur les textes aléatoires ; témoin `--n 480 --seed 42` à 0 ; sonde sans défaut bloquant avant fusion.

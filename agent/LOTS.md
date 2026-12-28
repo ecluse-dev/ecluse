@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1597, P2-1629, P2-1630, P2-1598
-NOTE DU PILOTE (décision 381) : P2-1578 est abandonnée (un nom masqué sur `main` partait en clair) ; #2242 fermée ; P2-1584 reportée. P2-1628 fusionnée.
+LOT : P2-1640, P2-1598, P2-1597, P2-1641, P2-1642
+NOTE DU PILOTE (décision 382) : **P2-1640 d’abord : ta mesure P2-1630 a trouvé une vraie fuite** (414 dates de naissance sur 1 009). P2-1642 reprend P2-1578, que ta mesure réhabilite. #2255 : toujours une sonde bloquante.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1617, P2-1613, P2-1618, P2-1614
-NOTE DU PILOTE (décision 379) : **P2-1616 est fusionnée : la page ouvre sur la saisie, fidèle à la maquette.** P2-1617 maintenant. #2274 : sonde bloquante à corriger (liste sans en-tête, en-têtes en NFD).
+LOT : P2-1618, P2-1613, P2-1619, P2-1614
+NOTE DU PILOTE (décision 382) : **P2-1617 est fusionnée : la colonne du sas liste ce qui reste, la troisième montre ce qui part.** P2-1618 maintenant (réponse dans l’écran, refus à côté du geste).
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
