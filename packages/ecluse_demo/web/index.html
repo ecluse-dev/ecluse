@@ -2192,8 +2192,16 @@
   }
 
   // Option « date + âge » (P2-488) : transmise seulement si la case est cochée.
+  // Texte du dernier PDF déposé, tel qu'il a été lu (P2-1582) : tant que le
+  // champ le porte, un tableau refusé appelle un autre conseil.
+  let texteDuPdf = null;
+
+  // Partent aussi : la case « date + âge » et l'origine « pdf ».
   function optionDates() {
-    return document.getElementById('dates-toggle').checked ? { datesDeduites: true } : {};
+    const depuisPdf = texteDuPdf !== null &&
+      document.getElementById('free-text').value === texteDuPdf;
+    return { ...(document.getElementById('dates-toggle').checked ? { datesDeduites: true } : {}),
+      ...(depuisPdf ? { origine: 'pdf' } : {}) };
   }
 
   // Cases du masquage étendu (P2-1037) et liste des personnes connues
@@ -2854,6 +2862,7 @@
       formatDepose = data.format;
       ajusteColonnes(document.getElementById('free-text'));
       invalideApercuTexteRemplace();
+      texteDuPdf = data.format === 'pdf' ? document.getElementById('free-text').value : null;
       document.getElementById('dropzone-filename').textContent =
         `Fichier chargé : ${file.name}`;
       afficheAvertissementsIngestion(data.avertissements);
