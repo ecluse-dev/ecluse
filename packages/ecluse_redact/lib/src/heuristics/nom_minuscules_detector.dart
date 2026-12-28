@@ -1675,29 +1675,36 @@ final class NomMinusculesDetector implements EntityDetector {
     final fin = debut + queue.trimRight().length;
     final commence = fin - second.length;
     final ouvre = queue.lastIndexOf(premier, commence - debut - 1) + debut;
-    // Un prénom connu est déjà lu (« [prénom] nom ») : seul le reste encore
-    // en clair s'ajoute.
-    var reste = ouvre;
-    for (final e in lus) {
-      if (e.start < fin && e.end > reste) {
-        if (e.start > reste) return lus;
-        reste = e.end;
+    // Un des deux mots peut être déjà lu : un prénom connu (« [prénom] nom »)
+    // ou un nom de la liste, en tête comme en fin (sonde de P2-1606 : s'arrêter
+    // là laissait l'autre en clair). Chaque portion restée en clair s'ajoute.
+    final ajouts = <DetectedEntity>[];
+    void ajoute(int de, int a) {
+      while (de < a && text[de].trim().isEmpty) {
+        de++;
       }
-    }
-    while (reste < fin && text[reste].trim().isEmpty) {
-      reste++;
-    }
-    if (reste >= fin) return lus;
-    return [
-      ...lus,
-      DetectedEntity(
+      while (a > de && text[a - 1].trim().isEmpty) {
+        a--;
+      }
+      if (de >= a) return;
+      ajouts.add(DetectedEntity(
         type: EntityType.nom,
-        start: reste,
-        end: fin,
-        value: text.substring(reste, fin),
+        start: de,
+        end: a,
+        value: text.substring(de, a),
         confidence: 0.5,
-      ),
-    ]..sort((a, b) => a.start - b.start);
+      ));
+    }
+
+    var reste = ouvre;
+    for (final e in [...lus]..sort((a, b) => a.start - b.start)) {
+      if (e.start >= fin || e.end <= reste) continue;
+      ajoute(reste, e.start);
+      reste = e.end;
+    }
+    ajoute(reste, fin);
+    if (ajouts.isEmpty) return lus;
+    return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
   /// « bon courage », « bon weekend » : un souhait, pas une signature. Ces

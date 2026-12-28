@@ -139,6 +139,52 @@ void main() {
     });
   });
 
+  group(
+      'signature en minuscules : la reprise d\'un mot ne découvre pas '
+      'l\'autre (sonde de P2-1606)', () {
+    Future<String> masque(String texte, List<String> noms) async =>
+        (await Ecluse.redact(texte,
+                dossier: Dossier(patronymesConnus: PatronymesConnus(noms))))
+            .maskedText;
+
+    for (final (texte, noms) in [
+      ('voici le compte rendu.\ncordialement,\nzorbanec quorvaux', 'Quorvaux'),
+      ('à demain.\ncordialement,\nquorvaux zorbanec', 'Zorbanec'),
+      ('Merci.\r\nCordialement,\r\ntassvel quorvaux\r\n', 'Quorvaux'),
+      ('Bien cordialement\n\n  tassvel marchand', 'Marchand'),
+      ('cordialement,\nzorbanec\u00a0quorvaux', 'Quorvaux'),
+      ('cordialement,\nle-goff quorvaux', 'Quorvaux'),
+      ('cordialement,\neva quorvaux', 'Eva Quorvaux'),
+      ('cordialement,\nzorbanec quorvaux', 'Zorbanec Quorvaux'),
+    ]) {
+      test('les deux mots masqués : ${jsonEncode(texte)}', () async {
+        final sortie = await masque(texte, [noms]);
+        for (final mot in [
+          'zorbanec', 'quorvaux', 'tassvel', 'marchand', 'le-goff', 'eva', //
+        ]) {
+          expect(sortie, isNot(contains(mot)));
+        }
+      });
+    }
+
+    test('même dossier, patronyme établi par une pièce précédente', () async {
+      final d = Dossier();
+      await Ecluse.redact('M. Quorvaux est venu.', dossier: d);
+      final r =
+          await Ecluse.redact('cordialement,\nzorbanec quorvaux', dossier: d);
+      expect(r.maskedText, isNot(contains('zorbanec')));
+      expect(r.maskedText, isNot(contains('quorvaux')));
+      expect(d.restore(r.maskedText), 'cordialement,\nzorbanec quorvaux');
+    });
+
+    test('un souhait ou un mot courant reste lisible', () async {
+      for (final ligne in ['bonne journée', 'affaire suivre']) {
+        expect(await masque('cordialement,\n$ligne', ['Quorvaux']),
+            'cordialement,\n$ligne');
+      }
+    });
+  });
+
   group('limites assumées (LIMITES.md § 8), figées ici', () {
     test('un nom à particule de la liste est cherché en entier (P2-1063)',
         () async {
