@@ -199,4 +199,83 @@ void main() {
         'naissance\t\t\t\t\n'
         'Gauvoni\t11/04/1961\t\t102\tDr Quorvaux',
   );
+
+  // Sonde de #2255 : des formes de date que la garde ne lisait pas passaient
+  // sur une rangée décalée ou hors tableau.
+  for (final date in const [
+    '11 avril 1961',
+    '11 04 1961',
+    '11041961',
+    '11 / 04 / 1961',
+    '11‑04‑1961',
+    '11–04–1961',
+    '11-avril-1961',
+    '1er avril 1961',
+    '11 avr. 61',
+    '11\u00A0avril\u00A01961',
+    '11 / 04/1961',
+    '11. 04. 1961',
+    '11／04／1961',
+    'le 11 avril 1961',
+    '11 AVRIL 1961',
+    'onze avril 1961',
+    '110461',
+  ]) {
+    refuse(
+      'en-tête coupé, « $date » dans une autre colonne',
+      '$coupe$rangee'
+          'Gauvoni\tNadia\t102\t$date\tDr Quorvaux',
+    );
+    refuse(
+      'en-tête coupé, « $date » sur une page sans en-tête',
+      '$coupe$rangee\n'
+          'Liste (suite)\n'
+          'Gauvoni\tNadia\t$date\t102\tDr Quorvaux',
+    );
+    refuse(
+      'en-tête coupé, « $date » hors tableau',
+      '$coupe$rangee\n'
+          'Gauvoni Nadia\t$date',
+    );
+  }
+  refuse(
+    'en-tête coupé, date à retour chariot au milieu de la ligne',
+    '$coupe$rangee'
+        'Gauvoni\tNadia\t11/04/1961\r\t102\tDr Quorvaux',
+  );
+  refuse(
+    'en-tête coupé, date éclatée sur trois cellules',
+    '$coupe$rangee'
+        'Gauvoni\tNadia\t\t11\t04\t1961',
+  );
+  refuse(
+    'en-tête coupé, colonne « Dâte de » avant « Date de » : la détection '
+        'masque la première',
+    'Nom\tDâte de\tDate de \t\t\n'
+        'naissance\t\t\t\tChambre\n'
+        'Gauvoni\t\t11/04/1961\t102\tDr Quorvaux',
+  );
+  lu(
+    'en-tête coupé, fins de ligne Windows, matricule, titre de page sans date',
+    'Liste des résidents\r\n'
+        'Nom\tPrénom\tDate de \t\t\r\n'
+        'naissance\t\t\tMatricule\tChambre\r\n'
+        'Tassvaux\tKarim\t11/08/1961\tA19262\t101\r\n',
+  );
+  lu(
+    'en-tête coupé sans aucune rangée, pied daté : lu comme avant',
+    '$coupe\nFait à Dole, le 12/03/2026',
+  );
+  refuse(
+    'en-tête coupé, précédé d\'un autre que la détection lirait par virgules',
+    'Réf,Date de,\n'
+        'x,naissance\n'
+        '$coupe$rangee',
+  );
+  refuse(
+    'en-tête coupé, précédé d\'un autre à point-virgule',
+    'a\tDate de\tb;c\n'
+        'naissance\tx\n'
+        '$coupe$rangee',
+  );
 }

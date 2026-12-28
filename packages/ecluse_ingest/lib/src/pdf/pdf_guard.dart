@@ -403,18 +403,36 @@ const Map<String, String> _entetesCoupes = {
   'date': 'denaissance',
 };
 
+/// La clé que la détection calcule pour ces cellules (`_normalise`,
+/// `tableau_csv.dart`) : « Dâte de » désigne sa colonne à elle aussi.
+String _cleCoupee(String cellule) => cellule
+    .toLowerCase()
+    .replaceAll(RegExp('[àâä]'), 'a')
+    .replaceAll(RegExp('[éèêë]'), 'e')
+    .replaceAll(RegExp('[îï]'), 'i')
+    .replaceAll(RegExp('[ôö]'), 'o')
+    .replaceAll(RegExp('[ùûü]'), 'u')
+    .replaceAll('ç', 'c')
+    .replaceAll(RegExp('[^a-z]'), '');
+
 /// Colonne de naissance d'un en-tête coupé sur [haut] et [bas], ou -1. Un
 /// guillemet ou un point-virgule fait lire ces lignes autrement à la détection :
 /// elles ne sont alors pas reconnues ici.
 int _colonneCoupee(String haut, String bas) {
-  if (!haut.contains('\t') || haut.length > 400 || bas.length > 400) return -1;
   final lignes = '$haut$bas';
   if (lignes.contains('"') || lignes.contains(';')) return -1;
   if (_dateDansUneLigne.hasMatch(lignes)) return -1;
-  final titres = [for (final c in haut.split('\t')) _cleDeColonne(c)];
+  return _rangCoupe(haut, bas, '\t');
+}
+
+int _rangCoupe(String haut, String bas, String separateur) {
+  if (!haut.contains(separateur) || haut.length > 400 || bas.length > 400) {
+    return -1;
+  }
+  final titres = [for (final c in haut.split(separateur)) _cleCoupee(c)];
   final i = titres.indexWhere(_entetesCoupes.containsKey);
   if (i < 0) return -1;
-  final suite = bas.split('\t').map(_cleDeColonne);
+  final suite = bas.split(separateur).map(_cleCoupee);
   return suite.contains(_entetesCoupes[titres[i]]) ? i : -1;
 }
 
@@ -424,53 +442,10 @@ int _colonneCoupee(String haut, String bas) {
 /// que lui : sinon la date reste en clair. Un navigateur soude les dernières
 /// cellules de l'en-tête à l'impression. Seules les rangées d'au moins trois
 /// cellules comptent : en dessous, c'est un formulaire « libellé, valeur ».
-///
-/// P2-1597 : sous un en-tête coupé en deux lignes (LibreOffice), la détection
-/// masque la colonne du haut tant que les lignes restent tabulées. La rangée
-/// n'est couverte que si sa seule date est dans cette colonne, et toute autre
-/// ligne datée qui suit, même après une ligne vide, fait refuser.
-bool _dateHorsColonneDeNaissance(String text) {
+bool _colonneNonCouvrante(String text) {
   List<String>? entete;
   var colonne = -1;
-  // P2-1597 : une fois un en-tête coupé vu, seule sa colonne couvre, jusqu'à la
-  // fin du document. [largeur] vaut 0 quand le tableau n'est plus tenu ouvert.
-  var coupe = false;
-  var largeur = 0;
-  final lignes = text.split('\n');
-  for (var n = 0; n < lignes.length; n++) {
-    final ligne = lignes[n];
-    final haut =
-        n + 1 < lignes.length ? _colonneCoupee(ligne, lignes[n + 1]) : -1;
-    if (haut >= 0) {
-      // Un second en-tête à une autre place, tableau encore ouvert : la
-      // détection garde la première colonne.
-      if (largeur == 0) {
-        colonne = haut;
-        largeur = ligne.split('\t').length;
-      } else if (haut != colonne) {
-        colonne = -1;
-      }
-      coupe = true;
-      n++;
-      continue;
-    }
-    if (coupe) {
-      final cellules = ligne.split('\t');
-      // La détection referme le tableau sur une ligne d'une seule cellule (une
-      // ligne vide, une page suivante sans en-tête), et lit autrement une ligne
-      // à guillemet : plus rien n'est alors couvert.
-      if (cellules.length < 2 || ligne.contains('"')) largeur = 0;
-      if (!_dateDansUneLigne.hasMatch(ligne)) continue;
-      final couverte = colonne >= 0 &&
-          cellules.length == largeur &&
-          colonne < cellules.length &&
-          (cellules[colonne].trim().isEmpty ||
-              _dateSeule.hasMatch(cellules[colonne])) &&
-          _dateDansUneLigne.allMatches(ligne).length ==
-              _dateDansUneLigne.allMatches(cellules[colonne]).length;
-      if (!couverte) return true;
-      continue;
-    }
+  for (final ligne in text.split('\n')) {
     if (ligne.trim().isEmpty) {
       entete = null;
       continue;
@@ -497,6 +472,91 @@ bool _dateHorsColonneDeNaissance(String text) {
   }
   return false;
 }
+
+/// P2-1597 : sous un en-tête coupé en deux lignes (LibreOffice), la détection
+/// masque la colonne du haut, et [_colonneNonCouvrante] refusait à tort. Le
+/// refus n'est levé que si chaque ligne du document est prouvée sans date
+/// possible hors de cette colonne : une liste de formes de dates à refuser en
+/// oublie toujours une (sonde de #2255), on liste donc ce qui est admis.
+bool _prouveeSousEnteteCoupe(String text) {
+  final lignes = [
+    for (final l in text.split('\n'))
+      l.endsWith('\r') ? l.substring(0, l.length - 1) : l,
+  ];
+  int? colonne;
+  var largeur = 0;
+  var ouvert = false;
+  for (var n = 0; n < lignes.length; n++) {
+    final ligne = lignes[n];
+    if (ligne.contains('\r')) return false;
+    final cellules = ligne.split('\t');
+    final haut =
+        n + 1 < lignes.length ? _colonneCoupee(ligne, lignes[n + 1]) : -1;
+    if (haut >= 0) {
+      // Tous les en-têtes coupés doivent désigner la même colonne.
+      if (colonne != null && (haut != colonne || cellules.length != largeur)) {
+        return false;
+      }
+      colonne = haut;
+      largeur = cellules.length;
+      ouvert = true;
+      if (!_sansDatePossible(cellules) ||
+          !_sansDatePossible(lignes[n + 1].split('\t'))) {
+        return false;
+      }
+      n++;
+      continue;
+    }
+    // Un en-tête coupé que la détection lirait autrement (autre séparateur,
+    // guillemet, date) lui ferait masquer une autre colonne jusqu'au bout du
+    // tableau.
+    if (n + 1 < lignes.length &&
+        const [';', '\t', '|', ',']
+            .any((s) => _rangCoupe(ligne, lignes[n + 1], s) >= 0)) {
+      return false;
+    }
+    // La détection referme le tableau sur une ligne d'une seule cellule, et
+    // lit autrement une ligne à guillemet : plus rien n'est alors couvert.
+    if (cellules.length < 2 || ligne.contains('"')) ouvert = false;
+    if (ouvert && cellules.length == largeur && colonne! < largeur) {
+      final date = cellules[colonne];
+      if (date.trim().isEmpty || _dateSeule.hasMatch(date)) {
+        cellules.removeAt(colonne);
+      }
+    }
+    if (!_sansDatePossible(cellules)) return false;
+  }
+  return colonne != null;
+}
+
+/// Vrai si ces cellules ne peuvent pas porter une date de naissance : au plus
+/// un nombre de cinq chiffres ou moins par cellule (chambre, matricule), deux
+/// par ligne, et jamais avec un nom de mois.
+bool _sansDatePossible(List<String> cellules) {
+  var total = 0;
+  var mois = false;
+  for (final cellule in cellules) {
+    final nombres = _nombre.allMatches(cellule).toList();
+    if (nombres.length > 1) return false;
+    if (nombres.any((m) => m[0]!.length > 5)) return false;
+    total += nombres.length;
+    mois = mois || _nomDeMois.hasMatch(cellule);
+  }
+  return total == 0 || total <= 2 && !mois;
+}
+
+/// Une suite de chiffres, de toute écriture (pleine chasse comprise).
+final RegExp _nombre = RegExp(r'\p{Nd}+', unicode: true);
+
+final RegExp _nomDeMois = RegExp(
+    r'(?<!\p{L})(?:janv(?:ier)?|f[ée]vr?(?:ier)?|mars|avr(?:il)?|mai|juin|'
+    r'juil(?:let)?|ao[ûu]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|'
+    r'd[ée]c(?:embre)?)(?!\p{L})',
+    caseSensitive: false,
+    unicode: true);
+
+bool _dateHorsColonneDeNaissance(String text) =>
+    _colonneNonCouvrante(text) && !_prouveeSousEnteteCoupe(text);
 
 /// Un morceau de cellule repliée : des mots seuls, courts.
 final RegExp _morceauDeCellule =
