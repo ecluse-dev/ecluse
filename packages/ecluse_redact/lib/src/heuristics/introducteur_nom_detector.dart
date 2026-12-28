@@ -256,6 +256,21 @@ final class IntroducteurNomDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// P2-1610 : « relève 21h : Zelgof dort », « 16h Zelgof dort » : derrière une
+  /// heure, le patronyme seul partait en clair 184 fois sur 200
+  /// (`agent/specs/P2-1601.md`). L'heure doit être précédée de « relève » ou
+  /// ouvrir la ligne (puce admise) ; après un point aussi, la vue de détection
+  /// recollant « Matin.\n08h00 ». La suite exigée est plus stricte que
+  /// derrière une chambre : voir [_suiviDeLaPersonne].
+  static final RegExp _heure = RegExp(
+    '(?:(?:^|(?<=[.!?]))$_h*(?:[-–•*·]$_h*)?(?:relève$_h+)?'
+    '|(?<![\\p{L}])relève$_h+)'
+    '(?:[01]?\\d|2[0-3])$_h?h(?:$_h?[0-5]\\d)?(?![\\p{L}\\p{N}])$_h*:?$_h*',
+    multiLine: true,
+    caseSensitive: false,
+    unicode: true,
+  );
+
   /// Un mot, particules admises devant (« Da Silva », « le goff »).
   static final RegExp _nomDeChambre = RegExp(
     '((?:(?:da|de|des|del|di|dos|das|du|le|la|van|vander|vanden|von|el|al|ben|aït)$_h+){0,2})'
@@ -564,6 +579,34 @@ final class IntroducteurNomDetector implements EntityDetector {
         _participe.hasMatch(mot);
   }
 
+  /// P2-1610 : derrière une heure, un agenda s'écrit autant qu'une relève
+  /// (« 14h Scrabble : salle 2 », « 16h Loto annulé »). Le deux-points et la
+  /// fin de ligne, indices suffisants derrière une chambre, ne le sont plus :
+  /// il faut un des mots de suite de [_suiviDUnIndice], qui ne dise pas le
+  /// sort d'un évènement. Mesuré sur 400 lignes d'agenda : 260 masquées avec
+  /// les indices de la chambre.
+  static bool _suiviDeLaPersonne(String text, int fin) {
+    final debut = _ponctuationAvantSuite.matchAsPrefix(text, fin)?.end ?? fin;
+    if (_rienASignaler.matchAsPrefix(text, debut) == null &&
+        _separateurDeNom.matchAsPrefix(text, debut) != null) {
+      return false;
+    }
+    return _suiteDEvenement.matchAsPrefix(text, debut) == null &&
+        _suiviDUnIndice(text, debut);
+  }
+
+  static final RegExp _ponctuationAvantSuite = RegExp('$_h*[:,](?=$_h)');
+
+  static final RegExp _suiteDEvenement = RegExp(
+    '$_h+(?:(?:a|est|sera|était|avait|va|se|ne|été|être|bien|pas|aura)$_h+){0,3}'
+    '(?:(?:annul|report|maintenu|prévu|présent|organis|anim|décal|déplac'
+    '|avanc|termin|commenc|confirm|ouvert|ferm|assur|propos|suspend|supprim'
+    '|début|démarr|repren|repris|modifi|programm|fix|déroul)\\p{L}*|lieu)'
+    '(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   static final RegExp _minuscule = RegExp(r'\p{Ll}', unicode: true);
   static final RegExp _majuscule = RegExp(r'\p{Lu}', unicode: true);
 
@@ -595,10 +638,13 @@ final class IntroducteurNomDetector implements EntityDetector {
 
   static final RegExp _finDeLigne = RegExp('^$_h*[.!?…]*$_h*(?:\$|[\\r\\n])');
 
-  /// P2-1152 : le nom écrit derrière un numéro de chambre, avec le prénom ou le
-  /// nom qui le suit.
+  /// P2-1152 et P2-1610 : le nom écrit derrière un numéro de chambre ou une
+  /// heure de relève, avec le prénom ou le nom qui le suit.
   static Iterable<DetectedEntity> _derriereChambre(String text) sync* {
-    for (final numero in _chambre.allMatches(text)) {
+    for (final (numero, suivi) in [
+      for (final n in _chambre.allMatches(text)) (n, _suiviDUnIndice),
+      for (final n in _heure.allMatches(text)) (n, _suiviDeLaPersonne),
+    ]) {
       final m = _nomDeChambre.matchAsPrefix(text, numero.end);
       if (m == null) continue;
       final mot = m.group(2)!;
@@ -620,7 +666,7 @@ final class IntroducteurNomDetector implements EntityDetector {
           fin = suite.end;
         }
       }
-      if (!_suiviDUnIndice(text, fin) ||
+      if (!suivi(text, fin) ||
           _communeEnFinDeLigne(text, text.substring(m.start, fin), fin)) {
         continue;
       }
