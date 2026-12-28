@@ -1682,7 +1682,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1615 | spec | Page de la démo : la maquette retenue par le mainteneur, « piste C, le sas » (écrite par le pilote) | - | fusionnée |
 | P2-1616 | code | Page de la démo, étape 1 : l’ouverture en trois colonnes, les couleurs, le bouton dans le premier écran | - | fusionnée |
 | P2-1617 | code | Page de la démo, étape 2 : « Ce qui reste ici » et « Ce qui part » | P2-1616 | fusionnée |
-| P2-1618 | code | Page de la démo, étape 3 : la réponse dans l’écran, le refus à côté du geste | P2-1617 | à faire |
+| P2-1618 | code | Page de la démo, étape 3 : la réponse dans l’écran, le refus à côté du geste | P2-1617 | fusionnée |
 | P2-1619 | code | Page de la démo, étape 4 : vérifier avant d’envoyer, sans jamais retirer un masquage | P2-1618 | à faire |
 | P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | à faire |
 | P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | à faire |
@@ -1698,7 +1698,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1631 | mesure | Heures (masquage étendu) : d’où viennent les 6 % de faux positifs | - | fusionnée |
 | P2-1632 | mesure | Noms à particule écrits en minuscules : « de la tour », « le goff », « van hove » | - | fusionnée |
 | P2-1633 | spec | `LIMITES.md` : un résumé à jour en tête, pour quelqu’un qui n’a pas le dépôt | - | fusionnée |
-| P2-1634 | mesure | Rejouer `bench/etat.sh` et dire ce qui a bougé depuis le 25 décembre | - | à faire |
+| P2-1634 | mesure | Rejouer `bench/etat.sh` et dire ce qui a bougé depuis le 25 décembre | - | fusionnée |
 | P2-1635 | mesure | Longs textes : le temps d’un envoi de 12 000 à 100 000 caractères, sur `main` | - | à faire |
 | P2-1636 | code | RPPS coupé par un saut de ligne : 3 + 8, 8 + 3, et un mot ordinaire derrière (mesure P2-1627) | - | à faire |
 | P2-1637 | code | BIC écrit en minuscules derrière « BIC », « SWIFT » ou « Code BIC » (mesure P2-1628) | - | PR ouverte |
@@ -1707,6 +1707,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1640 | code | Fuite : PDF de plusieurs pages, des cases de naissance vides laissent les autres dates en clair (mesure P2-1630) | - | à faire |
 | P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | P2-1640 | à faire |
 | P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
+| P2-1643 | mesure | Sixième corpus à l’aveugle : 400 phrases neuves du soin, du social, des ressources humaines et du droit | - | à faire |
+| P2-1644 | mesure | Corpus à l’aveugle P2-1307 et P2-1358 : ce qui reste en clair sur `main`, forme par forme | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -9648,3 +9650,11 @@ Agent C. Fiche 2 de `agent/specs/P2-1630.md`, § 3. Fichiers prévus : `normalis
 ### P2-1642 (décision 382)
 
 Agent C. P2-1578 est abandonnée (#2242 fermée) : sa dernière sonde trouvait un nom masqué sur `main` qui partait en clair (patronyme « Ben Saïd », suites du type « RoseAB »). La mesure P2-1630 montre pourtant son gain : 1 nom et 19 matricules en clair sur trente plannings, 0 et 1 avec elle. Repartir de la branche de #2242, corriger ce cas d’abord, avec un test qui échoue avant. Fichiers prévus : `pdf_graphics_source.dart`, un test, `LIMITES.md`. **Fini quand** : sur les trente plannings des deux graines de la mesure, au plus 1 matricule et 0 nom en clair ; les phrases de la sonde de #2242 sans rien de moins masqué que sur `main` ; aucun document accepté sur `main` n’est refusé. 0 nom, matricule ou date démasqué à la garde de couverture et sur les textes aléatoires ; témoin `--n 480 --seed 42` à 0 ; sonde sans défaut bloquant avant fusion.
+
+### P2-1643 (décision 384)
+
+Agent B. Les corpus à l’aveugle P2-1307 et P2-1358 ont servi à choisir les dernières corrections ; il en faut un neuf. Quatre cents phrases (cent par domaine), dans les formes d’un vrai écrit de travail : transmissions, comptes rendus de synthèse, courriels, notes d’entretien, courriers. Ne rien corriger. Phrases et noms inventés, écrits **avant** toute exécution et sans regarder le code des détecteurs ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact`, seul et avec un `Dossier`), avec la commande et la graine. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1643.md` donne les mots de noms en clair et les mots ordinaires masqués à tort, par domaine et par forme de fuite (nom seul, initiale, minuscules, particule, liste, signature, tableau), et les dix phrases les plus graves citées.
+
+### P2-1644 (décision 384)
+
+Agent B. Derniers chiffres connus (27 décembre) : 20 mots de noms en clair sur 212 (P2-1307), 28 sur 539 (P2-1358). Rejouer les deux corpus sur `main` avec leurs scripts. Ne rien corriger. Phrases et noms inventés, écrits **avant** toute exécution et sans regarder le code des détecteurs ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact`, seul et avec un `Dossier`), avec la commande et la graine. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1644.md` donne les deux comptes d’aujourd’hui, chaque mot de nom encore en clair classé par forme, et dit lesquelles des tâches ouvertes (P2-1610, P2-1611, P2-1624, P2-1639) le fermeraient.

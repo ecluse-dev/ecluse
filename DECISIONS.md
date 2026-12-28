@@ -3795,3 +3795,8 @@ restent révisables par le mainteneur.
     2. **Correction** : le fichier `initiale_libelle_detector.dart`, son test et le paragraphe de `LIMITES.md` reviennent à leur état d’avant la décision 380 ; `ecluse_redact`, `ecluse_core` et `ecluse_ingest` sont identiques, octet pour octet, à l’arbre de la décision 379. « Patient : J. Nom » part donc de nouveau en clair (161 sur 200, mesure P2-1600).
     3. **Reprise** : P2-1624 (#2288, agent A) porte la règle et son correctif, avec les phrases de la sonde en test.
     4. **Règle du pilote, ajoutée** : relire les commentaires de sonde de chaque PR intégrée **au moment de pousser la PR de décision**, pas seulement au montage de l’arbre ; une sonde arrivée entre-temps arrête la fusion.
+
+384. **28 décembre, 23 h (décision du pilote, révisable par le mainteneur).** Page de la démo : la réponse arrive à l’écran.
+    1. **Page de la démo, étape 3** (P2-1618) : après l’envoi, le bloc « Votre réponse, avec les vrais noms » est en haut de l’écran (titre à 83 points du haut à 1280 × 800 et à 84 à 390 × 844, mesuré par le pilote) ; la réponse telle que l’IA l’a écrite est repliée ; le refus d’un fichier s’affiche à côté du geste. Les quatre anciens panneaux restent dessous jusqu’à P2-1621. Bibliothèque et serveur identiques à `main`.
+    2. **Rejeu de `bench/etat.sh`** (P2-1634) : mesure fusionnée.
+    3. Deux mesures nouvelles pour l’agent B (P2-1643, P2-1644), dont un sixième corpus à l’aveugle.
