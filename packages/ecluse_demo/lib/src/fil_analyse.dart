@@ -6,6 +6,10 @@
 /// jamais. Le journal d'audit et le client LLM, eux, restent au fil principal :
 /// la clé d'API ne passe pas ici, et arrêter un fil ne peut pas effacer une
 /// entrée.
+///
+/// Un fil peut être préparé d'avance (P2-1581, `agent/specs/P2-1556.md`) : les
+/// tables de référence y sont copiées et une analyse d'un texte inventé les
+/// chauffe, avant qu'une requête arrive. Il ne sert qu'**une** requête.
 library;
 
 import 'dart:async';
@@ -260,15 +264,36 @@ final class FilAnalyse {
   /// Vrai après [fermer] : le fil et sa table de correspondance ont disparu.
   bool get estFerme => _ferme;
 
-  static Future<FilAnalyse> ouvre(ContexteAnalyse contexte) async {
+  static Future<FilAnalyse> ouvre(ContexteAnalyse contexte) =>
+      _demarre(contexte, reserve: false);
+
+  /// Un fil de réserve, sans requête : rendu une fois chauffé. Il attend son
+  /// contexte ([sert]) avant tout ordre, et ne retient pas le processus.
+  static Future<FilAnalyse> prepare(EcluseReference? reference) =>
+      _demarre(ContexteAnalyse(reference: reference), reserve: true);
+
+  /// Donne à un fil de [prepare] le contexte de sa requête : ses dossiers sont
+  /// créés là. La référence, déjà dans le fil, n'est pas recopiée : celle de
+  /// [contexte] doit être absente.
+  Future<void> sert(ContexteAnalyse contexte) async {
+    assert(contexte.reference == null);
+    if (_ferme) throw const FilInterrompuException();
+    _port.keepIsolateAlive = true;
+    (await _pret.future).send(contexte);
+  }
+
+  static Future<FilAnalyse> _demarre(ContexteAnalyse contexte,
+      {required bool reserve}) async {
     final fil = FilAnalyse._();
     fil._port.handler = fil._recoit;
     try {
       // `onError` et `onExit` sur le même port : tout ce qui n'est pas une
       // réponse annonce la mort du fil. Le détail de l'erreur n'est pas lu.
-      fil._isolate = await Isolate.spawn(_corps, (fil._port.sendPort, contexte),
+      fil._isolate = await Isolate.spawn(
+          _corps, (fil._port.sendPort, contexte, reserve),
           onError: fil._port.sendPort, onExit: fil._port.sendPort);
       await fil._pret.future;
+      if (reserve) fil._port.keepIsolateAlive = false;
     } catch (_) {
       fil._meurt(const FilInterrompuException());
       throw const FilInterrompuException();
@@ -348,9 +373,8 @@ final class _Reponse {
 
 /// État gardé par le fil.
 final class _Etat {
-  _Etat(ContexteAnalyse c)
-      : reference = c.reference,
-        dossier = _dossier(c, c.graineTexte),
+  _Etat(ContexteAnalyse c, this.reference)
+      : dossier = _dossier(c, c.graineTexte),
         dossierConsigne = _dossier(c, c.graineConsigne);
 
   static Dossier _dossier(ContexteAnalyse c, int? graine) => Dossier(
@@ -389,16 +413,43 @@ final class _Etat {
   }
 }
 
-void _corps((SendPort, ContexteAnalyse) depart) {
-  final (principal, contexte) = depart;
-  final etat = _Etat(contexte);
+/// Texte inventé de la chauffe : un nom, une date, une adresse, un téléphone.
+const String _texteDeChauffe =
+    'Mme Julie Quorvaux, née le 02/03/1950, 74 ans, habite 3 rue des Lilas à '
+    'Vesoul. Le Dr Paul Zelgof la suit. Tél. 06 39 98 41 27.';
+
+/// Une analyse à blanc, dans un dossier jeté et sans journal : rien n'en reste
+/// pour la requête que le fil servira.
+Future<void> _chauffe(EcluseReference? reference) async {
+  final rares = reference?.rareDiseases;
+  final prenoms = reference?.firstNameFrequencies;
+  final jete = Dossier(regle: RegleNoms.inclusion);
+  await Ecluse.redact(_texteDeChauffe,
+      dossier: jete,
+      riskReference: reference,
+      maladiesRares: rares != null && rares.isLoaded ? rares : null,
+      prenomsInsee:
+          prenoms != null && prenoms.isLoaded ? PrenomsInsee(prenoms) : null);
+  jete.fermer();
+}
+
+Future<void> _corps((SendPort, ContexteAnalyse, bool) depart) async {
+  final (principal, contexte, reserve) = depart;
+  var etat = reserve ? null : _Etat(contexte, contexte.reference);
+  if (reserve) await _chauffe(contexte.reference);
   final recoit = RawReceivePort();
   recoit.handler = (Object? message) async {
+    // Les messages arrivent dans l'ordre : le contexte précède tout ordre.
+    if (message is ContexteAnalyse) {
+      etat ??= _Etat(message, contexte.reference);
+      return;
+    }
     final (id, ordre) = message as (int, Ordre<Object?>);
+    final courant = etat!;
     Object? valeur;
     Exception? refus;
     try {
-      valeur = await ordre._execute(etat);
+      valeur = await ordre._execute(courant);
     } on ApercuException catch (e) {
       refus = e;
     } on DossierFermeException catch (e) {
@@ -413,7 +464,7 @@ void _corps((SendPort, ContexteAnalyse) depart) {
       // Code fermé : ni message ni pile, qui pourraient citer le document.
       refus = const FilInterrompuException();
     }
-    principal.send(_Reponse(id, valeur, refus, etat.nouvellesEntrees()));
+    principal.send(_Reponse(id, valeur, refus, courant.nouvellesEntrees()));
   };
   principal.send(recoit.sendPort);
 }

@@ -1,3 +1,4 @@
+import 'dart:async' show Timer, unawaited;
 import 'dart:math' show Random;
 
 import 'package:ecluse_audit/ecluse_audit.dart';
@@ -152,7 +153,56 @@ final class RedactService {
     Random? numerotationDecalee,
   })  : apercus = apercus ?? ApercuStore(),
         _horloge = horloge ?? DateTime.now,
-        _numerotationDecalee = numerotationDecalee;
+        _numerotationDecalee = numerotationDecalee {
+    unawaited(_prepareReserve());
+  }
+
+  /// Le fil préparé pour la prochaine requête (P2-1581), s'il est prêt.
+  FilAnalyse? _reserve;
+  Future<void>? _preparation;
+  bool _arrete = false;
+
+  /// Le fil de réserve ; pour les tests.
+  FilAnalyse? get reserve => _reserve;
+
+  /// Attend la préparation en cours, ou en lance une ; pour les tests.
+  Future<void> reservePrete() => _prepareReserve();
+
+  /// Arrête le fil de réserve ; aucun autre ne sera préparé.
+  void arrete() {
+    _arrete = true;
+    _reserve?.fermer();
+    _reserve = null;
+  }
+
+  Future<void> _prepareReserve() {
+    // Sans référence, pas de tables à copier : pas de fil gardé en mémoire.
+    if (_arrete || reference == null || _reserve != null) return Future.value();
+    return _preparation ??= () async {
+      try {
+        final fil = await FilAnalyse.prepare(reference);
+        if (_arrete) {
+          fil.fermer();
+        } else {
+          _reserve = fil;
+        }
+      } on FilInterrompuException {
+        // Sans réserve, la requête suivante ouvre son fil comme avant.
+      } finally {
+        _preparation = null;
+      }
+    }();
+  }
+
+  /// Après la réponse : la copie des tables bloque le fil du serveur une
+  /// quarantaine de millisecondes.
+  void _prepareEnsuite() {
+    if (!_arrete && reference != null) {
+      Timer(const Duration(milliseconds: 50), () {
+        unawaited(_prepareReserve());
+      });
+    }
+  }
 
   /// Source d'aléa de la numérotation décalée des dossiers (P2-652) : avec
   /// elle, chaque dossier de requête numérote ses jetons à partir de son
@@ -214,15 +264,25 @@ final class RedactService {
   /// l'horloge n'est pas lue et la règle « date + âge » reste inactive.
   /// Désactivée par défaut : elle masque trop de dates qui ne sont pas des
   /// naissances (décision 94, P2-488).
-  Future<FilAnalyse> _ouvreFil({required bool datesDeduites}) {
+  Future<FilAnalyse> _ouvreFil({required bool datesDeduites}) async {
     final jour = datesDeduites ? _horloge() : null;
     final alea = _numerotationDecalee;
-    return FilAnalyse.ouvre(ContexteAnalyse(
-      reference: reference,
-      dateDeReference: jour == null ? null : (jour.year, jour.month, jour.day),
-      graineTexte: alea?.nextInt(1 << 31),
-      graineConsigne: alea?.nextInt(1 << 31),
-    ));
+    final date = jour == null ? null : (jour.year, jour.month, jour.day);
+    final graineTexte = alea?.nextInt(1 << 31);
+    final graineConsigne = alea?.nextInt(1 << 31);
+    ContexteAnalyse contexte(EcluseReference? reference) => ContexteAnalyse(
+          reference: reference,
+          dateDeReference: date,
+          graineTexte: graineTexte,
+          graineConsigne: graineConsigne,
+        );
+    final pret = _reserve;
+    _reserve = null;
+    if (pret != null && !pret.estFerme) {
+      await pret.sert(contexte(null));
+      return pret;
+    }
+    return FilAnalyse.ouvre(contexte(reference));
   }
 
   /// Nombre d'analyses faites en même temps, au plus.
@@ -362,6 +422,7 @@ final class RedactService {
       libere();
       // La table de correspondance ne survit pas à la requête.
       fil?.fermer();
+      _prepareEnsuite();
     }
   }
 
@@ -459,6 +520,7 @@ final class RedactService {
     } finally {
       _oublie(analyse);
       libere();
+      _prepareEnsuite();
     }
   }
 
