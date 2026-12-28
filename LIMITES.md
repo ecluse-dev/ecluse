@@ -5251,7 +5251,10 @@ l'application déclenche en la fournissant :
   « Petit »). Mesuré par `Ecluse.redact` avec un dossier neuf par texte : sur les
   200 phrases sans personne de P2-1553 où le mot n'est écrit qu'en minuscules,
   les 156 sont touchées quand la liste contient le patronyme qui est aussi ce mot
-  (1 sur 156 avant). Sans liste, la sortie ne change pas. Le sas de la démo n'est
+  (1 sur 156 avant). Sans liste, la sortie ne change pas.
+  Dans une signature en minuscules après « cordialement », si un des deux mots
+  vient de la liste, les deux sont masqués ; sinon la signature se lit comme
+  sans liste. Le sas de la démo n'est
   pas concerné : les noms qu'il a appris sont aussi déclarés « déjà masqués »
   (`ajouterNomsDejaMasques`), et un nom déclaré ainsi garde sa règle de reprise
   (P2-1279), même s'il figure dans la liste. De même, un prénom
