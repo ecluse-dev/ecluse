@@ -131,16 +131,16 @@ void main() {
 
   test('un numéro de compte suivi d’un mot reste masqué', () async {
     for (final t in [
-      'Marc Lefèvre, compte 48151623427 à la banque.',
-      'Dossier, compte 48151623427 ouvert au nom de Paul Morel.',
-      'Merci, compte 48151623427 toujours ouvert.',
-      'Compte 48151623427 clos.',
-      'Son compte 48151623427 depuis mars.',
-      'Compte 48151623427 EUR',
-      'Relevé : compte : 48151623427 soldés.',
-      'Merci, compte 48151623427 Paris.',
+      'Marc Lefèvre, compte 48151623420 à la banque.',
+      'Dossier, compte 48151623420 ouvert au nom de Paul Morel.',
+      'Merci, compte 48151623420 toujours ouvert.',
+      'Compte 48151623420 clos.',
+      'Son compte 48151623420 depuis mars.',
+      'Compte 48151623420 EUR',
+      'Relevé : compte : 48151623420 soldés.',
+      'Merci, compte 48151623420 Paris.',
     ]) {
-      expect(await masque(t), isNot(contains('48151623427')), reason: t);
+      expect(await masque(t), isNot(contains('48151623420')), reason: t);
     }
   });
 

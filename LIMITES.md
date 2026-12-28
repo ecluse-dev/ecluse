@@ -3555,7 +3555,7 @@ finir par « PP », « FF », « BB », « MM » ou « XXX » : « DOCUMENT » o
 un montant (« € », « euros »), un nombre fini par six zéros et une suite d'années ne sont pas lus ; « compte » en
 minuscules sans « : », « n° » ni « est » n'est pas lu quand un mot au pluriel suit (« compte … habitants »). **Restent
 en clair de ce fait** : un BIC étranger sans chiffre d'une autre terminaison derrière « est le » ; un numéro de compte
-derrière « compte » minuscule suivi d'un mot au pluriel (« compte 48151623427 bloqués ») ; un numéro de compte fini par
+derrière « compte » minuscule suivi d'un mot au pluriel (« compte 48151623420 bloqués ») ; un numéro de compte fini par
 six zéros. **Restent masqués à tort** : « compte » verbe suivi de dix chiffres sans mot au pluriel (« Lundi, compte
 1587463210. ») ; une écriture de dix chiffres ou plus derrière « Compte » avec une majuscule.
 
