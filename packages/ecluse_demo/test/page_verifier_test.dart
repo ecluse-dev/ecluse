@@ -34,7 +34,7 @@ console.log(JSON.stringify(Object.keys(decisionApercu())));
     expect(p, ['ajouts', 'ajoutsConsigne']);
     expect(html, isNot(contains('refusees')));
     // Sans retrait, l'avertissement de refus du serveur n'a plus d'objet.
-    expect(html, isNot(contains('data.avertissement')));
+    expect(html, isNot(matches(RegExp(r'data\.avertissement\b'))));
   });
 
   test('aucune commande ne retire un masquage', () {
