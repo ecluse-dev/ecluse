@@ -3147,8 +3147,8 @@ const _objetsDeCellule = {
 
 /// Les détecteurs par défaut, avec un [NameDetector] amorcé par [patronymes]
 /// (établis par les pièces du dossier) et [fournis] (liste de l'application,
-/// P2-243). Seuls les patronymes établis amorcent `NomMinusculesDetector` : la
-/// liste fournie n'y entre pas (casse de titre et capitales seulement).
+/// P2-243). Les deux amorcent aussi `NomMinusculesDetector` : un nom de la
+/// liste écrit en minuscules est masqué (P2-1606).
 List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         [Set<String> fournis = const {},
         Set<String> formesVerbales = const {},
@@ -3166,9 +3166,13 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
           LegacyDetectorAdapter(
             _SansReprise(NomMinusculesDetector(
               // Clés composées de P2-440 : décomposées, comme pour `NameDetector`.
-              knownSurnames: Set.of(
-                NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
-              ),
+              // P2-1606 : la liste de l'application amorce aussi la lecture en
+              // minuscules ; sans liste, l'ensemble est celui d'avant.
+              knownSurnames: {
+                ...NameDetector.etatsDePatronymes(enMinuscules ?? patronymes)
+                    .tete,
+                ...fournis,
+              },
               formesVerbales: formesVerbales,
             )),
             DetectorTier.reference,

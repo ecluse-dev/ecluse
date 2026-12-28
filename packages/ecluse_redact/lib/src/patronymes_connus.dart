@@ -53,8 +53,14 @@ final class PatronymesRefusesException implements Exception {
 /// **Ce que la liste fait.** Elle amorce la deuxième passe de `NameDetector`
 /// comme un patronyme établi par une pièce précédente : un patronyme seul
 /// (« Le dossier de Verdier », « VERDIER ») est masqué dès la première pièce.
-/// Elle **n'amorce pas** `NomMinusculesDetector` : en minuscules, un mot de la
-/// liste n'est pas masqué sur sa seule présence (« le marchand est venu »).
+/// Elle amorce aussi `NomMinusculesDetector` (P2-1606) : un nom de la liste
+/// écrit en minuscules (« vu verdier ») est masqué.
+///
+/// **Coût accepté** (décision 375) : le mot ordinaire homonyme d'un nom de la
+/// liste est masqué partout, même en minuscules (« un petit effort » quand la
+/// liste contient « Petit », « le marchand est venu » avec « Marchand »). Aucune
+/// garde de mot courant n'est posée : essayée par P2-1590, elle ne reconnaissait
+/// aucun des patronymes-mots du jeu.
 ///
 /// **Ce qu'elle ne fait pas** (`LIMITES.md` § 8) : une liste est une liste de
 /// *mots*, pas de personnes. Un nom qui est aussi un mot courant (« Petit »,

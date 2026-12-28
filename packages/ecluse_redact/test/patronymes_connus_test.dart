@@ -96,12 +96,39 @@ void main() {
     });
   });
 
-  group('ce que la liste n\'amorce pas : les minuscules', () {
-    test('« le marchand est venu » reste en clair, liste ou pas', () async {
-      final d = Dossier(patronymesConnus: PatronymesConnus(const ['Marchand']));
-      final r =
-          await Ecluse.redact('le marchand est venu ce matin.', dossier: d);
-      expect(r.maskedText, 'le marchand est venu ce matin.');
+  group('la liste amorce aussi les minuscules (P2-1606)', () {
+    Future<String> masque(String texte, List<String> noms) async =>
+        (await Ecluse.redact(texte,
+                dossier: Dossier(patronymesConnus: PatronymesConnus(noms))))
+            .maskedText;
+
+    test('un nom de la liste écrit en minuscules est masqué', () async {
+      const texte = 'vu verdier ce matin.';
+      expect((await Ecluse.redact(texte)).maskedText, texte);
+      expect(await masque(texte, ['Verdier']), 'vu [NOM_1] ce matin.');
+    });
+
+    test('liste en capitales, texte en minuscules dans une phrase ordinaire',
+        () async {
+      expect(await masque('Appelé quenard hier soir.', ['QUENARD']),
+          'Appelé [NOM_1] hier soir.');
+    });
+
+    test('les positions et la restauration valent pour le texte d’origine',
+        () async {
+      const texte = 'vu verdier ce matin.';
+      final d = Dossier(
+          patronymesConnus: PatronymesConnus(const ['Verdier']));
+      final r = await Ecluse.redact(texte, dossier: d);
+      final e = r.entities.single;
+      expect((e.start, e.end, e.value), (3, 10, 'verdier'));
+      expect(d.restore(r.maskedText), texte);
+    });
+
+    test('coût accepté (décision 375) : le mot ordinaire homonyme est masqué',
+        () async {
+      expect(await masque('le marchand est venu ce matin.', ['Marchand']),
+          'le [NOM_1] est venu ce matin.');
     });
   });
 
