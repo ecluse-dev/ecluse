@@ -1664,15 +1664,22 @@ tâches copiées ici sont prises par l'agent.
 | P2-1596 | code | « Affaire Nom », « succession Nom » : sans masquer un libellé ni un en-tête de tableau (décision 373) | - | à faire |
 | P2-1597 | code | PDF : la garde de P2-1577 refuse des listes qui étaient lues sans fuite (décision 374) | - | à faire |
 | P2-1598 | code | Planning : « L Ma Me J V S D » n’est pas « Maître » suivi d’initiales (décision 374) | P2-1597 | à faire |
-| P2-1599 | spec | Planning : le code du premier jour masqué derrière un nom ou un matricule, après deux corrections refusées (décision 374) | - | à faire |
-| P2-1600 | mesure | Initiale et nom : « F. Zelgof » en liste de présents, en signature, derrière « Appelant : » (décision 374) | - | à faire |
-| P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | à faire |
-| P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | à faire |
+| P2-1599 | spec | Planning : le code du premier jour masqué derrière un nom ou un matricule, après deux corrections refusées (décision 374) | - | fusionnée |
+| P2-1600 | mesure | Initiale et nom : « F. Zelgof » en liste de présents, en signature, derrière « Appelant : » (décision 374) | - | fusionnée |
+| P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | fusionnée |
+| P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | fusionnée |
 | P2-1604 | mesure | Modèle local : la mesure du pilote dans le dépôt, sous `bench/` (accord du mainteneur, décision 375) | - | à faire |
 | P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | à faire |
 | P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | à faire |
 | P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | PR ouverte |
-| P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | à faire |
+| P2-1608 | code | « Patient : J. Nom » : l’initiale et le nom derrière un rôle de la personne (mesure P2-1600) | - | à faire |
+| P2-1609 | code | « S. Quorvaux, T. Zelgof » : deux initiales qui se suivent dans l’alphabet ne font pas une liste lettrée (mesure P2-1600) | - | à faire |
+| P2-1610 | code | Relève : « relève 21h : Nom dort » lu comme « Ch 6 Nom dort » (mesure P2-1601) | - | à faire |
+| P2-1611 | code | Chambre : « Ch 6 Nom chute », « douleur », « à revoir » (mesure P2-1601) | P2-1610 | à faire |
+| P2-1612 | mesure | Dossier : reprendre le nom d’une paire « Prénom Nom » seulement dans une tournure de personne (suite de P2-1603) | - | à faire |
+| P2-1613 | code | Démo : d’un export à colonnes, la liste des personnes ne prend que les colonnes de noms (mesure P2-1602) | - | à faire |
+| P2-1614 | code | Démo : le compte « écarté » de la liste ne mêle plus les numéros et les mots refusés (mesure P2-1602) | P2-1613 | à faire |
+| P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -9473,3 +9480,31 @@ Agent D. Le mainteneur juge que l’outil n’est pas encore utilisable avec une
 ### P2-1603 (décision 375)
 
 Agent B. Mesure P2-1589 : après « Bilan de Prénom Nom », le nom seul en seconde pièce est en clair 200 fois sur 200 quand le prénom n’est connu que de la table de l’Insee. Une reprise simple ramène à 0 mais masque ensuite 48 mots sur 50 quand la première pièce a pris « Prénom Mot » pour une personne. Fichiers prévus : `identites_de_noms.dart` ou `dossier.dart` selon la règle citée par la mesure, un test, `LIMITES.md`. **Fini quand** : au plus 10 sur 200 en clair ; sur les 50 phrases « Prénom Mot » de la mesure, au plus 5 mots masqués ensuite ; les 200 phrases de P2-1553 inchangées ; 0 nom démasqué ; sonde sans défaut bloquant avant fusion. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1608 (décision 376)
+
+Agent A. Mesure `agent/specs/P2-1600.md` : derrière trente libellés de rôle, « X. Nom » part en clair 161 fois sur 200, alors que « Patient : Jean Nom » et « Patient : Nom » sont masqués. Fichiers prévus : `initiale_libelle_detector.dart`, un test, `LIMITES.md`. Rôles de la liste de la mesure, **deux-points exigé, en tête de ligne**. **Fini quand** : 0 en clair sur les 200 phrases « 30 rôles » de la mesure ; « Patient : E. Coli », « Victime : A. Grippe » et 50 sigles ou germes inchangés ; les 200 phrases de P2-1553 inchangées. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1609 (décision 376)
+
+Agent A. Mesure `agent/specs/P2-1600.md` : 367 noms en clair sur 400. La garde n’a pas été trouvée dans le code : la citer d’abord, avec son fichier et sa ligne. Fichiers prévus : le détecteur qui porte la garde, un test, `LIMITES.md`. **Fini quand** : au plus 20 en clair sur les 400 ; « A. Budget, B. Travaux » et 100 listes lettrées de mots courants inchangés (les écrire avant tout essai). L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1610 (décision 376)
+
+Agent A. Mesure `agent/specs/P2-1601.md` : derrière une heure, le patronyme seul part en clair 184 fois sur 200. Accorder à « relève HHh : X <suite> » et « HHh X <suite> » **les seules suites déjà reconnues derrière une chambre** ; ne pas lire tout mot à capitale (200 témoins masqués sur 200 dans la mesure). Citer d’abord la règle de `main`, avec son fichier. Fichiers prévus : `name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : « fébrile », « agité », « dort », « sorti » masquent le nom derrière une heure ; les 200 témoins de la mesure à 0 ; le compte en clair sur les 200 phrases est donné avant et après. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1611 (décision 376)
+
+Agent A. Mesure `agent/specs/P2-1601.md` : 83 en clair sur 200 derrière une chambre, devant ces trois suites. Fichiers prévus : `name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : le nom est masqué devant ces trois suites ; « Ch 6 Sonnette à revoir », « Ch 2 Pansement à revoir » et les 200 témoins de la mesure à 0. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1612 (décision 376)
+
+Agent B. P2-1603 est abandonnée : son « Fini quand » ne pouvait pas être tenu (`agent/specs/P2-1603.md`, 36 des 50 mots pièges ne sont dans aucune liste). Ne rien corriger. Mesurer le choix 2 de cette note : le nom d’une paire lue par la table de l’Insee n’est repris dans la pièce suivante que derrière « par », « Vu », « Famille de », « rappeler », ou devant un verbe d’état (« a mal dormi », « dort », « refuse »). Écrire les tournures **avant** de mesurer. **Fini quand** : `agent/specs/P2-1612.md` donne, sur les 200 noms et les 50 mots pièges de P2-1589, les comptes pour cette reprise limitée, pour la reprise entière (0 et 48) et pour `main` (200 et 0), avec la commande et la graine ; il dit quelles tournures coûtent le plus ; une fiche de code proposée au plus, avec un « Fini quand » que la mesure montre atteignable.
+
+### P2-1613 (décision 376)
+
+Agent D. Mesure `agent/specs/P2-1602.md` : avec un export de tableur à huit colonnes, 31 mots ordinaires sur 34 (« Chambre », « Service », « Lundi »…) sont masqués comme des noms. Quand la première ligne porte un en-tête « Nom » ou « Prénom » avec d’autres colonnes, ne retenir que ces colonnes et le dire dans la réponse (noms de colonnes retenues, jamais une valeur). Sans en-tête reconnu, rien ne change. Fichiers prévus : `redact_service.dart`, `personnes_connues_test.dart`, `LIMITES.md` ; dans `web/index.html`, seulement la phrase qui affiche les colonnes retenues. **Fini quand** : avec la liste L1 de la mesure, 0 des 31 mots masqué, 11 mots à tort sur les 200 notes, toujours 10 mots de noms en clair ; une liste sans en-tête donne la même sortie que `main` ; aucune valeur dans un journal.
+
+### P2-1614 (décision 376)
+
+Agent D. Mesure `agent/specs/P2-1602.md` : la page annonce « 575 mot(s) écarté(s) », dont 512 numéros de chambre et morceaux de dates. Un numéro ou une date n’est pas un mot écarté ; les sigles et lettres seules sont comptés à part. Fichiers prévus : `redact_service.dart`, le test ; dans `web/index.html`, seulement la phrase du compte. **Fini quand** : avec L1, la réponse annonce 63 écartés et non 575, sans jamais rendre une valeur.
