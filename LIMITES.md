@@ -1504,6 +1504,19 @@ Limites propres au PDF :
   (« DN », « DOB »), et des colonnes mal lues que l'extraction ne juge pas
   douteuses. Une lettre à deux colonnes qui remplit les trois conditions est
   refusée à tort.
+- **Dates de naissance sous un en-tête soudé** (P2-1577). Sans colonnes
+  douteuses, un PDF est aussi **refusé** quand une rangée d'au moins trois
+  cellules porte une date sous un en-tête de naissance qui ne la couvre pas :
+  libellé fondu avec son voisin, ou rangée d'un autre nombre de colonnes.
+  Passent encore : une rangée de deux cellules, des rangées sans tabulation,
+  une page suivante séparée par une ligne vide, un en-tête qui n'écrit que
+  « Naissance », « DN » ou « DOB » au milieu d'une cellule soudée. Refusé à
+  tort : un tableau lisible dont une rangée datée a un autre nombre de
+  colonnes que l'en-tête. Mesuré sur 120 plannings PDF inventés (graines 1523
+  et 9901) : Chromium, 463 dates de naissance sur 469 en clair avant, 18
+  documents lus qui sont maintenant refusés (60 refus sur 60, aucun planning
+  imprimé par ce navigateur n'est plus lu) ; LibreOffice, résultats
+  identiques.
 - **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
   reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
   autres formes de repli referment toujours le tableau. Mesuré sur trente
