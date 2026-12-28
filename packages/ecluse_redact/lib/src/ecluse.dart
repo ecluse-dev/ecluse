@@ -1552,6 +1552,13 @@ abstract final class Ecluse {
                       ...patronymes,
                       ...marqueurs,
                       ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
+                    },
+                    {
+                      // Un prénom qui s'écrit aussi comme un sigle clinique
+                      // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
+                      for (final n in etat.fournis._noms
+                          .difference(etat.nomsDejaMasques))
+                        if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
@@ -3147,12 +3154,15 @@ const _objetsDeCellule = {
 
 /// Les détecteurs par défaut, avec un [NameDetector] amorcé par [patronymes]
 /// (établis par les pièces du dossier) et [fournis] (liste de l'application,
-/// P2-243). Les deux amorcent aussi `NomMinusculesDetector` : un nom de la
-/// liste écrit en minuscules est masqué (P2-1606).
+/// P2-243). `NomMinusculesDetector` est amorcé par les établis et par
+/// [listeEnMinuscules] (P2-1606) : la liste fournie, moins les noms qu'une
+/// application déclare « déjà masqués » (le sas, qui passe par les deux
+/// canaux et garde sa propre règle, P2-1279).
 List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         [Set<String> fournis = const {},
         Set<String> formesVerbales = const {},
-        Set<String>? enMinuscules]) =>
+        Set<String>? enMinuscules,
+        Set<String> listeEnMinuscules = const {}]) =>
     [
       for (final detecteur in Ecluse.defaultDetectors)
         if (detecteur is LegacyDetectorAdapter && detecteur.name == 'nom')
@@ -3171,7 +3181,7 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
               knownSurnames: {
                 ...NameDetector.etatsDePatronymes(enMinuscules ?? patronymes)
                     .tete,
-                ...fournis,
+                ...listeEnMinuscules,
               },
               formesVerbales: formesVerbales,
             )),

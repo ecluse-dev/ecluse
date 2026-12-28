@@ -5240,7 +5240,11 @@ l'application déclenche en la fournissant :
   « Petit »). Mesuré par `Ecluse.redact` avec un dossier neuf par texte : sur les
   200 phrases sans personne de P2-1553 où le mot n'est écrit qu'en minuscules,
   les 156 sont touchées quand la liste contient le patronyme qui est aussi ce mot
-  (1 sur 156 avant). Sans liste, la sortie ne change pas.
+  (1 sur 156 avant). Sans liste, la sortie ne change pas. Le sas de la démo n'est
+  pas concerné : les noms qu'il a appris sont aussi déclarés « déjà masqués »
+  (`ajouterNomsDejaMasques`), et un nom déclaré ainsi garde sa règle de reprise
+  (P2-1279), même s'il figure dans la liste. De même, un prénom
+  qui s'écrit comme un sigle clinique (« Eva ») n'amorce pas les minuscules.
 - **Comparaison mot à mot, sur les formes écrites dans la liste.** Un nom à
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par

@@ -60,7 +60,8 @@ final class PatronymesRefusesException implements Exception {
 /// liste est masqué partout, même en minuscules (« un petit effort » quand la
 /// liste contient « Petit », « le marchand est venu » avec « Marchand »). Aucune
 /// garde de mot courant n'est posée : essayée par P2-1590, elle ne reconnaissait
-/// aucun des patronymes-mots du jeu.
+/// aucun des patronymes-mots du jeu. Exception : un nom aussi passé à
+/// `ajouterNomsDejaMasques` garde la règle de ce canal (le sas de la démo).
 ///
 /// **Ce qu'elle ne fait pas** (`LIMITES.md` § 8) : une liste est une liste de
 /// *mots*, pas de personnes. Un nom qui est aussi un mot courant (« Petit »,

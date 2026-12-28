@@ -129,6 +129,14 @@ void main() {
       expect(await masque('le marchand est venu ce matin.', ['Marchand']),
           'le [NOM_1] est venu ce matin.');
     });
+
+    test('un nom aussi « déjà masqué » garde la règle de ce canal (sas)',
+        () async {
+      const texte = 'Il mange un petit pain.';
+      final liste = PatronymesConnus(const ['Petit']);
+      final d = Dossier(patronymesConnus: liste)..ajouterNomsDejaMasques(liste);
+      expect((await Ecluse.redact(texte, dossier: d)).maskedText, texte);
+    });
   });
 
   group('limites assumées (LIMITES.md § 8), figées ici', () {

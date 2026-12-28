@@ -56,10 +56,10 @@ void main() {
     expect((await sas.redact(texte)).text, texte);
   });
 
-  test('la liste fournie par l’application ne change pas (P2-243)', () async {
+  test('la liste de l’application rattrape les minuscules (P2-1606)', () async {
     final dossier = Dossier(patronymesConnus: PatronymesConnus(['Quorvaux']));
     final r = await Ecluse.redact(reprise, dossier: dossier);
-    expect(r.maskedText, reprise);
+    expect(r.maskedText, isNot(contains('quorvaux')));
     dossier.fermer();
     expect(() => dossier.ajouterNomsDejaMasques(PatronymesConnus(['Quorvaux'])),
         throwsA(isA<DossierFermeException>()));
