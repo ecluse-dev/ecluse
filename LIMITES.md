@@ -4588,6 +4588,16 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
 - Le mode par défaut est automatique et invisible ; l'aperçu avec validation
   manuelle avant envoi est une option de confort, pas une garantie de
   contrôle a priori sur chaque détection.
+- Souhaits lisibles (P2-1545, accord du mainteneur) : « Bonne Journée », « Bonne
+  Soirée », « Belle Soirée », « Bonne Année » et « Bon Courage » ne sont plus lus
+  comme « Prénom Nom » en début de ligne ou après une fin de phrase ou une
+  formule, quand une ponctuation ou la fin de ligne les suit. **Une personne qui
+  porte réellement un de ces noms, seule à cette place** (signature), part en
+  clair. Restent masqués : sous une ligne qui finit par « : » ou commence par
+  « Nom », « Prénom », « Signataire » (jusqu'à la ligne vide), ou si un de leurs
+  mots est écrit avec sa majuscule ailleurs dans le texte. Reste masqué aussi
+  « Bon Courage » seul sur sa ligne sans ponctuation (lu par le détecteur de
+  noms, hors de cette fiche).
 - Nom ajouté à la main dans l'aperçu (P2-1546) : le dossier le retient, entier et
   mot par mot, et le reprend dans les pièces suivantes écrit tel quel, en
   capitales ou à capitale initiale. **Ne sont pas retenus** : une civilité, un
