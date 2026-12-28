@@ -25,7 +25,7 @@ dependencies:
   # Importés directement par l'adaptateur (même suite, même version fixée) ;
   # déjà transitifs de pdf_graphics, donc aucune dépendance de plus à l'arbre.
   pdf_cos: 16.4.0
-  pdf_document: 16.2.0
+  pdf_document: 16.4.0
 
 dev_dependencies:
   ecluse_core:
