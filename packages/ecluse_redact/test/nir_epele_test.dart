@@ -54,6 +54,11 @@ void main() {
     }
   });
 
+  test('sous une colonne « NIR », à clé fausse, par paires', () async {
+    expect(await masque('NOM;NIR\nZorbel;18 50 53 91 23 45 61 2'),
+        endsWith(';[NIR_1]'));
+  });
+
   test('Corse à clé juste, chiffre par chiffre, sans libellé', () async {
     final corps = '185052A123456';
     final cle = 97 - int.parse(corps.replaceFirst('2A', '19')) % 97;

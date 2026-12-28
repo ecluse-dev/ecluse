@@ -7491,6 +7491,6 @@ caractères : un groupe plus long (code postal, année) arrête la lecture
 (P2-1568). Sans libellé, seuls restent masqués un NIR
 par paires ou chiffre par chiffre **à clé juste** (corses compris) : à clé
 fausse il part en clair, car il ne se distingue pas d'une suite de numéros de
-téléphone. Dans une colonne « NIR » d'un tableau, un NIR à clé fausse ainsi
-écrit part aussi en clair.
+téléphone. Sous une colonne « NIR » d'un tableau, la cellule entière ainsi
+écrite est masquée comme derrière le libellé.
 
