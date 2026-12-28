@@ -83,9 +83,10 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// Un numéro coupé par un retour à la ligne (P2-1518), derrière son libellé
   /// seulement : trois chiffres au moins de chaque côté (« 123456789⏎12
   /// patients » n'en est pas un), et rien qui prolonge un nombre ou une date.
+  /// Huit au plus d'un côté (P2-1636) : 3 + 8 et 8 + 3 compris.
   static final RegExp _candidatRppsCoupe = RegExp(
-    '(?=$_d{3})$_d(?:$_sepChiffres$_d){2,6}$_h*\\r?\\n$_h*'
-    '$_d(?:$_sepChiffres$_d){2,6}(?![0-9])(?![/.,:][0-9])',
+    '(?=$_d{3})$_d(?:$_sepChiffres$_d){2,7}$_h*\\r?\\n$_h*'
+    '$_d(?:$_sepChiffres$_d){2,7}(?![0-9])(?![/.,:][0-9])',
   );
 
   /// Libellés forts d'un NIR : le sigle, « N° de sécurité sociale », «
@@ -298,6 +299,16 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   static final RegExp _motEnSuite =
       RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true);
 
+  /// P2-1636 : mots-outils qui ne sont ni une commune ni un nom. Devant eux,
+  /// « cinq chiffres + mot » n'a aucune lecture d'adresse à préserver. La liste
+  /// est fermée et en minuscules : une garde « mot à capitale » aurait rendu
+  /// lisibles « 34560 zelgof » ou « 34560 lyon », que la relecture des
+  /// minuscules masque comme adresse.
+  static final RegExp _motOutilEnSuite = RegExp(
+    r'[ \t\u00A0\u202F]+(?:à|est|a|et)(?![\p{L}\p{N}’\x27\-])',
+    unicode: true,
+  );
+
   static bool _enTete(String text, int libelle) => _ligneDeTableau
       .hasMatch(text.substring(text.lastIndexOf('\n', libelle) + 1, libelle));
 
@@ -337,13 +348,15 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       // de référence.
       final colle = rpps && c.start == e.end;
       // Dans les écritures de P2-1518 seulement : un dernier groupe de cinq
-      // chiffres suivi d'un mot se lit aussi « code postal + nom ». Le masquer
+      // chiffres suivi d'un mot (hors [_motOutilEnSuite]) se lit aussi « code
+      // postal + nom ». Le masquer
       // comme RPPS ferait écarter cette lecture, et le nom repartirait en
       // clair (`Ecluse._avecCleInvalide`). On s'abstient.
       if ((colle ||
               (rpps && '${sepMatch.group(0)}${c.group(0)}'.contains('\n'))) &&
           _codePostalEnFin.hasMatch(c.group(0)!) &&
-          _motEnSuite.matchAsPrefix(text, c.end) != null) {
+          _motEnSuite.matchAsPrefix(text, c.end) != null &&
+          _motOutilEnSuite.matchAsPrefix(text, c.end) == null) {
         continue;
       }
       if (!(colle || _nonAlphanumAvant(text, c.start)) ||
