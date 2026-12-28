@@ -109,14 +109,6 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
   absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
-- **« Patient : J. Nom » (P2-1608)** : masqué en tête de ligne ou de puce, deux-points exigé, derrière un rôle de la
-  personne d'une liste fermée (patient, résident, usager, salarié, assuré, allocataire, bénéficiaire, demandeur,
-  défendeur, intimé, requérant, appelant, prévenu, plaignant, victime, témoin, bailleur, locataire, héritier,
-  créancier, débiteur, tuteur, curateur, mandataire). **Restent comme avant** : un autre rôle, le champ au milieu
-  d'une phrase, sans deux-points, en cellule de tableau, et un texte écrit en majuscules ou en minuscules (lu par
-  d'autres règles). Derrière ces champs, un germe ou un virus d'une liste fermée reste lisible (« E. Coli »,
-  « A. Grippe ») : une personne qui porterait ce nom n'est pas masquée par cette règle. **Masqué à tort** : un autre
-  mot à majuscule derrière l'initiale (« Patient : A. Diabétique »).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
