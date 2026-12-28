@@ -103,8 +103,8 @@ void main() {
       expect(
           _lu([
             'Agent Matricule $jours',
-            'Vordu Emma A11111 a b c d e f g',
-            'Rodu Paul A22222 a b c d e f g',
+            'Vordu Emma A11111 M S N CA RH M1 7h-14h',
+            'Rodu Paul A22222 Matin Soir Nuit Repos RTT J2 21h-7h',
           ]).split('\n').first,
           'Agent\tMatricule\t${jours.split(' ').join('\t')}');
     }
@@ -149,6 +149,18 @@ void main() {
         'Quelbat Hugo A38862 Soir CA',
         'Rodu Paul A22222 CA CA',
         'Vordu Emma A11111 Matin CA Repos',
+      ],
+      // Un remplaçant dans une case de jour : la colonne ne le masquerait pas.
+      [
+        'Agent Matricule Lundi Mardi',
+        'Vordu Emma A38862 Zorbel CA',
+        'Rodu Paul A22222 CA Zorbel',
+      ],
+      // Le matricule d'un tiers dans une case de jour.
+      [
+        'Agent Matricule Lundi Mardi',
+        'Vordu Emma A38862 A11111 CA',
+        'Rodu Paul A22222 CA A11111',
       ],
       // Pas de matricule.
       ['Agent Matricule Lundi Mardi', 'Soir CA', 'Nuit CA'],
