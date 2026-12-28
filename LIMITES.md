@@ -7512,3 +7512,11 @@ posés ainsi le sont aussi.
 
 **Restent en clair** : la même signature sous « -- », en tête de message ou en fin de texte sans formule (200 sur 200,
 mesure P2-1522) ; en minuscules ; un nom de famille qui est aussi un mot courant.
+
+## « espace, tiret, espace » entre les groupes (P2-1540)
+
+Un NIR ou un IBAN FR écrit « 1 - 85 - 05… » (trait d'union ou tiret demi-cadratin, deux tirets au moins) est lu comme
+avec des espaces. Derrière « NIR », « IBAN », « RPPS » ou « ADELI », la même écriture est masquée aussi.
+
+**Restent en clair** : un RPPS écrit ainsi **sans libellé** (la clé de Luhn prendrait une plage de nombres sur dix : 16
+masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans libellé ; le tiret cadratin.
