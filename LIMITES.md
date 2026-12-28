@@ -1530,9 +1530,9 @@ Limites propres au PDF :
   une ligne vide à l'intérieur d'une même page. Passe aussi une suite dont la
   première ligne ne porte aucun chiffre et aucune case vide (« NC » ou
   « inconnue » pour la date, dernière colonne en lettres) : elle est prise pour
-  un en-tête. Mesuré sur 20 listes de 70 personnes inventées (graine 7,
-  LibreOffice) : 29 dates en clair sur 270 lues, 10 listes refusées ; `main`
-  d'avant : 180 sur 542.
+  un en-tête. Mesuré sur 10 listes de 70 personnes inventées (graine 7,
+  LibreOffice, « NC ») : 5 refusées, 29 dates en clair sur 270 dans les autres ;
+  sur `main` avant la correction, 180 sur 542.
 - **Dates de naissance sous des colonnes douteuses** (P2-1533). Un PDF dont
   les colonnes sont douteuses, qui dit « naissance », « né le » ou « DDN » et
   porte au moins deux rangées tabulées datées, est **refusé** : la date ne se
