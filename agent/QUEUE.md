@@ -1697,7 +1697,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1630 | mesure | PDF : où en sont les refus et les fuites sur les listes et les plannings, sur `main` | - | à faire |
 | P2-1631 | mesure | Heures (masquage étendu) : d’où viennent les 6 % de faux positifs | - | à faire |
 | P2-1632 | mesure | Noms à particule écrits en minuscules : « de la tour », « le goff », « van hove » | - | à faire |
-| P2-1633 | spec | `LIMITES.md` : un résumé à jour en tête, pour quelqu’un qui n’a pas le dépôt | - | à faire |
+| P2-1633 | spec | `LIMITES.md` : un résumé à jour en tête, pour quelqu’un qui n’a pas le dépôt | - | PR ouverte |
 | P2-1634 | mesure | Rejouer `bench/etat.sh` et dire ce qui a bougé depuis le 25 décembre | - | à faire |
 | P2-1635 | mesure | Longs textes : le temps d’un envoi de 12 000 à 100 000 caractères, sur `main` | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
