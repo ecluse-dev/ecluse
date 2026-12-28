@@ -100,6 +100,33 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1539 : libellés d'un NIR écrit **sans sa clé**. Ceux de
+  /// [_etiquetteNir], plus « sécurité sociale » seul et « n° d'assuré » : treize
+  /// chiffres n'ont pas de clé à vérifier, le libellé est la seule preuve.
+  static final RegExp _etiquetteNirSansCle = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:NIR'
+            r'|s[ée]curit[ée]$_h+sociale'
+            r'|(?:n[°º]|num[ée]ro)$_h*SS'
+            r'|(?:n[°º]|num[ée]ro)$_h*'
+            "(?:d['’]\$_h*)?"
+            r'assur[ée]e?)(?![A-Za-zÀ-ÿ])'
+        .replaceAll(r'$_h', _h),
+    caseSensitive: false,
+  );
+
+  /// Entre le libellé et un NIR sans clé : collé, deux points, « n° », ou le
+  /// libellé seul à la ligne précédente, parenthèse ouvrante permise.
+  static final RegExp _sepNirSansCle = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[1-8Il])',
+  );
+
+  /// Les treize caractères d'un NIR : [_candidatNir] sans la clé, rien qui les
+  /// prolonge en un nombre plus long.
+  static final RegExp _candidatNirSansCle = RegExp(
+    '[1-8Il]$_sepChiffres$_d{2}$_sepChiffres$_d{2}$_sepChiffres'
+    '(?:$_d{2}|2[ABab])$_sepChiffres$_d{3}$_sepChiffres$_d{3}(?![0-9A-Za-z])',
+  );
+
   static final RegExp _etiquetteIban = RegExp(
     r'(?<![A-Za-zÀ-ÿ])IBAN(?![A-Za-zÀ-ÿ])',
     caseSensitive: false,
@@ -416,6 +443,46 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     }
   }
 
+  static final RegExp _cleNommee = RegExp(
+    '(?:$_h|\\r?\\n)*[,;:(.\\-]?(?:$_h|\\r?\\n)*cl[ée](?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// P2-1539 : un NIR sans sa clé, derrière son libellé ou sous une colonne de
+  /// NIR. Il partait en clair (mesure P2-1520). Quinze caractères restent
+  /// l'affaire de [_candidatNir] : la clé, juste ou fausse, part avec eux.
+  static void _detecteNirSansCle(String text, List<DetectedEntity> resultats) {
+    void ajoute(int debut) {
+      if (_candidatNir.matchAsPrefix(text, debut) case final quinze?
+          when _nonChiffreApres(text, quinze.end)) {
+        return;
+      }
+      final m = _candidatNirSansCle.matchAsPrefix(text, debut);
+      // Suivi d'une clé nommée à part, ce n'est pas un NIR sans clé : P2-42
+      // (une clé fausse nommée n'est jamais acceptée) reste entière.
+      if (m == null || _cleNommee.matchAsPrefix(text, m.end) != null) return;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.nir,
+          start: debut,
+          end: m.end,
+          value: text.substring(debut, m.end),
+          confidence: 0.3,
+        ),
+      );
+    }
+
+    for (final e in _etiquetteNirSansCle.allMatches(text)) {
+      final sep = _sepNirSansCle.matchAsPrefix(text, e.end);
+      if (sep == null) continue;
+      if (sep.group(0)!.contains('\n') && _enTete(text, e.start)) continue;
+      ajoute(sep.end);
+    }
+    for (final c in cellulesDeNir(text)) {
+      ajoute(text.startsWith('(', c.start) ? c.start + 1 : c.start);
+    }
+  }
+
   /// P2-1519 : entre « RPPS » et un numéro écrit avec des barres. Le libellé
   /// peut être sur la même ligne, à la ligne précédente ou collé, avec ou sans
   /// parenthèse ouvrante.
@@ -494,6 +561,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
+    _detecteNirSansCle(text, resultats);
     _detecteColonneRpps(text, resultats);
     _detecteRppsBarres(text, resultats);
     _detecteIbanTronque(text, resultats);
