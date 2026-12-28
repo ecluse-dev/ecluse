@@ -1659,7 +1659,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1591 | mesure | Démo : les documents du scénario de dix minutes rejoués sur `main` (décision 371) | - | à faire |
 | P2-1592 | code | Planning Word : un téléphone ne traverse pas une tabulation entre deux dates ou deux horaires (décision 372) | - | à faire |
 | P2-1593 | code | Planning : les lettres de jours d’un en-tête (« L Ma Me J V S D ») ne sont pas des noms (décision 372) | - | à faire |
-| P2-1594 | code | Fuite : « Prénom : … » en tête de ligne, prénom de la table de l’Insee (décision 373) | - | à faire |
+| P2-1594 | code | Fuite : « Prénom : … » en tête de ligne, prénom de la table de l’Insee (décision 373) | - | PR ouverte |
 | P2-1595 | code | BIC et « Compte » seul, sans masquer « compte » verbe ni un total (décision 373) | - | à faire |
 | P2-1596 | code | « Affaire Nom », « succession Nom » : sans masquer un libellé ni un en-tête de tableau (décision 373) | - | à faire |
 

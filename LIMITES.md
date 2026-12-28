@@ -127,6 +127,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
+  sauf suivi de deux-points en tête de ligne (« Josiane : refus », P2-1594 ; derrière une puce ou un tiret, il reste
+  en clair, et un nom de commune ou de salle écrit à cette place est masqué à tort),
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).

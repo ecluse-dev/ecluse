@@ -620,6 +620,21 @@ final class PrenomInseeDetector implements EntityDetector {
     return i <= 0 || '.!?…\n\r'.contains(text[i - 1]);
   }
 
+  static final RegExp _deuxPoints = RegExp('$_espace*:');
+
+  /// Vrai si le mot est seul devant deux-points en tête de ligne (P2-1594) :
+  /// « Josiane : refus du soir ». La majuscule ne dit rien à cette place, mais
+  /// les libellés ordinaires ne sont pas des prénoms de la table, ou sont déjà
+  /// retenus par les gardes de mots courants (mesure P2-1587).
+  static bool _enEtiquetteDeLigne(String text, int debut, int fin) {
+    var i = debut;
+    while (i > 0 && ' \t\u00A0\u202F'.contains(text[i - 1])) {
+      i--;
+    }
+    return (i == 0 || text[i - 1] == '\n' || text[i - 1] == '\r') &&
+        _deuxPoints.matchAsPrefix(text, fin) != null;
+  }
+
   /// Jours, fêtes et temps forts qui sont aussi des prénoms du fichier de
   /// l'INSEE (P2-1009 ; les mois sont dans [_mois]). Minuscules sans accents.
   static const Set<String> _joursEtFetes = {
@@ -754,7 +769,7 @@ final class PrenomInseeDetector implements EntityDetector {
   /// phrase (P2-1009, règle P2 de `agent/specs/P2-993.md`) : « Nous avons reçu
   /// Souleymane » partait en clair. Les prénoms de la liste écrite à la main
   /// comptent aussi ici. Il reste lisible en tête de phrase ou de ligne, où la
-  /// majuscule ne dit rien.
+  /// majuscule ne dit rien, sauf devant deux-points en tête de ligne (P2-1594).
   ///
   /// Coût accepté (décision 270) : un nom de salle, de produit, de logiciel ou
   /// de commune qui est aussi un prénom est masqué. Un mot seul n'établit aucun
@@ -763,7 +778,8 @@ final class PrenomInseeDetector implements EntityDetector {
     for (final m in _motifSeul.allMatches(text)) {
       final mot = m.group(0)!;
       if (!estPrenom(normName(mot)) ||
-          _ouvreUnePhrase(text, m.start) ||
+          (_ouvreUnePhrase(text, m.start) &&
+              !_enEtiquetteDeLigne(text, m.start, m.end)) ||
           _finitParUneParticule.hasMatch(
               text.substring(m.start > 12 ? m.start - 12 : 0, m.start)) ||
           _motCourantSeul(mot) ||
