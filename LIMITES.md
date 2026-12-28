@@ -4045,6 +4045,14 @@ qu'un patronyme en clair. **Limite de lecture** : la restauration reste exacte
 même numéro et croit à une seule personne. P2-401 réduit le cas « NOM, Prénom »
 suivi d'un verbe ; le reste est assumé.
 
+**Segments identiques (P2-1563).** Une mention qui répète exactement les mots
+d'une identité la rejoint, même si d'autres identités partielles la recoupent
+(« Julie », « M. Zorbel », puis deux fois « Julie Zorbel » : un seul numéro pour
+les deux dernières). Avant, chacune recevait un numéro neuf. Deux conséquences
+restent : deux personnes écrites avec les mêmes mots (même sexe ou sans
+civilité) partagent ce numéro ; « Julie », « M. Zorbel » et « Julie Zorbel »
+gardent trois numéros.
+
 Le texte restauré est donc octet-pour-octet identique à l'original pour les
 noms, **hors dossier** comme dans un dossier (voir ci-dessous).
 
