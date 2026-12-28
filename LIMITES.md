@@ -7364,6 +7364,11 @@ phrase (« De 8h à 16h Zelgof dort »), une ligne tout en minuscules, et les su
 (« annulé », « reporté », « présent », « a lieu »), même quand le mot est un nom. **Masqué à tort** : un mot d'agenda absent
 des listes du soin devant un verbe ou un participe d'un autre sens (« 14h Scrabble continue » sort `14h [NOM_1] continue`).
 
+**« chute », « douleur », « à revoir » derrière la chambre (P2-1611).** « Ch 6 Zelgof chute » est masqué (mesure P2-1601 :
+83 et 70 noms sur 200 en clair avant, 0 et 9 après). **Masqué à tort** : un mot à majuscule absent des listes du soin,
+devant ces suites (« Ch 3 Barrière à revoir ») ; sur 50 mots de matériel, de soin et de médicaments écrits avant la règle,
+16 le sont, les mêmes que `main` masque devant « dort ».
+
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
 un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
