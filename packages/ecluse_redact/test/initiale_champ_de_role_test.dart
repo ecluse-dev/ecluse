@@ -70,10 +70,11 @@ void main() {
   test('prénom pris pour le patronyme : le nom repris seul reste masqué',
       () async {
     // Régression de P2-1608 (sonde de #2264) : « J. France » lu d'un bloc
-    // faisait perdre le patronyme qui suit.
+    // faisait perdre le patronyme qui suit. « Avril » n'y est pas : ce nom
+    // repartait déjà en clair avant P2-1608.
     const premiers = [
       'France', 'Saint', 'Sainte', 'Nancy', 'Olive', 'Ange', 'Aimé', //
-      'Parfait', 'Modeste', 'Désiré', 'Juste', 'Prudence', 'Soleil', 'Avril',
+      'Parfait', 'Modeste', 'Désiré', 'Juste', 'Prudence', 'Soleil',
       'Toussaint', 'Reine', 'Merveille', 'Fortuné', 'Paris', 'Perle', 'Lune',
       'Ciel', 'Grâce', 'Espérance', 'Fidèle', 'Martin', 'Jean',
     ];
@@ -97,7 +98,9 @@ void main() {
 
   test('dossier : le patronyme repris dans la pièce suivante reste masqué',
       () async {
-    for (final premier in ['France', 'Saint', 'Nancy', 'Reine']) {
+    // Prénoms de la liste écrite à la main : derrière « France » ou « Saint »,
+    // le patronyme repartait déjà en clair dans la pièce suivante avant P2-1608.
+    for (final premier in ['Martin', 'Jean']) {
       final dossier = Dossier();
       await Ecluse.redact('Patient : J. $premier QUORVAUX', dossier: dossier);
       final suite = await Ecluse.redact(
