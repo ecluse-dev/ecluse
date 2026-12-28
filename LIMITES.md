@@ -5277,10 +5277,20 @@ l'application déclenche en la fournissant :
   21 novembre). Mesure : 265 phrases de leurres, chacune seule dans son dossier,
   sont masquées à tort 265 fois quand la liste contient le mot, 0 fois sinon.
   Aucun budget de faux positifs ne tient pour un mot courant fourni comme nom.
-- **Les minuscules ne sont pas amorcées.** La liste n'entre pas dans
-  `NomMinusculesDetector` : « le marchand est venu » reste en clair. Un patronyme
-  seul écrit en minuscules (texte tout en minuscules) n'est donc pas rattrapé par
-  la liste seule.
+- **La liste amorce aussi les minuscules (P2-1606, décision 375).** « vu
+  verdier » est masqué. **Coût accepté** : le mot ordinaire homonyme d'un nom de
+  la liste est masqué partout (« un petit effort » quand la liste contient
+  « Petit »). Mesuré par `Ecluse.redact` avec un dossier neuf par texte : sur les
+  200 phrases sans personne de P2-1553 où le mot n'est écrit qu'en minuscules,
+  les 156 sont touchées quand la liste contient le patronyme qui est aussi ce mot
+  (1 sur 156 avant). Sans liste, la sortie ne change pas.
+  Dans une signature en minuscules après « cordialement », si un des deux mots
+  vient de la liste, les deux sont masqués ; sinon la signature se lit comme
+  sans liste. Le sas de la démo n'est
+  pas concerné : les noms qu'il a appris sont aussi déclarés « déjà masqués »
+  (`ajouterNomsDejaMasques`), et un nom déclaré ainsi garde sa règle de reprise
+  (P2-1279), même s'il figure dans la liste. De même, un prénom
+  qui s'écrit comme un sigle clinique (« Eva ») n'amorce pas les minuscules.
 - **Comparaison mot à mot, sur les formes écrites dans la liste.** Un nom à
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par

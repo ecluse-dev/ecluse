@@ -96,12 +96,98 @@ void main() {
     });
   });
 
-  group('ce que la liste n\'amorce pas : les minuscules', () {
-    test('« le marchand est venu » reste en clair, liste ou pas', () async {
-      final d = Dossier(patronymesConnus: PatronymesConnus(const ['Marchand']));
-      final r =
-          await Ecluse.redact('le marchand est venu ce matin.', dossier: d);
-      expect(r.maskedText, 'le marchand est venu ce matin.');
+  group('la liste amorce aussi les minuscules (P2-1606)', () {
+    Future<String> masque(String texte, List<String> noms) async =>
+        (await Ecluse.redact(texte,
+                dossier: Dossier(patronymesConnus: PatronymesConnus(noms))))
+            .maskedText;
+
+    test('un nom de la liste écrit en minuscules est masqué', () async {
+      const texte = 'vu verdier ce matin.';
+      expect((await Ecluse.redact(texte)).maskedText, texte);
+      expect(await masque(texte, ['Verdier']), 'vu [NOM_1] ce matin.');
+    });
+
+    test('liste en capitales, texte en minuscules dans une phrase ordinaire',
+        () async {
+      expect(await masque('Appelé quenard hier soir.', ['QUENARD']),
+          'Appelé [NOM_1] hier soir.');
+    });
+
+    test('les positions et la restauration valent pour le texte d’origine',
+        () async {
+      const texte = 'vu verdier ce matin.';
+      final d = Dossier(patronymesConnus: PatronymesConnus(const ['Verdier']));
+      final r = await Ecluse.redact(texte, dossier: d);
+      final e = r.entities.single;
+      expect((e.start, e.end, e.value), (3, 10, 'verdier'));
+      expect(d.restore(r.maskedText), texte);
+    });
+
+    test('coût accepté (décision 375) : le mot ordinaire homonyme est masqué',
+        () async {
+      expect(await masque('le marchand est venu ce matin.', ['Marchand']),
+          'le [NOM_1] est venu ce matin.');
+    });
+
+    test('un nom aussi « déjà masqué » garde la règle de ce canal (sas)',
+        () async {
+      const texte = 'Il mange un petit pain.';
+      final liste = PatronymesConnus(const ['Petit']);
+      final d = Dossier(patronymesConnus: liste)..ajouterNomsDejaMasques(liste);
+      expect((await Ecluse.redact(texte, dossier: d)).maskedText, texte);
+    });
+  });
+
+  group(
+      'signature en minuscules : la reprise d\'un mot ne découvre pas '
+      'l\'autre (sonde de P2-1606)', () {
+    Future<String> masque(String texte, List<String> noms) async =>
+        (await Ecluse.redact(texte,
+                dossier: Dossier(patronymesConnus: PatronymesConnus(noms))))
+            .maskedText;
+
+    for (final (texte, noms) in [
+      ('voici le compte rendu.\ncordialement,\nzorbanec quorvaux', 'Quorvaux'),
+      ('à demain.\ncordialement,\nquorvaux zorbanec', 'Zorbanec'),
+      ('Merci.\r\nCordialement,\r\ntassvel quorvaux\r\n', 'Quorvaux'),
+      ('Bien cordialement\n\n  tassvel marchand', 'Marchand'),
+      ('cordialement,\nzorbanec\u00a0quorvaux', 'Quorvaux'),
+      ('cordialement,\nle-goff quorvaux', 'Quorvaux'),
+      ('cordialement,\neva quorvaux', 'Eva Quorvaux'),
+      ('cordialement,\nzorbanec quorvaux', 'Zorbanec Quorvaux'),
+    ]) {
+      test('les deux mots masqués : ${jsonEncode(texte)}', () async {
+        final sortie = await masque(texte, [noms]);
+        for (final mot in [
+          'zorbanec', 'quorvaux', 'tassvel', 'marchand', 'le-goff', 'eva', //
+        ]) {
+          expect(sortie, isNot(contains(mot)));
+        }
+      });
+    }
+
+    for (final noms in [
+      const <String>[],
+      const ['Quorvaux']
+    ]) {
+      final titre = noms.isEmpty ? 'sans liste' : 'liste sans rapport';
+      test('$titre : « bises julie » sort comme avant la tâche', () async {
+        for (final mot in ['bises', 'amicalement', 'merci', 'bonsoir']) {
+          final texte = 'le bilan est joint.\ncordialement,\n$mot julie';
+          final sortie = noms.isEmpty
+              ? (await Ecluse.redact(texte)).maskedText
+              : await masque(texte, noms);
+          expect(sortie, 'le bilan est joint.\ncordialement,\n$mot [NOM_1]');
+        }
+      });
+    }
+
+    test('un souhait ou un mot courant reste lisible', () async {
+      for (final ligne in ['bonne journée', 'affaire suivre']) {
+        expect(await masque('cordialement,\n$ligne', ['Quorvaux']),
+            'cordialement,\n$ligne');
+      }
     });
   });
 
