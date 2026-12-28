@@ -40,41 +40,6 @@ final class InitialeLibelleDetector implements EntityDetector {
       r"(?:Visa|Signature(?:[ \t]+(?:l['’])?[a-zà-öø-ÿ]+){0,3}|À|De)"
       r'(?=[ \t\u00A0\u202F]*:)';
 
-  /// Rôles de la personne concernée (P2-1608, mesure P2-1600) : « Patient :
-  /// J. Nom » partait en clair alors que « Patient : Nom » est masqué.
-  static const String _rolesDeLaPersonne =
-      r'(?:Patiente?|R[ée]sidente?|Usag(?:er|[èe]re)|Salari[ée]e?|Assur[ée]e?|'
-      r'Allocataire|B[ée]n[ée]ficiaire|Demandeur|Demanderesse|D[ée]fendeur|'
-      r'D[ée]fenderesse|Intim[ée]e?|Requ[ée]rante?|Appelante?|Pr[ée]venue?|'
-      r'Plaignante?|Victime|T[ée]moin|Bailleur|Bailleresse|Locataire|'
-      r'H[ée]riti(?:er|[èe]re)|Cr[ée]anci(?:er|[èe]re)|D[ée]bit(?:eur|rice)|'
-      r'Tut(?:eur|rice)|Curat(?:eur|rice)|Mandataire)';
-
-  /// En tête de ligne ou de puce, deux-points exigé : « Le patient : J. Nom »
-  /// au fil d'une phrase n'est pas un champ.
-  static final RegExp _champDeRole = RegExp(
-      '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?$_rolesDeLaPersonne'
-      '[ \\t\\u00A0\\u202F]*:[ \\t\\u00A0\\u202F]*'
-      '((?:$_nom)(?:[ \\t]*(?:,|et)[ \\t]*$_nom)*)',
-      multiLine: true);
-
-  /// « Patient : E. Coli », « Victime : A. Grippe » : derrière un champ, ce
-  /// qui suit l'initiale peut être un germe ou un virus. Liste fermée : un mot ordinaire (« Noir », « Petit ») y reste un patronyme.
-  static const Set<String> _germesEtMaladies = {
-    'aeruginosa', 'agalactiae', 'albicans', 'aureus', 'baumannii', //
-    'catarrhalis', 'cloacae', 'coli', 'diff', 'difficile', 'enterica',
-    'epidermidis', 'faecalis', 'faecium', 'fragilis', 'fumigatus', 'glabrata',
-    'gondii', 'gonorrhoeae', 'influenzae', 'jejuni', 'jirovecii',
-    'maltophilia', 'marcescens', 'meningitidis', 'mirabilis',
-    'monocytogenes', 'oxytoca', 'perfringens', 'pertussis', 'pneumoniae',
-    'pneumophila', 'pylori', 'pyogenes', 'saprophyticus', 'tetani',
-    'tuberculosis', 'viridans', 'capitis', 'freundii', 'hominis', //
-    'lamblia', 'morganii', 'mutans', 'vulgaris', //
-    'grippe', 'covid', 'rougeole', 'varicelle', //
-    // Groupe sanguin : « A. Positif ».
-    'positif', 'négatif',
-  };
-
   /// Particule d'un nom derrière l'initiale (« A. du Plessac », « J. Le
   /// Gall »). Sans elle, la ligne n'était pas lue.
   static const String _particule =
@@ -249,17 +214,6 @@ final class InitialeLibelleDetector implements EntityDetector {
       }
     }
     final autres = <(int, String)>[..._placesDeCompteRendu(text)];
-    for (final champ in _champDeRole.allMatches(text)) {
-      final liste = champ.group(1)!;
-      final base = champ.end - liste.length;
-      for (final m in _unNom.allMatches(liste)) {
-        final nom = m.group(0)!;
-        if (!_germesEtMaladies.contains(
-            nom.substring(nom.lastIndexOf('.') + 1).trim().toLowerCase())) {
-          autres.add((base + m.start, nom));
-        }
-      }
-    }
     for (final ligne in _listeQualifiee.allMatches(text)) {
       final liste = ligne.group(1)!;
       final base = ligne.end - liste.length;
