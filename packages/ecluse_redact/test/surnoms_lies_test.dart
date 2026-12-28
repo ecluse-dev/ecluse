@@ -69,6 +69,7 @@ void main() {
       'Saint-Claude (M. Vastorin) entretien.',
       'Lons-le-Saunier (Mme Bresquin) entretien.',
       'Pont-de-Roide (Mme Bresquin) entretien.',
+      'L\'Isle-sur-le-Doubs (Mme Bresquin) entretien.',
     ];
     for (final t in temoins) {
       test(t, () async {

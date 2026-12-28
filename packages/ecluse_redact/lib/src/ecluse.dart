@@ -930,8 +930,11 @@ abstract final class Ecluse {
       communesGrandes.contains(normName(mot)) ||
       _communesDUnMot.contains(normName(mot)) ||
       // « Saint-Claude », « Lons-le-Saunier » : un nom à trait d'union est
-      // cherché dans toutes les communes ([normName] l'écrit avec des espaces).
-      (mot.contains('-') && _communes.contains(normName(mot)));
+      // cherché dans toutes les communes ([normName] l'écrit avec des espaces,
+      // et le référentiel retire l'article initial : « L'Isle-sur-le-Doubs »).
+      (mot.contains('-') &&
+          _communes.contains(
+              normName(mot).replaceFirst(RegExp(r'^(?:L|LE|LA|LES) '), '')));
 
   /// Communes du référentiel, lues à la première demande.
   static final Set<String> _communes = {
