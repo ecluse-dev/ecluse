@@ -1663,7 +1663,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1595 | code | BIC et « Compte » seul, sans masquer « compte » verbe ni un total (décision 373) | - | abandonnée (décision 381) |
 | P2-1596 | code | « Affaire Nom », « succession Nom » : sans masquer un libellé ni un en-tête de tableau (décision 373) | - | abandonnée (décision 381) |
 | P2-1597 | code | PDF : la garde de P2-1577 refuse des listes qui étaient lues sans fuite (décision 374) | - | à faire |
-| P2-1598 | code | Planning : « L Ma Me J V S D » n’est pas « Maître » suivi d’initiales (décision 374) | - | à faire |
+| P2-1598 | code | Planning : « L Ma Me J V S D » n’est pas « Maître » suivi d’initiales (décision 374) | - | PR ouverte |
 | P2-1599 | spec | Planning : le code du premier jour masqué derrière un nom ou un matricule, après deux corrections refusées (décision 374) | - | fusionnée |
 | P2-1600 | mesure | Initiale et nom : « F. Zelgof » en liste de présents, en signature, derrière « Appelant : » (décision 374) | - | fusionnée |
 | P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | fusionnée |

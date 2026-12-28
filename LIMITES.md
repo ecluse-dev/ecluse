@@ -7625,3 +7625,10 @@ corrections à partir de la ligne seule ont été refusées : elles découvraien
 cinquième, plus étroite (`agent/specs/P2-1599.md` : 3 codes masqués au lieu de 361), laisserait lisible une personne
 nommée « Matin » sous un en-tête de jour : le mainteneur l'a écartée le 28 décembre 2026. En attendant : « Prénom
 Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
+
+## Lettres de jours en tête d'un planning (P2-1598)
+
+« L Ma Me J V S D », les sept lettres entières et dans l'ordre, séparées par des espaces ou des tabulations, reste
+lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
+initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
+« Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
