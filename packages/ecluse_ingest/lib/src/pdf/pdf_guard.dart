@@ -303,8 +303,10 @@ IngestResult ingestPdf(
   // rattachée à son en-tête et repartait en clair. Refus plutôt que lecture de
   // travers. Message fixe, aucun mot du document.
   // P2-1577 : même fuite sans colonnes douteuses, quand l'en-tête sort soudé.
+  // P2-1640 : même refus quand une suite de tableau n'a pas pu être recollée.
   if (doubtfulPages.isNotEmpty && _naissancesEnRangees(text) ||
-      _dateHorsColonneDeNaissance(text)) {
+      _dateHorsColonneDeNaissance(text) ||
+      _naissancesSansEnTete(texts, textPages)) {
     return _refuse(
       pdfRefusalUnreadableText,
       'PDF avec des dates de naissance dans un tableau dont les colonnes ne '
@@ -337,13 +339,51 @@ String _joinPages(List<String> texts, List<int> pages) {
   final out = StringBuffer();
   for (var i = 0; i < texts.length; i++) {
     if (i > 0) {
-      final continues =
-          pages[i] == pages[i - 1] + 1 && _tableGoesOn(texts[i - 1], texts[i]);
-      out.write(continues ? '\n' : '\n\n');
+      out.write(_continue(texts, pages, i) ? '\n' : '\n\n');
     }
     out.write(texts[i]);
   }
   return out.toString();
+}
+
+bool _continue(List<String> texts, List<int> pages, int i) =>
+    pages[i] == pages[i - 1] + 1 && _tableGoesOn(texts[i - 1], texts[i]);
+
+/// En-tête tabulé d'un tableau qui porte une colonne de naissance.
+bool _enTeteDeNaissance(String ligne) =>
+    ligne.contains('\t') &&
+    !_naissanceSuivieDUneDate.hasMatch(ligne) &&
+    (_libelleDeDate.hasMatch(ligne) ||
+        ligne
+            .split('\t')
+            .any((c) => _colonnesDeNaissance.contains(_cleDeColonne(c))));
+
+/// P2-1640 : une page non recollée qui commence, sous un tableau de naissance
+/// déjà vu, par des rangées datées sans en-tête. La détection ne sait plus que
+/// ces dates sont des naissances. Un en-tête n'a ni chiffre ni case vide, ou
+/// porte lui-même la colonne de naissance.
+bool _naissancesSansEnTete(List<String> texts, List<int> pages) {
+  var colonnes = 0; // du dernier en-tête de naissance rencontré
+  for (var i = 0; i < texts.length; i++) {
+    final lignes = texts[i].split('\n');
+    if (colonnes > 0 && !_continue(texts, pages, i)) {
+      final seuil = colonnes < 3 ? colonnes : 3;
+      for (final ligne in lignes) {
+        final cellules = ligne.split('\t');
+        if (cellules.length < seuil) continue;
+        if (_enTeteDeNaissance(ligne) ||
+            !_digit.hasMatch(ligne) &&
+                cellules.every((c) => c.trim().isNotEmpty)) {
+          break;
+        }
+        if (_dateDansUneLigne.hasMatch(ligne)) return true;
+      }
+    }
+    for (final ligne in lignes) {
+      if (_enTeteDeNaissance(ligne)) colonnes = ligne.split('\t').length;
+    }
+  }
+  return false;
 }
 
 final RegExp _motDeNaissance = RegExp(
@@ -465,16 +505,32 @@ String _recolle(String text) {
 /// moins une colonne où les deux portent une date complète ou un long numéro
 /// (un en-tête n'en porte pas), et aucune colonne qui passe de chiffres à du
 /// texte sans chiffre. Dans le doute : non.
+///
+/// P2-1640 : quand une case manque sur l'une des deux rangées, la preuve est
+/// cherchée dans les rangées voisines de la même colonne. Sans quoi une date
+/// de naissance vide à la jointure faisait perdre l'en-tête à la suite.
 bool _tableGoesOn(String before, String after) {
-  final last = before.substring(before.lastIndexOf('\n') + 1).split('\t');
-  final end = after.indexOf('\n');
-  final first = after.substring(0, end < 0 ? after.length : end).split('\t');
+  final avant = before.split('\n');
+  final apres = after.split('\n');
+  final last = avant.last.split('\t');
+  final first = apres.first.split('\t');
   if (last.length < 2 || last.length != first.length) return false;
+  // Une première ligne sans chiffre ou qui nomme une colonne de naissance peut
+  // être un en-tête répété : elle ne profite pas des rangées voisines.
+  final rangee =
+      _digit.hasMatch(apres.first) && !_enTeteDeNaissance(apres.first);
+  bool porte(Iterable<String> lignes, int c) => lignes
+      .map((l) => l.split('\t'))
+      .takeWhile((cellules) => cellules.length == last.length)
+      .any((cellules) => _isDataValue(cellules[c].trim()));
   var proof = false;
   for (var c = 0; c < last.length; c++) {
     final a = last[c].trim();
     final b = first[c].trim();
-    if (a.isEmpty || b.isEmpty) continue;
+    if (a.isEmpty || b.isEmpty) {
+      proof = proof || rangee && porte(avant.reversed, c) && porte(apres, c);
+      continue;
+    }
     if (_digit.hasMatch(a) != _digit.hasMatch(b)) return false;
     proof = proof || (_isDataValue(a) && _isDataValue(b));
   }

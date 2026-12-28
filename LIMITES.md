@@ -1517,6 +1517,16 @@ Limites propres au PDF :
   à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
   par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
   naissance en clair avant, 0 après.
+- **Cases de naissance vides au changement de page** (P2-1640). Quand une case
+  manque sur l'une des deux rangées de la jointure, la preuve que le tableau
+  continue est prise dans les rangées voisines de la même colonne. Si les
+  pages ne sont pas jointes alors que la suivante porte, sous un tableau de
+  naissance, des rangées datées sans en-tête, le PDF est **refusé**. Refusé à
+  tort : une telle suite dont la détection aurait masqué les dates d'elle-même
+  (vu avec une colonne « Téléphone »), et un autre tableau daté sans ligne
+  d'en-tête reconnaissable. Passent encore : une suite à une seule cellule par
+  rangée, un en-tête de naissance de page précédente écrit sans tabulation, et
+  une ligne vide à l'intérieur d'une même page.
 - **Dates de naissance sous des colonnes douteuses** (P2-1533). Un PDF dont
   les colonnes sont douteuses, qui dit « naissance », « né le » ou « DDN » et
   porte au moins deux rangées tabulées datées, est **refusé** : la date ne se
@@ -1530,7 +1540,7 @@ Limites propres au PDF :
   cellules porte une date sous un en-tête de naissance qui ne la couvre pas :
   libellé fondu avec son voisin, ou rangée d'un autre nombre de colonnes.
   Passent encore : une rangée de deux cellules, des rangées sans tabulation,
-  une page suivante séparée par une ligne vide, un en-tête qui n'écrit que
+  une page suivante séparée par une ligne vide (voir P2-1640), un en-tête qui n'écrit que
   « Naissance », « DN » ou « DOB » au milieu d'une cellule soudée. Refusé à
   tort : un tableau lisible dont une rangée datée a un autre nombre de
   colonnes que l'en-tête. Mesuré sur 120 plannings PDF inventés (graines 1523

@@ -124,21 +124,118 @@ void main() {
         _rang(['Masques', 'Sachet', '40', '5']),
       ]
     ]);
-    garde('un autre nombre de colonnes', [
-      [
-        _rang(['Gauvoni', 'Karim', _date(2)]),
-        _rang(['Quorvaux', 'Sophie', _date(3)]),
-      ]
-    ]);
     garde('de la prose', [
       [
         [(60, 'Compte rendu de la reunion du service.')],
         [(60, 'Rien a signaler cette semaine.')],
       ]
     ]);
-    garde('une page blanche entre les deux', [
+  });
+
+  // P2-1640 : la suite n'est pas recollée et porte des dates sans en-tête. La
+  // ligne vide les laissait en clair : le document est refusé.
+  group('suite datée sans en-tête : refusé', () {
+    final debut = [_rang(_enTete), _rang(_personne(0)), _rang(_personne(1))];
+    void refuse(String cas, List<List<_Ligne>> suite) => test(cas, () {
+          final r = ingestFile(_pdf([debut, ...suite]), filename: 'a.pdf');
+          expect(r, isA<IngestRefused>());
+          expect((r as IngestRefused).reason, contains('naissance'));
+        });
+
+    refuse('un autre nombre de colonnes', [
+      [
+        _rang(['Gauvoni', 'Karim', _date(2)]),
+        _rang(['Quorvaux', 'Sophie', _date(3)]),
+      ]
+    ]);
+    refuse('une page blanche entre les deux', [
       [],
       [_rang(_personne(2)), _rang(_personne(3))],
     ]);
+  });
+
+  group('P2-1640 : cases de naissance vides à la jointure', () {
+    // Une rangée sur quatre sans date, et des chambres trop courtes pour
+    // prouver à elles seules que le tableau continue.
+    const enTete = ['Nom', 'Prenom', 'Ne le', 'Chambre'];
+    List<String> resident(int i, {bool vide = false}) => [
+          _noms[i % 5],
+          _prenoms[i % 5],
+          if (vide) '' else _date(i),
+          '${101 + i}',
+        ];
+
+    Future<void> aucuneDate(List<List<_Ligne>> pages, Set<int> vides) async {
+      final texte = _lu(pages);
+      final masque = (await Ecluse.redact(texte)).maskedText;
+      expect([
+        for (var i = 0; i < 12; i++)
+          if (!vides.contains(i) && masque.contains(_date(i))) _date(i)
+      ], isEmpty);
+    }
+
+    for (final (cas, vide) in [('dernière', 5), ('première', 6)]) {
+      test('case vide sur la $cas rangée de la jointure', () async {
+        await aucuneDate([
+          [
+            _rang(enTete),
+            for (var i = 0; i < 6; i++) _rang(resident(i, vide: i == vide)),
+          ],
+          [for (var i = 6; i < 12; i++) _rang(resident(i, vide: i == vide))],
+        ], {
+          vide
+        });
+      });
+    }
+
+    void refuse(String cas, List<List<_Ligne>> pages) => test(cas, () {
+          final r = ingestFile(_pdf(pages), filename: 'a.pdf');
+          expect(r, isA<IngestRefused>());
+          r as IngestRefused;
+          expect(r.reason, contains('naissance'));
+          expect(r.reason, isNot(contains(_noms[0])));
+          expect(r.reason, isNot(contains('/19')));
+        });
+
+    test('date en dernière colonne, case vide à la jointure', () async {
+      await aucuneDate([
+        [
+          _rang(['Nom', 'Prenom', 'Ne le']),
+          _rang(_personne(0).sublist(0, 3)),
+          _rang(_personne(1).sublist(0, 2)),
+        ],
+        [_rang(_personne(2).sublist(0, 3)), _rang(_personne(3).sublist(0, 3))],
+      ], {
+        1
+      });
+    });
+
+    refuse('pied de page entre le tableau et sa suite', [
+      [
+        _rang(enTete),
+        _rang(resident(0)),
+        _rang(resident(1)),
+        [(60, 'Page 1')],
+      ],
+      [_rang(resident(2)), _rang(resident(3))],
+    ]);
+    refuse('première rangée de la suite sans aucun chiffre', [
+      [_rang(enTete), _rang(resident(0)), _rang(resident(1, vide: true))],
+      [
+        _rang(['Tassvaux', 'Julie']),
+        _rang(resident(3)),
+      ],
+    ]);
+
+    test('lu : un autre tableau daté, avec son en-tête, page suivante', () {
+      final texte = _lu([
+        [_rang(enTete), _rang(resident(0)), _rang(resident(1))],
+        [
+          _rang(['Visite', 'Lieu', 'Objet']),
+          _rang(['12/03/2026', 'Salle', 'Bilan']),
+        ],
+      ]);
+      expect(texte, contains('\n\nVisite\t'));
+    });
   });
 }
