@@ -3659,3 +3659,16 @@ restent révisables par le mainteneur.
     2. **RPPS** (P2-1518, P2-1519) : à clé fausse, masqué quand le libellé est à la ligne précédente, collé, ou le numéro entre parenthèses ; écrit avec des barres, masqué derrière un libellé.
     3. **P2-1517** : un mot de passe entre accents inverses qui porte un blanc est masqué en entier.
     4. **P2-1516** : une réponse JSON que la restauration rend invalide est signalée, dans la démo et le sas, sans aucune valeur.
+
+365. **27 décembre, 23 h 40 (décision du pilote, révisable par le mainteneur).** Sans code : une mesure, six fiches.
+    1. **Un dossier dans la démo** (P2-1538) fermerait la fuite du nom seul entre deux envois (15 sur 60 à 0), si la personne a été présentée avant. Il demande de garder une table entre deux envois : spec P2-1551, décision au mainteneur.
+    2. **P2-1479 est abandonnée** : seconde sonde bloquante, un patronyme « Bav » ou « Cordlt » seul sur sa ligne repartait en clair.
+    3. **P2-1498 attend le mainteneur** : la sonde trouve vingt-quatre cas où une personne absente de l’Insee, dont le nom est un sigle de la liste (« ONU, 12/03/1950 »), n’est plus masquée. C’est la limite écrite par la tâche ; elle n’est pas fusionnée sans son accord.
+
+366. **28 décembre, 0 h 30 (décision du pilote, révisable par le mainteneur).** Plannings PDF, NIR sans clé, dossier : les trois fuites du 27 décembre au soir.
+    1. **Plannings en PDF** (P2-1533, P2-1543), rejoués par le pilote sur les trente de P2-1523 : dates de naissance en clair 75 sur 75 avant, **0** après ; noms 23 sur 895, puis **1 sur 715** ; matricules 150 sur 445, puis 19 sur 356. Le prix : 16 documents refusés sur 30, contre 9. Word, Excel et CSV inchangés.
+    2. **NIR sans sa clé** (P2-1539) : masqué derrière « NIR », « sécurité sociale », « n° SS », « n° d’assuré », collé, entre parenthèses, à la ligne et sous une colonne.
+    3. **Dossier** : un nom ajouté à la main dans l’aperçu est appris (P2-1546) ; l’accent sur le « e » ne démasque plus un nom appris (P2-1547) ; « Julie de X » apprend « X » (P2-1548). Contrepartie : après « M. Fièvre », « fievre » sans accent est masqué dans ce dossier.
+    4. **Démo** (P2-1506) : une analyse longue s’annule tant que rien n’est parti vers l’IA. Le pilote a appliqué le correctif du service, écrit par l’agent mais hors de sa fiche.
+    5. **Score** (P2-1514) : « né en 1944 » compte comme un âge, avec une date de référence.
+    6. **P2-1513 est retirée avant fusion** : la grille du pilote montre un nom démasqué, et le gain mesuré hors de la liste est presque nul (3 textes sur 1 440). Reprise en P2-1557.

@@ -950,6 +950,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
   voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **NIR sans sa clé (P2-1539).** Treize caractères à la forme d'un NIR sont
+  masqués (confiance 0,3, même avertissement) derrière « NIR », « N° SS »,
+  « sécurité sociale » ou « n° d'assuré » — sur la même ligne, collés, entre
+  parenthèses ou à la ligne suivante — et sous une colonne portant l'un de ces
+  libellés. Corse comprise. **Restent en clair** : sans libellé ni colonne ;
+  sous un autre libellé (« N° INSEE », « sécu ») ; quatorze chiffres (une clé à
+  moitié recopiée) derrière les mêmes libellés, comme avant ; treize chiffres
+  suivis d'une « clé » nommée à part et fausse (P2-42). **Coût** : tout
+  autre numéro de treize chiffres commençant par 1 à 8 et annoncé ainsi est
+  masqué.
   **Colonne « RPPS » (P2-1380).** Sous un en-tête « RPPS », « N° RPPS » ou
   « Numéro RPPS » d'un tableau à barres, tabulations, points-virgules ou
   virgules, une cellule qui n'est qu'un nombre à la forme d'un RPPS est masquée,
@@ -1470,8 +1480,9 @@ Limites propres au PDF :
 - **Tableau sur plusieurs pages** (P2-1491). Les pages sont jointes sans ligne
   vide, pour que l'en-tête vaille jusqu'au bout, seulement quand la dernière
   ligne d'une page et la première de la suivante ont autant de colonnes et
-  portent, dans une même colonne, une date en chiffres ou un numéro d'au
-  moins huit chiffres. **Restent séparées**, avec la perte de l'en-tête à
+  portent, dans une même colonne, une date en chiffres, un numéro d'au
+  moins huit chiffres ou un matricule d'une ou deux lettres et d'au moins
+  quatre chiffres (P2-1533). **Restent séparées**, avec la perte de l'en-tête à
   partir de la deuxième page : un tableau sans date ni long numéro (noms et
   services seuls), une page qui finit par un numéro de page ou un pied de
   page, une dernière page d'une seule rangée. Un second tableau dont
@@ -1479,6 +1490,29 @@ Limites propres au PDF :
   à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
   par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
   naissance en clair avant, 0 après.
+- **Dates de naissance sous des colonnes douteuses** (P2-1533). Un PDF dont
+  les colonnes sont douteuses, qui dit « naissance », « né le » ou « DDN » et
+  porte au moins deux rangées tabulées datées, est **refusé** : la date ne se
+  rattache plus à son en-tête. Passent encore : un tableau d'une seule
+  personne, des rangées sans aucune tabulation, une colonne nommée autrement
+  (« DN », « DOB »), et des colonnes mal lues que l'extraction ne juge pas
+  douteuses. Une lettre à deux colonnes qui remplit les trois conditions est
+  refusée à tort.
+- **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
+  reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
+  autres formes de repli referment toujours le tableau. Mesuré sur trente
+  plannings inventés rendus en PDF par LibreOffice (graine 1523) : 75 dates de
+  naissance sur 75, 150 matricules et 23 noms en clair avant ; 0 date, 19
+  matricules et 1 nom après, tous dans des documents qui portent
+  `colonnes_douteuses` ; **16 documents sur 30 refusés** (9 avant).
+
+- **Nom de famille replié** (P2-1543). « Nom⏎Prénom⏎reste de la rangée » est
+  masqué quand le nom est seul sur sa ligne, le prénom connu, et la rangée
+  reprend par un matricule ou une cellule vide devant une tabulation. Restent
+  en clair : un prénom hors des listes, une rangée qui reprend par un mot
+  (« Matin⇥Soir »), un nom coupé sur deux lignes. Mesuré sur 100 plannings
+  étroits inventés (graine 1535) : sur les 34 PDF lus, 60 noms repliés sur 86
+  en clair avant, 0 après ; 66 refusés, inchangé.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
@@ -4543,6 +4577,29 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
 - Le mode par défaut est automatique et invisible ; l'aperçu avec validation
   manuelle avant envoi est une option de confort, pas une garantie de
   contrôle a priori sur chaque détection.
+- Nom ajouté à la main dans l'aperçu (P2-1546) : le dossier le retient, entier et
+  mot par mot, et le reprend dans les pièces suivantes écrit tel quel, en
+  capitales ou à capitale initiale. **Ne sont pas retenus** : une civilité, un
+  jour, un mois, un mot du vocabulaire courant — donc un patronyme qui est aussi
+  un mot (« Petit ») repart en clair à la pièce suivante, comme un nom écrit
+  autrement (accent ajouté ou retiré). Un mot ordinaire absent de ces listes,
+  ajouté par erreur, sera masqué dans tout le dossier. Sans `Dossier`, rien
+  n'est retenu.
+
+- Reprise d'un nom sans son accent (P2-1547) : dans un dossier, « Lefévre »
+  appris reprend « Lefevre », et l'inverse, pour « é », « è » et « ë »
+  seulement (« ê », « ç », « ô » restent distincts). **Restent en clair** : une
+  variante qui est un mot du vocabulaire courant ou un verbe courant une fois
+  sans accent, et une variante derrière un déterminant (« le Lefevre »). Une
+  variante qui est un mot absent de ces listes (« mare » après « Maré ») est
+  masquée. Sans `Dossier`, rien ne change.
+
+- « Julie de X » dans un dossier (P2-1548) : « X » est appris si « Julie » est un
+  prénom connu et « X » écrit avec sa majuscule. **Non appris** : une commune, un
+  mot courant, un prénom, et « julie de x » en minuscules (que la première pièce
+  ne masque d'ailleurs pas en entier). Une personne nommée comme une commune
+  repart en clair. « D’X » en capitales est repris pour un nom appris, « D’ » reste
+  lisible.
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
@@ -4754,6 +4811,14 @@ local « SAS » suivi d'un mot à majuscule (« SAS Logistique »), un mot de d�
 de phrase collé au nom (« Relancer Toitures … EURL »).
 
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
+
+
+**Année de naissance (P2-1514).** « né en 1944 » ne compte comme un âge qu'avec une date de référence fournie, sous la
+forme des deux âges possibles (81-82), et seulement si aucun autre âge n'est écrit. La règle est étroite : la personne
+doit être désignée juste avant (« homme », « Mme [NOM_1] », « il est ») ou la mention ouvrir la ligne. Ailleurs, et
+sans date, l'année reste signalée non comptée. **Compté à tort** : « elle est née en 1987 » quand une personne a été
+citée plus haut et qu'« elle » désigne autre chose (une association). **Non compté** : « née le… », « de 1944 »,
+« un habitant de Dole né en 1944 ».
 
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,
 « il y a 3 ans ») n'est plus lue comme un âge, et une commune homonyme d'un
@@ -7412,12 +7477,6 @@ mots) : **68 noms restent en clair** (315 avant), tous dans des documents qui po
 prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rangée aux espaces doublées, une ligne de plus
 de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
 PDF produit par Word n'a été essayé.
-
-**Planning exporté en PDF (P2-1523).** P2-1511 ne ferme que la liste simple. Sur trente plannings inventés (matricule,
-date de naissance, une colonne par jour), rejoués après elle : 9 refusés ; dans les 21 lus, 75 dates de naissance sur 75,
-150 matricules sur 445 et 23 noms sur 895 restent **en clair**, trois documents sans avertissement. Les mêmes en Word,
-Excel et CSV n'en laissent aucun. En attendant P2-1533 : envoyer le fichier d'origine plutôt que son export. Mesuré avec
-LibreOffice seulement.
 
 **Réponse structurée (P2-1516).** La restauration remplace du texte brut : elle n'échappe rien. Une réponse qui était,
 en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par `restoreAvecRapport` (démo et sas :

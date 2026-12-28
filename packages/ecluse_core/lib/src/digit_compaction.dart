@@ -243,13 +243,18 @@ final class DigitCompaction {
     return irregulier ? (String.fromCharCodes(unites), index) : null;
   }
 
-  /// Un trait d'union ou un tiret demi-cadratin entouré d'au moins un blanc,
-  /// jamais à cheval sur une fin de ligne.
+  /// Un trait d'union ou un tiret demi-cadratin qu'un blanc touche, jamais à
+  /// cheval sur une fin de ligne. Les regards de part et d'autre gardent la
+  /// recherche linéaire sur une longue suite de blancs.
   static final RegExp _tiretEspace =
-      RegExp('(?:$_classeBlancs+[\\-\\u2011\\u2013]$_classeBlancs*'
-          '|[\\-\\u2011\\u2013]$_classeBlancs+)');
+      RegExp('(?<=$_classeBlancs)[\\-\\u2011\\u2013]'
+          '|[\\-\\u2011\\u2013](?=$_classeBlancs)');
 
   static const _classeBlancs = '[ \\t\\u00A0\\u2000-\\u200A\\u202F\\u3000]';
+
+  static final RegExp _unBlanc = RegExp(_classeBlancs);
+
+  static const _tirets = {'-', '\u2011', '\u2013'};
 
   /// Texte où chaque blanc ou « espace, tiret, espace » entre deux chiffres
   /// devient une seule espace, avec la position d'origine de chaque caractère ;
@@ -259,9 +264,22 @@ final class DigitCompaction {
     final unites = <int>[];
     final index = <int>[];
     var i = 0;
+    int apresBlancs(int j) {
+      while (
+          j < original.length && _unBlanc.matchAsPrefix(original, j) != null) {
+        j++;
+      }
+      return j;
+    }
+
     while (i < original.length) {
-      var fin = _tiretEspace.matchAsPrefix(original, i)?.end ?? i;
-      if (fin == i) {
+      var fin = apresBlancs(i);
+      if (fin < original.length && _tirets.contains(original[fin])) {
+        final apres = apresBlancs(fin + 1);
+        // Un tiret sans aucun blanc ne compte pas.
+        fin = fin > i || apres > fin + 1 ? apres : i;
+      } else {
+        fin = i;
         while (fin < original.length && _whitespace.contains(original[fin])) {
           fin++;
         }
@@ -272,9 +290,13 @@ final class DigitCompaction {
         i = fin;
         continue;
       }
-      unites.add(original.codeUnitAt(i));
-      index.add(i);
-      i++;
+      // La suite est recopiée d'un bloc : la relire à chaque blanc serait
+      // quadratique.
+      do {
+        unites.add(original.codeUnitAt(i));
+        index.add(i);
+        i++;
+      } while (i < fin);
     }
     return (String.fromCharCodes(unites), index);
   }
