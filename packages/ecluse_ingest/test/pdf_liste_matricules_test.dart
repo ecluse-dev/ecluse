@@ -196,4 +196,38 @@ void main() {
     expect(masque, isNot(contains('Quelbat')));
     expect(masque, isNot(contains('Linbavin')));
   });
+
+  // Seconde sonde : une ligne sans mot entre le tableau et la liste le laisse
+  // ouvert, et l'envoi était refusé de même.
+  test('une ligne sans mot entre le tableau et la liste ne le ferme pas',
+      () async {
+    for (final entre in const ['12', '2027', '04/01/2027', '1/2', '12 13']) {
+      final c = StringBuffer();
+      var y = 760.0;
+      for (final cellules in [
+        ['Nom', 'Date de naissance'],
+        ['Morel Jean', '12/03/1950'],
+        [entre],
+        ['Agent Matricule Lundi Mardi'],
+        ['Quelbat Hugo A38862 Soir CA'],
+        ['Linbavin Sarah A40707 Nuit Repos'],
+      ]) {
+        for (var i = 0; i < cellules.length; i++) {
+          c.write(
+              'BT /F1 10 Tf ${36 + 164 * i} $y Td (${cellules[i]}) Tj ET\n');
+        }
+        y -= 16;
+      }
+      final lu =
+          (ingestFile(_pdf(latin1.encode(c.toString())), filename: 'a.pdf')
+                  as IngestedText)
+              .text;
+      expect(lu, contains('\nAgent Matricule Lundi Mardi\n'), reason: entre);
+      // L'envoi passe. La date du tableau du haut n'est pas regardée ici : une
+      // telle ligne sous un tableau à deux colonnes la laisse lisible, avec ou
+      // sans liste (défaut de la détection).
+      final masque = (await Ecluse.redact(lu)).maskedText;
+      expect(masque, isNot(contains('Quelbat')), reason: entre);
+    }
+  });
 }

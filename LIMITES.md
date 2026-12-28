@@ -7556,8 +7556,11 @@ vide s'y conforment : un nom, un matricule, un code de planning connu par jour (
 une case de jour laisse toute la liste telle quelle). Un patronyme écrit comme un code (« Matin », « Nuit ») dans une case de
 jour d'une liste reconstituée reste lisible, là où une fausse adresse pouvait le masquer par accident. **Ne sont pas reconstituées** : une liste avec une autre
 colonne, une case vide ou de deux mots (« Repos matin »), une ligne de pied de page collée à la liste, et les pages
-suivantes d'une liste, qui n'ont pas d'en-tête. Ni une liste collée sous un autre tableau de la même page, dont elle
-prendrait l'en-tête (envoi refusé). Sur ces cas, le matricule peut rester en clair. Mesuré sur trente
+suivantes d'une liste, qui n'ont pas d'en-tête. Ni une liste collée sous un autre tableau de la même page, même après
+une ligne sans mot (« 12 », une date), dont elle prendrait l'en-tête (envoi refusé). Sur ces cas, le matricule peut rester
+en clair. **Fuite connue** : un nom de la liste reconstituée est ensuite masqué partout ; si le même patronyme à deux mots
+est écrit hors de la liste, collé à un prénom et à un matricule (« … RoseAB70717 »), la reprise du nom connu peut laisser
+le prénom lisible, là où la liste non reconstituée le masquait. Le défaut est dans la détection, sur le texte tabulé. Mesuré sur trente
 plannings inventés à la graine 1523 et trente à la graine 9901, PDF de LibreOffice : dans les listes lues, 18 et 18
 matricules portaient un caractère en clair avant, aucun après.
 

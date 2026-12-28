@@ -4573,12 +4573,21 @@ List<String>? _rangeeAMatricule(String ligne, int colonnes) {
 String _avecListeDeMatricules(String texte) {
   if (!texte.toLowerCase().contains('matricule')) return texte;
   final lignes = texte.split('\n');
+  // Une tabulation depuis la dernière ligne vide ; `vues` la tient à jour sans
+  // relire les lignes à chaque en-tête.
+  var sousUnTableau = false;
+  var vues = 0;
   for (var i = 0; i < lignes.length; i++) {
+    for (; vues < i; vues++) {
+      sousUnTableau = lignes[vues].trim().isNotEmpty &&
+          (sousUnTableau || lignes[vues].contains('\t'));
+    }
     final entete = _enTeteAMatricules(lignes[i]);
     if (entete == null || _premierMotTabule.hasMatch(lignes[i])) continue;
-    // Collée sous un tableau, la liste tabulée en prendrait l'en-tête, et
-    // l'envoi serait refusé pour ses colonnes en plus.
-    if (i > 0 && lignes[i - 1].contains('\t')) continue;
+    // Sous un tableau, même après une ligne sans mot (« 12 », une date), la
+    // liste tabulée en prendrait l'en-tête, et l'envoi serait refusé pour ses
+    // colonnes en plus.
+    if (sousUnTableau) continue;
     final rangees = <List<String>>[];
     var j = i + 1;
     for (; j < lignes.length && lignes[j].trim().isNotEmpty; j++) {
