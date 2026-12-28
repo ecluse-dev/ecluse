@@ -1625,7 +1625,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1557 | code | Prénoms d’autres langues : la liste écrite, sans démasquer « D’Chidi QUILMAR » (décision 366) | - | à faire |
 | P2-1558 | code | PDF : matricules d’une liste à tabulations encore en clair (décision 366) | P2-1533 | à faire |
 | P2-1559 | spec | PDF : lire les plannings aujourd’hui refusés (décision 366) | P2-1533 | PR ouverte |
-| P2-1560 | mesure | PDF imprimés depuis un navigateur : les trente plannings (décision 366) | - | à faire |
+| P2-1560 | mesure | PDF imprimés depuis un navigateur : les trente plannings (décision 366) | - | PR ouverte |
 | P2-1561 | code | Démo : fournir la liste des personnes connues (accord du mainteneur, décision 367) | - | à faire |
 | P2-1562 | mesure | Liste des personnes connues : ce qu’elle laisse passer quand elle est imparfaite (décision 367) | - | PR ouverte |
 | P2-1563 | code | Dossier : des segments identiques passent avant l’ambiguïté (décision 367) | - | à faire |
