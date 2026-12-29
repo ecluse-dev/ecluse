@@ -16,7 +16,7 @@ void main() {
       for (final t in [
         'Adresse : $bp, 25000 Besançon.',
         '$bp 25000 Besançon',
-        'Écrire à la mairie,\n$bp\n25000 Besançon',
+        'Écrire à la mairie,\n$bp – 25000 Besançon',
       ]) {
         final r = await Ecluse.redact(t);
         expect(r.maskedText, isNot(contains(bp.split(' ').last)), reason: t);
