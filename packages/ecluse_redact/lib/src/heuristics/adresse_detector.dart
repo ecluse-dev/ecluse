@@ -2737,7 +2737,7 @@ final class AdresseDetector implements EntityDetector {
     "(?:(?:[Dd]e|[Dd]u|[Dd]es|[Ll]a|[Ll]e|[Ll]es|[Aa]ux|[Aa]u)$_h+|[DdLl]['’])*"
     "(?<nom>[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*)"
     // « La Combe au Loup » (P2-1669). Une civilité n'est pas un mot du lieu.
-    '(?:$_h+(?:(?:de|du|des|la|le|les|aux|au|sous|sur|en)$_h+){0,2}'
+    '(?:$_h+(?:(?:de|du|des|la|le|les|aux|au)$_h+){0,2}'
     '(?!(?:Mme|Mlle|MM|Mr|M|Dr|Pr)(?![\\wÀ-ÿ]))'
     "[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*){0,3}"
     '|(?:[Bb][âa]t(?:iment|\\.)?|B[ÂA]T(?:IMENT|\\.)?)$_h*[A-Z0-9]{1,2}'

@@ -7333,7 +7333,7 @@ qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué 
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
 
 **Lieu-dit écrit avec son mot (P2-1669).** « au lieu-dit La Combe au Loup, 90000 Belfort » est masqué en entier. **Coût** : derrière
-le mot, jusqu'à trois autres mots à capitale reliés par « au », « sous », « sur » ou « en » partent avec le lieu. **Restent en clair** :
+le mot, jusqu'à trois autres mots à capitale reliés par « de », « la », « au »… partent avec le lieu. **Restent en clair** :
 un lieu-dit écrit sans le mot (44 et 36 sur 200, mesure P2-1658) et un nom de lieu en minuscules.
 
 **Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
