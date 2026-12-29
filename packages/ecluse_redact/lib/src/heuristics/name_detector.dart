@@ -2499,6 +2499,44 @@ final class NameDetector implements EntityDetector {
     '(?=[A-ZÀ-ÖØ-Þ])($_unite(?:$_h+$_unite)?)',
   );
 
+  /// P2-1681 (mesure `agent/specs/P2-1646.md`) : « Objet : dossier Zelgof »,
+  /// sans « de », laissait le patronyme en clair. Lu sur une ligne « Objet : »
+  /// seulement, quand le nom ferme la ligne ou précède une ponctuation : en
+  /// prose, « le dossier Personnel » désigne aussi bien une chose.
+  static final RegExp _objetDossier = RegExp(
+    '^$_h*(?:(?:RE|Re|TR|Tr|FW|Fwd)$_h*:$_h*)*[Oo]bjet$_h*:$_h*'
+    '(?:(?:RE|Re|TR|Tr|FW|Fwd)$_h*:$_h*)*[Dd]ossier$_h+'
+    '(?=[A-ZÀ-ÖØ-Þ])($_unite)'
+    '(?=$_h*(?:\r?\$|[,;.(]|[-–—]$_h))',
+    multiLine: true,
+  );
+
+  /// Sujets d'un courriel de service absents des vocabulaires. Sans accent.
+  static final Set<String> _sujetsDeDossier = ('accueil astreinte commun '
+          'courant interne papier patient presse qualite scolaire syndical '
+          'unique urgent divers securite paie conges contentieux audit budget '
+          'vierge perdu incomplet prioritaire confidentiel suivant ouvert clos')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _finDeSujet =
+      RegExp(r'(?:tion|sion|ment|ance|ence|age|ite|erie|ique|aire|if|ive)s?$');
+
+  /// Ce qui s'écrit derrière « Objet : dossier » sans nommer personne. Plus
+  /// sévère que derrière « dossier de », qui désigne presque toujours quelqu'un.
+  static bool _classement(String unite) {
+    final mot = _foldAccents(unite.split(_ecart).last.toLowerCase());
+    return estMotCourant(mot, aussiEs: true) ||
+        estMotNeutre(unite.split(_ecart).last.toLowerCase()) ||
+        MetierPatronymeDetector.pasUnNom.contains(mot) ||
+        MetierPatronymeDetector.motsNonPatronymes.contains(mot) ||
+        nomsCommunsSujet.contains(mot) ||
+        motsOrdinairesAussiNoms.contains(mot) ||
+        _sujetsDeDossier.contains(mot) ||
+        _finDeSujet.hasMatch(mot) ||
+        _isExcludedAcronym(unite);
+  }
+
   /// Organismes nationaux et services publics ou associatifs courants dans le
   /// soin et le social (P2-229) : « le dossier de France Travail », « à la
   /// demande de Emmaüs », « Assurance Maladie a confirmé » désignent une
@@ -9901,6 +9939,7 @@ final class NameDetector implements EntityDetector {
     final tournureSeule = <String>{};
     for (final (re, avant) in [
       (_contexteAvant, true),
+      (_objetDossier, true),
       (_contexteApres, false)
     ]) {
       for (final (match, uniteLue, debutLu)
@@ -9918,6 +9957,7 @@ final class NameDetector implements EntityDetector {
         var end = start + unite.length;
         if (claimed.overlaps(start, end)) continue;
         if (_estOrganisme(text, start, end)) continue;
+        if (re == _objetDossier && _classement(unite)) continue;
         // Seule la tournure « à la demande de » écarte une grande commune
         // (P2-228) : le texte reconnu commence par la tournure.
         final demande = avant && _demandeDe.hasMatch(match.group(0)!);

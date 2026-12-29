@@ -7332,6 +7332,12 @@ qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué 
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
 
+**« Objet : dossier X » (P2-1681).** Sur une ligne « Objet : », le mot à capitale derrière « dossier » est masqué quand il ferme
+la ligne ou précède une ponctuation. **Restent en clair** : un nom qui est aussi un mot courant ou finit comme un nom commun
+(« -age », « -erie », « -aire », « -tion »…), « dossier X » hors d'une ligne « Objet : », deux mots sans prénom connu, et « OBJET »
+tout en capitales. **Coût** : un sujet de service absent des listes fermées (« Objet : dossier Restauration » reste lisible, un
+nom de logiciel ou de projet ne l'est pas).
+
 **Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
 « Le client X » : le mot à capitale est masqué et repris, comme derrière une personne suivie. **Coût** : sur 200 témoins écrits avant la
 règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée et intitulés en capitales initiales (« Espace Salarié
