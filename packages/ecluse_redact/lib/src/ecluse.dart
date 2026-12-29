@@ -597,7 +597,16 @@ abstract final class Ecluse {
         supplementaires, formesVerbales, dateDeReference, budget);
     if (detectors != null) return entites;
     final (vue, positions) = _vueDeDetection(text);
-    final reprises = _reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites));
+    final reprises = [
+      ..._reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites)),
+      // P2-1639 : « de la Tour » après « Mme Jeanne de la Tour ».
+      ..._reprisesAParticule(vue, [
+        for (final e in etat.mapping.entries)
+          if (e.key.startsWith('[NOM_')) e.value,
+        for (final e in entites)
+          if (e.type == EntityType.nom) e.value,
+      ]),
+    ];
     if (reprises.isEmpty) return entites;
     return _avecEtablissementsAjoutes(
         text, entites, reprises, (e) => _auTexte(e, text, positions));
@@ -1552,6 +1561,13 @@ abstract final class Ecluse {
                       ...patronymes,
                       ...marqueurs,
                       ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
+                    },
+                    {
+                      // Un prénom qui s'écrit aussi comme un sigle clinique
+                      // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
+                      for (final n in etat.fournis._noms
+                          .difference(etat.nomsDejaMasques))
+                        if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
@@ -3108,6 +3124,69 @@ List<DetectedEntity> _reprisesEnMinuscules(String vue, Set<String> noms) {
   return rendus;
 }
 
+/// « prénom ou civilité, particule, Nom » à la fin d'un nom masqué.
+final RegExp _finAParticule = RegExp(
+    r'\s((?:[Dd][Ee]\s+[Ll][Aa])|[Dd][Ee]|[Dd][Uu]|[Dd][Ee][Ss]|[Ll][Ee]|'
+    r'[Ll][Aa]|[Vv][Aa][Nn]|[Vv][Oo][Nn]|[Bb][Ee][Nn]|[Ee][Ll])\s+'
+    r'(\p{Lu}[\p{L}\p{M}’\x27-]+(?:\s+\p{Lu}[\p{L}\p{M}’\x27-]+)?)\s*$',
+    unicode: true);
+
+const _pasUnNomSeul = {
+  'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'ben', //
+  'el',
+};
+
+/// Première lettre en capitale, après un trait d'union ou une apostrophe aussi.
+String _enTitre(String mot) => mot.toLowerCase().replaceAllMapped(
+    RegExp(r'(^|[-’\x27\s])(\p{L})', unicode: true),
+    (m) => '${m[1]}${m[2]!.toUpperCase()}');
+
+/// P2-1639 : la forme entière « particule + Nom » d'une personne masquée, avec
+/// une majuscule au nom ou tout en capitales. La particule se lit dans toute
+/// casse ; le nom écrit en minuscules (« la tour de contrôle ») reste lisible.
+/// [valeurs] : les noms masqués, tels qu'écrits.
+List<DetectedEntity> _reprisesAParticule(String vue, Iterable<String> valeurs) {
+  final formes = <String>{};
+  for (final valeur in valeurs) {
+    final m = _finAParticule.firstMatch(valeur);
+    // « Anne DE LA », valeur coupée devant son nom : « LA » n'est pas un nom.
+    if (m == null ||
+        m[2]!.toLowerCase().split(RegExp(r'\s+')).any(_pasUnNomSeul.contains)) {
+      continue;
+    }
+    String mots(String s, String Function(String) un) =>
+        s.trim().split(RegExp(r'\s+')).map(un).join(r'\s+');
+    final particule = mots(
+        m[1]!,
+        (w) => w
+            .split('')
+            .map((c) => '[${c.toUpperCase()}${c.toLowerCase()}]')
+            .join());
+    final nom = {
+      mots(m[2]!, RegExp.escape),
+      mots(_enTitre(m[2]!), RegExp.escape),
+      mots(m[2]!.toUpperCase(), RegExp.escape),
+    }.join('|');
+    formes.add('$particule\\s+(?:$nom)');
+  }
+  if (formes.isEmpty) return const [];
+  // Une seule expression pour toutes les formes : le texte n'est lu qu'une fois.
+  final recherche = RegExp(
+      '(?<![\\p{L}\\p{M}\\p{N}_@])(?:${formes.join('|')})'
+      '(?![\\p{L}\\p{M}\\p{N}_@-]|\\.\\p{L})',
+      unicode: true);
+  return [
+    for (final m in recherche.allMatches(vue))
+      DetectedEntity(
+        type: EntityType.nom,
+        start: m.start,
+        end: m.end,
+        value: m[0]!,
+        confidence: 0.6,
+      ),
+  ];
+}
+
 /// Tête d'un patronyme d'état lu derrière un métier seul (P2-985) ou sur une
 /// voie faible (P2-1106, `NameDetector.patronymeDeVoie`). Cette
 /// lecture est moins sûre qu'une civilité : le nom n'amorce aucun détecteur et
@@ -3147,12 +3226,15 @@ const _objetsDeCellule = {
 
 /// Les détecteurs par défaut, avec un [NameDetector] amorcé par [patronymes]
 /// (établis par les pièces du dossier) et [fournis] (liste de l'application,
-/// P2-243). Seuls les patronymes établis amorcent `NomMinusculesDetector` : la
-/// liste fournie n'y entre pas (casse de titre et capitales seulement).
+/// P2-243). `NomMinusculesDetector` est amorcé par les établis et par
+/// [listeEnMinuscules] (P2-1606) : la liste fournie, moins les noms qu'une
+/// application déclare « déjà masqués » (le sas, qui passe par les deux
+/// canaux et garde sa propre règle, P2-1279).
 List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         [Set<String> fournis = const {},
         Set<String> formesVerbales = const {},
-        Set<String>? enMinuscules]) =>
+        Set<String>? enMinuscules,
+        Set<String> listeEnMinuscules = const {}]) =>
     [
       for (final detecteur in Ecluse.defaultDetectors)
         if (detecteur is LegacyDetectorAdapter && detecteur.name == 'nom')
@@ -3166,10 +3248,15 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
           LegacyDetectorAdapter(
             _SansReprise(NomMinusculesDetector(
               // Clés composées de P2-440 : décomposées, comme pour `NameDetector`.
-              knownSurnames: Set.of(
-                NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
-              ),
+              // P2-1606 : la liste de l'application amorce aussi la lecture en
+              // minuscules ; sans liste, l'ensemble est celui d'avant.
+              knownSurnames: {
+                ...NameDetector.etatsDePatronymes(enMinuscules ?? patronymes)
+                    .tete,
+                ...listeEnMinuscules,
+              },
               formesVerbales: formesVerbales,
+              nomsDeListe: listeEnMinuscules,
             )),
             DetectorTier.reference,
             name: 'nom_minuscules',
