@@ -2,6 +2,8 @@ import 'package:ecluse_core/ecluse_core.dart';
 
 import 'casse.dart';
 import 'metier_patronyme_detector.dart';
+import 'name_detector.dart';
+import 'prenom_insee_detector.dart';
 
 /// Initiale et patronyme après un libellé qui annonce une personne (P2-147) :
 /// « Présent : T. Lefèvre », « Présents : S. Verdier, K. Perrot et
@@ -39,6 +41,90 @@ final class InitialeLibelleDetector implements EntityDetector {
   static const String _libellesAvecDeuxPoints =
       r"(?:Visa|Signature(?:[ \t]+(?:l['’])?[a-zà-öø-ÿ]+){0,3}|À|De)"
       r'(?=[ \t\u00A0\u202F]*:)';
+
+  /// Rôles de la personne concernée (P2-1608, mesure P2-1600) : « Patient :
+  /// J. Nom » partait en clair alors que « Patient : Nom » est masqué.
+  static const String _rolesDeLaPersonne =
+      r'(?:Patiente?|R[ée]sidente?|Usag(?:er|[èe]re)|Salari[ée]e?|Assur[ée]e?|'
+      r'Allocataire|B[ée]n[ée]ficiaire|Demandeur|Demanderesse|D[ée]fendeur|'
+      r'D[ée]fenderesse|Intim[ée]e?|Requ[ée]rante?|Appelante?|Pr[ée]venue?|'
+      r'Plaignante?|Victime|T[ée]moin|Bailleur|Bailleresse|Locataire|'
+      r'H[ée]riti(?:er|[èe]re)|Cr[ée]anci(?:er|[èe]re)|D[ée]bit(?:eur|rice)|'
+      r'Tut(?:eur|rice)|Curat(?:eur|rice)|Mandataire)';
+
+  /// Trente autres rôles (P2-1624, mesure P2-1622) : entourage, soignants,
+  /// travail et droit.
+  static const String _autresRoles =
+      r'(?:Personne[ \t]+de[ \t]+confiance|Personne[ \t]+[àa][ \t]+pr[ée]venir|'
+      r'M[ée]decin[ \t]+(?:traitant|coordonnateur)|Repr[ée]sentant[ \t]+l[ée]gal|'
+      r'(?:Proche[ \t]+a|A)idant|Conjointe?|Enfant|P[èe]re|M[èe]re|Candidate?|'
+      r'Agent|Stagiaire|Int[ée]rimaire|Employeur|[ÉE]l[èe]ve|B[ée]n[ée]vole|'
+      r'Adh[ée]rent|Client|Avocat|Notaire|Infirmi[èe]re[ \t]+r[ée]f[ée]rente|'
+      r'Aide-soignante|Assistante[ \t]+sociale|Chef[ \t]+de[ \t]+service|'
+      r'Accompagnant|D[ée]funt)';
+
+  /// En tête de ligne ou de puce, deux-points exigé : « Le patient : J. Nom »
+  /// au fil d'une phrase n'est pas un champ.
+  static RegExp _champ(String roles) => RegExp(
+      '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?$roles'
+      '[ \\t\\u00A0\\u202F]*:[ \\t\\u00A0\\u202F]*'
+      '((?:$_nom)(?:[ \\t]*(?:,|et)[ \\t]*$_nom)*)',
+      multiLine: true);
+
+  static final RegExp _champDeRole = _champ(_rolesDeLaPersonne);
+  static final RegExp _champAutreRole = _champ(_autresRoles);
+
+  /// Mentions de formulaire (« Agent : N. Néant », « Aidant : R. Actif »),
+  /// derrière les seuls [_autresRoles] : les appliquer aux rôles de P2-1608
+  /// démasquerait un patient nommé « Connu » ou « Voir ». « M. Idem » est lu
+  /// comme une civilité par ailleurs.
+  static const Set<String> _mentions = {
+    'néant', 'connu', 'actif', 'domicile', 'objet', 'définir', 'cours', //
+    'voir', 'idem', 'préciser',
+  };
+
+  /// « Patient : E. Coli », « Victime : A. Grippe » : derrière un champ, ce
+  /// qui suit l'initiale peut être un germe ou un virus. Liste fermée : un mot ordinaire (« Noir », « Petit ») y reste un patronyme.
+  static const Set<String> _germesEtMaladies = {
+    'aeruginosa', 'agalactiae', 'albicans', 'aureus', 'baumannii', //
+    'catarrhalis', 'cloacae', 'coli', 'diff', 'difficile', 'enterica',
+    'epidermidis', 'faecalis', 'faecium', 'fragilis', 'fumigatus', 'glabrata',
+    'gondii', 'gonorrhoeae', 'influenzae', 'jejuni', 'jirovecii',
+    'maltophilia', 'marcescens', 'meningitidis', 'mirabilis',
+    'monocytogenes', 'oxytoca', 'perfringens', 'pertussis', 'pneumoniae',
+    'pneumophila', 'pylori', 'pyogenes', 'saprophyticus', 'tetani',
+    'tuberculosis', 'viridans', 'capitis', 'freundii', 'hominis', //
+    'lamblia', 'morganii', 'mutans', 'vulgaris', //
+    'grippe', 'covid', 'rougeole', 'varicelle', //
+    // Groupe sanguin : « A. Positif ».
+    'positif', 'négatif',
+  };
+
+  static final PrenomInseeDetector _prenomsInsee =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  static final RegExp _unAutreMot =
+      RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true);
+
+  /// « J. France QUORVAUX » : « France » est le prénom d'un nom complet. Lu
+  /// comme « initiale, patronyme », il faisait perdre « QUORVAUX », qui
+  /// repartait en clair plus loin (sonde de #2264). La ligne est alors laissée
+  /// aux détecteurs de noms.
+  static bool _prenomDUnNom(String text, int debutMot, int finBloc) {
+    if (_unAutreMot.matchAsPrefix(text, finBloc) == null) return false;
+    final debutLigne = text.lastIndexOf('\n', debutMot) + 1;
+    var finLigne = text.indexOf('\n', debutMot);
+    if (finLigne < 0) finLigne = text.length;
+    final ligne = text.substring(debutLigne, finLigne);
+    return [
+      ..._prenomsInsee.detect(ligne),
+      ...const NameDetector().detect(ligne),
+    ].any((e) =>
+        // Le nom peut commencer après une particule : « J. de France X ».
+        e.start >= debutMot - debutLigne &&
+        e.start < finBloc - debutLigne &&
+        e.end > finBloc - debutLigne);
+  }
 
   /// Particule d'un nom derrière l'initiale (« A. du Plessac », « J. Le
   /// Gall »). Sans elle, la ligne n'était pas lue.
@@ -214,6 +300,25 @@ final class InitialeLibelleDetector implements EntityDetector {
       }
     }
     final autres = <(int, String)>[..._placesDeCompteRendu(text)];
+    for (final champ in [
+      ..._champDeRole.allMatches(text),
+      ..._champAutreRole.allMatches(text),
+    ]) {
+      final autreRole = champ.pattern == _champAutreRole;
+      final liste = champ.group(1)!;
+      final base = champ.end - liste.length;
+      for (final m in _unNom.allMatches(liste)) {
+        final nom = m.group(0)!;
+        final patronyme = nom.substring(nom.lastIndexOf('.') + 1).trimLeft();
+        final fin = base + m.end;
+        final mot = patronyme.trim().toLowerCase();
+        if (!_germesEtMaladies.contains(mot) &&
+            !(autreRole && _mentions.contains(mot)) &&
+            !_prenomDUnNom(text, fin - patronyme.length, fin)) {
+          autres.add((base + m.start, nom));
+        }
+      }
+    }
     for (final ligne in _listeQualifiee.allMatches(text)) {
       final liste = ligne.group(1)!;
       final base = ligne.end - liste.length;
