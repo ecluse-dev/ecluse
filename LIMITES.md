@@ -614,13 +614,25 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   accompagnée** (P2-1013, P2-1050, P2-1058). Masqués derrière leur libellé
   (« ID de l’employé », « employee_id », « ID patient », « resident_id »,
   « ID du bénéficiaire », « ID du séjour », « matricule », « login »…).
-  **Restent en clair** : une valeur sans aucun chiffre (sauf derrière « login »
-  ou « nom d’utilisateur »), et un libellé d'une autre qualité (« ID du
+  **Restent en clair** : une valeur sans aucun chiffre (sauf derrière les
+  libellés de connexion ci-dessous), et un libellé d'une autre qualité (« ID du
   locataire », « ID élève »). Derrière un libellé de soin, une date, une heure
   ou un rang (« 1er », « 3ème ») n'est pas pris pour un identifiant : un
   identifiant de la forme « 12-03 » y reste donc en clair. **Masqué à tort** :
   un autre nombre d'au moins trois caractères écrit juste derrière le libellé
   (« ID séjour 2026 »).
+- **Identifiant de connexion sans chiffre** (P2-1671). Masqué derrière
+  « identifiant : », « identifiant de connexion : », « utilisateur : » (donc
+  « compte utilisateur : »), « login : », « user= » (deux-points, signe égal ou
+  cellule obligatoire) et « login est », quand le mot n'est pas un mot courant.
+  **Restent en clair** : sans séparateur (« login zelgof », « identifiant
+  zelgof ») hors des formes déjà lues, au pluriel (« Utilisateurs : »),
+  derrière « compte : » seul, à la ligne suivante, et un identifiant qui est un
+  mot courant sans point ni chiffre (« Utilisateur : petit » peut l'être). Le
+  nom repris plus loin n'est pas rattaché à l'identifiant. **Masqué à tort** : un
+  mot absent du vocabulaire courant derrière ces libellés (un logiciel, un rôle
+  abrégé, « user = request.user » dans du code) ; il se restaure.
+
 - **Numéro fiscal, INE, étudiant, MSA et pension** (P2-1297). Masqués : cinq à
   quinze chiffres, groupés ou non, lettres de fin comprises, derrière « numéro »
   ou « n° » suivi de « fiscal », « INE », « étudiant », « MSA » ou « pension »,

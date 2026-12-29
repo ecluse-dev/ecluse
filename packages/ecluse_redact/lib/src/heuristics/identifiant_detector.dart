@@ -1,5 +1,8 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'mot_courant.dart';
+import 'mots_neutres.dart';
+
 /// Détecteur d'identifiants étiquetés (P2-57), un type par catégorie (P2-59) : numéro de dossier, de patient,
 /// d'adhérent, d'allocataire ou de contrat, IPP/IEP, passeport, CNI, permis de
 /// conduire, plaque d'immatriculation, adresse IP.
@@ -125,6 +128,45 @@ final class IdentifiantDetector implements EntityDetector {
     '([A-Za-z0-9À-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ._@\\\\/-]{2,39})',
     caseSensitive: false,
   );
+
+  /// P2-1671 : libellé de connexion **et** séparateur écrit (ou « login
+  /// est »), devant un identifiant qui peut n'avoir aucun chiffre
+  /// (« Utilisateur : ntisserel », « user=ozelgof »). Il porte souvent le nom
+  /// de la personne. Le groupe 1 est la valeur. « compte » seul n'ouvre rien.
+  static final RegExp _connexion = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '(?:identifiant(?:$_h+de$_h+connexion)?|utilisateur|user(?!$_h)|login)'
+    '["\']?$_h*[:=\\u001F]$_h*["\']?'
+    '|login$_h+est$_h+)'
+    '([A-Za-zÀ-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ._@\\\\-]{2,39})',
+    caseSensitive: false,
+  );
+
+  /// Mots qui ne sont pas au vocabulaire courant (patronymes à l'Insee, mots
+  /// trop courts) et qui, derrière ces libellés, ne désignent personne.
+  static final Set<String> _pasUnIdentifiant = {
+    ..._pasUnLogin,
+    'la', 'le', 'les', 'un', 'une', 'aucun', 'aucune', 'notice', 'voir', //
+    'nouveau', 'inconnu', 'administrateur', 'admin', 'mme', 'mlle', //
+    'monsieur', 'madame', 'actif', 'inactif', 'bloque', 'suspendu', //
+  };
+
+  static bool _ressembleAUnLogin(String valeur) {
+    final bas = valeur.toLowerCase();
+    if (_pasUnIdentifiant.contains(bas)) return false;
+    // Un point, un chiffre : « pierre.blanc » est fait de deux mots courants.
+    if (bas.contains(RegExp(r'[0-9._@\\]'))) return true;
+    final nu = bas
+        .replaceAll(RegExp('[àâä]'), 'a')
+        .replaceAll(RegExp('[éèêë]'), 'e')
+        .replaceAll(RegExp('[îï]'), 'i')
+        .replaceAll(RegExp('[ôö]'), 'o')
+        .replaceAll(RegExp('[ùûü]'), 'u')
+        .replaceAll('ç', 'c');
+    return !_pasUnIdentifiant.contains(nu) &&
+        !estMotCourant(nu) &&
+        !estMotNeutre(bas);
+  }
 
   /// P2-1015 : compte bancaire étranger ou numéro de routage, **seulement**
   /// derrière un libellé de cette liste fermée. « compte » seul n'en est pas un
@@ -1951,6 +1993,19 @@ final class IdentifiantDetector implements EntityDetector {
         end: debut + valeur.length,
         value: valeur,
         // Sous les autres motifs : à étendue égale, ils l'emportent.
+        confidence: 0.6,
+      ));
+    }
+    for (final match in _connexion.allMatches(text)) {
+      final brute = match.group(1)!;
+      final valeur = brute.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
+      if (valeur.length < 3 || !_ressembleAUnLogin(valeur)) continue;
+      final debut = match.end - brute.length;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
         confidence: 0.6,
       ));
     }
