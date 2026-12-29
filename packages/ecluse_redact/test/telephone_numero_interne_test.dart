@@ -62,6 +62,8 @@ void main() {
       'Un bip toutes les 5 secondes',
       'Un poste 2027 est à pourvoir.',
       'Un poste 4512 est à pourvoir.',
+      'Fiche de poste 2026 à signer.',
+      'Profil de poste 4512',
       'Voir le compost 4512.',
       'Voir p. 1204 du classeur.',
       'Poste 2500 € brut',

@@ -639,6 +639,13 @@ final class TelephoneDetector implements EntityDetector {
     r'[ \t\u00A0\u202F]+(?:(?:est|sera|reste)[ \t\u00A0\u202F]+)?'
     r'(?:[àa][ \t\u00A0\u202F]+pourvoir|vacant|ouvert)',
   );
+
+  /// « Fiche de poste 2026 » : un emploi, pas une ligne.
+  static final RegExp _documentDEmploi = RegExp(
+    r'(?<!\p{L})(?:fiche|profil|offre)s?[ \t\u00A0\u202F]+de[ \t\u00A0\u202F]+$',
+    caseSensitive: false,
+    unicode: true,
+  );
   static final RegExp _article = RegExp(
     r'(?<!\p{L})(?:un|des|ce)[ \t\u00A0\u202F]+$',
     caseSensitive: false,
@@ -661,6 +668,10 @@ final class TelephoneDetector implements EntityDetector {
     for (final m in _apresUnMot.allMatches(text)) {
       if (_unPosteDEmploi.matchAsPrefix(text, m.end) != null &&
           _article.hasMatch(text.substring(max(0, m.start - 8), m.start))) {
+        continue;
+      }
+      if (_documentDEmploi
+          .hasMatch(text.substring(max(0, m.start - 16), m.start))) {
         continue;
       }
       suite(m.end - m.group(1)!.length, m.end);
