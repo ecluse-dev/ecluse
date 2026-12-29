@@ -24,7 +24,6 @@ void main() {
       'Présents : GROUPE B, BAT C',
       'Présents : HEPATITE B',
       'Présents : RAS J',
-      'Absents : LITS B, DRAPS C',
       'Présents : IDE N, ASH M',
       'Germes présents : ECOLI A',
       'Matériel : ZELGOF J',

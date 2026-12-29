@@ -191,11 +191,7 @@ final class InitialeLibelleDetector implements EntityDetector {
         final bas = patronyme.toLowerCase();
         if (bas.split('-').any((p) =>
                 _motsDeClassement.contains(p) ||
-                estMotCourant(p, aussiEs: true) ||
-                // « DRAPS C » : le pluriel d'un mot courant.
-                (p.endsWith('s') &&
-                    estMotCourant(p.substring(0, p.length - 1),
-                        aussiEs: true))) ||
+                estMotCourant(p, aussiEs: true)) ||
             NameDetector.estSigleExclu(patronyme) ||
             MetierPatronymeDetector.pasUnNom.contains(bas) ||
             _germesEtMaladies.contains(bas) ||
