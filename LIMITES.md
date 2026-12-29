@@ -3089,8 +3089,10 @@ devant l'adresse masquée : seuls « bis », « ter »… étaient admis après 
 majuscule A à F isolée est maintenant acceptée (« 12 B rue », « 12B rue », « 3 A avenue »). Le type
 de voie reste obligatoire, donc « Annexe 12 B : voir page 3 » n'est pas une adresse (3 tests de
 non-détection). Tests d'abord (4 rouges) ; banc inchangé octet pour octet ; coût linéaire
-(« 1 B rue » × 4000 : ~0,2 s). **Restent non traités** : lettre minuscule (« 12 b rue »), lettres
-au-delà de F, « Lieu-dit », boîte postale, adresse sans code postal.
+(« 1 B rue » × 4000 : ~0,2 s). **Restent non traités** : lettres au-delà de F, « Lieu-dit », boîte
+postale, adresse sans code postal.
+**Lettre minuscule (P2-1667).** « 12b rue » et « 12 b rue » sont lus (a à d, et f). « e » reste exclu
+(« la 2e rue »), et « 12e rue » écrit pour une adresse reste en clair.
 
 **Numéro de CEDEX (P2-164, 13 novembre).** Mesure P2-157 : « 70000 VESOUL CEDEX 9 » était masqué jusqu'au mot
 « CEDEX », et le numéro de distribution restait en clair (« [ADRESSE_1] 9 ») ; « cedex » en minuscules et
