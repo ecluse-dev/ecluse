@@ -125,6 +125,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   derrière les trente rôles de P2-1624, de même « Néant », « Connu », « Actif », « Domicile », « Objet », « Définir »,
   « Cours », « Voir », « Idem », « Préciser ». **Masqué à tort** : un autre mot à majuscule derrière l'initiale
   (« Patient : A. Diabétique », « Agent : B. Retraité »).
+- **« J. Nom » derrière un en-tête de transmission (P2-1695)** : « Absents : », « Équipe de nuit : », « Garde : »,
+  « Astreinte : », « Sortants : », « Entrants : », « À voir : », « Chambres 1 à 5 : », deux-points exigé, liste séparée par
+  virgules, points-virgules, « et » ou puces. Une liste dont les initiales se suivent depuis « A » (« A. Gants,
+  B. Masques ») est laissée aux règles d'avant ; une vraie liste « A. Nom, B. Nom » n'est donc pas lue par cette règle.
+  Restent comme avant : un autre en-tête, et un patronyme sans initiale (voir P2-1696).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon

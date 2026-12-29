@@ -146,6 +146,35 @@ final class InitialeLibelleDetector implements EntityDetector {
 
   static final RegExp _unNom = RegExp(_nom);
 
+  /// P2-1695 (mesure `agent/specs/P2-1647.md`) : en-têtes d'une transmission,
+  /// deux-points exigé. « J. Nom » y restait en clair environ 420 fois sur 800.
+  static const String _enTetesDeListe =
+      r'(?:Absente?s?|[ÉE]quipe[ \t\u00A0]+de[ \t\u00A0]+nuit|Garde|Astreinte|'
+      r'Sortante?s?|Entrante?s?|[ÀA][ \t\u00A0]+voir|'
+      r'Chambres?[ \t\u00A0]+\d{1,4}(?:[ \t]*(?:à|-|,|et)[ \t]*\d{1,4})*)';
+
+  /// Entre deux entrées : virgule, point-virgule, « et » ou la puce suivante.
+  static const String _entreDeuxEntrees =
+      r'(?:[ \t\u00A0\u202F]*\([^()\n]{0,40}\))?[ \t\u00A0\u202F]*'
+      r'(?:(?:[,;]|et)[ \t\u00A0\u202F]*|\r?\n[ \t]*[-–•*][ \t]*)';
+
+  static final RegExp _listeSousEnTete = RegExp(
+      '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?$_enTetesDeListe'
+      '[ \\t\\u00A0\\u202F]*:[ \\t\\u00A0\\u202F]*'
+      '(?:\\r?\\n[ \\t]*[-–•*][ \\t]*)?'
+      '((?:$_nom)(?:$_entreDeuxEntrees$_nom)*)',
+      multiLine: true);
+
+  /// « A. Gants, B. Masques, C. Draps » : les lettres se suivent depuis A.
+  static bool _listeLettree(List<RegExpMatch> noms) {
+    if (noms.length < 2) return false;
+    for (var i = 0; i < noms.length; i++) {
+      final nom = noms[i].group(0)!;
+      if (nom.codeUnitAt(0) != 0x41 + i) return false;
+    }
+    return true;
+  }
+
   /// P2-1429 : « Élus présents : F. Zelgof (maire), S. Quorvaux ». Un libellé
   /// de liste précédé de trois mots au plus, en tête de ligne ; le deux-points
   /// est exigé. Entre deux noms, une parenthèse et le point-virgule sont admis.
@@ -314,6 +343,25 @@ final class InitialeLibelleDetector implements EntityDetector {
         final mot = patronyme.trim().toLowerCase();
         if (!_germesEtMaladies.contains(mot) &&
             !(autreRole && _mentions.contains(mot)) &&
+            !_prenomDUnNom(text, fin - patronyme.length, fin)) {
+          autres.add((base + m.start, nom));
+        }
+      }
+    }
+    for (final entete in _listeSousEnTete.allMatches(text)) {
+      final liste = entete.group(1)!;
+      final base = entete.end - liste.length;
+      final sans =
+          liste.replaceAllMapped(_parenthese, (m) => ' ' * m.group(0)!.length);
+      final noms = _unNom.allMatches(sans).toList();
+      if (_listeLettree(noms)) continue;
+      for (final m in noms) {
+        final nom = m.group(0)!;
+        final patronyme = nom.substring(nom.lastIndexOf('.') + 1).trimLeft();
+        final fin = base + m.end;
+        final mot = patronyme.trim().toLowerCase();
+        if (!_germesEtMaladies.contains(mot) &&
+            !_mentions.contains(mot) &&
             !_prenomDUnNom(text, fin - patronyme.length, fin)) {
           autres.add((base + m.start, nom));
         }
