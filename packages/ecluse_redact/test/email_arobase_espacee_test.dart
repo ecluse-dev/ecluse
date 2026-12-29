@@ -1,0 +1,67 @@
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// P2-1672 : « p.nom @ domaine.fr » et « p.nom [@] domaine.fr » partaient en
+/// clair pour tout ou partie (mesure P2-1660, 200 sur 200). Données
+/// synthétiques.
+void main() {
+  /// Ce que reçoit le LLM, restauration vérifiée.
+  Future<String> masque(String texte) async {
+    final r = await Ecluse.redact(texte);
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    return r.maskedText;
+  }
+
+  Future<List<String>> courriels(String texte) async => [
+        for (final e in await Ecluse.detect(texte))
+          if (e.type.name == 'email') e.value,
+      ];
+
+  group('plus rien de l\'adresse en clair', () {
+    for (final adresse in [
+      'p.zelgof @ exemple.fr',
+      'p.zelgof\u00A0@\u00A0exemple.fr',
+      'p.zelgof\u202F@\u202Fexemple.fr',
+      'p.zelgof  @  exemple.fr',
+      'P.ZELGOF @ EXEMPLE.FR',
+      'p.zelgof [@] exemple.fr',
+      'p.zelgof[@]exemple.fr',
+      'p.zelgof\u00A0[@]\u00A0exemple.fr',
+      'p.zelgof (@) mail.exemple.fr',
+      'hélène.morvaux @ exemple.fr',
+      'quorvaux @ exemple.fr',
+    ]) {
+      test(adresse, () async {
+        final lu = (await masque('Écrire à $adresse.')).toLowerCase();
+        for (final morceau in ['zelgof', 'morvaux', 'quorvaux', 'exemple']) {
+          expect(lu, isNot(contains(morceau)));
+        }
+      });
+    }
+
+    test('le courriel part du signe', () async {
+      expect(await courriels('p.zelgof @ exemple.fr'), ['@ exemple.fr']);
+    });
+  });
+
+  test('le nom devant l\'adresse reste appris par le dossier', () async {
+    final d = Dossier();
+    await Ecluse.redact('Mme Zelgof Morvaux @ exemple.fr', dossier: d);
+    final r = await Ecluse.redact('Morvaux dort.', dossier: d);
+    expect(r.maskedText, isNot(contains('Morvaux')));
+  });
+
+  group('rejets', () {
+    for (final texte in [
+      'Rdv @ 14 h',
+      'Rdv @ 14.30',
+      'Réunion @ B.Martin',
+      'Réunion @ salle 3. Merci.',
+      'Stock : 3 @ 2,50 €',
+      'Merci @ tous.Bonne soirée',
+      'p.zelgof @\n\nexemple.fr',
+    ]) {
+      test(texte, () async => expect(await courriels(texte), isEmpty));
+    }
+  });
+}

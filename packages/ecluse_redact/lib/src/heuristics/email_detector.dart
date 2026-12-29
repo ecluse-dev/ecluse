@@ -62,6 +62,95 @@ final class EmailDetector implements EntityDetector {
   static const String _at = r'(?:@|[ \t]*[\[(][ \t]*(?:[Aa][Tt]|'
       r'[Aa][Rr][Oo][Bb][Aa][Ss][Ee])[ \t]*[\])][ \t]*)';
 
+  /// « p.nom @ domaine.fr » (des blancs **des deux côtés**) et « p.nom [@]
+  /// domaine.fr » (P2-1672), lus à part de [_at] : les lectures d'avant ne
+  /// changent pas. L'extension est tout en minuscules ou tout en capitales :
+  /// « Réunion @ B.Martin » n'est pas une adresse. Le groupe 1 va du signe à
+  /// la fin.
+  static final RegExp _espacee = RegExp(
+    '$_blanc*((?:(?<=$_blanc)@(?=$_blanc)'
+    '|[\\[(]$_blanc*@$_blanc*[\\])])'
+    '$_blanc{0,3}(?:$_label\\.)+(?:[a-z]{2,}|[A-Z]{2,}))'
+    r'(?![\p{L}\p{N}-])',
+    unicode: true,
+  );
+  static const String _blanc = r'[ \t\u00A0\u202F]';
+  static final RegExp _blancDArobase = RegExp(_blanc);
+
+  /// Lectures de [_espacee], une par « @ » : la partie locale est remontée
+  /// depuis lui, sans balayer le texte.
+  ///
+  /// **Deux entités, pas une.** Un courriel absorbe le nom qui le touche
+  /// (P2-374) : « Mme Zelgof Morvaux @ exemple.fr » ferait perdre « Zelgof »
+  /// au dossier, qui le laisserait lisible plus loin. Le courriel commence
+  /// donc au signe, et la partie locale est un identifiant de confiance basse :
+  /// à étendue égale, le nom l'emporte et reste appris.
+  static List<DetectedEntity> _lireEspacees(String text) {
+    final lues = <DetectedEntity>[];
+    for (var a = text.indexOf('@'); a >= 0; a = text.indexOf('@', a + 1)) {
+      var fin = a;
+      void remonte() {
+        for (var n = 0; n < 3; n++) {
+          if (fin == 0 || !_blancDArobase.hasMatch(text[fin - 1])) return;
+          fin--;
+        }
+      }
+
+      remonte();
+      if (fin > 0 && (text[fin - 1] == '[' || text[fin - 1] == '(')) {
+        fin--;
+        remonte();
+      }
+      if (fin == a) continue;
+      var debut = fin;
+      while (debut > 0 &&
+          fin - debut < _localeMax &&
+          _caractereLocal.hasMatch(text[debut - 1])) {
+        debut--;
+      }
+      // Ponctuation collée devant (« …p.nom ») : hors de l'adresse.
+      while (debut < fin && text[debut] == '.') {
+        debut++;
+      }
+      if (debut == fin) continue;
+      final m = _espacee.matchAsPrefix(text, fin);
+      if (m == null) continue;
+      final signe = m.end - m.group(1)!.length;
+      lues
+        ..add(DetectedEntity(
+          type: EntityType.identifiant,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.1,
+        ))
+        ..add(DetectedEntity(
+          type: EntityType.email,
+          start: signe,
+          end: m.end,
+          value: m.group(1)!,
+          confidence: 0.7,
+        ));
+    }
+    return lues;
+  }
+
+  /// [espacees] sans ce qu'une adresse de [lues] couvre déjà.
+  static List<DetectedEntity> _avecEspacees(
+      List<DetectedEntity> lues, List<DetectedEntity> espacees) {
+    if (espacees.isEmpty) return lues;
+    var i = 0;
+    final ajouts = <DetectedEntity>[];
+    for (final e in espacees) {
+      while (i < lues.length && lues[i].end <= e.start) {
+        i++;
+      }
+      if (i < lues.length && lues[i].start < e.end) continue;
+      ajouts.add(e);
+    }
+    return [...lues, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
   /// Partie locale bornée à 64 caractères (limite RFC 5321) : sans borne, le
   /// motif est quadratique sur une longue suite alphanumérique sans `@`
   /// (16 000 caractères = plus de 5 s, serveur de démo gelé).
@@ -212,13 +301,14 @@ final class EmailDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     if (drapeau(_cleSansAccent) == true) {
-      return _prolonger(text, _lire(text, ascii: true));
+      return _avecEspacees(
+          _prolonger(text, _lire(text, ascii: true)), _lireEspacees(text));
     }
     var lues = _lire(text, ascii: false);
     if (lues.any((e) => aUneLettreAccentuee(e.value))) {
       lues = _reunirLectures(text, lues, _lire(text, ascii: true));
     }
-    return _prolonger(text, lues);
+    return _avecEspacees(_prolonger(text, lues), _lireEspacees(text));
   }
 
   /// Un « @domaine » collé à la fin d'une adresse (P2-1044) : dans
