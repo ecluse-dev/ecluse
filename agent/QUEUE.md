@@ -1712,7 +1712,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1645 | mesure | Transmissions : le nom derrière « Pt », « Rés. », « la patiente », « le résident », « famille », « fils », « épouse » | - | à faire |
 | P2-1646 | mesure | Objets de courriel, noms de fichiers et en-têtes : « RE: Zelgof Julie », « CR_Zelgof_Julie.docx » | - | à faire |
 | P2-1647 | mesure | Listes de noms sans civilité derrière « Absents », « Excusés », « Équipe de nuit », « Chambres 1 à 5 » | - | à faire |
-| P2-1648 | mesure | « ZELGOF Julie », « Julie ZELGOF », « ZELGOF, Julie », « ZELGOF J » : le nom en capitales dans ses écritures | - | à faire |
+| P2-1648 | mesure | « ZELGOF Julie », « Julie ZELGOF », « ZELGOF, Julie », « ZELGOF J » : le nom en capitales dans ses écritures | - | PR ouverte |
 | P2-1649 | mesure | Word, Excel, LibreOffice : cases de naissance vides, cellules fusionnées, en-tête répété | - | à faire |
 | P2-1650 | mesure | PDF imprimés par un navigateur : où en est la fuite de P2-1560 sur `main` | - | à faire |
 | P2-1651 | mesure | Parties cachées des fichiers : commentaires, révisions, notes, en-têtes, feuilles masquées, notes de présentation | - | à faire |
