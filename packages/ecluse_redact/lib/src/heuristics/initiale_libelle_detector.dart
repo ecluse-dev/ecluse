@@ -173,7 +173,8 @@ final class InitialeLibelleDetector implements EntityDetector {
   static const Set<String> _motsDeClassement = {
     'aile', 'bat', 'bât', 'bloc', 'cat', 'classe', 'ehpad', 'gir', 'gpe',
     'gr', //
-    'groupe', 'grp', 'niveau', 'secteur', 'ser', 'serv', 'type', 'uf', 'usld',
+    'groupe', 'grp', 'niveau', 'ras', 'secteur', 'ser', 'serv', 'type', 'uf', //
+    'usld',
   };
 
   Iterable<(int, String)> _presentsEnCapitales(String text) sync* {
@@ -190,7 +191,11 @@ final class InitialeLibelleDetector implements EntityDetector {
         final bas = patronyme.toLowerCase();
         if (bas.split('-').any((p) =>
                 _motsDeClassement.contains(p) ||
-                estMotCourant(p, aussiEs: true)) ||
+                estMotCourant(p, aussiEs: true) ||
+                // « DRAPS C » : le pluriel d'un mot courant.
+                (p.endsWith('s') &&
+                    estMotCourant(p.substring(0, p.length - 1),
+                        aussiEs: true))) ||
             NameDetector.estSigleExclu(patronyme) ||
             MetierPatronymeDetector.pasUnNom.contains(bas) ||
             _germesEtMaladies.contains(bas) ||

@@ -7334,7 +7334,7 @@ commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux 
 
 **Liste de présence « NOM J » (P2-1699).** « Présents : ZELGOF J, QUORVAUX M » est masqué (aussi « Excusés », « Absents »,
 « Participants », deux-points exigé, noms sur la même ligne). **Écartés** : un classement (« GROUPE B », « BAT C »), un sigle, un germe,
-un mot courant. **Restent en clair** : un patronyme qui est aussi un mot courant (« PETIT J »), une liste en puces sous l'en-tête,
+un mot courant. **Restent en clair** : un patronyme que la liste des mots courants retient (« SOIR N »), une liste en puces sous l'en-tête,
 deux entrées sans séparateur, et « NOM J » en pleine phrase.
 
 **Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
