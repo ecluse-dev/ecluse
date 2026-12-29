@@ -1668,7 +1668,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1600 | mesure | Initiale et nom : « F. Zelgof » en liste de présents, en signature, derrière « Appelant : » (décision 374) | - | fusionnée |
 | P2-1601 | mesure | Patronyme seul derrière un numéro de chambre ou une heure de relève (décision 374) | - | fusionnée |
 | P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | fusionnée |
-| P2-1604 | mesure | Modèle local : la mesure du pilote dans le dépôt, sous `bench/` (accord du mainteneur, décision 375) | - | à faire |
+| P2-1604 | mesure | Modèle local : la mesure du pilote dans le dépôt, sous `bench/` (accord du mainteneur, décision 375) | - | fusionnée |
 | P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | fusionnée |
 | P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | PR ouverte |
 | P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | fusionnée |
@@ -1699,7 +1699,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1632 | mesure | Noms à particule écrits en minuscules : « de la tour », « le goff », « van hove » | - | fusionnée |
 | P2-1633 | spec | `LIMITES.md` : un résumé à jour en tête, pour quelqu’un qui n’a pas le dépôt | - | fusionnée |
 | P2-1634 | mesure | Rejouer `bench/etat.sh` et dire ce qui a bougé depuis le 25 décembre | - | fusionnée |
-| P2-1635 | mesure | Longs textes : le temps d’un envoi de 12 000 à 100 000 caractères, sur `main` | - | à faire |
+| P2-1635 | mesure | Longs textes : le temps d’un envoi de 12 000 à 100 000 caractères, sur `main` | - | fusionnée |
 | P2-1636 | code | RPPS coupé par un saut de ligne : 3 + 8, 8 + 3, et un mot ordinaire derrière (mesure P2-1627) | - | à faire |
 | P2-1637 | code | BIC écrit en minuscules derrière « BIC », « SWIFT » ou « Code BIC » (mesure P2-1628) | - | fusionnée |
 | P2-1638 | code | « Son BIC », « Son Compte », « Son RIB » ne sont pas des noms (mesure P2-1628) | - | à faire |
@@ -1709,6 +1709,26 @@ tâches copiées ici sont prises par l'agent.
 | P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
 | P2-1643 | mesure | Sixième corpus à l’aveugle : 400 phrases neuves du soin, du social, des ressources humaines et du droit | - | à faire |
 | P2-1644 | mesure | Corpus à l’aveugle P2-1307 et P2-1358 : ce qui reste en clair sur `main`, forme par forme | - | à faire |
+| P2-1645 | mesure | Transmissions : le nom derrière « Pt », « Rés. », « la patiente », « le résident », « famille », « fils », « épouse » | - | à faire |
+| P2-1646 | mesure | Objets de courriel, noms de fichiers et en-têtes : « RE: Zelgof Julie », « CR_Zelgof_Julie.docx » | - | à faire |
+| P2-1647 | mesure | Listes de noms sans civilité derrière « Absents », « Excusés », « Équipe de nuit », « Chambres 1 à 5 » | - | à faire |
+| P2-1648 | mesure | « ZELGOF Julie », « Julie ZELGOF », « ZELGOF, Julie », « ZELGOF J » : le nom en capitales dans ses écritures | - | à faire |
+| P2-1649 | mesure | Word, Excel, LibreOffice : cases de naissance vides, cellules fusionnées, en-tête répété | - | à faire |
+| P2-1650 | mesure | PDF imprimés par un navigateur : où en est la fuite de P2-1560 sur `main` | - | à faire |
+| P2-1651 | mesure | Parties cachées des fichiers : commentaires, révisions, notes, en-têtes, feuilles masquées, notes de présentation | - | à faire |
+| P2-1652 | mesure | Dépôts hostiles : fichier compressé géant, PDF malformé, XML à entités, chemins piégés | - | à faire |
+| P2-1653 | mesure | Restauration : la réponse de l’IA abîme une étiquette (casse, espace, pluriel, crochet manquant, traduction) | - | à faire |
+| P2-1654 | mesure | Page de la démo : parcours au clavier et au lecteur d’écran, zoom à 200 % | - | à faire |
+| P2-1655 | code | Démo : le serveur dit à la page quelles IA sont disponibles (réponse simulée, sur ce poste, en ligne) | - | à faire |
+| P2-1656 | spec | Déroulé de dix minutes : le réécrire pour la nouvelle page | - | à faire |
+| P2-1657 | mesure | Page de la démo dans Firefox et WebKit, à 768 points de large, et sans JavaScript | - | à faire |
+| P2-1658 | mesure | Adresses : « 12 bis rue », « appt 4 », lieu-dit, boîte postale, CEDEX, adresse sans numéro | - | à faire |
+| P2-1659 | mesure | Téléphones : « +33 », « 0033 », points, poste interne, numéro court, bip | - | à faire |
+| P2-1660 | mesure | Courriels et identifiants en ligne écrits en toutes lettres ou coupés | - | à faire |
+| P2-1661 | mesure | Dates de naissance : « né en 41 », « 3 avril 1941 », « 03.04.41 », « DDN 030441 », âge | - | à faire |
+| P2-1662 | mesure | Prénoms seuls dans les transmissions : « Julie a mal dormi », « vu avec Sylvie », « Karim de nuit » | - | à faire |
+| P2-1663 | mesure | Établissements et services : « EHPAD Les Tilleuls », « CH de Vesoul », « service de cardiologie » | - | à faire |
+| P2-1664 | mesure | Détecteur de noms : où passent 104 secondes sur 138 pour 100 000 caractères | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -9658,3 +9678,83 @@ Agent B. Les corpus à l’aveugle P2-1307 et P2-1358 ont servi à choisir les d
 ### P2-1644 (décision 384)
 
 Agent B. Derniers chiffres connus (27 décembre) : 20 mots de noms en clair sur 212 (P2-1307), 28 sur 539 (P2-1358). Rejouer les deux corpus sur `main` avec leurs scripts. Ne rien corriger. Phrases et noms inventés, écrits **avant** toute exécution et sans regarder le code des détecteurs ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact`, seul et avec un `Dossier`), avec la commande et la graine. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1644.md` donne les deux comptes d’aujourd’hui, chaque mot de nom encore en clair classé par forme, et dit lesquelles des tâches ouvertes (P2-1610, P2-1611, P2-1624, P2-1639) le fermeraient.
+
+### P2-1645 (décision 386)
+
+Agent A. Patronyme seul, sans civilité ni prénom, derrière les mots par lesquels un soignant désigne quelqu’un : « Pt Zelgof », « Rés. Zelgof », « la patiente Zelgof », « le résident Zelgof », « famille Zelgof », « fils Zelgof », « épouse Zelgof », « tutrice Zelgof », « Mr Zelgof », « Mlle Zelgof ». Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1645.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1646 (décision 386)
+
+Agent A. Noms dans ce qui entoure un texte : « Objet : dossier Zelgof », « RE: Zelgof Julie », « TR : ZELGOF J. », un nom de fichier cité (« CR_Zelgof_Julie.docx », « zelgof-julie-bilan.pdf »), « De : », « À : », « Cc : » suivis de « Nom, Prénom <adresse> ». Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1646.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1647 (décision 386)
+
+Agent A. P2-1600 mesure 0 en clair derrière « Présents : ». Mesurer les autres en-têtes de liste : « Absents », « Excusés », « Équipe de nuit », « Garde », « Astreinte », « Chambres 1 à 5 », « Sortants », « Entrants », « À voir », avec des virgules, des points-virgules, des puces et un nom par ligne. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1647.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1648 (décision 386)
+
+Agent A. Nom en capitales et prénom en casse de titre, dans les quatre ordres et ponctuations, en phrase, derrière un libellé, en cellule de tableau à tabulations, avec un nom composé, à particule ou à apostrophe. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1648.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1649 (décision 386)
+
+Agent C. P2-1630 trouve 414 dates de naissance sur 1 009 en clair dans des PDF à cases vides. Chercher la même classe de défaut dans les `.docx`, `.xlsx`, `.odt`, `.ods` produits par script (aucun fichier binaire versé au dépôt : le script suffit) : une case de naissance sur quatre vide, cellules fusionnées, en-tête répété à chaque page, tableau coupé en deux, colonne de naissance déplacée. Vingt documents par forme et vingt témoins. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1649.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1650 (décision 386)
+
+Agent C. P2-1630 dit n’avoir pas rejoué les PDF de navigateur de P2-1560. Les rejouer sur `main` avec les scripts de la mesure d’origine, et vingt documents neufs d’une autre graine. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1650.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1651 (décision 386)
+
+Agent C. Un `.docx`, `.xlsx`, `.odt`, `.ods`, `.pptx`, `.odp` produit par script porte un nom inventé reconnaissable dans chaque partie peu visible : commentaire, révision suivie, note de bas de page, en-tête et pied de page, zone de texte, auteur et propriétés, feuille masquée, cellule masquée, nom défini, note de présentation. Dire pour chaque partie : lue et masquée, lue et laissée en clair, ou ignorée (et alors : l’utilisateur le sait-il ?). Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1651.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1652 (décision 386)
+
+Agent C. Fichiers produits par script, jamais versés : archive `.docx` dont une partie se décompresse en plusieurs gigaoctets, XML à entités récursives ou externes, PDF tronqué ou à références circulaires, noms de parties avec `../`, mille feuilles, une cellule d’un million de caractères. Pour chacun : refus avec motif, temps, mémoire, et rien d’écrit hors du répertoire temporaire. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1652.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1653 (décision 386)
+
+Agent C. Chemin `Ecluse.restore` et route de la démo. Réponses simulées où l’étiquette revient changée : autre casse, espace ajoutée, crochet manquant, pluriel, numéro changé, étiquette traduite, coupée par un saut de ligne, répétée, inventée. Dire pour chaque forme : restaurée, laissée telle quelle et signalée, ou restaurée à tort (la mauvaise personne). Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1653.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1654 (décision 386)
+
+Agent D. P2-1607 ne l’a pas mesuré. Sur la page de `main`, sans souris : ordre de tabulation, focus visible, nom accessible de chaque commande, annonce de la réponse et d’un refus, pièges à clavier, zoom à 200 % à 1280 et réglage de texte agrandi à 390. Aucune correction, aucune capture versée. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1654.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1655 (décision 386)
+
+Agent D. Prépare P2-1620 sans toucher `web/index.html`. Fichiers prévus : `packages/ecluse_demo/lib/src/llm_settings.dart`, la route qui sert les réglages, un test. La réponse liste au plus trois entrées, dans cet ordre : réponse simulée, IA sur ce poste (Ollama), IA en ligne avec le nom du fournisseur configuré ; chacune avec `disponible` et un libellé en clair. **Fini quand** : sans clé ni Ollama, seule la réponse simulée est annoncée ; aucune clé, aucune adresse interne dans la réponse (test) ; les routes existantes rendent la même chose qu’avant.
+
+### P2-1656 (décision 386)
+
+Agent D. `packages/ecluse_demo/SCENARIO-10-MIN.md` décrit l’ancienne page. Ne pas le modifier : proposer dans `agent/specs/P2-1656.md` le déroulé réécrit pour la page décrite par `agent/specs/P2-1615.md`, en phrases pour un cadre de santé et un décideur, avec ce qu’on dit, ce qu’on montre et ce qu’on évite (listes et plannings PDF). **Fini quand** : chaque étape nomme ce qui est à l’écran sur `main` aujourd’hui et ce qui attend P2-1619 à P2-1621 ; durée de chaque étape ; aucun mot interdit par le § 6 de la spec.
+
+### P2-1657 (décision 386)
+
+Agent D. La page n’a été regardée que dans Chromium à 1280 et 390. Avec Playwright si les moteurs sont disponibles (sinon le dire et s’arrêter là) : Firefox et WebKit, largeurs 1280, 768 et 390 ; débordements, colonnes, bouton d’envoi dans le premier écran, erreurs de console ; et ce que voit quelqu’un sans JavaScript. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1657.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1658 (décision 386)
+
+Agent E. Écritures d’une adresse postale française dans une phrase, sur deux lignes, derrière « Adresse : », « domicilié », « demeurant », avec ou sans code postal, avec un nom de voie qui est un nom de personne. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1658.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1659 (décision 386)
+
+Agent E. Écritures d’un numéro français inventé : international, avec points, tirets, espaces insécables, par paires séparées de tabulations, suivi d’un numéro de poste ; numéros internes de quatre ou cinq chiffres derrière « poste », « DECT », « bip ». Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1659.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1660 (décision 386)
+
+Agent E. « julie point zelgof arobase exemple point fr », adresse coupée par un saut de ligne, entre chevrons, avec un nom dans la partie locale et un domaine d’établissement, pseudonymes « @jzelgof », identifiants de connexion derrière « login », « identifiant », « compte ». Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1660.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1661 (décision 386)
+
+Agent E. Écritures d’une date de naissance et de ce qui la révèle : mois en lettres, année sur deux chiffres, points, sans séparateur derrière « DDN », « né(e) le », « née en », « âgé de 85 ans », « dans sa 86e année », « 85 a ». Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1661.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1662 (décision 386)
+
+Agent B. Prénom seul, courant ou rare, d’un résident ou d’un collègue, en tête de phrase, derrière « avec », « par », « pour », « chez », suivi d’un verbe ou d’un horaire ; et le coût sur des prénoms qui sont des mots (« Rose », « Pierre », « Marguerite », « Aimé »). Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1662.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1663 (décision 386)
+
+Agent B. Noms d’établissements, de résidences, d’unités et de services inventés, avec et sans sigle, avec une commune, avec un nom de personne (« Résidence Marie Curie », « Pavillon Zelgof ») ; dire ce qui est masqué, ce qui reste, et si un nom de personne dans un nom d’établissement est traité comme une personne. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1663.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
+
+### P2-1664 (décision 386)
+
+Agent F. `agent/specs/P2-1635.md` : sur la prose de P2-1352, le détecteur de noms prend 104 s sur 138 à 100 000 caractères. Mesurer règle par règle (expression par expression) dans `name_detector.dart` et les détecteurs qu’il appelle, sur trois textes de 12 000, 48 000 et 100 000 caractères ; dire lesquelles croissent plus vite que la taille du texte. Complète P2-1416 sans la refaire. Ne rien corriger. **Si une mesure déjà versée sous `agent/specs/` couvre une de ces formes, la citer et ne mesurer que ce qui manque.** Données inventées, écrites avant toute exécution ; 200 cas par forme sauf mention ; chaque chiffre dit quel chemin il mesure (`Ecluse.redact` seul, avec un `Dossier`, ou la route de la démo), avec la commande et la graine ; autant de témoins sans personne que de cas, écrits d’avance. Trois fiches proposées au plus, chacune avec un « Fini quand » que la mesure montre atteignable. **Fini quand** : `agent/specs/P2-1664.md` donne, par forme, les valeurs en clair et les témoins masqués, et cite les dix cas les plus graves.
