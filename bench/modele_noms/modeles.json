@@ -1,0 +1,25 @@
+{
+  "modele": {
+    "depot": "bardsai/eu-pii-anonimization-multilang-v3",
+    "revision": "091984b5fbce4c161abc4776ed0f4e3206e1b374",
+    "fichiers": {
+      "modele": {
+        "chemin": "onnx/model_quantized.onnx",
+        "sha256": "762c851fd948915cc40c5b226f0c8d19dd3a48064a171368fbc56ba97a8d1ce5"
+      },
+      "decoupage": {
+        "chemin": "tokenizer.json",
+        "sha256": "609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f"
+      }
+    },
+    "configuration": "config.json",
+    "etiquettes_nom": ["PERSON_NAME", "PERSON_ALIAS"]
+  },
+  "fenetre": { "jetons": 512, "recouvrement": 64 },
+  "seuils": [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55,
+             0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.98, 0.99, 0.995, 0.999],
+  "temoin_touche_max": 0.01,
+  "documents": 400,
+  "graine_reglage": 7,
+  "graine_mesure": 3001
+}

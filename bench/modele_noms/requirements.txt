@@ -1,0 +1,9 @@
+# Mesure du modèle local (P2-1604) seulement : hors de la bibliothèque, hors CI,
+# et jamais dans bench/requirements.txt. Versions exactes, résolues le
+# 28 décembre 2026 sous Linux x64 et Python 3.13 (seule combinaison essayée).
+# Seuls ces quatre paquets sont épinglés ; leurs dépendances ne le sont pas.
+# `tokenizers` reste en 0.x : la 1.0.1 a retiré `encode`, que le script appelle.
+onnxruntime==1.32.0
+tokenizers==0.23.3
+numpy==2.5.5
+huggingface_hub==1.33.0
