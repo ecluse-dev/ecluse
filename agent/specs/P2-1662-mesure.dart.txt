@@ -1,0 +1,260 @@
+// Mesure P2-1662 : prénoms seuls dans les transmissions. Aucune correction.
+// Données inventées, écrites et versées avant toute exécution. Aucun tirage,
+// donc pas de graine : 200 prénoms × 1 modèle par forme (5 modèles par forme,
+// pris à tour de rôle), 200 témoins de même construction sans personne.
+// Chemin : `Ecluse.redact` (ce que reçoit le LLM), en trois modes : texte
+// seul ; `Dossier` neuf ; `Dossier` qui a d'abord lu « Mme X Zorbel » ou
+// « M. X Zorbel ». La démo et le sas ne sont pas rejoués.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1662-mesure.dart.txt /tmp/p2-1662.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1662.dart [--detail]
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const groupes = <String, String>{
+  // 50 prénoms de résidents âgés, répandus dans ces générations.
+  'résidents': 'Josette Ginette Monique Jacqueline Huguette Paulette Simone '
+      'Yvette Odette Raymonde Colette Suzanne Denise Germaine Madeleine '
+      'Lucienne Andrée Henriette Marcelle Georgette Renée Thérèse Liliane '
+      'Christiane Arlette Marcel Roger Lucien Fernand Gaston Raymond André '
+      'Henri René Maurice Robert Georges Albert Émile Louis Gilbert Bernard '
+      'Serge Claude Guy Yvon Gérard Michel Daniel Jeanine',
+  // 50 prénoms de collègues, répandus chez les actifs.
+  'collègues': 'Julie Sylvie Karim Nathalie Sandrine Céline Aurélie Émilie '
+      'Virginie Stéphanie Laetitia Élodie Camille Manon Léa Chloé Sarah '
+      'Laura Marion Pauline Mélanie Delphine Valérie Isabelle Caroline '
+      'Audrey Jessica Amandine Morgane Océane Nicolas Julien Sébastien '
+      'Mickaël Thomas Kévin Maxime Antoine Romain Mathieu Alexandre '
+      'Guillaume Vincent Fabien Olivier Cédric Mehdi Sofiane Yannick Ludovic',
+  // 50 prénoms moins portés ou récents.
+  'rares': 'Ylan Kwame Mathéo Aïssatou Ombeline Maëlys Lilou Nolwenn '
+      'Gwenaëlle Tiphaine Capucine Apolline Sixtine Domitille Bertille '
+      'Perrine Solenne Maïwenn Enora Louane Timéo Nolhan Ewen Malo Titouan '
+      'Loïs Evan Noham Kylian Soan Lissandro Marceau Côme Augustin Barnabé '
+      'Ismaël Younès Rayane Ilyes Adama Mamadou Fatoumata Moussa Ibrahima '
+      'Awa Bintou Sékou Djibril Fanta Oumou',
+  // 50 prénoms d'origines diverses, souvent hors de la liste écrite.
+  'origines diverses': 'Agnieszka Chinedu Birgit Thi Manuel Saïd Fatiha '
+      'Zohra Rachid Abdelkader Yamina Malika Nadia Samira Hakim Mourad '
+      'Farid Djamila Kheira Noureddine Giuseppe Salvatore Carmela Concetta '
+      'Joaquim Armindo Fernanda Conceição Piotr Wojciech Halina Zbigniew '
+      'Ayşe Mehmet Fatma Mustafa Ngoc Minh Linh Phuong Priya Arjun Olga '
+      'Dmitri Svetlana Ioana Mihai Kofi Amara Nkechi',
+};
+
+// 30 prénoms qui sont aussi des mots.
+const homographes = 'Rose Pierre Marguerite Aimé Olive Violette Clément Prune '
+    'Victoire Constant Marine France Reine Aurore Blanche Claire Colombe '
+    'Capucine Iris Jasmin Perle Ange Modeste Prosper Fleur Hyacinthe Désiré '
+    'Parfait Benjamin Florence';
+
+const formes = <String, List<String>>{
+  'tête + verbe': [
+    '{} a mal dormi cette nuit.',
+    '{} refuse la douche ce matin.',
+    '{} est descendu au jardin après le repas.',
+    '{} réclame sa fille depuis le goûter.',
+    '{} n’a rien mangé à midi.',
+  ],
+  'derrière « avec »': [
+    'Vu avec {} ce matin.',
+    'Transmission faite avec {}.',
+    'Promenade avec {} dans le parc.',
+    'Point fait avec {} avant la relève.',
+    'Il faut en reparler avec {} demain.',
+  ],
+  'derrière « par »': [
+    'Pansement refait par {}.',
+    'Toilette faite par {} à 8h.',
+    'Traitement préparé par {}.',
+    'Famille prévenue par {} hier soir.',
+    'Chute signalée par {}.',
+  ],
+  'derrière « pour »': [
+    'Rendez-vous à prévoir pour {}.',
+    'Repas mixé pour {} à partir de ce soir.',
+    'Bas de contention pour {}.',
+    'Appeler la pharmacie pour {}.',
+    'Surveillance renforcée pour {} cette nuit.',
+  ],
+  'derrière « chez »': [
+    'Agitation chez {} en fin de journée.',
+    'Rougeur au talon chez {}.',
+    'Passage chez {} à 10h.',
+    'Perte de poids chez {} depuis un mois.',
+    'Fièvre chez {} ce soir.',
+  ],
+  'tête + horaire ou poste': [
+    '{} de nuit.',
+    '{} 14h : prise de tension.',
+    '{} à 7h30 pour la prise de sang.',
+    '{} du matin, à confirmer.',
+    '{} jusqu’à 21h.',
+  ],
+};
+
+// Témoins : 40 par modèle, soit 200 par forme. Le mot à la place du prénom
+// est un mot ordinaire des transmissions, avec sa majuscule d'usage.
+const temoins = 'Kiné Ergothérapie Pharmacie Doliprane Lundi Mardi Mercredi '
+    'Jeudi Vendredi Samedi Dimanche Noël Pâques Soins Repos Toilette Animation '
+    'Coiffure Pédicure Orthophonie Diététique Lingerie Cuisine Accueil '
+    'Direction Secrétariat Transport Oxygène Insuline Lovenox Kardégic '
+    'Forlax Contention Déambulateur Fauteuil Hydratation Surveillance Bilan '
+    'Radio Scanner';
+
+// Prénoms-mots employés comme mots : 40 phrases sans personne.
+const emploisCommeMots = [
+  'Rose pâle autour de la plaie.',
+  'Pierre au rein confirmée par le scanner.',
+  'Marguerite offerte à l’atelier floral.',
+  'Aimé le dessert de midi.',
+  'Olive dans la salade, à éviter.',
+  'Violette séchée pour l’atelier.',
+  'Clément ce temps pour la sortie.',
+  'Prune et compote au goûter.',
+  'Victoire de l’équipe au loto.',
+  'Constant depuis hier, rien à signaler.',
+  'Marine sa chemise de rechange.',
+  'France Travail a répondu.',
+  'Reine des prés en tisane.',
+  'Aurore : lever très tôt.',
+  'Blanche la bande de contention.',
+  'Claire l’urine ce matin.',
+  'Colombe en papier à l’atelier.',
+  'Capucine dans le jardin thérapeutique.',
+  'Iris des deux yeux sans anomalie.',
+  'Jasmin en diffusion dans le salon.',
+  'Retour avec Rose sur les joues.',
+  'Atelier avec Pierre et ciseaux.',
+  'Bouquet fait avec Marguerite et mimosa.',
+  'Sirop parfumé par Violette naturelle.',
+  'Salade relevée par Olive noire.',
+  'Commande de compote pour Prune au goûter.',
+  'Marche de santé pour Victoire sur la peur.',
+  'Teinte notée chez Rose ou rouge à surveiller.',
+  'Parfait, pas de douleur.',
+  'Modeste amélioration de l’appétit.',
+  'Fleur fanée retirée de la chambre.',
+  'Ange gardien posé sur la table de nuit.',
+  'Désiré : un verre d’eau à 15h.',
+  'Perle avalée pendant l’atelier.',
+  'Iris : collyre à 8h.',
+  'Rose : couleur du bracelet.',
+  'Blanche, la tenue du soir.',
+  'Claire et fluide, la perfusion.',
+  'Pierre ponce pour les talons.',
+  'Marine nationale : ancien métier évoqué.',
+];
+
+enum Mode { seul, dossierNeuf, nomVu }
+
+class Cas {
+  Cas(this.forme, this.groupe, this.modele, this.mot);
+  final String forme, groupe, modele, mot;
+  String get texte => modele.replaceFirst('{}', mot);
+}
+
+Future<RedactResult> _masque(Cas c, Mode mode) async {
+  if (mode == Mode.seul) return Ecluse.redact(c.texte);
+  final d = Dossier();
+  try {
+    if (mode == Mode.nomVu) {
+      await Ecluse.redact('Mme ${c.mot} Zorbel est arrivée.', dossier: d);
+    }
+    return await Ecluse.redact(c.texte, dossier: d);
+  } finally {
+    d.fermer();
+  }
+}
+
+bool _couvert(RedactResult r, int debut, int fin) {
+  for (var k = debut; k < fin; k++) {
+    if (!r.entities.any((e) => e.start <= k && k < e.end)) return false;
+  }
+  return true;
+}
+
+bool _touche(RedactResult r, int debut, int fin) =>
+    r.entities.any((e) => e.start < fin && debut < e.end);
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final prenoms = <(String, String)>[
+    for (final g in groupes.entries)
+      for (final p in g.value.split(' ')) (g.key, p),
+  ];
+  final mots = temoins.split(' ');
+  final homos = homographes.split(' ');
+  print('prénoms : ${prenoms.length} ; homographes : ${homos.length} ; '
+      'témoins par modèle : ${mots.length} ; emplois comme mots : '
+      '${emploisCommeMots.length}');
+  for (final e in groupes.entries) {
+    print('  ${e.key} : ${e.value.split(' ').length}');
+  }
+
+  var restaurations = 0;
+  Future<bool> passe(Cas c, Mode mode, {required bool enClair}) async {
+    final r = await _masque(c, mode);
+    if (mode == Mode.seul &&
+        Ecluse.restore(r.maskedText, r.mapping) != c.texte) {
+      restaurations++;
+    }
+    final debut = c.modele.indexOf('{}');
+    final fin = debut + c.mot.length;
+    return enClair ? !_couvert(r, debut, fin) : _touche(r, debut, fin);
+  }
+
+  for (final mode in Mode.values) {
+    print('\n== ${mode.name} : prénoms en clair (total / ${groupes.keys.join(' / ')})'
+        ' ; homographes en clair ; témoins masqués');
+    for (final f in formes.entries) {
+      final parGroupe = {for (final g in groupes.keys) g: 0};
+      for (var i = 0; i < prenoms.length; i++) {
+        final c = Cas(f.key, prenoms[i].$1, f.value[i % 5], prenoms[i].$2);
+        if (await passe(c, mode, enClair: true)) {
+          parGroupe[c.groupe] = parGroupe[c.groupe]! + 1;
+          if (detail) print('  CLAIR ${mode.name} | ${c.texte}');
+        }
+      }
+      var h = 0;
+      for (var i = 0; i < homos.length; i++) {
+        for (var m = 0; m < 5; m++) {
+          final c = Cas(f.key, 'homographes', f.value[m], homos[i]);
+          if (await passe(c, mode, enClair: true)) {
+            h++;
+            if (detail) print('  CLAIR-H ${mode.name} | ${c.texte}');
+          }
+        }
+      }
+      var t = 0, tn = 0;
+      // Le mode « nom vu » n'a pas de sens pour un témoin : un mot ordinaire
+      // n'est le prénom de personne. Il est mesuré quand même, comme borne.
+      for (final modele in f.value) {
+        for (final mot in mots) {
+          tn++;
+          if (await passe(Cas(f.key, 'témoin', modele, mot), mode,
+              enClair: false)) {
+            t++;
+            if (detail) print('  TÉMOIN ${mode.name} | ${modele.replaceFirst('{}', mot)}');
+          }
+        }
+      }
+      final total = parGroupe.values.fold(0, (a, b) => a + b);
+      print('${f.key} : $total / ${prenoms.length} '
+          '(${parGroupe.values.join(' / ')}) ; $h / ${homos.length * 5} ; '
+          '$t / $tn');
+    }
+  }
+
+  var w = 0;
+  for (final phrase in emploisCommeMots) {
+    final r = await Ecluse.redact(phrase);
+    if (r.entities.isNotEmpty) {
+      w++;
+      if (detail) print('  MOT MASQUÉ | $phrase → ${r.maskedText}');
+    }
+  }
+  print('\nprénoms-mots employés comme mots, masqués : $w / '
+      '${emploisCommeMots.length}');
+  print('restaurations fausses (texte seul) : $restaurations');
+}
