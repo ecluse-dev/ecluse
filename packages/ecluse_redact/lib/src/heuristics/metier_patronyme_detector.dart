@@ -65,6 +65,27 @@ final class MetierPatronymeDetector implements EntityDetector {
     'bénéficiaire', 'hébergée', 'hébergé', 'pensionnaire', //
   ];
 
+  /// P2-1680 : « fils Zelgof » et « fille Zelgof » (199 noms sur 200 en clair,
+  /// `agent/specs/P2-1645.md`). Lus par un motif à part : « Durand et Fils »
+  /// est une raison sociale.
+  static const List<String> _enfants = ['fils', 'fille'];
+
+  /// Ce qui suit « fils » (au pluriel : des câbles) ou « fille » sans être un
+  /// nom, en plus des listes du fichier. Sans accent.
+  static final Set<String> _apresEnfantSansNom = ('aine ainee aines ainees '
+          'cadet cadette electrique electriques majeur majeure mineur mineure '
+          'nylon unique uniques')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _derriereEnfant =
+      RegExp('^(?:${_enfants.map(_motif).join('|')})');
+
+  static final RegExp _apresEnfant = _motifApres(
+    _enfants,
+    avant: '(?<!(?:&|[Ee][Tt])[ \\t\u00A0\u202F]{1,3})',
+  );
+
   /// P2-1203 : la même personne sous un rôle d'employeur, d'école ou de
   /// commerce (« La salariée Quorvaux » en clair, 200 noms inventés sur 200).
   /// Lus par un motif à part ([_apresRole]) : mêlés aux métiers, « Salarié
@@ -74,7 +95,11 @@ final class MetierPatronymeDetector implements EntityDetector {
   ];
 
   static final RegExp _derrierePersonne = RegExp(
-    '^(?:${[..._personnesSuivies, ..._rolesSuivis].map(_motif).join('|')})',
+    '^(?:${[
+      ..._personnesSuivies,
+      ..._rolesSuivis,
+      ..._enfants,
+    ].map(_motif).join('|')})',
   );
 
   static final RegExp _derriereRole =
@@ -295,8 +320,10 @@ final class MetierPatronymeDetector implements EntityDetector {
         '(?!(?:${_metiers.map(_motif).join('|')})s?$_h[$_majuscule])',
   );
 
-  static RegExp _motifApres(List<String> mots, {String sauf = ''}) => RegExp(
-        '(?<![\\wÀ-ÿ-])(?:${mots.map(_motif).join('|')})s?'
+  static RegExp _motifApres(List<String> mots,
+          {String sauf = '', String avant = ''}) =>
+      RegExp(
+        '$avant(?<![\\wÀ-ÿ-])(?:${mots.map(_motif).join('|')})s?'
         '(?:$_h$_precision){0,2}$_h$sauf'
         // P2-920 : une particule de deux capitales n'est pas un [_mot] ; sans
         // elle, « EL AMRANI » restait en clair.
@@ -722,6 +749,10 @@ final class MetierPatronymeDetector implements EntityDetector {
     if (_qualitesDeRole.contains(cle) && _derriereRole.hasMatch(m.group(0)!)) {
       return null;
     }
+    if (_apresEnfantSansNom.contains(cle) &&
+        _derriereEnfant.hasMatch(m.group(0)!)) {
+      return null;
+    }
     if (_particules.contains(cle)) {
       final suite = _suiteDeParticule.matchAsPrefix(text, m.end);
       if (suite != null) {
@@ -898,7 +929,12 @@ final class MetierPatronymeDetector implements EntityDetector {
   static List<DetectedEntity> _lecture(String text, String origine) {
     if (casseDuTexte(text) == CasseTexte.capitales) return const [];
     final noms = <DetectedEntity>[];
-    for (final motif in [_apresMetier, _apresRole, _apresAgeOuCouple]) {
+    for (final motif in [
+      _apresMetier,
+      _apresRole,
+      _apresAgeOuCouple,
+      _apresEnfant,
+    ]) {
       for (final m in motif.allMatches(text)) {
         if (motif == _apresAgeOuCouple && _qualiteDAge(m.group(2)!)) continue;
         final fin = _finDuNom(text, m);
