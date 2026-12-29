@@ -1720,7 +1720,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1653 | mesure | Restauration : la réponse de l’IA abîme une étiquette (casse, espace, pluriel, crochet manquant, traduction) | - | à faire |
 | P2-1654 | mesure | Page de la démo : parcours au clavier et au lecteur d’écran, zoom à 200 % | - | à faire |
 | P2-1655 | code | Démo : le serveur dit à la page quelles IA sont disponibles (réponse simulée, sur ce poste, en ligne) | - | à faire |
-| P2-1656 | spec | Déroulé de dix minutes : le réécrire pour la nouvelle page | - | à faire |
+| P2-1656 | spec | Déroulé de dix minutes : le réécrire pour la nouvelle page | - | PR ouverte |
 | P2-1657 | mesure | Page de la démo dans Firefox et WebKit, à 768 points de large, et sans JavaScript | - | à faire |
 | P2-1658 | mesure | Adresses : « 12 bis rue », « appt 4 », lieu-dit, boîte postale, CEDEX, adresse sans numéro | - | à faire |
 | P2-1659 | mesure | Téléphones : « +33 », « 0033 », points, poste interne, numéro court, bip | - | à faire |
