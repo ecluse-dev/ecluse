@@ -1725,7 +1725,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1658 | mesure | Adresses : « 12 bis rue », « appt 4 », lieu-dit, boîte postale, CEDEX, adresse sans numéro | - | à faire |
 | P2-1659 | mesure | Téléphones : « +33 », « 0033 », points, poste interne, numéro court, bip | - | à faire |
 | P2-1660 | mesure | Courriels et identifiants en ligne écrits en toutes lettres ou coupés | - | à faire |
-| P2-1661 | mesure | Dates de naissance : « né en 41 », « 3 avril 1941 », « 03.04.41 », « DDN 030441 », âge | - | à faire |
+| P2-1661 | mesure | Dates de naissance : « né en 41 », « 3 avril 1941 », « 03.04.41 », « DDN 030441 », âge | - | PR ouverte |
 | P2-1662 | mesure | Prénoms seuls dans les transmissions : « Julie a mal dormi », « vu avec Sylvie », « Karim de nuit » | - | à faire |
 | P2-1663 | mesure | Établissements et services : « EHPAD Les Tilleuls », « CH de Vesoul », « service de cardiologie » | - | à faire |
 | P2-1664 | mesure | Détecteur de noms : où passent 104 secondes sur 138 pour 100 000 caractères | - | à faire |
