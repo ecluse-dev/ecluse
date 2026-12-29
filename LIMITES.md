@@ -669,8 +669,14 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 - **BIC** (P2-1008) : masqué (`[IDENTIFIANT_n]`) derrière « BIC », « SWIFT » ou
   « code banque international », ou à côté d'un IBAN du même pays. Un BIC n'a pas
   de clé de contrôle et a la forme d'un mot en capitales : seul dans une phrase,
-  écrit en minuscules, ou dans une colonne de tableau sans libellé sur sa ligne,
-  il reste en clair.
+  ou dans une colonne de tableau sans libellé sur sa ligne, il reste en clair.
+  **En minuscules** (P2-1637), il est lu derrière son libellé, d'un bloc
+  seulement. **Restent en clair** : écrit par groupes (« zzza fr pp »), en casse
+  mêlée, à côté d'un IBAN sans libellé, ou d'un pays autre que la France au fil
+  d'une phrase sans deux-points, « est » ni « n° ». **Masqués à tort** : un mot
+  de huit ou onze lettres sans accent qui porte un code pays en cinquième et
+  sixième position, derrière « BIC » ou « SWIFT », hors d'une courte liste
+  (« manquant », « bancaire », « transmis », « virement »…).
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
   la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;
@@ -7330,6 +7336,14 @@ chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à ma
 indice (« Ch 3 Siphon bouché » sort `Ch 3 [NOM_1] bouché` ; « Ch 34 Pyrexie » n'est plus masqué, rejoué le 26 décembre 2026) ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
 
+**Nom derrière une heure de relève (P2-1610).** « relève 21h : Zelgof dort », « 16h Zelgof fébrile » : le nom est masqué si
+l'heure suit « relève » ou ouvre la ligne (puce admise, ou après un point) et si un mot le suit que la chambre reconnaît
+(verbe, état, participe, « RAS »). **Restent en clair** : « 16h Zelgof » seul, « 16h Zelgof : » suivi d'autre chose, les suites
+« chute », « douleur », « à revoir » (83 et 70 sur 200 dans la mesure P2-1601, 184 et 139 avant), une heure au milieu d'une
+phrase (« De 8h à 16h Zelgof dort »), une ligne tout en minuscules, et les suites qui disent le sort d'un évènement
+(« annulé », « reporté », « présent », « a lieu »), même quand le mot est un nom. **Masqué à tort** : un mot d'agenda absent
+des listes du soin devant un verbe ou un participe d'un autre sens (« 14h Scrabble continue » sort `14h [NOM_1] continue`).
+
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
 un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
@@ -7631,3 +7645,10 @@ corrections à partir de la ligne seule ont été refusées : elles découvraien
 cinquième, plus étroite (`agent/specs/P2-1599.md` : 3 codes masqués au lieu de 361), laisserait lisible une personne
 nommée « Matin » sous un en-tête de jour : le mainteneur l'a écartée le 28 décembre 2026. En attendant : « Prénom
 Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
+
+## Lettres de jours en tête d'un planning (P2-1598)
+
+« L Ma Me J V S D », les sept lettres entières et dans l'ordre, séparées par des espaces ou des tabulations, reste
+lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
+initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
+« Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
