@@ -3852,3 +3852,10 @@ restent révisables par le mainteneur.
     2. **Longs textes** (P2-1664) : le temps passe dans des relectures emboîtées du détecteur de noms ; P2-1416 n’en traite qu’une. Fiche P2-1707.
     3. **Feuille de route** (P2-1691) : la spec propose les lignes de `ROADMAP.md` à mettre à jour ; au mainteneur de décider.
     4. **Files** : cinq mesures pour l’agent B (particules, signatures, tableaux, sixième corpus rejoué, patronyme repris derrière un rôle), P2-1706 pour l’agent C.
+
+392. **29 décembre, 4 h 55 (décision du pilote, révisable par le mainteneur).** Quatre specs, deux mesures, dix fiches, trois abandons. Sans code.
+    1. **Specs de l’agent B** (P2-1674, P2-1675, P2-1676, P2-1684) : chacune mesure une règle et son coût ; quatre tâches de code en sortent (P2-1709 à P2-1712), toutes avec sonde.
+    2. **PDF imprimés par un navigateur** (P2-1650) : la fuite de P2-1560 ne se reproduit plus, au prix de 89 plannings refusés sur 90 et de 40 témoins sur 90. Fiche P2-1713. La proposition sur « Sam » devant une date attend la réponse du mainteneur (question du 27 décembre).
+    3. **Dépôts hostiles** (P2-1652) : aucun défaut sur 46 fichiers (ni plantage, ni dépassement de 4 s, ni écriture sur le disque).
+    4. **Abandonnées**, PR fermées sans fusion : P2-1640 (#2297, deux sondes bloquantes : deux tableaux sans lien recollés, noms en clair ; reprise P2-1708) ; P2-1613 (#2274, deux sondes bloquantes : des noms rangés sous une colonne écartée n’étaient plus masqués) ; P2-1609 (#2267, deux sondes : listes lettrées ordinaires masquées jusqu’à 10 sur 10, « Fini quand » tenu en partie).
+    5. **P2-1670** (#2350) : la fiche l’emporte sur l’ancien test qui gardait « poste : 4512 » lisible (décision 319, 80 témoins sur 480 touchés alors, 0 aujourd’hui) ; l’agent E est autorisé à changer cette seule ligne.
