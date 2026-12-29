@@ -10,6 +10,12 @@ import 'iban_detector.dart';
 /// libellé (« BIC », « SWIFT », « code banque international ») ou à côté d'un
 /// IBAN du même pays (« VIREMENT » a la forme d'un BIC monténégrin).
 ///
+/// En minuscules (P2-1637), il n'est lu que derrière un libellé et d'un bloc.
+/// Un mot ordinaire sur trois de huit ou onze lettres porte un code pays en
+/// cinquième et sixième position : la liste [_words] écarte les plus probables,
+/// et sans deux-points, « est » ou « n° », un pays autre que la France n'est lu
+/// qu'en fin de ligne ou devant une ponctuation.
+///
 /// Rendu avec le type [EntityType.identifiant] : un type propre obligerait
 /// chaque application qui énumère les types à le traiter (décision 279).
 final class BicDetector implements EntityDetector {
@@ -68,11 +74,48 @@ final class BicDetector implements EntityDetector {
 
   static final RegExp _separator = RegExp(
     r'(?:[^\S\r\n]*(?:[/()&-]|code\b|n°|bic\b|swift\b|de la banque\b))*'
-    r'[^\S\r\n]*(?:[:=]|est\b)?[^\S\r\n]*(?:\r?\n[^\S\r\n]*)?["«]?[^\S\r\n]*',
+    r'[^\S\r\n]*(?:[:=]|est\b(?:[^\S\r\n]+l[ea](?![A-Za-z0-9]))?)?[^\S\r\n]*(?:\r?\n[^\S\r\n]*)?["«]?[^\S\r\n]*',
     caseSensitive: false,
   );
 
   static final RegExp _value = RegExp(_shape);
+
+  /// Valeur en minuscules : jamais par groupes, ni collée à la suite d'un mot
+  /// (« communiqué », « demandez-le »).
+  static final RegExp _lowerValue = RegExp(
+    r'[a-z]{4}([a-z]{2})[a-z0-9]{2}(?:[a-z0-9]{3})?'
+    r'(?![\p{L}\p{M}\p{N}_]|[-’\x27]\p{L})',
+    unicode: true,
+  );
+
+  /// Mots qui peuvent suivre « BIC » et ont la forme d'un BIC.
+  static const Set<String> _words = {
+    'allemand', 'bancaire', 'belgique', 'chiffres', 'correcte', 'document', //
+    'etranger', 'europeen', 'fluorescent', 'manquant', 'modifiee', 'monsieur',
+    'obligatoire', 'paiement', 'relancer', 'societes', 'transmis', 'virement',
+    'vraiment',
+  };
+
+  /// Ce qui annonce une valeur, au-delà d'une simple espace.
+  static final RegExp _announces =
+      RegExp(r'[:=]|n°|\best\b', caseSensitive: false);
+
+  static final RegExp _closes = RegExp(
+    r'[^\S\r\n]*(?:$|[\r\n.,;:!?()\[\]|/»"–—-])|\t',
+  );
+
+  int? _lowerEnd(String text, int start, String separator) {
+    final value = _lowerValue.matchAsPrefix(text, start);
+    if (value == null) return null;
+    final country = value.group(1)!.toUpperCase();
+    if (!_countries.contains(country) || _words.contains(value.group(0))) {
+      return null;
+    }
+    final read = country == 'FR' ||
+        _announces.hasMatch(separator) ||
+        _closes.matchAsPrefix(text, value.end) != null;
+    return read ? value.end : null;
+  }
 
   /// Entre un IBAN et le BIC voisin : blancs, ponctuation, une fin de ligne.
   static final RegExp _between = RegExp(r'^[\s,;:/|()\[\]–—-]{0,12}$');
@@ -87,6 +130,9 @@ final class BicDetector implements EntityDetector {
       final value = _value.matchAsPrefix(text, start);
       if (value != null && _countries.contains(value.group(1))) {
         found[start] = value.end;
+      } else if (separator != null) {
+        final end = _lowerEnd(text, start, separator.group(0)!);
+        if (end != null) found[start] = end;
       }
     }
 
