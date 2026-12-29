@@ -146,6 +146,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Prénom en tête de ligne devant un horaire ou un poste** (P2-1683) : « Ylan de nuit », « Ylan 14h : », « Ylan à
+  7h30 », « Ylan jusqu'à 21h » sont masqués quand le prénom est dans la table de l'Insee (`Ecluse.redact`, mesure
+  P2-1662 : 68 prénoms en clair sur 200 avant, 8 après, tous hors de la table). Restent en clair : les autres suites
+  (« a mal dormi »), un prénom qui est aussi un mot, un jour abrégé (« Sam », « Ven ») ou un mot d'écrit de travail
+  (« Sondes », « Remise », « Gala », « Line »), et un horaire à la ligne suivante. Coût : un mot à majuscule qui est aussi
+  un prénom, hors de ces listes, est masqué devant une heure (commune, salle, logiciel).
 - **Prénom seul sur la dernière ligne** (P2-1448) : masqué quand il est dans la table intégrée des prénoms de l'Insee
   (20 naissances au moins). Un diminutif ou un prénom plus rare reste en clair. À l'inverse, un mot qui est aussi un
   prénom est masqué à tort à cette place : « Noël », « Santé », « Parfait », « Paris », « Victoire » (14 sur 200
