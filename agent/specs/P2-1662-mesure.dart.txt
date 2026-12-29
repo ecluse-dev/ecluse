@@ -3,8 +3,11 @@
 // donc pas de graine : 200 prénoms × 1 modèle par forme (5 modèles par forme,
 // pris à tour de rôle), 200 témoins de même construction sans personne.
 // Chemin : `Ecluse.redact` (ce que reçoit le LLM), en trois modes : texte
-// seul ; `Dossier` neuf ; `Dossier` qui a d'abord lu « Mme X Zorbel » ou
-// « M. X Zorbel ». La démo et le sas ne sont pas rejoués.
+// seul ; `Dossier` neuf ; `Dossier` qui a d'abord lu « Mme X Zorbel », avec
+// la règle par défaut puis avec `RegleNoms.inclusion` (celle de la démo). La
+// route de la démo et le sas ne sont pas rejoués.
+// (Après la première exécution : ajout du mode « inclusion » et du détail par
+// modèle ; les données n'ont pas changé.)
 //
 // Usage (racine du dépôt, après `melos bootstrap`) :
 //   cp agent/specs/P2-1662-mesure.dart.txt /tmp/p2-1662.dart
@@ -13,28 +16,32 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 
 const groupes = <String, String>{
   // 50 prénoms de résidents âgés, répandus dans ces générations.
-  'résidents': 'Josette Ginette Monique Jacqueline Huguette Paulette Simone '
+  'résidents':
+      'Josette Ginette Monique Jacqueline Huguette Paulette Simone '
       'Yvette Odette Raymonde Colette Suzanne Denise Germaine Madeleine '
       'Lucienne Andrée Henriette Marcelle Georgette Renée Thérèse Liliane '
       'Christiane Arlette Marcel Roger Lucien Fernand Gaston Raymond André '
       'Henri René Maurice Robert Georges Albert Émile Louis Gilbert Bernard '
       'Serge Claude Guy Yvon Gérard Michel Daniel Jeanine',
   // 50 prénoms de collègues, répandus chez les actifs.
-  'collègues': 'Julie Sylvie Karim Nathalie Sandrine Céline Aurélie Émilie '
+  'collègues':
+      'Julie Sylvie Karim Nathalie Sandrine Céline Aurélie Émilie '
       'Virginie Stéphanie Laetitia Élodie Camille Manon Léa Chloé Sarah '
       'Laura Marion Pauline Mélanie Delphine Valérie Isabelle Caroline '
       'Audrey Jessica Amandine Morgane Océane Nicolas Julien Sébastien '
       'Mickaël Thomas Kévin Maxime Antoine Romain Mathieu Alexandre '
       'Guillaume Vincent Fabien Olivier Cédric Mehdi Sofiane Yannick Ludovic',
   // 50 prénoms moins portés ou récents.
-  'rares': 'Ylan Kwame Mathéo Aïssatou Ombeline Maëlys Lilou Nolwenn '
+  'rares':
+      'Ylan Kwame Mathéo Aïssatou Ombeline Maëlys Lilou Nolwenn '
       'Gwenaëlle Tiphaine Capucine Apolline Sixtine Domitille Bertille '
       'Perrine Solenne Maïwenn Enora Louane Timéo Nolhan Ewen Malo Titouan '
       'Loïs Evan Noham Kylian Soan Lissandro Marceau Côme Augustin Barnabé '
       'Ismaël Younès Rayane Ilyes Adama Mamadou Fatoumata Moussa Ibrahima '
       'Awa Bintou Sékou Djibril Fanta Oumou',
   // 50 prénoms d'origines diverses, souvent hors de la liste écrite.
-  'origines diverses': 'Agnieszka Chinedu Birgit Thi Manuel Saïd Fatiha '
+  'origines diverses':
+      'Agnieszka Chinedu Birgit Thi Manuel Saïd Fatiha '
       'Zohra Rachid Abdelkader Yamina Malika Nadia Samira Hakim Mourad '
       'Farid Djamila Kheira Noureddine Giuseppe Salvatore Carmela Concetta '
       'Joaquim Armindo Fernanda Conceição Piotr Wojciech Halina Zbigniew '
@@ -43,7 +50,8 @@ const groupes = <String, String>{
 };
 
 // 30 prénoms qui sont aussi des mots.
-const homographes = 'Rose Pierre Marguerite Aimé Olive Violette Clément Prune '
+const homographes =
+    'Rose Pierre Marguerite Aimé Olive Violette Clément Prune '
     'Victoire Constant Marine France Reine Aurore Blanche Claire Colombe '
     'Capucine Iris Jasmin Perle Ange Modeste Prosper Fleur Hyacinthe Désiré '
     'Parfait Benjamin Florence';
@@ -95,7 +103,8 @@ const formes = <String, List<String>>{
 
 // Témoins : 40 par modèle, soit 200 par forme. Le mot à la place du prénom
 // est un mot ordinaire des transmissions, avec sa majuscule d'usage.
-const temoins = 'Kiné Ergothérapie Pharmacie Doliprane Lundi Mardi Mercredi '
+const temoins =
+    'Kiné Ergothérapie Pharmacie Doliprane Lundi Mardi Mercredi '
     'Jeudi Vendredi Samedi Dimanche Noël Pâques Soins Repos Toilette Animation '
     'Coiffure Pédicure Orthophonie Diététique Lingerie Cuisine Accueil '
     'Direction Secrétariat Transport Oxygène Insuline Lovenox Kardégic '
@@ -146,7 +155,7 @@ const emploisCommeMots = [
   'Marine nationale : ancien métier évoqué.',
 ];
 
-enum Mode { seul, dossierNeuf, nomVu }
+enum Mode { seul, dossierNeuf, nomVu, nomVuInclusion }
 
 class Cas {
   Cas(this.forme, this.groupe, this.modele, this.mot);
@@ -156,9 +165,12 @@ class Cas {
 
 Future<RedactResult> _masque(Cas c, Mode mode) async {
   if (mode == Mode.seul) return Ecluse.redact(c.texte);
-  final d = Dossier();
+  // « inclusion » : la règle de dossier que la démo emploie.
+  final d = mode == Mode.nomVuInclusion
+      ? Dossier(regle: RegleNoms.inclusion)
+      : Dossier();
   try {
-    if (mode == Mode.nomVu) {
+    if (mode == Mode.nomVu || mode == Mode.nomVuInclusion) {
       await Ecluse.redact('Mme ${c.mot} Zorbel est arrivée.', dossier: d);
     }
     return await Ecluse.redact(c.texte, dossier: d);
@@ -185,9 +197,11 @@ Future<void> main(List<String> args) async {
   ];
   final mots = temoins.split(' ');
   final homos = homographes.split(' ');
-  print('prénoms : ${prenoms.length} ; homographes : ${homos.length} ; '
-      'témoins par modèle : ${mots.length} ; emplois comme mots : '
-      '${emploisCommeMots.length}');
+  print(
+    'prénoms : ${prenoms.length} ; homographes : ${homos.length} ; '
+    'témoins par modèle : ${mots.length} ; emplois comme mots : '
+    '${emploisCommeMots.length}',
+  );
   for (final e in groupes.entries) {
     print('  ${e.key} : ${e.value.split(' ').length}');
   }
@@ -205,14 +219,18 @@ Future<void> main(List<String> args) async {
   }
 
   for (final mode in Mode.values) {
-    print('\n== ${mode.name} : prénoms en clair (total / ${groupes.keys.join(' / ')})'
-        ' ; homographes en clair ; témoins masqués');
+    print(
+      '\n== ${mode.name} : prénoms en clair (total / ${groupes.keys.join(' / ')})'
+      ' ; homographes en clair ; témoins masqués',
+    );
     for (final f in formes.entries) {
+      final parModele = List.filled(5, 0), parModeleT = List.filled(5, 0);
       final parGroupe = {for (final g in groupes.keys) g: 0};
       for (var i = 0; i < prenoms.length; i++) {
         final c = Cas(f.key, prenoms[i].$1, f.value[i % 5], prenoms[i].$2);
         if (await passe(c, mode, enClair: true)) {
           parGroupe[c.groupe] = parGroupe[c.groupe]! + 1;
+          parModele[i % 5]++;
           if (detail) print('  CLAIR ${mode.name} | ${c.texte}');
         }
       }
@@ -232,17 +250,34 @@ Future<void> main(List<String> args) async {
       for (final modele in f.value) {
         for (final mot in mots) {
           tn++;
-          if (await passe(Cas(f.key, 'témoin', modele, mot), mode,
-              enClair: false)) {
+          if (await passe(
+            Cas(f.key, 'témoin', modele, mot),
+            mode,
+            enClair: false,
+          )) {
             t++;
-            if (detail) print('  TÉMOIN ${mode.name} | ${modele.replaceFirst('{}', mot)}');
+            parModeleT[f.value.indexOf(modele)]++;
+            if (detail)
+              print(
+                '  TÉMOIN ${mode.name} | ${modele.replaceFirst('{}', mot)}',
+              );
           }
         }
       }
       final total = parGroupe.values.fold(0, (a, b) => a + b);
-      print('${f.key} : $total / ${prenoms.length} '
-          '(${parGroupe.values.join(' / ')}) ; $h / ${homos.length * 5} ; '
-          '$t / $tn');
+      print(
+        '${f.key} : $total / ${prenoms.length} '
+        '(${parGroupe.values.join(' / ')}) ; $h / ${homos.length * 5} ; '
+        '$t / $tn',
+      );
+      if (mode == Mode.seul) {
+        for (var m = 0; m < 5; m++) {
+          print(
+            '    « ${f.value[m]} » : ${parModele[m]} / 40 en clair ; '
+            '${parModeleT[m]} / 40 témoins masqués',
+          );
+        }
+      }
     }
   }
 
@@ -254,7 +289,9 @@ Future<void> main(List<String> args) async {
       if (detail) print('  MOT MASQUÉ | $phrase → ${r.maskedText}');
     }
   }
-  print('\nprénoms-mots employés comme mots, masqués : $w / '
-      '${emploisCommeMots.length}');
+  print(
+    '\nprénoms-mots employés comme mots, masqués : $w / '
+    '${emploisCommeMots.length}',
+  );
   print('restaurations fausses (texte seul) : $restaurations');
 }
