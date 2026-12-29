@@ -116,7 +116,8 @@ def generer(sortie):
                         texte = poser(rng, contexte, ecrire(
                             ordre, tete, prenom, prenom[0]))
                         presente = " ".join(
-                            m.capitalize() for m in tete.split())
+                            m.lower() if m in ("DE", "DU", "VAN") else m.title()
+                            for m in tete.split())
                         f.write(json.dumps({
                             **base, "id": f"c{ordre}|{contexte}|{genre}|{i}",
                             "cas": True, "text": texte, "morceaux": morceaux,
