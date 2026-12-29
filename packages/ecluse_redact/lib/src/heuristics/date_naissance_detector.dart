@@ -22,7 +22,8 @@ import 'tableau_csv.dart';
 ///
 /// Formats couverts : `JJ/MM/AAAA`, `JJ-MM-AAAA`, `JJ.MM.AAAA` (année sur 2 ou
 /// 4 chiffres, blancs facultatifs autour des séparateurs : `12 / 03 / 1950`),
-/// blancs seuls (`12 03 1950`, contexte obligatoire), ISO `AAAA-MM-JJ`, et la
+/// blancs seuls (`12 03 1950`, contexte obligatoire), `JJMMAA` collé derrière
+/// « DDN » ou « né(e) le » seulement, ISO `AAAA-MM-JJ`, et la
 /// forme textuelle française
 /// `12 mars 1985` (dont l'ordinal `1er mars 1985`). La date peut suivre son
 /// étiquette après un `|` ou un `;`, ou sur la ligne suivante, ou derrière une
@@ -341,6 +342,18 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Six chiffres collés JJMMAA (« DDN 280872 », « né(e) le 191082 »,
+  /// P2-1665). Sans siècle ni séparateur, c'est aussi la forme d'un numéro de
+  /// lot ou d'une référence : seuls ces deux libellés l'ouvrent, et le jour
+  /// et le mois doivent être plausibles.
+  static final RegExp _sixChiffres = RegExp(
+    '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu${_bl}le|n\\.$_b+le'
+    '|DDN|D\\.D\\.N\\.?)'
+    '$_sepContexte(?:$_jours)?'
+    '((?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])\\d{2})(?!\\d)',
+    caseSensitive: false,
+  );
+
   /// Cellule entière qui est une date (colonne « Date de naissance », P2-78).
   static final RegExp _celluleDate = RegExp(
     '^(?:$_formesDeDate)\$',
@@ -365,7 +378,12 @@ final class DateNaissanceDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
-    for (final match in _pattern.allMatches(text)) {
+    for (final match in [
+      ..._pattern.allMatches(text),
+      // Aucun recouvrement : les formes de [_pattern] exigent un séparateur,
+      // un mois écrit ou huit chiffres.
+      ..._sixChiffres.allMatches(text),
+    ]) {
       final group = match.group(1)!;
       final start = match.end - group.length;
       results.add(
