@@ -1,5 +1,4 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
-import 'package:ecluse_redact/src/heuristics/initiale_libelle_detector.dart';
 import 'package:test/test.dart';
 
 /// P2-1608 : « Patient : J. Nom ». Personnes inventées, faites de syllabes.
