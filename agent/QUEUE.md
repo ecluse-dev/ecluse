@@ -1744,7 +1744,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1677 | mesure | Page de la démo : rejouer la revue P2-1607 sur la page d’aujourd’hui | - | à faire |
 | P2-1678 | code | Démo, serveur : un ajout de l’aperçu ne remplace jamais une détection, et le serveur n’accepte plus de retrait | - | fusionnée |
 | P2-1679 | code | « Pt Zelgof », « Rés. Zelgof » : deux désignations d’une personne suivie (mesure P2-1645) | - | à faire |
-| P2-1680 | code | « fils Zelgof », « fille Zelgof » comme « épouse Zelgof » (mesure P2-1645) | P2-1679 | à faire |
+| P2-1680 | code | « fils Zelgof », « fille Zelgof » comme « épouse Zelgof » (mesure P2-1645) | P2-1679 | PR ouverte |
 | P2-1681 | code | « Objet : dossier Zelgof » comme « dossier de Zelgof » (mesure P2-1646) | - | à faire |
 | P2-1682 | code | Nom de fichier à tirets : « petit-julie-bilan.pdf » (mesure P2-1646) | - | à faire |
 | P2-1683 | code | Prénom connu en tête de ligne devant un horaire ou un poste : « Karim de nuit », « Julie 14h : » (mesure P2-1662) | - | à faire |
