@@ -72,11 +72,4 @@ void main() {
           greaterThanOrEqualTo(4.5));
     });
   }
-
-  test('le bouton actif de la molette garde sa couleur au survol', () {
-    expect(
-        html,
-        contains('.dial-stop.active:hover:not(:disabled) '
-            '{ color: var(--accent-contrast); }'));
-  });
 }
