@@ -1738,7 +1738,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1671 | code | Identifiant de connexion sans chiffre derrière « identifiant », « login », « utilisateur », « user= » (mesure P2-1660) | - | à faire |
 | P2-1672 | code | Courriel : « @ » entouré d’espaces et « [@] » (mesure P2-1660) | - | à faire |
 | P2-1673 | code | Dossier : une lettre seule n’est pas un nom à reprendre (mesure P2-1643) | - | à faire |
-| P2-1674 | spec | Énumération : le patronyme dont un voisin de liste est masqué (mesure P2-1643) | - | à faire |
+| P2-1674 | spec | Énumération : le patronyme dont un voisin de liste est masqué (mesure P2-1643) | - | PR ouverte |
 | P2-1675 | spec | Liste derrière une semaine : « S49 Nom⏎S50 Nom » (mesure P2-1644) | - | à faire |
 | P2-1676 | spec | « Nom : … » en tête de ligne d’une liste (mesure P2-1644) | - | à faire |
 | P2-1677 | mesure | Page de la démo : rejouer la revue P2-1607 sur la page d’aujourd’hui | - | à faire |

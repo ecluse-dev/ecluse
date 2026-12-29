@@ -7,6 +7,7 @@
 //   dart --packages=.dart_tool/package_config.json /tmp/p2-1674.dart [--detail]
 import 'dart:math';
 
+import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 
 // Patronymes répandus (cibles) et inventés (tirés par syllabes).
