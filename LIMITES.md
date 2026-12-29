@@ -7427,7 +7427,15 @@ d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi 
 liste.
 Un accord (« s », « e ») d'un mot de la liste ne rend pas lisible un nom de l'Insee (« Chèze », « Gardère », P2-1251).
 
-**Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne (« poste interne 214 ») reste lisible.
+**Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne à trois chiffres
+(« poste interne 214 ») reste lisible.
+
+**Numéro interne (P2-1670).** Quatre ou cinq chiffres d'un seul tenant derrière « poste », « DECT », « bip »,
+« biper (le) » ou « ext. » sont masqués comme téléphone, ainsi que « p. 7641 » derrière un numéro déjà masqué.
+**Restent en clair** : trois chiffres ou moins, un numéro écrit par paires (« poste 48 91 »), un numéro interne sans
+ces mots (« Zelgof (4891) », « DECT du cadre : 4891 » avec d'autres mots entre les deux), « p. 7641 » sans numéro
+devant. **Masqué à tort** : un nombre de quatre ou cinq chiffres derrière ces mots qui n'appelle personne (« poste
+2027 » hors de « un poste 2027 est à pourvoir », une ligne de budget « poste 6411 ») ; il se restaure.
 
 **« | Nom | X | » (P2-1236).** Un rang de deux cellules dont la première est « Nom » ou « Manager » est lu. **Masqué à tort** : un titre de colonne
 absent de la liste fermée (« | Nom | Kubernetes | »).

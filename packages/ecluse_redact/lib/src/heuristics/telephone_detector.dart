@@ -13,6 +13,7 @@ import 'heure_detector.dart';
 /// `+594`, `+596`), les pays voisins et le Maghreb (P2-60), avec séparateurs espace, point, tiret,
 /// espace insécable (NBSP, U+202F) ou sans séparateur. Les numéros courts
 /// (15, 112, 3114…) ne sont jamais détectés : le motif exige 10 chiffres.
+/// Seule exception, le numéro interne derrière son mot ([_apresUnMot]).
 /// Aucune clé de contrôle n'existe pour un numéro de téléphone : confiance
 /// modérée (0.8), le motif étant néanmoins très spécifique. Derrière « + » ou
 /// « 00 », tout indicatif réel est lu (P2-1005).
@@ -598,7 +599,97 @@ final class TelephoneDetector implements EntityDetector {
   /// retirée ni raccourcie.
   @override
   List<DetectedEntity> detect(String text) =>
-      _coupeAuxDates(text, _lisToutes(text));
+      _avecNumerosInternes(text, _coupeAuxDates(text, _lisToutes(text)));
+
+  /// Quatre ou cinq chiffres d'un seul tenant, qui ne sont ni un morceau d'un
+  /// nombre plus long ni un montant ou une durée.
+  static const String _interne = r'[0-9]{4,5}(?![\p{L}\p{N}]|[.,][0-9])'
+      r'(?![ \u00A0\u202F]?(?:€|%|(?:euros?|EUR|heures?|ans)(?!\p{L})))';
+
+  /// P2-1670 : « poste 50268 », « DECT : 54997 », « Bip 0666 », « ext. 0653 ».
+  /// Le numéro interne d'un établissement désigne une personne, et n'a pas
+  /// d'autre forme que ses chiffres : c'est le mot devant qui le désigne.
+  static final RegExp _apresUnMot = RegExp(
+    r'(?<![\p{L}\p{N}_])(?:postes?|dect|bips?|biper(?:[ \t\u00A0\u202F]+le)?|ext(?=[ .:\t\u00A0\u202F]))'
+    r'\.?[ \t\u00A0\u202F]*'
+    r'(?:(?:interne|infirmi[eè]re?|ide|cadre|de[ \t\u00A0\u202F]+(?:garde|nuit|jour))(?!\p{L})[ \t\u00A0\u202F]*)?'
+    r'(?::[ \t\u00A0\u202F]*)?'
+    r'(?:(?:n[°o]|num[ée]ro)[ \t\u00A0\u202F]*(?::[ \t\u00A0\u202F]*)?)?'
+    '($_interne)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Second numéro d'une liste (« DECT 4512 / 4513 », « postes 4512 et 4513 »).
+  static final RegExp _interneSuivant = RegExp(
+    '[ \t\u00A0\u202F]*(?:/|et(?!\\p{L})|ou(?!\\p{L}))'
+    '[ \t\u00A0\u202F]*($_interne)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// « p. 7641 » : seulement derrière un numéro lu, sans quoi c'est une page.
+  static final RegExp _posteAbrege = RegExp(
+    '[ \t\u00A0\u202F,;(\\-–]*p\\.[ \t\u00A0\u202F]*($_interne)',
+    unicode: true,
+  );
+
+  /// Poste à pourvoir : « Un poste 4512 est à pourvoir » n'appelle personne.
+  static final RegExp _unPosteDEmploi = RegExp(
+    r'[ \t\u00A0\u202F]+(?:(?:est|sera|reste)[ \t\u00A0\u202F]+)?'
+    r'(?:[àa][ \t\u00A0\u202F]+pourvoir|vacant|ouvert)',
+  );
+  static final RegExp _article = RegExp(
+    r'(?<!\p{L})(?:un|des|ce)[ \t\u00A0\u202F]+$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Ajoute aux [lues] les numéros internes, sans toucher aux premières.
+  static List<DetectedEntity> _avecNumerosInternes(
+      String text, List<DetectedEntity> lues) {
+    final internes = <int, int>{}; // début → fin
+    void suite(int debut, int fin) {
+      internes[debut] = fin;
+      Match? m = _interneSuivant.matchAsPrefix(text, fin);
+      while (m != null) {
+        internes[m.end - m.group(1)!.length] = m.end;
+        m = _interneSuivant.matchAsPrefix(text, m.end);
+      }
+    }
+
+    for (final m in _apresUnMot.allMatches(text)) {
+      if (_unPosteDEmploi.matchAsPrefix(text, m.end) != null &&
+          _article.hasMatch(text.substring(max(0, m.start - 8), m.start))) {
+        continue;
+      }
+      suite(m.end - m.group(1)!.length, m.end);
+    }
+    for (final e in lues) {
+      final m = _posteAbrege.matchAsPrefix(text, e.end);
+      if (m != null) suite(m.end - m.group(1)!.length, m.end);
+    }
+    if (internes.isEmpty) return lues;
+    // [lues] est triée et disjointe : une seule passe suffit.
+    final debuts = internes.keys.toList()..sort();
+    final ajouts = <DetectedEntity>[];
+    var i = 0;
+    for (final debut in debuts) {
+      final fin = internes[debut]!;
+      while (i < lues.length && lues[i].end <= debut) {
+        i++;
+      }
+      if (i < lues.length && lues[i].start < fin) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.telephone,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.7,
+      ));
+    }
+    return [...lues, ...ajouts]..sort((a, b) => a.start.compareTo(b.start));
+  }
 
   /// Date entière (jour, mois, année pleine, même séparateur) suivie d'une
   /// **tabulation**, la limite d'une colonne : « 12/05/1950⇥06 39 … ». Devant
