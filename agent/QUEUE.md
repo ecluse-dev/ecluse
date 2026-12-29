@@ -1755,7 +1755,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1688 | mesure | Démo, serveur : les ajouts de l’aperçu qui chevauchent une détection, par la route | - | à faire |
 | P2-1689 | code | Page de la démo au clavier : parcourir les exemples n’efface rien, le focus ne se perd pas (mesure P2-1654) | P2-1620 | à faire |
 | P2-1690 | code | Déroulé de dix minutes : remplacer `SCENARIO-10-MIN.md` par le texte de la spec P2-1656 | - | à faire |
-| P2-1691 | spec | `ROADMAP.md` : ce qui est fait, en cours et gelé au 29 décembre, d’après les décisions 360 à 389 | - | à faire |
+| P2-1691 | spec | `ROADMAP.md` : ce qui est fait, en cours et gelé au 29 décembre, d’après les décisions 360 à 389 | - | PR ouverte |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
