@@ -1684,7 +1684,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1617 | code | Page de la démo, étape 2 : « Ce qui reste ici » et « Ce qui part » | P2-1616 | fusionnée |
 | P2-1618 | code | Page de la démo, étape 3 : la réponse dans l’écran, le refus à côté du geste | P2-1617 | fusionnée |
 | P2-1619 | code | Page de la démo, étape 4 : vérifier avant d’envoyer, sans jamais retirer un masquage | P2-1618 | fusionnée |
-| P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | à faire |
+| P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | fusionnée |
 | P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | à faire |
 | P2-1622 | mesure | « Rôle : J. Nom » hors de la liste de P2-1608 : autres rôles, sans deux-points, en cellule de tableau | - | fusionnée |
 | P2-1623 | mesure | Patronyme seul derrière un lit, un box, un numéro de dossier ou de séjour | - | fusionnée |
@@ -1728,7 +1728,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1661 | mesure | Dates de naissance : « né en 41 », « 3 avril 1941 », « 03.04.41 », « DDN 030441 », âge | - | fusionnée |
 | P2-1662 | mesure | Prénoms seuls dans les transmissions : « Julie a mal dormi », « vu avec Sylvie », « Karim de nuit » | - | fusionnée |
 | P2-1663 | mesure | Établissements et services : « EHPAD Les Tilleuls », « CH de Vesoul », « service de cardiologie » | - | fusionnée |
-| P2-1664 | mesure | Détecteur de noms : où passent 104 secondes sur 138 pour 100 000 caractères | - | à faire |
+| P2-1664 | mesure | Détecteur de noms : où passent 104 secondes sur 138 pour 100 000 caractères | - | fusionnée |
 | P2-1665 | code | Date de naissance : six chiffres collés derrière « DDN » ou « né(e) le » (mesure P2-1661) | - | à faire |
 | P2-1666 | code | « DDN : » en tête de ligne n’est pas un nom (mesure P2-1661) | P2-1665 | à faire |
 | P2-1667 | code | Adresse : lettre minuscule derrière le numéro de voie, « 12b rue », « 12 b rue » (mesure P2-1658) | - | à faire |
@@ -1755,7 +1755,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1688 | mesure | Démo, serveur : les ajouts de l’aperçu qui chevauchent une détection, par la route | - | à faire |
 | P2-1689 | code | Page de la démo au clavier : parcourir les exemples n’efface rien, le focus ne se perd pas (mesure P2-1654) | P2-1620 | à faire |
 | P2-1690 | code | Déroulé de dix minutes : remplacer `SCENARIO-10-MIN.md` par le texte de la spec P2-1656 | - | à faire |
-| P2-1691 | spec | `ROADMAP.md` : ce qui est fait, en cours et gelé au 29 décembre, d’après les décisions 360 à 389 | - | à faire |
+| P2-1691 | spec | `ROADMAP.md` : ce qui est fait, en cours et gelé au 29 décembre, d’après les décisions 360 à 389 | - | fusionnée |
 | P2-1692 | code | Tableur et `.odt` : une ligne vide au milieu d’une liste ne fait plus perdre la colonne de naissance (mesure P2-1649) | - | à faire |
 | P2-1693 | code | « Salle⇥Fournisseur » et « Salle » devant une case vide ne sont pas des noms (mesures P2-1649 et P2-1651) | - | à faire |
 | P2-1694 | code | Restauration : signaler une étiquette mise au pluriel ou groupée par l’IA (mesure P2-1653) | - | à faire |
@@ -1765,6 +1765,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-1698 | code | Une « M » suivie d’une tabulation n’est pas « M. » quand un mot en capitales la précède (mesure P2-1648) | - | à faire |
 | P2-1699 | code | « Présents : ZELGOF J, QUORVAUX M » : la liste de présence, nom puis initiale (mesure P2-1648) | P2-1697 | à faire |
 | P2-1700 | mesure | Page de la démo : chaque mot affiché, écran par écran, face au § 6 de la spec P2-1615 | - | à faire |
+| P2-1701 | mesure | Noms à particule (« de », « du », « Le », « van », « El ») : où partent-ils en clair, forme par forme | - | à faire |
+| P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | à faire |
+| P2-1703 | mesure | Nom dans un tableau sans en-tête de personne | - | à faire |
+| P2-1704 | mesure | Rejouer le sixième corpus à l’aveugle (P2-1643) sur la tête de `main` | - | à faire |
+| P2-1705 | mesure | Derrière « Rôle : J. Mot NOM », le patronyme repris plus loin | - | à faire |
+| P2-1706 | mesure | Tableur et `.odt` : une ligne vide fait-elle perdre d’autres colonnes que la naissance ? | - | à faire |
+| P2-1707 | spec | Détecteur de noms : des relectures qui ne s’emboîtent plus (mesure P2-1664) | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -9938,3 +9945,31 @@ Agent A. Fiche 3 de `agent/specs/P2-1648.md`. Mêmes fichiers que P2-1697. **Fin
 ### P2-1700 (décision 390)
 
 Agent D. Prépare P2-1621. Sans rien corriger : servir la page de `main` en mode répétition, à 1280 × 800 et 390 × 844, et relever tous les textes visibles (titres, boutons, aides, refus, messages d’erreur du serveur montrés à l’écran) sur les écrans : accueil, sas ouvert, réponse, refus d’un dépôt, masquer un mot de plus. **Fini quand** : `agent/specs/P2-1700.md` liste chaque texte avec son écran, marque ceux qui emploient un mot interdit par le § 6 de `agent/specs/P2-1615.md` ou un mot de métier (« entité », « jeton », « pseudonyme », « détection »), et propose le mot de tous les jours ; aucune donnée réelle.
+
+### P2-1701 (décision 391)
+
+Agent B. Le sixième corpus à l’aveugle (`agent/specs/P2-1643.md`) laisse 16 mots sur 69 en clair pour ces noms. Sans rien corriger : 200 cas inventés et 200 témoins par forme (civilité, prénom devant, nom seul, capitales, liste, tableau, signature ; particule en minuscule, en majuscule, collée). **Fini quand** : `agent/specs/P2-1701.md` donne le compte par forme sur `main`, les dix cas les plus fréquents, et propose au plus trois tâches de code au « Fini quand » atteignable.
+
+### P2-1702 (décision 391)
+
+Agent B. `agent/specs/P2-1643.md` : 10 mots sur 60. Lire d’abord ce que la décision 360 a corrigé. Sans rien corriger : 200 cas et 200 témoins par forme (nom seul sous une formule, prénom et nom en minuscules, initiale et nom, fonction puis nom, deux signataires, pied de courriel sur une ligne). **Fini quand** : `agent/specs/P2-1702.md` donne le compte par forme et propose au plus trois tâches de code atteignables.
+
+### P2-1703 (décision 391)
+
+Agent B. `agent/specs/P2-1643.md` : 19 mots sur 105. Sans rien corriger : tableaux à tabulations et à barres verticales, en-tête absent, en-tête sans mot de personne (« Chambre⇥Occupant », « Lit⇥Qui »), nom seul, « NOM Prénom », initiale ; 200 cas et 200 témoins par forme. **Fini quand** : `agent/specs/P2-1703.md` donne le compte par forme et propose au plus trois tâches de code atteignables.
+
+### P2-1704 (décision 391)
+
+Agent B. La mesure date d’avant les décisions 385 et 387. Rejouer le script de `agent/specs/P2-1643.md` sans le modifier. **Fini quand** : `agent/specs/P2-1704.md` donne, par forme, le compte d’avant et celui d’aujourd’hui (mots de noms en clair, mots ordinaires masqués), et cite le commit mesuré ; aucune correction.
+
+### P2-1705 (décision 391)
+
+Agent B. Constat du pilote (décision 387) : sur 375 phrases du type « Patient : J. France QUORVAUX, chambre 12. Quorvaux dort. », 10 laissent le patronyme repris en clair, sur `main` avant comme après P2-1624. Sans rien corriger : 200 cas par rôle et par second mot (prénom, commune, mot ordinaire), texte seul et dossier. **Fini quand** : `agent/specs/P2-1705.md` donne le compte, dit quelle lecture produit les cas en clair, et propose une tâche de code atteignable ou dit pourquoi il n’y en a pas.
+
+### P2-1706 (décision 391)
+
+Agent C. Suite de `agent/specs/P2-1649.md`, sans rien corriger. Mêmes formes `coupe` et `coupe_vides`, colonnes : matricule, téléphone, NIR, adresse, courriel, médecin. `.docx`, `.odt`, `.xlsx`, `.ods`, `.csv` et texte collé. **Fini quand** : `agent/specs/P2-1706.md` donne le compte en clair par colonne et par format, avec les témoins, et dit si P2-1692 suffit ou s’il faut une autre tâche.
+
+### P2-1707 (décision 391)
+
+Agent F. Fiche 1 de `agent/specs/P2-1664.md`. Aucun code de production. **Fini quand** : `agent/specs/P2-1707.md` classe chaque relecture conditionnelle de la façade et du détecteur (ligne, paragraphe ou document entier), avec pour chacune un exemple exécuté montrant si restreindre la relecture change la sortie ; le gain attendu est chiffré sur le texte « prose + 8 formes » de la mesure.

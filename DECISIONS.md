@@ -3846,3 +3846,9 @@ restent révisables par le mainteneur.
     4. **Listes derrière un en-tête** (P2-1647) et **nom en capitales** (P2-1648) : fiches P2-1695 à P2-1699.
     5. **Étiquettes au pluriel ou groupées par l’IA** (P2-1653) : non signalées, 0 sur 200. Fiche P2-1694.
     6. **Sur-masquage** : « Salle⇥Fournisseur » lu comme un nom, « RAS » derrière « M⇥ ». Fiches P2-1693 et P2-1698.
+
+391. **29 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** Page de la démo, étape 5 ; une mesure, une spec, sept fiches.
+    1. **Page de la démo** (P2-1620) : « Quelle IA répond ? », trois lignes au plus (réponse simulée, IA sur ce poste, IA en ligne configurée), à la place de la molette et de la liste de marques (accord du mainteneur, 28 décembre, 13 h 41). La page lit `GET /api/ia`. La bibliothèque et le serveur sont identiques à `main`.
+    2. **Longs textes** (P2-1664) : le temps passe dans des relectures emboîtées du détecteur de noms ; P2-1416 n’en traite qu’une. Fiche P2-1707.
+    3. **Feuille de route** (P2-1691) : la spec propose les lignes de `ROADMAP.md` à mettre à jour ; au mainteneur de décider.
+    4. **Files** : cinq mesures pour l’agent B (particules, signatures, tableaux, sixième corpus rejoué, patronyme repris derrière un rôle), P2-1706 pour l’agent C.
