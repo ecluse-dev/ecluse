@@ -1,5 +1,6 @@
 // Mesure P2-1663 : établissements et services. Aucune correction.
-// Données inventées, écrites et versées avant toute exécution. Graine 1663
+// Données inventées, écrites et versées avant toute exécution. Corrigées après
+// une première exécution : fautes d’article (« à le », « la aile », « de aux »). Graine 1663
 // (patronymes faits de syllabes). Les communes sont des noms géographiques
 // publics, loin de toute cible ; aucun établissement réel n'est visé.
 // Chemin : `Ecluse.redact` (ce que reçoit le LLM), texte seul, puis un
@@ -65,21 +66,20 @@ const phrases = [
 
 /// Article devant un type : « à la Résidence X », « à l’EHPAD X ».
 String avecArticle(String type) {
+  if (type == 'MAS' || type == 'UHR') return 'la $type';
+  if (RegExp('^[aàeéèiouhAEÉIOUH]').hasMatch(type)) return 'l’$type';
   final f = type.toLowerCase();
-  if (type == type.toUpperCase() && 'AEIOU'.contains(type[0])) {
-    return 'l’$type';
-  }
   if (f.startsWith('résidence') ||
       f.startsWith('maison') ||
-      f.startsWith('clinique') ||
-      f.startsWith('aile') ||
-      f == 'mas' && type == 'Mas') {
+      f.startsWith('clinique')) {
     return 'la $type';
   }
-  if (RegExp('^[aàeéèiouh]').hasMatch(f)) return 'l’$type';
-  if (type == 'MAS' || type == 'UHR') return 'la $type';
   return 'le $type';
 }
+
+/// « à le » → « au », « de le » → « du ».
+String contracte(String s) =>
+    s.replaceAll(' à le ', ' au ').replaceAll(' de le ', ' du ');
 
 // Témoins : sans aucune personne ni établissement nommé. 40 par modèle.
 const temoinsType = [
@@ -125,6 +125,14 @@ const temoinsSansType = [
   'au Snoezelen', 'à la Préfecture', 'à la MDPH', 'à la CAF', 'aux Impôts',
 ];
 
+const phrasesSansType = [
+  'Elle est retournée {} hier.',
+  'Transfert {} prévu demain.',
+  'Il vit {} depuis mars.',
+  'Sa sœur travaille {}.',
+  'Réunion {} à 14h.',
+];
+
 class Cas {
   Cas(this.texte, this.nom, [this.commune]);
   final String texte;
@@ -147,7 +155,8 @@ List<String> patronymes(int n) {
 
 Map<String, List<Cas>> construit() {
   final p = patronymes(200);
-  String ph(int i, String groupe) => phrases[i % 5].replaceFirst('{}', groupe);
+  String ph(int i, String groupe) =>
+      contracte(phrases[i % 5].replaceFirst('{}', groupe));
   List<Cas> forme(Cas Function(int) f) => [for (var i = 0; i < 200; i++) f(i)];
   final types = [...sigles, ...typesLongs];
   return {
@@ -177,15 +186,8 @@ Map<String, List<Cas>> construit() {
           : nom.startsWith('Le ')
           ? 'au ${nom.substring(3)}'
           : 'à $nom';
-      const m = [
-        'Elle est retournée {} hier.',
-        'Transfert {} prévu demain.',
-        'Il vit {} depuis mars.',
-        'Sa sœur travaille {}.',
-        'Réunion {} à 14h.',
-      ];
       return Cas(
-        m[i % 5].replaceFirst('{}', g),
+        phrasesSansType[i % 5].replaceFirst('{}', g),
         nom.replaceFirst(RegExp(r'^(Les|Le|La) '), ''),
       );
     }),
@@ -206,8 +208,9 @@ Map<String, List<Cas>> construit() {
 }
 
 List<String> temoins(List<String> groupes) => [
-  for (final m in phrases)
-    for (final g in groupes) m.replaceFirst('{}', g),
+  // Les groupes « sans type » portent déjà leur préposition.
+  for (final m in groupes == temoinsSansType ? phrasesSansType : phrases)
+    for (final g in groupes) contracte(m.replaceFirst('{}', g)),
 ];
 
 bool _couvert(RedactResult r, int a, int b) {
@@ -234,6 +237,7 @@ Future<void> main(List<String> args) async {
   for (final e in construit().entries) {
     var clair = 0, total = 0, communeClair = 0, communes0 = 0;
     final types = <String, int>{};
+    final enPersonne = <String, int>{};
     for (final c in e.value) {
       _texte = c.texte;
       final r = await Ecluse.redact(c.texte);
@@ -247,6 +251,10 @@ Future<void> main(List<String> args) async {
           .toSet();
       final cle = t.isEmpty ? 'aucun' : (t.toList()..sort()).join('+');
       types[cle] = (types[cle] ?? 0) + 1;
+      if (cle == 'nom') {
+        final avant = c.texte.substring(0, a).trim().split(RegExp('[ ’]')).last;
+        enPersonne[avant] = (enPersonne[avant] ?? 0) + 1;
+      }
       if (!_couvert(r, a, b)) {
         clair++;
         if (detail) print('  CLAIR ${e.key} | ${c.texte} → ${r.maskedText}');
@@ -261,6 +269,9 @@ Future<void> main(List<String> args) async {
       '${e.key} : $clair / $total ; $types'
       '${communes0 == 0 ? '' : ' ; commune en clair $communeClair / $communes0'}',
     );
+    if (enPersonne.isNotEmpty) {
+      print('    typés « nom », par mot d’avant : $enPersonne');
+    }
   }
 
   for (final (cle, groupes) in [
@@ -306,7 +317,7 @@ Future<void> main(List<String> args) async {
             .allMatches(r1.maskedText)
             .map((m) => m[0])
             .toSet();
-        if (j1.any(r2.maskedText.contains)) meme++;
+        if (j1.any((j) => r2.maskedText.contains(j!))) meme++;
       }
       print(
         'dossier ${regle.name}, bâtiment puis « $suite » : patronyme en '
@@ -329,7 +340,7 @@ Future<void> main(List<String> args) async {
           .allMatches(r1.maskedText)
           .map((m) => m[0])
           .toSet();
-      if (j1.any(r2.maskedText.contains)) lie++;
+      if (j1.any((j) => r2.maskedText.contains(j!))) lie++;
     }
     print(
       'dossier ${regle.name}, personne puis bâtiment homonyme : patronyme '
