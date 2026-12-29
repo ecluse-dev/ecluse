@@ -85,6 +85,11 @@ Handler buildHandler({
         'parametrable': settings != null,
       });
     }
+    if (request.method == 'GET' && path == 'api/ia') {
+      return _jsonResponse({
+        'ia': iaDisponibles(currentLlms(), simule: redactService.etat.simule),
+      });
+    }
     if (path == 'api/settings' && settings != null) {
       if (request.method == 'GET') return _jsonResponse(settings.toJson());
       if (request.method == 'POST') return _handleSettings(request, settings);
