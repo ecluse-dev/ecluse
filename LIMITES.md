@@ -7332,6 +7332,12 @@ qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué 
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
 
+**« Pt X », « Rés. X » (P2-1679).** Lus comme « La patiente X ». « Pt » et « Rés. » s'écrivent avec leur capitale, « Rés. » avec
+son point. **Coût** : « Rés. » abrège aussi « résidence » : « Rés. Bellevue » ou « Rés. La Roseraie » sont masqués comme des noms
+(« Rés. Les Lilas » reste lisible) ; « Pt Rosée » et « Pt Info » sont écartés par une petite liste fermée, mais un autre « point X »
+écrit avec deux capitales est masqué. **Restent en clair** : « pt », « Pt. », « Pte », « Résid. », « Rés » sans point, et un texte tout
+en capitales.
+
 **Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
 « Le client X » : le mot à capitale est masqué et repris, comme derrière une personne suivie. **Coût** : sur 200 témoins écrits avant la
 règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée et intitulés en capitales initiales (« Espace Salarié

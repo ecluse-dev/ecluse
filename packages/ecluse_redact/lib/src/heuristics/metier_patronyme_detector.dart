@@ -73,8 +73,39 @@ final class MetierPatronymeDetector implements EntityDetector {
     'salariée', 'salarié', 'stagiaire', 'élève', 'cliente', 'client', //
   ];
 
+  /// P2-1679 : « Pt Zelgof » et « Rés. Zelgof », les deux abréviations d'une
+  /// transmission (199 et 200 noms sur 200 en clair,
+  /// `agent/specs/P2-1645.md`). Écrites avec leur capitale, et pour « Rés. »
+  /// avec son point : « pt » et « res » sont trop courts pour être lus seuls.
+  static const String _abreviations = r'(?:Pt|PT|Rés\.|RÉS\.)';
+
+  /// Ce qui suit « Pt » (point) ou « Rés. » (résidence, résultat) sans être un
+  /// nom, en plus des listes du fichier. Sans accent.
+  static final Set<String> _apresAbreviationSansNom = ('attendu attendue '
+          'attendus attendues autonomie hebdo info negatif negative negatifs '
+          'negatives normal normale normaux positif positive positifs '
+          'positives recu recue recus recues rosee senior seniors')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _derriereAbreviation = RegExp('^$_abreviations');
+
   static final RegExp _derrierePersonne = RegExp(
-    '^(?:${[..._personnesSuivies, ..._rolesSuivis].map(_motif).join('|')})',
+    '^(?:${[
+      ..._personnesSuivies.map(_motif),
+      ..._rolesSuivis.map(_motif),
+      _abreviations,
+    ].join('|')})',
+  );
+
+  /// Ni pluriel ni précision de poste derrière une abréviation. Après un
+  /// chiffre, « pt » est le point typographique (« 11 pt Calibri »).
+  static final RegExp _apresAbreviation = RegExp(
+    '(?<![\\wÀ-ÿ-])(?<![0-9][ \\t\u00A0\u202F]*)$_abreviations$_h'
+    // « Rés. Les Lilas » est une résidence.
+    '(?!(?:Les|LES)(?![\\wÀ-ÿ]))'
+    '((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL][\'’])?($_mot))'
+    '(?![\\wÀ-ÿ])',
   );
 
   static final RegExp _derriereRole =
@@ -722,6 +753,10 @@ final class MetierPatronymeDetector implements EntityDetector {
     if (_qualitesDeRole.contains(cle) && _derriereRole.hasMatch(m.group(0)!)) {
       return null;
     }
+    if (_apresAbreviationSansNom.contains(cle) &&
+        _derriereAbreviation.hasMatch(m.group(0)!)) {
+      return null;
+    }
     if (_particules.contains(cle)) {
       final suite = _suiteDeParticule.matchAsPrefix(text, m.end);
       if (suite != null) {
@@ -898,7 +933,12 @@ final class MetierPatronymeDetector implements EntityDetector {
   static List<DetectedEntity> _lecture(String text, String origine) {
     if (casseDuTexte(text) == CasseTexte.capitales) return const [];
     final noms = <DetectedEntity>[];
-    for (final motif in [_apresMetier, _apresRole, _apresAgeOuCouple]) {
+    for (final motif in [
+      _apresMetier,
+      _apresRole,
+      _apresAgeOuCouple,
+      _apresAbreviation,
+    ]) {
       for (final m in motif.allMatches(text)) {
         if (motif == _apresAgeOuCouple && _qualiteDAge(m.group(2)!)) continue;
         final fin = _finDuNom(text, m);
