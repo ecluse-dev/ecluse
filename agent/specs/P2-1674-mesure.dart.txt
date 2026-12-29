@@ -1,0 +1,189 @@
+// P2-1674 : règle candidate « énumération » simulée sur la sortie de
+// `Ecluse.redact` (aucun code de production). Phrases et témoins écrits et
+// versés avant la première exécution. Données inventées ; graine 1674.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1674-mesure.dart.txt /tmp/p2-1674.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1674.dart [--detail]
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// Patronymes répandus (cibles) et inventés (tirés par syllabes).
+const repandus =
+    'Loiseau Lefèvre Moreau Fournier Girard Bonnet Dupont Lambert Fontaine '
+    'Rousseau Muller Faure Mercier Blanchard Guérin Boyer Garnier Chevalier '
+    'Legrand Gauthier Perrin Robin Clément Morin Nicolas Henry Roussel Mathieu '
+    'Gautier Masson Marchand Duval Denis Dumont Lemaire Noël Meyer Dufour '
+    'Meunier Brun Blanc Guillaume Joly Rivière Lucas Brunet Gaillard Barbier '
+    'Arnaud Prévost';
+
+// Voisins : prénoms (masqués seuls), « Mme X », patronymes sans prénom.
+const voisinsPrenoms =
+    'Tanguy Julie Karim Nathalie Sofiane Camille Mehdi Aurélie Thomas Manon';
+const voisinsCivils = 'Sorel Castaing Vidal Pichon Aubert Hamon Raman Weiss';
+const voisinsSeuls = 'Quenardel Iturbide Szymczak Marchetti Belkacem Ostrowski';
+
+const formesPersonnes = [
+  'Convoquer {0}, {1}, {2} et {3}.',
+  'Présents ce matin : {1}, {0}, {2}.',
+  'Voir le point avec {1}, {2} et {0}.',
+  'Absents à la réunion : {1}, {2}, {3}, {0}.',
+];
+
+// Témoins sans personne : 100 de matériel et de rubriques, 100 ambigus
+// (salles à nom de fleur ou de ville, logiciels à prénom).
+const objets =
+    'Gants Compresses Sérum Bétadine Seringues Masques Draps Alèses Charlottes '
+    'Surblouses Pansements Perfuseurs Tubulures Cotons Lingettes Savon Gel '
+    'Thermomètre Tensiomètre Fauteuils Matelas Coussins Protections Changes '
+    'Sondes Poches Flacons Ampoules Sparadrap Ciseaux';
+const lieux =
+    'Iris Jasmin Lilas Violette Capucine Camélia Magnolia Azalée Glycine Mimosa '
+    'Verdun Valmy Arcole Iéna Austerlitz Rivoli Lodi Marengo Wagram Ulm '
+    'Besançon Belfort Dole Vesoul Pontarlier Montbéliard Lure Héricourt '
+    'Luxeuil Gray';
+const logiciels =
+    'Sylvia Osiris Easily Orbis Crossway Hopital Titan Netsoins Teams Outlook '
+    'Excel Word Doctolib Pronote Silvia Carine Elise Marius Victor Hugo';
+
+const formesTemoins = [
+  'Prévoir {0}, {1}, {2} et {3}.',
+  'Stock à vérifier : {0}, {1}, {2}.',
+  'Salles réservées : {0}, {1} et {2}.',
+  'Mise à jour prévue pour {0}, {1}, {2}, {3}.',
+];
+// Témoins mixtes : un prénom masqué dans une liste de choses.
+const formesMixtes = [
+  'Prévoir {p}, {0}, {1} et {2}.',
+  'Commande vue par {0}, {1}, {p}.',
+];
+
+String invente(Random r) {
+  const a = ['Quor', 'Zel', 'Bro', 'Dra', 'Mal', 'Tav', 'Vern', 'Gri', 'Pol'];
+  const b = ['va', 'bi', 'ou', 'en', 'ti', 'ar', 'i', 'o'];
+  const c = ['vaux', 'gof', 'lard', 'mbert', 'nel', 'rek', 'dy', 'zat'];
+  return a[r.nextInt(a.length)] + b[r.nextInt(b.length)] + c[r.nextInt(c.length)];
+}
+
+class Cas {
+  Cas(this.texte, this.cible, this.famille);
+  final String texte, famille;
+  final String? cible;
+}
+
+List<Cas> corpus() {
+  final r = Random(1674);
+  String un(List<String> l) => l[r.nextInt(l.length)];
+  final rep = repandus.split(' ');
+  final voisins = [
+    voisinsPrenoms.split(' '),
+    voisinsCivils.split(' '),
+    voisinsSeuls.split(' '),
+  ];
+  String voisin(int i) {
+    // 0 : prénom ; 1 : « Mme X » ; 2 : patronyme seul.
+    final k = i % 3;
+    return k == 1 ? 'Mme ${un(voisins[1])}' : un(voisins[k]);
+  }
+
+  final cas = <Cas>[];
+  for (var i = 0; i < 200; i++) {
+    final n = i < 100 ? rep[i % rep.length] : invente(r);
+    // Un cas sur cinq : aucun voisin masquable (patronymes seuls).
+    final seul = i % 5 == 4;
+    String v(int j) => seul ? un(voisins[2]) : voisin(r.nextInt(3) + j);
+    var t = formesPersonnes[i % 4].replaceFirst('{0}', n);
+    for (var j = 1; j < 4; j++) {
+      t = t.replaceFirst('{$j}', v(j));
+    }
+    cas.add(Cas(t, n, seul ? 'personnes, voisins seuls' : 'personnes'));
+  }
+  final familles = [objets.split(' '), lieux.split(' '), logiciels.split(' ')];
+  for (var i = 0; i < 160; i++) {
+    final f = i < 80 ? 0 : (i < 120 ? 1 : 2);
+    final pris = (List.of(familles[f])..shuffle(r)).take(4).toList();
+    var t = formesTemoins[i % 4];
+    for (var j = 0; j < 4; j++) {
+      t = t.replaceFirst('{$j}', pris[j]);
+    }
+    cas.add(Cas(t, null, ['objets', 'lieux', 'logiciels'][f]));
+  }
+  for (var i = 0; i < 40; i++) {
+    final pris = (List.of(familles[0])..shuffle(r)).take(3).toList();
+    var t = formesMixtes[i % 2].replaceFirst('{p}', un(voisins[0]));
+    for (var j = 0; j < 3; j++) {
+      t = t.replaceFirst('{$j}', pris[j]);
+    }
+    cas.add(Cas(t, null, 'mixtes'));
+  }
+  return cas;
+}
+
+const _item = r'(?:(?:Mme|M\.) )?\p{Lu}[\p{L}’-]+';
+final enumeration = RegExp(
+    '(?<![\\p{L}])$_item(?:(?:, | et )$_item){2,}',
+    unicode: true);
+final item = RegExp(_item, unicode: true);
+
+/// Règle candidate : dans une énumération d'au moins trois éléments à
+/// capitale, si au moins [seuil] éléments sont déjà masqués comme noms (et au
+/// moins la [part] d'entre eux), masquer les autres.
+List<(int, int)> regle(String t, RedactResult r, int seuil, double part) {
+  final ajouts = <(int, int)>[];
+  for (final e in enumeration.allMatches(t)) {
+    final items = [
+      for (final m in item.allMatches(e[0]!))
+        (e.start + m.start, e.start + m.end),
+    ];
+    bool masque((int, int) s) => r.entities.any((x) =>
+        x.type == EntityType.nom && x.start < s.$2 && s.$1 < x.end);
+    final n = items.where(masque).length;
+    if (n < seuil || n < part * items.length) continue;
+    ajouts.addAll(items.where((s) => !masque(s)));
+  }
+  return ajouts;
+}
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final cas = corpus();
+  final sorties = [for (final c in cas) await Ecluse.redact(c.texte)];
+  final variantes = <String, (int, double)>{
+    'sans règle': (99, 0),
+    'A : 1 voisin masqué': (1, 0),
+    'B : 2 voisins masqués': (2, 0),
+    'C : la moitié au moins': (1, 0.5),
+  };
+  for (final v in variantes.entries) {
+    final clair = <String, int>{}, total = <String, int>{};
+    final textes = <String, int>{}, mots = <String, int>{};
+    for (var i = 0; i < cas.length; i++) {
+      final c = cas[i];
+      final ajouts = regle(c.texte, sorties[i], v.value.$1, v.value.$2);
+      total[c.famille] = (total[c.famille] ?? 0) + 1;
+      if (c.cible != null) {
+        final d = c.texte.indexOf(c.cible!), f = d + c.cible!.length;
+        final couvert = sorties[i]
+                .entities
+                .any((x) => x.start <= d && f <= x.end) ||
+            ajouts.any((a) => a.$1 <= d && f <= a.$2);
+        if (!couvert) {
+          clair[c.famille] = (clair[c.famille] ?? 0) + 1;
+          if (detail) print('CLAIR ${v.key} | ${c.texte}');
+        }
+      } else if (ajouts.isNotEmpty) {
+        textes[c.famille] = (textes[c.famille] ?? 0) + 1;
+        mots[c.famille] = (mots[c.famille] ?? 0) + ajouts.length;
+        if (detail) print('TORT ${v.key} | ${c.texte}');
+      }
+    }
+    print('\n== ${v.key}');
+    for (final f in total.keys) {
+      print(f.startsWith('personnes')
+          ? '$f : cible en clair ${clair[f] ?? 0} / ${total[f]}'
+          : '$f : textes touchés par la règle ${textes[f] ?? 0} / ${total[f]} '
+              '(${mots[f] ?? 0} mots)');
+    }
+  }
+}
