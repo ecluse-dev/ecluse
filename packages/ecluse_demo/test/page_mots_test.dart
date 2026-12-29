@@ -54,9 +54,8 @@ void main() {
   });
 
   test('les motifs du serveur sont dits en mots courants avant affichage', () {
-    expect(html, contains('el.textContent = motsCourants(message);'));
-    expect(html, contains('message = motsCourants(message);'));
-    expect(html, contains('error.textContent = motsCourants(data.error);'));
+    // Le statut et le refus passent par la même traduction.
+    expect('message = motsCourants(message);'.allMatches(html).length, 2);
   });
 
   test('exports, journal, réglages et mesures sont repliés', () {

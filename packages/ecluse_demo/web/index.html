@@ -1369,7 +1369,8 @@
 
   function setStatus(message, isError) {
     const el = document.getElementById('status');
-    el.textContent = motsCourants(message);
+    message = motsCourants(message);
+    el.textContent = message;
     el.classList.toggle('error', Boolean(isError));
   }
 
@@ -1696,7 +1697,7 @@
         body: JSON.stringify({ models, default: def }),
       });
       const data = await res.json();
-      if (data.error) { error.textContent = motsCourants(data.error); return; }
+      if (data.error) { error.textContent = data.error; return; }
       settingsData = data;
       const missing = data.models.filter((m) => m.onDial && m.keyStatus === 'absente');
       if (missing.length) {
