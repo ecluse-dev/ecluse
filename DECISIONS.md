@@ -3838,3 +3838,11 @@ restent révisables par le mainteneur.
     4. **Prénoms seuls** (P2-1662) et **établissements** (P2-1663) : fiches P2-1683 à P2-1687.
     5. **Page au clavier** (P2-1654) et **déroulé de dix minutes** (P2-1656) : fiches P2-1689 et P2-1690.
     6. **Abandonnées**, PR fermées sans fusion : P2-1592 (#2241, deux sondes bloquantes : un numéro de téléphone réparti en cellules partait en clair) ; P2-1597 (#2255, sonde bloquante, remplacée par P2-1640 et P2-1641).
+
+390. **29 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur).** Un correctif du serveur de démo, cinq mesures, neuf fiches.
+    1. **Démo, serveur** (P2-1678) : un passage ajouté à la main ne remplace plus une détection qu’il recouvre (le nom repartait en clair dans la consigne) ; seul le reste du passage est ajouté. Le serveur refuse tout retrait de masquage (champ `refusees` non vide), avec un motif fixe. La bibliothèque est identique à `main`.
+    2. **Fuite sur `main`, mesurée** (P2-1649) : dans une liste `.odt`, `.xlsx` ou `.ods`, une ligne vide au milieu du tableau laisse en clair les dates de naissance de la suite (300 sur 600), sans refus ; les noms restent masqués. Des cases de naissance vides ne font rien fuir dans ces formats. Fiche P2-1692, en tête du lot de l’agent C.
+    3. **Parties peu visibles** (P2-1651) : en `.ods`, commentaires `.pptx` et révisions `.xlsx`, rien de non lu n’est tu, sauf les propriétés du fichier (choix déjà retenu). Aucun nom lu ne part en clair.
+    4. **Listes derrière un en-tête** (P2-1647) et **nom en capitales** (P2-1648) : fiches P2-1695 à P2-1699.
+    5. **Étiquettes au pluriel ou groupées par l’IA** (P2-1653) : non signalées, 0 sur 200. Fiche P2-1694.
+    6. **Sur-masquage** : « Salle⇥Fournisseur » lu comme un nom, « RAS » derrière « M⇥ ». Fiches P2-1693 et P2-1698.

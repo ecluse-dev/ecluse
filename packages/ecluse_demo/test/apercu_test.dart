@@ -144,18 +144,13 @@ void main() {
       expect(service.apercus.taille, 0);
     });
 
-    test('décocher un nom : il part en clair, la restauration est exacte',
-        () async {
+    test('décocher un nom : refusé, rien n\'est envoyé (P2-1678)', () async {
       final a = await apercu();
-      final nom = idDe(a, 'nom');
-      final r = await envoie(a['apercuId'] as String, refusees: [nom]);
-      expect(r['error'], isNull);
-      expect(espion.texte, contains('Claire Martin'));
-      // Le NIR et le secret, eux, restent masqués.
-      expect(espion.texte, isNot(contains('056 123')));
-      expect(espion.texte, isNot(contains(_secret)));
-      // Un secret n\'est jamais restauré par défaut : son jeton reste.
-      expect(r['restoredText'], _texte.replaceAll(_secret, '[SECRET_1]'));
+      final r =
+          await envoie(a['apercuId'] as String, refusees: [idDe(a, 'nom')]);
+      expect(r['error'], contains('ne se retire pas'));
+      expect(r['error'], isNot(contains('Martin')));
+      expect(espion.appels, 0);
     });
 
     test('ajout manuel : le passage est masqué, restauration exacte', () async {
@@ -188,21 +183,14 @@ void main() {
       expect(espion.appels, 0);
     });
 
-    test('refuser un NIR valide : refus avec motif, rien n\'est envoyé',
-        () async {
+    test('refuser un NIR ou un secret : refus, rien n\'est envoyé', () async {
       final a = await apercu();
-      final r =
-          await envoie(a['apercuId'] as String, refusees: [idDe(a, 'nir')]);
-      expect(r['error'], contains('toujours masqué'));
-      expect(espion.appels, 0);
-      expect(r['error'], isNot(contains('056')));
-    });
-
-    test('refuser un secret : refus, rien n\'est envoyé', () async {
-      final a = await apercu();
-      final r =
-          await envoie(a['apercuId'] as String, refusees: [idDe(a, 'secret')]);
-      expect(r['error'], contains('secret'));
+      for (final type in ['nir', 'secret']) {
+        final r =
+            await envoie(a['apercuId'] as String, refusees: [idDe(a, type)]);
+        expect(r['error'], contains('ne se retire pas'), reason: type);
+        expect(r['error'], isNot(contains('056')), reason: type);
+      }
       expect(espion.appels, 0);
     });
 
@@ -231,7 +219,7 @@ void main() {
       final a = await apercu();
       final id = a['apercuId'] as String;
       final dossier = service.apercus.consulte(id)!.dossier;
-      await envoie(id, refusees: [idDe(a, 'nir')]);
+      await envoie(id, texte: '$_texte Ajout.');
       expect(dossier.estFerme, isTrue);
       expect(service.apercus.taille, 0);
     });
@@ -276,7 +264,7 @@ void main() {
         'refusees': [idDe(a, 'nir')],
         'ajouts': <Object>[],
       });
-      expect(r['error'], contains('toujours masqué'));
+      expect(r['error'], contains('ne se retire pas'));
     });
 
     test('identifiant inconnu : refus', () async {
@@ -303,33 +291,16 @@ void main() {
       expect(r['avertissement'], isNull);
     });
 
-    test('un nom refusé : type et nombre, message sans valeur', () async {
+    test('un retrait demandé : refus, pas d\'avertissement, aperçu gardé',
+        () async {
       final a = await apercu();
-      final r = await risque(a, refusees: [idDe(a, 'nom')]);
-      final w = r['avertissement'] as Map<String, dynamic>;
-      expect(w['total'], 1);
-      expect(w['parType'], {'nom': 1});
-      expect(w['message'], contains('restera en clair'));
-      final brut = jsonEncode(w);
-      for (final valeur in ['Claire', 'Martin', '056', _secret]) {
-        expect(brut, isNot(contains(valeur)), reason: valeur);
+      for (final type in ['nom', 'nir']) {
+        final r = await risque(a, refusees: [idDe(a, type)]);
+        expect(r['error'], contains('ne se retire pas'), reason: type);
+        expect(r.containsKey('avertissement'), isFalse, reason: type);
       }
-    });
-
-    test('l\'avertissement ne consomme pas l\'aperçu', () async {
-      final a = await apercu();
-      await risque(a, refusees: [idDe(a, 'nom')]);
       expect(service.apercus.taille, 1);
-      final e =
-          await envoie(a['apercuId'] as String, refusees: [idDe(a, 'nom')]);
-      expect(e['error'], isNull);
-    });
-
-    test('refuser un NIR : refus, pas d\'avertissement', () async {
-      final a = await apercu();
-      final r = await risque(a, refusees: [idDe(a, 'nir')]);
-      expect(r['error'], contains('toujours masqué'));
-      expect(r.containsKey('avertissement'), isFalse);
+      expect((await envoie(a['apercuId'] as String))['error'], isNull);
     });
 
     test('un ajout seul ne déclenche pas d\'avertissement', () async {

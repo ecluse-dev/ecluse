@@ -789,20 +789,19 @@ const Map<String, EntityType> _typesAjoutables = {
   'maladieRare': EntityType.maladieRare,
 };
 
-/// Décision de l'utilisateur : `refusees` (entiers) et `ajouts`
-/// (`{start, end, type}`). Toute forme inattendue est un refus explicite.
+/// Motif fixe : ni valeur, ni position.
+const String _retraitRefuse =
+    'Un masquage ne se retire pas (champ « refusees ») : rien n\'a été envoyé.';
+
+/// Décision de l'utilisateur : `ajouts` (`{start, end, type}`). Toute forme
+/// inattendue est un refus explicite. `refusees` n'est plus accepté (P2-1678,
+/// décision 377) : un retrait demandé est refusé, pas ignoré, pour que
+/// l'appelant ne croie pas sa demande suivie. Une liste vide reste admise.
 DecisionApercu _lireDecision(Map<String, dynamic> body) {
-  final refusees = <int>{};
   final r = body['refusees'] ?? const <Object?>[];
   if (r is! List) throw const FormatException('Décision illisible (refusees).');
-  for (final id in r) {
-    if (id is! int) {
-      throw const FormatException('Décision illisible (refusees).');
-    }
-    refusees.add(id);
-  }
-  return DecisionApercu(
-      refusees: refusees, ajouts: _lireAjouts(body['ajouts']));
+  if (r.isNotEmpty) throw const FormatException(_retraitRefuse);
+  return DecisionApercu(ajouts: _lireAjouts(body['ajouts']));
 }
 
 /// Passages ajoutés à la main, sur le texte (`ajouts`) ou sur la consigne
