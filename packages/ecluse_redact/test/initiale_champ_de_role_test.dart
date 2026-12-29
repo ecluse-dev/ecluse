@@ -1,4 +1,5 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/initiale_libelle_detector.dart';
 import 'package:test/test.dart';
 
 /// P2-1608 : « Patient : J. Nom ». Personnes inventées, faites de syllabes.
@@ -154,5 +155,54 @@ void main() {
   test('au fil d\'une phrase, sans champ : inchangé', () async {
     const texte = 'Le patient : J. Zeltrozel';
     expect(await _masque(texte), texte);
+  });
+
+  const separateurs = ['\t', ' | ', ';', ' ; '];
+
+  test('P2-1625 : tabulation, cellule, point-virgule', () async {
+    final fuites = <String>[];
+    for (final role in [..._roles, 'Agent', 'Aidant', 'Chef de service']) {
+      for (final s in separateurs) {
+        for (final texte in [
+          '$role${s}J. Zeltrozel',
+          '| $role |J. Quorvaux |',
+          '12$s$role${s}J. Brenholec${s}RAS',
+        ]) {
+          final masque = await _masque(texte);
+          for (final nom in ['Zeltrozel', 'Quorvaux', 'Brenholec']) {
+            if (_enClair(masque, nom)) fuites.add(texte);
+          }
+        }
+      }
+    }
+    expect(fuites, isEmpty);
+  });
+
+  test('P2-1625 : le reste de la ligne est gardé', () async {
+    expect(await _masque('Patient\tJ. Zeltrozel\t12/03\nSalle 2'),
+        'Patient\t[NOM_1]\t12/03\nSalle 2');
+    expect(await _masque('| Résident | A. Noir | RAS |'),
+        '| Résident | [NOM_1] | RAS |');
+  });
+
+  test('P2-1625 : témoins inchangés', () async {
+    for (final s in separateurs) {
+      for (final texte in [
+        'Agent${s}N. Néant',
+        'Aidant${s}R. Actif',
+        'Enfant${s}A. Préciser',
+        'Service${s}A. Urgences',
+        'Objet${s}B. Travaux',
+        'Patient${s}E. Coli',
+        // Le rôle doit remplir sa cellule, le nom doit fermer la sienne.
+        'Le patient${s}J. Zeltrozel',
+        'Agent${s}A. Jour de repos',
+      ]) {
+        expect(await _masque(texte), texte);
+      }
+      // Le rôle et l'initiale ne sont pas sur la même ligne.
+      expect(const InitialeLibelleDetector().detect('Agent$s\nJ. Zorbavel'),
+          isEmpty);
+    }
   });
 }

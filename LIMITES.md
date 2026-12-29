@@ -109,7 +109,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
   absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
-- **« Patient : J. Nom » (P2-1608, P2-1624)** : masqué en tête de ligne ou de puce, deux-points exigé, derrière un rôle de la
+- **« Patient : J. Nom » (P2-1608, P2-1624)** : masqué en tête de ligne ou de puce, deux-points exigé (ou en cellule, ci-dessous), derrière un rôle de la
   personne d'une liste fermée (patient, résident, usager, salarié, assuré, allocataire, bénéficiaire, demandeur,
   défendeur, intimé, requérant, appelant, prévenu, plaignant, victime, témoin, bailleur, locataire, héritier,
   créancier, débiteur, tuteur, curateur, mandataire) et, depuis P2-1624, derrière trente autres : personne de confiance,
@@ -117,8 +117,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   père, mère, candidat(e), agent, stagiaire, intérimaire, employeur, élève, bénévole, adhérent, client, avocat,
   notaire, infirmière référente, aide-soignante, assistante sociale, chef de service, accompagnant, défunt. Seules les
   formes écrites ici sont lues (« Aidante », « Cliente », « Aide-soignant » ne le sont pas). **Restent comme avant** : un
-  autre rôle, le champ au milieu d'une phrase, sans deux-points, derrière une tabulation, un point-virgule ou en cellule
-  de tableau, et un texte écrit en majuscules ou en minuscules (lu par d'autres règles). Quand le mot derrière
+  autre rôle, le champ au milieu d'une phrase, sans deux-points ni séparateur, un rôle en tête de colonne (la valeur
+  est alors sur une autre ligne), et un texte écrit en majuscules ou en minuscules (lu par d'autres règles). Depuis
+  P2-1625, les mêmes rôles sont lus derrière une tabulation, en cellule `| rôle | J. Nom |` et après un
+  point-virgule, sans deux-points : le rôle doit remplir sa cellule et la liste de noms fermer la sienne
+  (« Patient⇥J. Nom 12/03 » et « Agent;A. Jour de repos » restent comme avant).
+  Quand le mot derrière
   l'initiale est le prénom d'un nom complet (« Patient : J. France QUORVAUX »), la règle s'abstient : le nom est lu par
   les détecteurs de noms et l'initiale reste lisible. Derrière ces champs, un germe ou un virus d'une liste fermée
   reste lisible (« E. Coli », « A. Grippe ») : une personne qui porterait ce nom n'est pas masquée par cette règle ;

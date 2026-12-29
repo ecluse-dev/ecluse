@@ -74,6 +74,20 @@ final class InitialeLibelleDetector implements EntityDetector {
   static final RegExp _champDeRole = _champ(_rolesDeLaPersonne);
   static final RegExp _champAutreRole = _champ(_autresRoles);
 
+  /// P2-1625 (mesure P2-1622) : « Patient⇥J. Nom », « | Patient | J. Nom | »,
+  /// « Patient;J. Nom ». Sans deux-points, le rôle doit remplir sa cellule et
+  /// la liste de noms fermer la sienne : « Le patient ; J. Nom » ou
+  /// « Agent⇥A. Jour de repos » ne sont pas des champs.
+  static RegExp _cellule(String roles) => RegExp(
+      '(?:(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?|[|;\\t][ \\u00A0\\u202F]*)$roles'
+      '[ \\u00A0\\u202F]*[|;\\t][ \\t\\u00A0\\u202F]*'
+      '((?:$_nom)(?:[ \\t]*(?:,|et)[ \\t]*$_nom)*)'
+      '(?=[ \\t\\u00A0\\u202F]*(?:[|;\\r\\n]|\\t|\$))',
+      multiLine: false);
+
+  static final RegExp _celluleDeRole = _cellule(_rolesDeLaPersonne);
+  static final RegExp _celluleAutreRole = _cellule(_autresRoles);
+
   /// Mentions de formulaire (« Agent : N. Néant », « Aidant : R. Actif »),
   /// derrière les seuls [_autresRoles] : les appliquer aux rôles de P2-1608
   /// démasquerait un patient nommé « Connu » ou « Voir ». « M. Idem » est lu
@@ -303,8 +317,11 @@ final class InitialeLibelleDetector implements EntityDetector {
     for (final champ in [
       ..._champDeRole.allMatches(text),
       ..._champAutreRole.allMatches(text),
+      ..._celluleDeRole.allMatches(text),
+      ..._celluleAutreRole.allMatches(text),
     ]) {
-      final autreRole = champ.pattern == _champAutreRole;
+      final autreRole = champ.pattern == _champAutreRole ||
+          champ.pattern == _celluleAutreRole;
       final liste = champ.group(1)!;
       final base = champ.end - liste.length;
       for (final m in _unNom.allMatches(liste)) {
