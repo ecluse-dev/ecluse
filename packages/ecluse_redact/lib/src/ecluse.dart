@@ -2207,6 +2207,7 @@ abstract final class Ecluse {
         etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
+    _garderLettresSeulesEnCapitale(etat);
     final utilises = <String>{};
     final buffer = StringBuffer();
     var cursor = 0;
@@ -3019,6 +3020,27 @@ List<DetectedEntity> _elisionsEnCapitales(String vue, _Etat etat) {
         ),
   ];
 }
+
+/// P2-1673 : « M. A. » établissait « a », que la pièce suivante masquait dans
+/// « Il a signé » (et « e » dans « 2e »). Une lettre seule n'est pas un nom à
+/// reprendre comme un autre : elle n'est plus reprise que **telle quelle, en
+/// capitale** (« A. revient demain. » reste masqué), jamais en minuscules.
+void _garderLettresSeulesEnCapitale(_Etat etat) {
+  final lettres = [
+    for (final p in etat.patronymes)
+      if (_sansMarque(p).length == 1) p,
+  ];
+  for (final p in lettres) {
+    etat.patronymes
+      ..remove(p)
+      ..add('$_marqueMetier${_sansMarque(p).toUpperCase()}');
+  }
+}
+
+String _sansMarque(String p) =>
+    p.startsWith(_marqueMetier) || p.startsWith(_marqueLiaison)
+        ? p.substring(1)
+        : p;
 
 /// Les noms, en minuscules, que ce texte ou les précédents font masquer : les
 /// patronymes établis de [entites], ceux du dossier et ceux d'une session.

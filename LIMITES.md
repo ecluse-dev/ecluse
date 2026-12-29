@@ -310,6 +310,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   clair avant, 14 après (« marc » et « claire » seuls). Coût : un prénom hors de
   cette liste d'exclusion mais employé comme mot (« un tom de fromage » après
   « Tom ») est masqué à tort dans la suite du dossier.
+- **`Dossier` : une lettre seule** (P2-1673). Une initiale lue comme un patronyme (« M. A. ») n'est reprise dans les
+  pièces suivantes que **en capitale** (« A. revient demain. » reste masqué, et « A » seul aussi : « RAS pour A »).
+  Écrite en minuscule (« Julien a. appelé »), elle **reste en clair**, pour que « il a signé » et « 2e » restent
+  lisibles. Mesure (corpus P2-1643, un dossier par domaine) : 20 mots ordinaires masqués à tort avant, 14 après.
 - **Sas Claude Code : patronyme déjà masqué qui revient seul.** Les mots des
   noms masqués dans une session (patronymes **et prénoms**, en tout ordre, nom
   composé en entier et par parties, tiret insécable compris ; particule élidée
