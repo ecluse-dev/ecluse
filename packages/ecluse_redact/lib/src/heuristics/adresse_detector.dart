@@ -2730,11 +2730,15 @@ final class AdresseDetector implements EntityDetector {
   /// bâtiment, désigné par une lettre ou un numéro).
   static final RegExp _lieuDitOuBatiment = RegExp(
     '(?<![\\wÀ-ÿ-])(?:'
+    // « au lieu-dit » (P2-1669) : « au » restait seul devant le masque.
+    '(?:(?:[Aa]u|AU)$_h+)?'
     '(?:[Ll]ieu[- ]?[Dd]it|LIEU[- ]?DIT|[Hh]ameau|HAMEAU)'
     '$_h*(?::$_h*)?'
     "(?:(?:[Dd]e|[Dd]u|[Dd]es|[Ll]a|[Ll]e|[Ll]es|[Aa]ux|[Aa]u)$_h+|[DdLl]['’])*"
     "(?<nom>[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*)"
-    '(?:$_h+(?:(?:de|du|des|la|le|les|aux)$_h+)?'
+    // « La Combe au Loup » (P2-1669). Une civilité n'est pas un mot du lieu.
+    '(?:$_h+(?:(?:de|du|des|la|le|les|aux|au|sous|sur|en)$_h+){0,2}'
+    '(?!(?:Mme|Mlle|MM|Mr|M|Dr|Pr)(?![\\wÀ-ÿ]))'
     "[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*){0,3}"
     '|(?:[Bb][âa]t(?:iment|\\.)?|B[ÂA]T(?:IMENT|\\.)?)$_h*[A-Z0-9]{1,2}'
     ')(?![\\wÀ-ÿ])',
