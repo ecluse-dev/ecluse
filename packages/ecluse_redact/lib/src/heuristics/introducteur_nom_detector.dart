@@ -247,8 +247,14 @@ final class IntroducteurNomDetector implements EntityDetector {
   /// transmission (« Ch 7 Chevalier : selles ce matin », 42 / 48 en clair,
   /// `agent/specs/P2-1150.md`). « ch7 », « Ch. 7 », « Chambre 7 », « lit 4 », et
   /// un numéro de trois chiffres en tête de ligne suivi de « : ».
+  ///
+  /// P2-1626 (mesure P2-1623) : « Box 2 », « UF 12 », « Séjour n° 4521 » et
+  /// « Dossier 24-118 » repèrent une personne comme la chambre ; le patronyme
+  /// derrière eux partait en clair 200 fois sur 200. « Séjour » exige « n° ».
   static final RegExp _chambre = RegExp(
-    '(?:(?<![\\p{L}\\p{N}])(?:chambre|ch\\.?|lit)$_h*(?:n°$_h*)?\\d{1,4}'
+    '(?:(?<![\\p{L}\\p{N}])(?:(?:chambre|ch\\.?|lit|box|uf)$_h*(?:n°$_h*)?\\d{1,4}'
+    '|séjour$_h*n°$_h*\\d{1,12}'
+    '|dossier$_h*(?:n°$_h*)?\\d{1,12}(?:[-/]\\d{1,12}){0,3})'
     '(?![\\p{L}\\p{N}]|[.,/]\\d)$_h*[:,–—-]?'
     '|^$_h*\\d{3}$_h*:)$_h*',
     multiLine: true,

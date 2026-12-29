@@ -7361,7 +7361,8 @@ Une commune derrière « transmis à IDE » est masquée comme un nom.
 majuscule écrit derrière le numéro est masqué s'il est suivi d'un indice (« : », virgule, tiret détaché, fin de ligne, verbe,
 état, « RAS »). **Restent en clair** : toute ligne écrite tout en minuscules ou tout en capitales ; un nom suivi d'autre chose
 (« Ch 7 Chevalier hier soir ») ; un patient homonyme d'un mot du soin ou d'une étiquette de formulaire ; un patronyme qui est
-aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « ch », « chambre » ou « lit » devant, sauf trois
+aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « ch », « chambre », « lit » (ou un repère de
+P2-1626) devant, sauf trois
 chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
 indice (« Ch 3 Siphon bouché » sort `Ch 3 [NOM_1] bouché` ; « Ch 34 Pyrexie » n'est plus masqué, rejoué le 26 décembre 2026) ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
@@ -7378,6 +7379,13 @@ des listes du soin devant un verbe ou un participe d'un autre sens (« 14h Scrab
 83 et 70 noms sur 200 en clair avant, 0 et 9 après). **Masqué à tort** : un mot à majuscule absent des listes du soin,
 devant ces suites (« Ch 3 Barrière à revoir ») ; sur 50 mots de matériel, de soin et de médicaments écrits avant la règle,
 16 le sont, les mêmes que `main` masque devant « dort ».
+
+**« Box », « UF », « Séjour n° », « Dossier N » lus comme la chambre (P2-1626).** « Box 2 : Zelgof dort » est masqué
+comme « Ch 6 Zelgof dort », aux mêmes conditions (mesure P2-1623 : 200 patronymes inventés sur 200 en clair avant, 0
+après). **Restent en clair** : « Séjour 2 » sans « n° », un repère écrit autrement (« Boxe », « Dos. »), et tout ce que la
+chambre laisse (patronymes qui sont des mots du soin, ligne tout en capitales). **Masqué à tort** : les mêmes mots que
+derrière la chambre (29 témoins sur 200, 17 avant), et hors du soin un titre derrière un numéro de dossier
+(« Dossier 12 : Urbanisme » sort `Dossier 12 : [NOM_1]`).
 
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
