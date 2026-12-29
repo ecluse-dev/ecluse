@@ -28,8 +28,7 @@ void main() {
     final p = node('''
 ${fonction('passagesDuMot')}
 const a = { texte: ${jsonEncode(texte)}, consigne: ${jsonEncode(consigne)},
-  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [],
-  decochees: new Set() };
+  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [] };
 console.log(JSON.stringify(passagesDuMot(a, 'tassvaux').map((x) => x.start)));
 ''');
     expect(p, [
@@ -39,17 +38,15 @@ console.log(JSON.stringify(passagesDuMot(a, 'tassvaux').map((x) => x.start)));
     ]);
   });
 
-  test('déjà masqué : rien ; décoché : le mot tapé le remasque', () {
+  test('déjà masqué : rien à ajouter', () {
     final p = node('''
 ${fonction('passagesDuMot')}
 const a = { texte: 'Quorvaux dort.', consigne: 'Résume.',
   entites: [{ id: 0, start: 0, end: 8 }], ajouts: [], entitesConsigne: [],
-  ajoutsConsigne: [], decochees: new Set() };
-const avant = passagesDuMot(a, 'Quorvaux').length;
-a.decochees.add(0);
-console.log(JSON.stringify([avant, passagesDuMot(a, 'Quorvaux').length]));
+  ajoutsConsigne: [] };
+console.log(JSON.stringify(passagesDuMot(a, 'Quorvaux').length));
 ''');
-    expect(p, [0, 1]);
+    expect(p, 0);
   });
 
   test('la case « Vérifier » : un booléen seulement, décochée par défaut', () {
