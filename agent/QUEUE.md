@@ -1670,12 +1670,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-1602 | mesure | Démo : cinq listes de personnes réalistes collées dans la page (décision 374) | - | fusionnée |
 | P2-1604 | mesure | Modèle local : la mesure du pilote dans le dépôt, sous `bench/` (accord du mainteneur, décision 375) | - | fusionnée |
 | P2-1605 | code | Sas : le patronyme d’une personne déjà nommée est masqué en minuscules (choix C du mainteneur, décision 375) | - | fusionnée |
-| P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | PR ouverte |
+| P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | fusionnée |
 | P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | fusionnée |
 | P2-1608 | code | « Patient : J. Nom » : l’initiale et le nom derrière un rôle de la personne (mesure P2-1600) | - | retirée (décision 383), reprise dans P2-1624 |
 | P2-1609 | code | « S. Quorvaux, T. Zelgof » : deux initiales qui se suivent dans l’alphabet ne font pas une liste lettrée (mesure P2-1600) | - | à faire |
 | P2-1610 | code | Relève : « relève 21h : Nom dort » lu comme « Ch 6 Nom dort » (mesure P2-1601) | - | fusionnée |
-| P2-1611 | code | Chambre : « Ch 6 Nom chute », « douleur », « à revoir » (mesure P2-1601) | P2-1610 | PR ouverte |
+| P2-1611 | code | Chambre : « Ch 6 Nom chute », « douleur », « à revoir » (mesure P2-1601) | P2-1610 | fusionnée |
 | P2-1612 | mesure | Dossier : reprendre le nom d’une paire « Prénom Nom » seulement dans une tournure de personne (suite de P2-1603) | - | fusionnée |
 | P2-1613 | code | Démo : d’un export à colonnes, la liste des personnes ne prend que les colonnes de noms (mesure P2-1602) | - | à faire |
 | P2-1614 | code | Démo : le compte « écarté » de la liste ne mêle plus les numéros et les mots refusés (mesure P2-1602) | P2-1613 | à faire |
@@ -1688,7 +1688,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | à faire |
 | P2-1622 | mesure | « Rôle : J. Nom » hors de la liste de P2-1608 : autres rôles, sans deux-points, en cellule de tableau | - | fusionnée |
 | P2-1623 | mesure | Patronyme seul derrière un lit, un box, un numéro de dossier ou de séjour | - | fusionnée |
-| P2-1624 | code | « Rôle : J. Nom » : trente autres rôles, deux-points exigé (mesure P2-1622) | - | PR ouverte |
+| P2-1624 | code | « Rôle : J. Nom » : trente autres rôles, deux-points exigé (mesure P2-1622) | - | fusionnée |
 | P2-1625 | code | « Rôle : J. Nom » derrière une tabulation, dans une cellule ou après un point-virgule (mesure P2-1622) | P2-1624 | à faire |
 | P2-1626 | code | « Box », « Séjour n° », « Dossier N » et « UF N » lus comme la chambre (mesure P2-1623) | P2-1611 | à faire |
 | P2-1627 | mesure | RPPS : les écritures que le détecteur ne lit pas | - | fusionnée |
@@ -1703,7 +1703,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1636 | code | RPPS coupé par un saut de ligne : 3 + 8, 8 + 3, et un mot ordinaire derrière (mesure P2-1627) | - | à faire |
 | P2-1637 | code | BIC écrit en minuscules derrière « BIC », « SWIFT » ou « Code BIC » (mesure P2-1628) | - | fusionnée |
 | P2-1638 | code | « Son BIC », « Son Compte », « Son RIB » ne sont pas des noms (mesure P2-1628) | - | à faire |
-| P2-1639 | code | Dossier : reprendre « particule + Nom » d’une personne déjà masquée (mesure P2-1632) | - | PR ouverte |
+| P2-1639 | code | Dossier : reprendre « particule + Nom » d’une personne déjà masquée (mesure P2-1632) | - | fusionnée |
 | P2-1640 | code | Fuite : PDF de plusieurs pages, des cases de naissance vides laissent les autres dates en clair (mesure P2-1630) | - | à faire |
 | P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | P2-1640 | à faire |
 | P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
