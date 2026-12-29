@@ -1,10 +1,9 @@
 # Scénario de démonstration de 10 minutes (P2-1690)
 
-Ce déroulé attend encore deux changements de la page : le choix de l'IA (P2-1620) et les mots de tous les jours, avec
-les sections repliées (P2-1621).
+Ce déroulé attend encore un changement de la page : les mots de tous les jours et les sections repliées (P2-1621).
 
 Pour un rendez-vous avec une référente RGPD ou un décideur, devant un écran. Déroulé repris de la spec P2-1656 et
-rejoué le 29 décembre 2026 sur `main` (`2232698a`), dans Chromium piloté par script à 1280 × 800, en réponse simulée,
+rejoué le 29 décembre 2026 sur `main` (`34f4b80f`), dans Chromium piloté par script à 1280 × 800, en réponse simulée,
 avec des textes inventés. **Non rejoué** : à voix haute (les durées sont des estimations), avec une vraie IA, sur
 téléphone, dans un autre navigateur, ni le contenu du dossier de preuve.
 
@@ -113,9 +112,12 @@ En cas de retard, sauter dans cet ordre : le choix de l'IA (étape 7), le dossie
 
 ### 7. Qui répond ? — 30 s
 
-- **À l'écran** : un bouton rond de choix de l'IA, avec la seule position « Répétition ». **Ne pas le montrer** ;
-  le dire.
+- **Geste** : descendre jusqu'à « Quelle IA répond ? », sous « Réglages ».
+- **À l'écran** : « Quel que soit votre choix, les noms restent sur ce poste. », puis les IA que ce poste propose. En
+  réponse simulée, une seule ligne : « Réponse simulée », « Pour essayer. Rien ne part sur Internet. ».
 - **On dit** : « Vous choisissez l'IA, ou aucune pour essayer. »
+- **On évite** : promettre que les noms restent toujours sur ce poste : un nom que la page n'a pas repéré part avec
+  le texte, comme montré à l'étape 3.
 
 ### 8. Même sans nom — 45 s
 
@@ -141,9 +143,9 @@ En cas de retard, sauter dans cet ordre : le choix de l'IA (étape 7), le dossie
   avec le nom.
 - **Une liste de personnes connues prise d'un export à colonnes** : la correction qui ne garde que les colonnes de
   noms n'est pas dans la page (P2-1613), et le compte affiché sous la liste est obscur.
-- La légende des couleurs, le bouton rond et les sections de mesures : ils emploient encore des sigles (P2-1621).
+- La légende des couleurs et les sections de mesures : elles emploient encore des sigles (P2-1621).
 - Dire « conforme », « anonyme » ou « tout est masqué ».
 
-## Quand P2-1620 et P2-1621 seront dans la page
+## Quand P2-1621 sera dans la page
 
 Rejouer les étapes 2, 7 et 9, et chronométrer à voix haute.
