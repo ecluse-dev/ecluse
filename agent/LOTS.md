@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1636, P2-1645, P2-1648, P2-1646, P2-1647, P2-1624, P2-1611, P2-1609, P2-1594, P2-1625, P2-1626
-NOTE DU PILOTE (décision 386) : P2-1610 est fusionnée (décision 385). Quatre mesures neuves en plus de P2-1636 : tu as toujours cinq tâches prenables. #2270 (P2-1611) : remets-la sur `main`.
+LOT : P2-1645, P2-1667, P2-1648, P2-1646, P2-1647, P2-1625, P2-1626, P2-1668, P2-1669, P2-1609, P2-1594
+NOTE DU PILOTE (décision 388) : P2-1624 et P2-1611 sont fusionnées (décision 387) : P2-1625 et P2-1626 sont prenables. Trois tâches d’adresse tirées de la mesure de l’agent E.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1606, P2-1643, P2-1644, P2-1662, P2-1663, P2-1411
-NOTE DU PILOTE (décision 386) : Deux mesures de plus (prénoms seuls, établissements).
+LOT : P2-1673, P2-1674, P2-1675, P2-1676, P2-1411
+NOTE DU PILOTE (décision 388) : P2-1606, P2-1643 et P2-1644 sont fusionnées. Ton sixième corpus (28,4 % de mots de noms en clair sur des formes difficiles) donne quatre tâches.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1619, P2-1655, P2-1654, P2-1656, P2-1657, P2-1613, P2-1620, P2-1614
-NOTE DU PILOTE (décision 386) : Quatre tâches qui ne touchent pas `web/index.html`, à prendre pendant que les étapes de la page attendent leur fusion. Polices du système : confirmé par le mainteneur.
+LOT : P2-1678, P2-1620, P2-1654, P2-1656, P2-1657, P2-1677, P2-1613, P2-1614
+NOTE DU PILOTE (décision 388) : **P2-1619 est fusionnée.** **P2-1678 d’abord : la fuite que tu as trouvée est à fermer côté serveur.** Puis P2-1620.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1639, P2-1638, P2-1661, P2-1658, P2-1659, P2-1660, P2-1534, P2-1592
-NOTE DU PILOTE (décision 386) : P2-1637 est fusionnée (BIC en minuscules : 33 sur 33, puis 0). #2293 (P2-1638) : sonde bloquante. Quatre mesures neuves, prenables tout de suite.
+LOT : P2-1665, P2-1670, P2-1671, P2-1672, P2-1534, P2-1666, P2-1638, P2-1592
+NOTE DU PILOTE (décision 388) : Tes quatre mesures sont fusionnées, et P2-1639 aussi : cinq tâches de code en sortent.
 NOTE DU PILOTE (décision 361) : #2135 (P2-1448) passe à la décision 362, avec les mois retirés par le pilote.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.

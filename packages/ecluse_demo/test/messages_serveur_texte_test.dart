@@ -410,12 +410,6 @@ void main() {
       expect(violations(copie), isNotEmpty);
     });
 
-    test('message d’avertissement de l’aperçu écrit par innerHTML : échec', () {
-      final copie =
-          muter('el.textContent = w.message;', 'el.innerHTML = w.message;');
-      expect(violations(copie), isNotEmpty);
-    });
-
     test('data.error enveloppé dans escapeHtml avant innerHTML : accepté', () {
       final copie = muter(
         'error.textContent = data.error;',

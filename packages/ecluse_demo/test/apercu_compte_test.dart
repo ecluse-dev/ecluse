@@ -14,7 +14,7 @@ void main() {
     expect(
         html,
         contains(
-            'resumeApercu(masquees.concat(apercu.ajouts), consigneGardee().concat(apercu.ajoutsConsigne))'));
+            'resumeApercu(apercu.entites.concat(apercu.ajouts), apercu.entitesConsigne.concat(apercu.ajoutsConsigne))'));
     final debut = html.indexOf('function resumeApercu(duTexte, deLaConsigne)');
     expect(debut, greaterThanOrEqualTo(0));
     final f = html.substring(debut, debut + 600);

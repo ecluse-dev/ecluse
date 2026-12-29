@@ -3,10 +3,9 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-/// P2-1397 (tâche T2 de `agent/specs/P2-1373.md`) : un ajout ne valait que
-/// pour l'occurrence sélectionnée, un refus laissait les autres cochées sans
-/// le dire. Exécute les vraies fonctions de `web/index.html` sous Node. Noms
-/// inventés.
+/// P2-1397, repris par P2-1619 : un mot masqué à la main l'est partout, texte
+/// et consigne. La page ne propose plus rien qui repasse un passage en clair.
+/// Exécute les vraies fonctions de `web/index.html` sous Node. Noms inventés.
 void main() {
   final html = File('web/index.html').readAsStringSync();
 
@@ -16,14 +15,12 @@ void main() {
     return html.substring(debut, html.indexOf('\n  }', debut) + 4);
   }
 
-  Object? evalue(String appel, Map<String, Object?> etat) {
+  /// Débuts des passages que le mot [mot] masquerait dans [etat].
+  Object? debuts(String mot, Map<String, Object?> etat) {
     final script = '''
-${fonction('positionsDuMot')}
-${fonction('propositionsAjout')}
-${fonction('propositionsRefus')}
+${fonction('passagesDuMot')}
 const a = ${jsonEncode(etat)};
-a.decochees = new Set(a.decochees);
-console.log(JSON.stringify($appel));
+console.log(JSON.stringify(passagesDuMot(a, ${jsonEncode(mot)}).map((x) => x.start)));
 ''';
     final r = Process.runSync('node', ['-e', script]);
     expect(r.exitCode, 0, reason: '${r.stderr}');
@@ -49,7 +46,6 @@ console.log(JSON.stringify($appel));
     List<Object> ajouts = const [],
     List<Object> entitesConsigne = const [],
     List<Object> ajoutsConsigne = const [],
-    List<int> decochees = const [],
   }) =>
       {
         'texte': texte,
@@ -58,108 +54,66 @@ console.log(JSON.stringify($appel));
         'ajouts': ajouts,
         'entitesConsigne': entitesConsigne,
         'ajoutsConsigne': ajoutsConsigne,
-        'decochees': decochees,
       };
-
-  List<int> debuts(Object? p) => [
-        for (final x in ((p as List).single as Map)['passages'] as List)
-          (x as Map)['start'] as int
-      ];
 
   const texte = 'Voisin Tassvaux absent. Rappeler Tassvaux lundi. Tassvauxin.';
 
-  test('essai C : après un ajout, l\'autre occurrence du mot entier', () {
-    final p = evalue('propositionsAjout(a)',
-        etat(texte, ajouts: [ajout(texte, 'Tassvaux')]));
-    expect(debuts(p), [texte.indexOf('Tassvaux', 10)]);
-  });
-
-  test('un ajout d\'un côté propose l\'occurrence de l\'autre', () {
+  test('chaque occurrence du mot entier, sans tenir compte de la casse', () {
     const consigne = 'Écris au voisin TASSVAUX.';
-    const t = 'Voisin Tassvaux absent.';
-    expect(
-        debuts(evalue('propositionsAjout(a)',
-            etat(t, consigne: consigne, ajouts: [ajout(t, 'Tassvaux')]))),
-        [consigne.indexOf('TASSVAUX')]);
-    expect(
-        debuts(evalue(
-            'propositionsAjout(a)',
-            etat(t,
-                consigne: consigne,
-                ajoutsConsigne: [ajout(consigne, 'TASSVAUX')]))),
-        [t.indexOf('Tassvaux')]);
+    expect(debuts('Tassvaux', etat(texte, consigne: consigne)), [
+      texte.indexOf('Tassvaux'),
+      texte.indexOf('Tassvaux', 10),
+      consigne.indexOf('TASSVAUX'),
+    ]);
   });
 
-  test('rien à proposer : déjà masqué, ou refusé par l\'utilisateur', () {
+  test('un passage déjà masqué est laissé tel quel', () {
     final second = texte.indexOf('Tassvaux', 10);
-    for (final decochees in [
-      <int>[],
-      [0]
-    ]) {
-      expect(
-          evalue(
-              'propositionsAjout(a)',
-              etat(texte,
-                  entites: [entite(0, texte, 'Tassvaux', second)],
-                  ajouts: [ajout(texte, 'Tassvaux')],
-                  decochees: decochees)),
-          isEmpty);
-    }
-  });
-
-  const deux = 'Mme Quorvaux est là. Quorvaux dort.';
-
-  test('essai D : après un refus, les occurrences restées masquées', () {
-    final p = evalue(
-        'propositionsRefus(a)',
-        etat(deux, entites: [
-          entite(0, deux, 'Mme Quorvaux'),
-          entite(1, deux, 'Quorvaux', 10),
-        ], decochees: [
-          0
-        ]));
-    expect(p, [
-      {
-        'mot': 'Mme Quorvaux',
-        'ids': [1],
-        'consigne': 0
-      }
-    ]);
-  });
-
-  test('deux refus du même nom font une seule ligne', () {
-    const consigne = 'Parle de Mme Quorvaux.';
-    final p = evalue(
-        'propositionsRefus(a)',
-        etat(deux, consigne: consigne, entites: [
-          entite(0, deux, 'Mme Quorvaux'),
-          entite(1, deux, 'Quorvaux', 10),
-        ], entitesConsigne: [
-          entite(0, consigne, 'Mme Quorvaux')
-        ], decochees: [
-          0,
-          1
-        ]));
-    expect(p, [
-      {'mot': 'Mme Quorvaux', 'ids': <int>[], 'consigne': 1}
-    ]);
-  });
-
-  test('sans refus, ou pour un autre nom : aucune proposition', () {
-    final entites = [
-      entite(0, deux, 'Mme Quorvaux'),
-      entite(1, deux, 'dort'),
-    ];
     expect(
-        evalue('propositionsRefus(a)', etat(deux, entites: entites)), isEmpty);
-    expect(
-        evalue('propositionsRefus(a)',
-            etat(deux, entites: entites, decochees: [1])),
+        debuts(
+            'Tassvaux',
+            etat(texte,
+                entites: [entite(0, texte, 'Tassvaux', second)],
+                ajouts: [ajout(texte, 'Tassvaux')])),
         isEmpty);
   });
 
-  test('la zone des propositions est vidée à la fermeture', () {
-    expect(fonction('fermerApercu'),
-        contains("'apercu-occurrences').replaceChildren()"));
+  /// Passages [début, fin] que [mot] masquerait.
+  Object? bornes(String mot, Map<String, Object?> etat) =>
+      jsonDecode(Process.runSync('node', [
+        '-e',
+        '${fonction('passagesDuMot')}\n'
+            'console.log(JSON.stringify(passagesDuMot(${jsonEncode(etat)}, '
+            '${jsonEncode(mot)}).map((x) => [x.start, x.end])));'
+      ]).stdout as String);
+
+  const deux = 'Mme Quorvaux est là.';
+
+  test('une sélection plus large qu\'une détection ne la remplace pas', () {
+    expect(
+        bornes(
+            'Mme Quorvaux', etat(deux, entites: [entite(0, deux, 'Quorvaux')])),
+        [
+          [0, 3]
+        ]);
+  });
+
+  test('une sélection à cheval ne prend que ce qui est en clair', () {
+    expect(
+        bornes('Quorvaux est',
+            etat(deux, entites: [entite(0, deux, 'Mme Quorvaux')])),
+        [
+          [13, 16]
+        ]);
+  });
+
+  test('la ponctuation restée autour d\'une détection ne s\'ajoute pas', () {
+    const t = 'M. Tassvaux, absent.';
+    expect(
+        bornes('M. Tassvaux, absent',
+            etat(t, entites: [entite(0, t, 'M. Tassvaux')])),
+        [
+          [t.indexOf('absent'), t.indexOf('absent') + 6]
+        ]);
   });
 }
