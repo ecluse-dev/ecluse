@@ -1480,8 +1480,9 @@ final class AdresseDetector implements EntityDetector {
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
   /// P2-1668 (mesure `agent/specs/P2-1658.md`) : « BP 525, » juste devant une
-  /// adresse lue, sur la même ligne. Sans adresse derrière, rien n'est lu :
-  /// « La BP est à 12 mmHg », « CS de garde ».
+  /// adresse lue. La vue de détection ayant recollé « BP 42⏎75001 », la ligne
+  /// d'avant est lue aussi. Sans adresse derrière, rien n'est lu : « La BP est
+  /// à 12 mmHg », « CS de garde ».
   static final RegExp _boitePostaleAvant = RegExp(
     '(?<![\\wÀ-ÿ])(?:BP|B\\.P\\.|CS|TSA|[Bb]o[îi]te$_h+[Pp]ostale)'
     '$_h{0,3}\\d{1,6}$_h*[,–-]?$_h*\$',
