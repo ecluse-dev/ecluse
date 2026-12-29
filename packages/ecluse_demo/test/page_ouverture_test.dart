@@ -147,7 +147,7 @@ void main() {
       'id="dates-toggle"',
       'id="etendu-dates"',
       'id="personnes"',
-      'id="dial"',
+      'id="ia-lignes"',
     ]) {
       expect(place(apres), greaterThan(place('id="col-ia"')), reason: apres);
     }
