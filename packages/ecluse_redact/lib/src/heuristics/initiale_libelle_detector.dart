@@ -1,7 +1,9 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
 import 'casse.dart';
+import 'introducteur_nom_detector.dart';
 import 'metier_patronyme_detector.dart';
+import 'mot_courant.dart';
 import 'name_detector.dart';
 import 'prenom_insee_detector.dart';
 
@@ -146,6 +148,45 @@ final class InitialeLibelleDetector implements EntityDetector {
 
   static final RegExp _unNom = RegExp(_nom);
 
+  /// P2-1697 (mesure `agent/specs/P2-1648.md`) : « Référent : ZELGOF J », le
+  /// patronyme en capitales puis l'initiale, derrière un libellé et son
+  /// deux-points. La valeur doit finir le champ.
+  static final RegExp _nomPuisInitialeEnChamp = RegExp(
+      '(?:^|\\n)[ \\t]*(?:[-–•*][ \\t]*)?'
+      r'(?:Patiente?|R[ée]sidente?|Usag(?:er|[èe]re)|Nom|Salari[ée]e?|'
+      r'R[ée]f[ée]rente?|Contact|Demandeur|Demanderesse)'
+      '[ \\t\\u00A0\\u202F]*:[ \\t\\u00A0\\u202F]*'
+      "((?:(?:DE[ \\t]+LA|DE|DU|LE|LA|VAN|VON)[ \\t]+|[DL]['’])?"
+      "([A-ZÀ-ÖØ-ÞŒ]{2,}(?:[-'’][A-ZÀ-ÖØ-ÞŒ]{2,})*)"
+      r'[ \t\u00A0]+[A-ZÀ-ÖØ-Þ](?:\.?-[A-ZÀ-ÖØ-Þ])?\.?)'
+      r'(?=[ \t\u00A0]*(?:$|[\r\n,;(|\t]|[–—-][ \t]))',
+      multiLine: true);
+
+  /// Derrière un libellé, un mot en capitales suivi d'une lettre désigne aussi
+  /// un classement : « BAT C », « CLASSE A ».
+  static const Set<String> _classements = {
+    'bat', 'bât', 'gr', 'grp', 'cat', 'bloc', 'uf', 'usld', 'ehpad', 'gir', //
+    'aile', 'secteur', 'type', 'classe', 'niveau', 'gpe', 'ser', 'serv',
+  };
+
+  Iterable<(int, String)> _champsEnCapitales(String text) sync* {
+    for (final m in _nomPuisInitialeEnChamp.allMatches(text)) {
+      final valeur = m.group(1)!;
+      final patronyme = m.group(2)!;
+      final mot = patronyme.toLowerCase();
+      if (mot.split(RegExp("[-'’]")).any((p) =>
+              _classements.contains(p) || estMotCourant(p, aussiEs: true)) ||
+          NameDetector.estSigleExclu(patronyme) ||
+          MetierPatronymeDetector.pasUnNom.contains(mot) ||
+          // Sans la particule : « DE ZELGOF J ».
+          !IntroducteurNomDetector.nomDevantInitiale(
+              '$patronyme ${valeur.substring(valeur.lastIndexOf(' ') + 1)}')) {
+        continue;
+      }
+      yield (m.end - valeur.length, valeur);
+    }
+  }
+
   /// P2-1429 : « Élus présents : F. Zelgof (maire), S. Quorvaux ». Un libellé
   /// de liste précédé de trois mots au plus, en tête de ligne ; le deux-points
   /// est exigé. Entre deux noms, une parenthèse et le point-virgule sont admis.
@@ -289,8 +330,19 @@ final class InitialeLibelleDetector implements EntityDetector {
 
   @override
   List<DetectedEntity> detect(String text) {
-    if (casseDuTexte(text) != CasseTexte.ordinaire) return const [];
-    final out = <DetectedEntity>[];
+    // P2-1697 : lu avant la garde de casse, « Patient : D'ALVOREC J » est en
+    // capitales à lui seul.
+    final out = <DetectedEntity>[
+      for (final (debut, valeur) in _champsEnCapitales(text))
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: debut + valeur.length,
+          value: valeur,
+          confidence: 0.6,
+        ),
+    ];
+    if (casseDuTexte(text) != CasseTexte.ordinaire) return out;
     final places = <(int, String)>[];
     for (final ligne in _ligne.allMatches(text)) {
       final liste = ligne.group(1)!;
