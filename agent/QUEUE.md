@@ -1716,7 +1716,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1649 | mesure | Word, Excel, LibreOffice : cases de naissance vides, cellules fusionnées, en-tête répété | - | fusionnée |
 | P2-1650 | mesure | PDF imprimés par un navigateur : où en est la fuite de P2-1560 sur `main` | - | PR ouverte |
 | P2-1651 | mesure | Parties cachées des fichiers : commentaires, révisions, notes, en-têtes, feuilles masquées, notes de présentation | - | fusionnée |
-| P2-1652 | mesure | Dépôts hostiles : fichier compressé géant, PDF malformé, XML à entités, chemins piégés | - | à faire |
+| P2-1652 | mesure | Dépôts hostiles : fichier compressé géant, PDF malformé, XML à entités, chemins piégés | - | PR ouverte |
 | P2-1653 | mesure | Restauration : la réponse de l’IA abîme une étiquette (casse, espace, pluriel, crochet manquant, traduction) | - | fusionnée |
 | P2-1654 | mesure | Page de la démo : parcours au clavier et au lecteur d’écran, zoom à 200 % | - | fusionnée |
 | P2-1655 | code | Démo : le serveur dit à la page quelles IA sont disponibles (réponse simulée, sur ce poste, en ligne) | - | fusionnée |
