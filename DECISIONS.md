@@ -3830,3 +3830,11 @@ restent révisables par le mainteneur.
     4. **Corpus P2-1307 et P2-1358** (P2-1644) : 19 sur 212 et 28 sur 539, inchangés.
     5. **Dates de naissance, adresses, téléphones, courriels** (P2-1661, P2-1658, P2-1659, P2-1660) : six chiffres collés derrière « DDN » 400 en clair sur 400 ; numéro interne derrière « poste » 800 sur 800 ; boîte postale 150 sur 200 ; identifiant de connexion sans chiffre 129 à 200 sur 200 ; « @ » entouré d’espaces 200 sur 200.
     6. Quatorze fiches (P2-1665 à P2-1678).
+
+389. **29 décembre, 3 h 15 (décision du pilote, révisable par le mainteneur).** Six mesures et specs, une route du serveur de démo, treize fiches.
+    1. **Démo, serveur** (P2-1655) : `GET /api/ia` dit à la page quelles IA sont disponibles (réponse simulée, IA sur ce poste, IA en ligne configurée), sans clé ni adresse interne ; prépare P2-1620. La bibliothèque est identique à `main`.
+    2. **Désignations des transmissions** (P2-1645) : « Pt Zelgof », « Rés. Zelgof » et « fils Zelgof » laissent le nom en clair (199 sur 200 pour « fils ») ; « épouse » et « la patiente » sont déjà lus. Fiches P2-1679 et P2-1680.
+    3. **Objets de courriel et noms de fichiers** (P2-1646) : « Objet : dossier Zelgof » 184 en clair sur 200. Fiches P2-1681 et P2-1682.
+    4. **Prénoms seuls** (P2-1662) et **établissements** (P2-1663) : fiches P2-1683 à P2-1687.
+    5. **Page au clavier** (P2-1654) et **déroulé de dix minutes** (P2-1656) : fiches P2-1689 et P2-1690.
+    6. **Abandonnées**, PR fermées sans fusion : P2-1592 (#2241, deux sondes bloquantes : un numéro de téléphone réparti en cellules partait en clair) ; P2-1597 (#2255, sonde bloquante, remplacée par P2-1640 et P2-1641).
