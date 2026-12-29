@@ -23,8 +23,8 @@ void main() {
     expect(m.group(0), isNot(contains('<button')));
   });
 
-  test('rappel : décocher, c\'est envoyer en clair', () {
-    expect(html, contains('Décocher, c\'est envoyer ce passage en clair'));
+  test('rappel : un nom masqué reste masqué (P2-1619)', () {
+    expect(html, contains('Un nom masqué reste masqué.'));
   });
 
   test('dossier de preuve : un lien de téléchargement, plus de « bientôt »',
@@ -51,7 +51,7 @@ void main() {
     expect(select, isNot(contains('secret')));
   });
 
-  test('l\'avertissement de refus s\'affiche avant l\'envoi (P2-639)', () {
+  test('l\'attente de la vérification s\'affiche avant l\'envoi (P2-639)', () {
     final m = RegExp(r'<div[^>]*id="apercu-avertissement"[^>]*>')
         .firstMatch(html)!
         .group(0)!;
@@ -60,8 +60,6 @@ void main() {
     // L'avertissement précède le bouton d'envoi dans la page.
     expect(html.indexOf('id="apercu-avertissement"'),
         lessThan(html.indexOf('id="apercu-envoyer"')));
-    // Il vient du serveur (types et nombres), pas d'un texte écrit côté page.
-    expect(html, contains('data.avertissement'));
   });
 
   test('aucune ressource externe (police, script, image distants)', () {
