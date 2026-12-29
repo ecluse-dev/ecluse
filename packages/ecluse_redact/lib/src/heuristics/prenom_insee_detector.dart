@@ -1013,10 +1013,12 @@ final class PrenomInseeDetector implements EntityDetector {
     final particule = _prenomParticuleNom(text).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
     // En tout dernier : un prénom seul ne complète que ce qui reste en clair.
+    // Triés : [_completees] lit ses ajouts dans l'ordre du texte, et en perd un
+    // placé avant le précédent.
     final isoles = [
       ..._prenomsSeuls(text),
       ..._prenomsAvantHoraire(text),
-    ];
+    ]..sort((a, b) => a.start - b.start);
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
     final minuscules = _prenomMinusculeNom(text).toList();
     if (minuscules.isNotEmpty) sortie = _completees(text, sortie, minuscules);

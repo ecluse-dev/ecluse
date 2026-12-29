@@ -26,6 +26,23 @@ void main() {
     }
   });
 
+  test('un autre prénom plus loin ne fait pas reperdre celui de tête',
+      () async {
+    for (final (texte, attendu) in [
+      ('Ylan du matin, puis Paul.', '[NOM_1] du matin, puis [NOM_2].'),
+      (
+        'Ylan de nuit, Josette Brelard.',
+        '[NOM_1] de nuit, [NOM_2].',
+      ),
+      (
+        'Ylan 14h : vu avec Paul.\nYlan de nuit, puis Josette.',
+        '[NOM_1] 14h : vu avec [NOM_2].\n[NOM_1] de nuit, puis [NOM_3].',
+      ),
+    ]) {
+      expect(await masque(texte), attendu, reason: texte);
+    }
+  });
+
   test('mots, calendrier et autres suites restent lisibles', () async {
     for (final texte in [
       'Kiné à 14h.',
