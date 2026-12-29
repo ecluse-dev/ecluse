@@ -22,7 +22,9 @@ void main() {
   test('ce qui n’est pas une personne reste lisible', () async {
     for (final t in [
       'Fils résorbables posés.',
+      'Fils Vicryl à retirer à J10.',
       'La fille de salle est passée.',
+      'Ne pas toucher aux fils. Il ne faut pas la lever.',
       'Fils Électriques à vérifier.',
       'Sa fille Unique passe demain.',
       'Durand et Fils Menuiserie',

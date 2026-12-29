@@ -7332,10 +7332,11 @@ qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué 
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
 
-**« Fils X », « Fille X » (P2-1680).** Le mot à capitale est masqué et repris. **Coût** : 70 témoins sur 200 de la mesure P2-1645
-(mots à capitale écrits derrière « fils » ou « fille » : « Nombreuse », « Médecin », « Demain »). Écartés : « et Fils », « & Fils »
-(raisons sociales) et une petite liste (« unique », « aîné », « mineur », « électrique »…). **Restent en clair** : un nom en
-minuscules, un texte tout en capitales, un nom qui est aussi une commune, et « petit-fils X », « belle-fille X ».
+**« Fils X », « Fille X » (P2-1680).** Le mot à capitale est masqué et repris, avec les exclusions des proches à deux mots (P2-1280).
+**Coût** : 30 témoins sur 200 de la mesure P2-1645 (« Présente », « Inquiète », « Demandeuse »), et un nom de fil de suture absent
+de la liste. Écartés : « et Fils », « & Fils » (raisons sociales), les fils de suture courants et une petite liste (« unique »,
+« aîné », « mineur »…). **Restent en clair** : un nom en minuscules, un nom qui est aussi un mot courant ou une commune, et
+« petit-fils X », « belle-fille X ».
 
 **Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
 « Le client X » : le mot à capitale est masqué et repris, comme derrière une personne suivie. **Coût** : sur 200 témoins écrits avant la

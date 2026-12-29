@@ -562,6 +562,29 @@ final class NameDetector implements EntityDetector {
     r'(?![\wÀ-ÿ])',
   );
 
+  /// P2-1680 (mesure `agent/specs/P2-1645.md`) : « fils Zelgof » et « fille
+  /// Zelgof », un seul mot, sans déterminant exigé : 199 noms sur 200 en clair.
+  /// Mêmes exclusions que [_parentePuisDeuxMots] ; « Durand et Fils » est une
+  /// raison sociale.
+  static final RegExp _enfantPuisUnNom = RegExp(
+    r'(?<![\wÀ-ÿ-])(?<!(?:&|[Ee][Tt])[ \t\u00A0\u202F]{1,3})'
+    '(?:[Ff]ils|[Ff]illes?)$_h+'
+    '((?:$_particules){0,3}$_cap)'
+    r"(?![\wÀ-ÿ'’-])",
+  );
+
+  /// Ce qui suit « fils » (au pluriel : des câbles) ou « fille » sans être un
+  /// nom. Sans accent.
+  static const Set<String> _apresEnfantSansNom = {
+    'aine', 'ainee', 'aines', 'ainees', 'cadet', 'cadette', 'electrique', //
+    'electriques', 'majeur', 'majeure', 'mineur', 'mineure', 'nylon', //
+    'unique', 'uniques',
+    // Fils de suture, écrits avec une capitale.
+    'biosyn', 'ethibond', 'ethilon', 'flexocrin', 'mersuture', 'monocryl', //
+    'monosyn', 'novosyn', 'pds', 'polysorb', 'premilene', 'prolene', 'surgipro',
+    'vicryl',
+  };
+
   static final RegExp _nomSuivantDeProche =
       RegExp('$_h+((?:$_particules){0,3}$_cap)(?![\\wÀ-ÿ])');
 
@@ -9871,6 +9894,30 @@ final class NameDetector implements EntityDetector {
         _estEnCapitales(premier) && !_estEnCapitales(second) ? premier : name,
       );
       claimed.add(start, fin);
+    }
+
+    // « fils Zelgof » (P2-1680), après les deux mots : le plus long gagne.
+    for (final match in _enfantPuisUnNom.allMatches(text)) {
+      final name = match.group(1)!;
+      final start = match.end - name.length;
+      if (!_peutNommerUnProche(name) ||
+          _apresEnfantSansNom.contains(
+              _foldAccents(name.split(_blancDansNom).last.toLowerCase())) ||
+          claimed.overlaps(start, match.end) ||
+          _deuxPointsDerriere.matchAsPrefix(text, match.end) != null) {
+        continue;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: match.end,
+          value: name,
+          confidence: 0.6,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(start, match.end);
     }
 
     // « NOM (Prénom) » et « Prénom (NOM) » (P2-1292). La parenthèse sépare les
