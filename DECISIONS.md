@@ -3875,3 +3875,9 @@ restent révisables par le mainteneur.
     4. **P2-1665** (#2353, date de naissance à six chiffres) : acceptée sur le principe, 0 en clair sur 400 ; le seul coût vu est « Lot né le », « La société est née le ».
     5. **P2-1698** (#2368) : attend le mainteneur. « IDE M⇥RAS » redevient lisible, alors que « RAS » pourrait être un nom.
     6. **Agents**, mainteneur, 19 h 42 : tous au travail. La condition des 15 PR (décision 393) est levée ; le plafond de 22 reste.
+
+395. **31 décembre, 21 h 49 (décision du pilote, révisable par le mainteneur).** Six règles de bibliothèque, sondes « à arbitrer » acceptées, chacune passée sur la version exacte de sa PR.
+    1. **P2-1636** (#2300) : RPPS coupé par un saut de ligne. **P2-1683** (#2337) : prénom en tête de ligne devant un horaire ou un poste ; coût : une salle « Azur » ou « Lilas » devant une heure. **P2-1682** (#2345) : « petit-julie-bilan.pdf ». **P2-1697** (#2349) : « Résident : ZELGOF J » ; coût : « Nom : CARTE B ». **P2-1668** (#2351) : boîte postale devant une commune ; la virgule en fin de ligne, restée en clair, est ajoutée à `LIMITES.md`. **P2-1665** (#2353) : « DDN 280872 » ; coût : « Lot né le ».
+    2. **Mesures sur les six ensemble** : suite entière de `ecluse_redact` verte (15 136 tests) ; 25 000 textes et 12 000 dossiers tirés au sort, 0 moins masqué, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 mots masqués à tort sur 6 570, 19 mots de noms en clair sur 467) ; garde de couverture, 0 document moins masqué sur 501 470.
+    3. **L’indicateur ne bouge pas** avec ces six règles : leur gain ne se lit que sur les mesures de chaque fiche.
+    4. **Sans code de bibliothèque** : P2-1614 (#2371), la démo compte les numéros et les dates à part des mots écartés ; P2-1707 (#2372), spec d’un seul étage de relectures (19,8 s à 5,8 s sur un texte construit), sans fiche de code pour l’instant : 242 découpages en jetons différents sur 2 000 textes n’ont pas été lus.
