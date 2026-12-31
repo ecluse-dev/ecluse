@@ -1,5 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'communes_par_departement.dart';
+import 'name_detector.dart';
 import 'vocabulaire_courant.dart';
 
 /// Énumération de noms (P2-1709, spec P2-1674) : « Voir le point avec Julie,
@@ -35,7 +37,11 @@ List<DetectedEntity> nomsDEnumeration(
       }
       if (nom) noms++;
       // Un élément libre n'a pas de civilité : « Mme X » est déjà lu.
-      if (libre && !_estUnMot(mot)) restants.add((fin - mot.length, fin));
+      if (libre &&
+          !_estUnMot(mot) &&
+          !(_enTeteDeLigne(text, debut) && _estUneCommune(mot))) {
+        restants.add((fin - mot.length, fin));
+      }
     }
     if (noms < 2) continue;
     for (final (debut, fin) in restants) {
@@ -56,15 +62,39 @@ List<DetectedEntity> nomsDEnumeration(
 bool _estUnMot(String mot) {
   final plat =
       mot.toLowerCase().split('').map((c) => _sansAccent[c] ?? c).join();
-  return _formules.contains(plat) || vocabulaireCourant.contains(plat);
+  return _formules.contains(plat) ||
+      vocabulaireCourant.contains(plat) ||
+      NameDetector.motsDeTeteHorsNom.contains(mot.toLowerCase());
 }
+
+/// « Vesoul, Julie et Karim » : une commune en tête de ligne date ou situe la
+/// phrase. Ailleurs dans la liste, le même mot reste un patronyme possible.
+bool _estUneCommune(String mot) => _communes.contains(mot
+    .toLowerCase()
+    .split('')
+    .map((c) => _sansAccent[c] ?? c)
+    .join()
+    .toUpperCase()
+    .replaceAll(RegExp('[^A-Z0-9]+'), ' ')
+    .replaceAll(RegExp(r'\bST\b'), 'SAINT'));
+
+final Set<String> _communes = {
+  for (final bloc in communesParDepartement.values) ...bloc.split('\n'),
+};
+
+bool _enTeteDeLigne(String text, int debut) =>
+    debut == 0 || text[debut - 1] == '\n';
 
 /// Formules qui ouvrent ou ferment une liste et que le fichier des noms de
 /// l'Insee porte aussi. Liste fermée, sans accent.
 const _formules = {
   'merci', 'bonjour', 'bonsoir', 'salut', 'coucou', 'cordialement', //
   'cher', 'chere', 'chers', 'cheres', 'bien', 'oui', 'non', 'puis', 'ensuite',
-  'voici', 'voila', 'pour', 'avec',
+  'voici', 'voila', 'pour', 'avec', 'sinon', 'ensemble', 'depuis', 'demain', //
+  'urgent', 'objet', 'reunion', 'famille', 'absent', 'absents', 'present',
+  'presents', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi',
+  'dimanche', 'janvier', 'fevrier', 'mars', 'avril', 'juin', 'juillet',
+  'aout', 'septembre', 'octobre', 'novembre', 'decembre',
 };
 
 const _sansAccent = {
