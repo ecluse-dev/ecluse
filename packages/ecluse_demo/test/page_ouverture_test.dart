@@ -123,14 +123,13 @@ void main() {
     expect(html, contains('grid-template-areas: "chez" "demande" "sas" "ia";'));
   });
 
-  test('la demande et « Ouvrir la porte »', () {
+  test('la demande et le bouton de la première étape', () {
     expect(html,
         contains('<label for="instruction">Votre demande à l\'IA</label>'));
     expect(
         html,
-        matches(
-            RegExp(r'<button id="send-btn"[^>]*>Ouvrir la porte</button>')));
-    expect(html, contains(": 'Ouvrir la porte';"));
+        matches(RegExp(
+            r'<button id="send-btn"[^>]*>Vérifier ce qui part</button>')));
   });
 
   test('les exemples sont une liste, pas une rangée de boutons', () {
@@ -143,7 +142,6 @@ void main() {
     for (final apres in [
       'id="limites"',
       'id="panel-masked"',
-      'id="verif-toggle"',
       'id="dates-toggle"',
       'id="etendu-dates"',
       'id="personnes"',

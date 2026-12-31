@@ -31,7 +31,7 @@ Si vous préférez un fichier `.env`, il est déjà couvert par le
 
 ## Choisir le LLM cible : la molette et l'écran Paramètres
 
-Au-dessus du bouton « Envoyer à l'IA », une molette porte les modèles
+Au-dessus du bouton « Ouvrir la porte vers l'IA », une molette porte les modèles
 retenus (8 au plus) : on la tourne à la souris ou au doigt, on clique un
 nom, ou on utilise les flèches du clavier. Un point vert signale un modèle
 local : le texte masqué ne quitte pas la machine. « Local » se déduit de
@@ -84,14 +84,10 @@ une bascule automatique).
 
 1. Vous collez un texte (ou chargez un des sept documents d'exemple, dont
    trois du secteur médico-social, tous synthétiques).
-2. Un seul bouton, « Envoyer à l'IA » : aucune étape manuelle de
-   préparation, conformément au principe « embarqué et transparent » de
-   la démo. En option, l'interrupteur **« Vérifier avant d'envoyer »**
-   (désactivé à chaque chargement de la page) ajoute un aperçu : chaque passage
-   détecté est une case cochée, on peut en décocher ou en ajouter à la main.
-   *Décocher, c'est envoyer ce passage en clair à l'IA.* Les secrets et les
-   identifiants à clé de contrôle valide (NIR, RPPS, IBAN) ne se décochent pas
-   dans la démo.
+2. **« Vérifier ce qui part »** : le texte et la consigne sont masqués sur le
+   poste, sans appel à l'IA. La page montre ce qui reste ici et ce qui part ; on
+   peut masquer un mot de plus, jamais retirer un masquage. Puis **« Ouvrir la
+   porte vers l'IA »** envoie exactement la version relue.
 3. Le serveur masque le texte localement (`Ecluse.redact`, package
    `ecluse_redact`), envoie **uniquement le texte masqué** au LLM choisi sur
    la molette, avec
@@ -220,11 +216,10 @@ les boutons de la page ; deux étapes demandent autre chose qu'un exemple.
 > « Un document de travail, entièrement inventé : des noms, une adresse, une
 > date de naissance, des identifiants. »
 
-**1:00 — Un seul bouton** *(interrupteur « Vérifier avant d'envoyer »
-désactivé, cliquer « Envoyer à l'IA »)*
+**1:00 — Deux étapes** *(cliquer « Vérifier ce qui part », puis « Ouvrir la
+porte vers l'IA »)*
 
-> « Pour l'utilisateur, un seul bouton. Rien à vérifier, rien à apprendre.
-> C'est ce qui fait que les gens s'en servent vraiment. »
+> « D'abord je vois ce qui part ; ensuite seulement j'ouvre la porte. »
 
 **1:45 — Ce qui part** *(panneau « Ce qui part vers l'IA »)*
 
@@ -249,14 +244,11 @@ un jeton non restauré, avoir démarré avec `ECLUSE_DEMO_REPETITION=jeton-alter
 > vraies valeurs, restaurées ici, sur cette machine. Si l'IA abîme un jeton,
 > la page l'écrit : "jeton non restauré". Ça ne passe pas sous silence. »
 
-**3:15 — Garder la main** *(sur « Contrat de travail » : activer « Vérifier avant
-d'envoyer », « Envoyer » l'aperçu, décocher un nom ; les cases du NIR, du RPPS
-et de l'IBAN sont grisées)*
+**3:15 — Garder la main** *(sur « Contrat de travail » : « Vérifier ce qui
+part », toucher un mot resté en clair pour le masquer)*
 
-> « Pour qui veut garder la main : on voit chaque passage détecté, on peut en
-> retirer. Mais attention : décocher, c'est envoyer ce
-> passage en clair à l'IA. La page l'annonce avant l'envoi, avec le nombre. Et
-> un numéro de sécurité sociale ou un secret ne se décoche pas. »
+> « On voit chaque passage détecté avant qu'il parte, et on peut masquer en
+> plus. Un nom masqué reste masqué. »
 
 **4:00 — Le risque** *(sur « Contrat de travail » : encadré « Risque de
 ré-identification », indice « lieu »)*
@@ -305,7 +297,7 @@ avec elle.
 | 3 | « ⚠ Référence absente : prénoms INSEE, maladies rares et rapport de risque désactivés » | ligne d'état en haut | avant de commencer |
 | 4 | Avertissements du moteur : « Un secret a été masqué … » ; « identifiant à clé invalide masqué : à vérifier » ; « Le texte ne contient aucune majuscule : la détection des noms, adresses et établissements y est moins sûre … » | panneau « Ce qui part vers l'IA » | 1:45 |
 | 5 | « N jeton(s) non restauré(s) » | même panneau | 2:30 |
-| 6 | « Décocher, c'est envoyer ce passage en clair à l'IA. » ; « Attention : N détection(s) refusée(s) (…) resteront en clair dans le texte envoyé au tiers. » ; bouton « Envoyer quand même (N en clair) » | aperçu | 3:15 |
+| 6 | « Touchez un mot pour le masquer. Un nom masqué reste masqué. » | aperçu | 3:15 |
 | 7 | « Risque de ré-identification (estimation, pas une garantie) » ; « aucun indice repéré … Ce n'est pas une garantie » ; « estimation haute » ; « Pathologies restées visibles (non comptées dans l'estimation) » ; « généralisations possibles, non appliquées » | encadré de risque | 4:00 |
 | 8 | « corpus synthétiques produits par le projet … pas sur les vôtres » et chaque « Réserve » (dont « n'est pas 0 ») | section « Ce que disent les mesures » | 4:20 |
 | 9 | « Session de démonstration … seuil d'agrégation abaissé à 1 … ni registre ni attestation » ; lien « Dossier de preuve (zip : rapport DPO, export AIPD imprimable, journal d'audit) » (P2-667) | bandeau d'export | 4:40 |

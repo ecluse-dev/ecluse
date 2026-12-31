@@ -22,7 +22,7 @@ void main() {
     expect(corps('function loadSample(index)'),
         contains('invalideApercuTexteRemplace()'));
     expect(corps('function invalideApercuTexteRemplace()', 200),
-        contains('fermerApercu()'));
+        contains('revientAuDebut('));
   });
 
   test('un fichier déposé ferme l\'aperçu ouvert, après avoir écrit le texte',
