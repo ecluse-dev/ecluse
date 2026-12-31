@@ -1,0 +1,164 @@
+// P2-1675 : liste derrière une semaine, règle candidate simulée sur la sortie
+// de `Ecluse.redact` (aucun code de production). Phrases et témoins versés
+// avant la première exécution. Données inventées ; graine 1675.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1675-mesure.dart.txt /tmp/p2-1675.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1675.dart [--detail]
+import 'dart:math';
+
+import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const repandus =
+    'Loiseau Lefèvre Moreau Fournier Girard Bonnet Dupont Lambert Fontaine '
+    'Rousseau Muller Faure Mercier Blanchard Guérin Boyer Garnier Chevalier '
+    'Legrand Gauthier Perrin Robin Clément Morin Nicolas Henry Roussel Mathieu '
+    'Gautier Masson Marchand Duval Denis Dumont Lemaire Gomez Lebon Marchetti';
+const prenoms = 'Julie Karim Nathalie Sofiane Camille Mehdi Thomas Manon';
+
+const titres = [
+  'Astreintes décembre',
+  'Planning des astreintes',
+  'Tour de garde',
+  'Congés posés',
+];
+
+// Plannings sans personne : rubriques, lieux, matériels, et lignes ambiguës
+// (salles à nom de fleur ou de ville, logiciels à prénom).
+const familles = {
+  'rubriques':
+      'Congés Inventaire Formation Audit Réunion Fermeture Travaux Vacances '
+      'Commande Livraison Contrôle Bilan Ménage Animation Kermesse Sortie',
+  'lieux':
+      'Accueil Cuisine Lingerie Infirmerie Salon Parc Jardin Bureau Atelier '
+      'Buanderie Réfectoire Chaufferie Archives Sous-sol Toiture Parking',
+  'matériels':
+      'Gants Compresses Seringues Masques Draps Alèses Charlottes Surblouses '
+      'Fauteuils Matelas Coussins Changes Sondes Ampoules Ascenseur Chaudière',
+  'ambigus':
+      'Iris Jasmin Lilas Violette Capucine Verdun Besançon Dole Osiris Sylvia '
+      'Carine Orbis Marius Victor Florence Noël',
+};
+
+String invente(Random r) {
+  const a = ['Quor', 'Zel', 'Bro', 'Dra', 'Mal', 'Tav', 'Vern', 'Gri', 'Pol'];
+  const b = ['va', 'bi', 'ou', 'en', 'ti', 'ar', 'i', 'o'];
+  const c = ['vaux', 'gof', 'lard', 'mbert', 'nel', 'rek', 'dy', 'zat'];
+  return a[r.nextInt(a.length)] + b[r.nextInt(b.length)] + c[r.nextInt(c.length)];
+}
+
+class Bloc {
+  Bloc(this.famille, this.texte, this.cibles);
+  final String famille, texte;
+  final List<String> cibles;
+}
+
+List<Bloc> corpus() {
+  final r = Random(1675);
+  final rep = repandus.split(' '), pre = prenoms.split(' ');
+  final blocs = <Bloc>[];
+  String planning(String titre, List<String> mots) => [
+        titre,
+        for (var i = 0; i < mots.length; i++) 'S${49 + i} ${mots[i]}',
+      ].join('\n');
+  for (var i = 0; i < 200; i++) {
+    final noms = <String>[
+      for (var k = 0; k < 4; k++)
+        if (i < 50) (List.of(rep)..shuffle(r)).first else invente(r),
+    ];
+    // 0-49 répandus ; 50-99 inventés ; 100-149 inventés et un prénom ;
+    // 150-199 inventés et deux prénoms.
+    if (i >= 100) noms[1 + r.nextInt(3)] = pre[r.nextInt(pre.length)];
+    if (i >= 150) noms[0] = pre[r.nextInt(pre.length)];
+    final famille = [
+      'répandus',
+      'inventés',
+      'inventés + 1 prénom',
+      'inventés + prénoms (1 ou 2)',
+    ][i ~/ 50];
+    blocs.add(Bloc(famille, planning(titres[i % 4], noms), noms));
+  }
+  for (final f in familles.entries) {
+    final mots = f.value.split(' ');
+    for (var i = 0; i < 50; i++) {
+      final pris = (List.of(mots)..shuffle(r)).take(4).toList();
+      blocs.add(Bloc(f.key, planning(titres[i % 4], pris), const []));
+    }
+  }
+  return blocs;
+}
+
+final ligne = RegExp(r'^S\d{1,2} (\p{Lu}[\p{L}’-]+)$',
+    multiLine: true, unicode: true);
+
+/// Règle candidate : dans un texte d'au moins [minLignes] lignes « S49 Mot »,
+/// si [seuil] d'entre elles au moins sont déjà masquées, masquer les autres.
+List<(int, int)> regle(String t, RedactResult r, int seuil) {
+  final mots = [
+    for (final m in ligne.allMatches(t)) (m.end - m[1]!.length, m.end),
+  ];
+  if (mots.length < 2) return const [];
+  bool masque((int, int) s) => r.entities.any(
+      (x) => x.type == EntityType.nom && x.start < s.$2 && s.$1 < x.end);
+  if (mots.where(masque).length < seuil) return const [];
+  return mots.where((s) => !masque(s)).toList();
+}
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final blocs = corpus();
+  final sorties = [for (final b in blocs) await Ecluse.redact(b.texte)];
+  const variantes = {
+    'sans règle': 99,
+    'A : toutes les lignes (deux au moins)': 0,
+    'B : une ligne déjà masquée': 1,
+    'C : deux lignes déjà masquées': 2,
+  };
+  for (final v in variantes.entries) {
+    final clair = <String, int>{}, total = <String, int>{};
+    final textes = <String, int>{}, mots = <String, int>{};
+    var premier = 0;
+    for (var i = 0; i < blocs.length; i++) {
+      final b = blocs[i];
+      final ajouts = regle(b.texte, sorties[i], v.value);
+      total[b.famille] =
+          (total[b.famille] ?? 0) + (b.cibles.isEmpty ? 1 : b.cibles.length);
+      if (b.cibles.isEmpty) {
+        if (ajouts.isNotEmpty) {
+          textes[b.famille] = (textes[b.famille] ?? 0) + 1;
+          mots[b.famille] = (mots[b.famille] ?? 0) + ajouts.length;
+          if (detail) print('TORT ${v.key} | ${b.texte.replaceAll('\n', '⏎')}');
+        }
+        continue;
+      }
+      var depuis = 0;
+      for (var k = 0; k < b.cibles.length; k++) {
+        final d = b.texte.indexOf(' ${b.cibles[k]}', depuis) + 1;
+        final f = d + b.cibles[k].length;
+        depuis = f;
+        final couvert =
+            sorties[i].entities.any((x) => x.start <= d && f <= x.end) ||
+                ajouts.any((a) => a.$1 <= d && f <= a.$2);
+        if (!couvert) {
+          clair[b.famille] = (clair[b.famille] ?? 0) + 1;
+          if (k == 0) premier++;
+        }
+      }
+    }
+    print('\n== ${v.key}');
+    for (final f in total.keys) {
+      print(familles.containsKey(f)
+          ? '$f : plannings touchés par la règle ${textes[f] ?? 0} / ${total[f]} '
+              '(${mots[f] ?? 0} mots)'
+          : '$f : noms en clair ${clair[f] ?? 0} / ${total[f]}');
+    }
+    print('premier nom du planning en clair : $premier / 200');
+  }
+  var masquesSansRegle = 0;
+  for (var i = 200; i < blocs.length; i++) {
+    if (sorties[i].entities.isNotEmpty) masquesSansRegle++;
+  }
+  print('\nplannings sans personne déjà touchés par `main` : '
+      '$masquesSansRegle / 200');
+}
