@@ -4298,9 +4298,11 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   P2-1605.
 - **« Son BIC », « Son Compte »** (P2-1638) : « Son » suivi de « BIC »,
   « SWIFT », « Compte », « RIB », « Passeport » ou « Permis » n'est plus lu
-  comme un prénom et un nom. **Reste en clair** : une personne prénommée Son et
-  nommée ainsi, écrite sans civilité (« M. Son Compte » reste masqué).
-  « Son IBAN », « Son Code » sont encore pris pour des noms.
+  comme un nom quand la paire ouvre une phrase et qu'un prédicat de chose suit
+  (« est absent », « est à jour », « est le 30004… »). Partout ailleurs elle
+  reste masquée. **Reste en clair** : une personne nommée ainsi dont le texte ne
+  dit que « Son Compte est absent ». « Son IBAN », « Son Code » sont encore pris
+  pour des noms.
 - **Particule + Nom d'une personne déjà masquée** (P2-1639) : « de la Tour a
   mal dormi » ou « DE LA TOUR » après « Mme Jeanne de la Tour » est masqué
   (de, du, de la, des, le, la, van, von, ben, el ; même texte et `Dossier`).

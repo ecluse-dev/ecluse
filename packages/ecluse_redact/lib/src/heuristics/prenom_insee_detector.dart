@@ -423,14 +423,6 @@ final class PrenomInseeDetector implements EntityDetector {
     'france travail',
     'ange gardien',
     'patient stable',
-    // P2-1638 : « Son » est un prénom de l'Insee, « Son BIC est absent » un
-    // possessif devant une étiquette.
-    'son bic',
-    'son swift',
-    'son compte',
-    'son rib',
-    'son passeport',
-    'son permis',
   };
 
   /// Mots qui ne sont jamais un patronyme derrière un prénom du fichier de
@@ -908,6 +900,39 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _motDerriere =
       RegExp('[ \\t\u00A0\u202F]+([$_majuscule$_minuscule]+)');
 
+  /// « Son » est un prénom de l'Insee, « Son BIC est absent » un possessif
+  /// devant une étiquette (P2-1638). « Son Compte » peut aussi être une
+  /// personne : la paire n'est rendue lisible que si elle ouvre le texte, la
+  /// ligne ou une phrase et qu'un prédicat de chose la suit. Partout ailleurs
+  /// (civilité, étiquette, signature, liste) elle reste masquée.
+  static final RegExp _possessifEtiquette = RegExp(
+      r'^son[ \t\u00A0\u202F]+(?:bic|swift|compte|rib|passeport|permis)$',
+      caseSensitive: false);
+
+  static final RegExp _predicatDeChose = RegExp(
+      r'[ \u00A0\u202F]+(?:est|était|sera|reste|n[’\x27]est pas)'
+      r'[ \u00A0\u202F]+(?:(?:absent|manquant|joint|incomplet|illisible|erroné|'
+      r'bloqué|expiré|périmé|à jour)(?![a-zà-öø-ÿ-])|(?:le |la )?[A-Z]{0,4}[0-9])',
+      caseSensitive: false);
+
+  static final RegExp _debutDePhrase =
+      RegExp(r'(?:^|\n|[a-zà-öø-ÿ0-9]{3}[.!?][ \u00A0\u202F]+)$');
+
+  /// Toutes les occurrences de la paire doivent être des possessifs : écrite
+  /// une seule fois comme une personne, elle l'est dans tout le texte.
+  static bool _estPossessifDevantEtiquette(String text, int debut, int fin) {
+    final paire = text.substring(debut, fin);
+    if (!_possessifEtiquette.hasMatch(paire)) return false;
+    for (final m in paire.allMatches(text)) {
+      final avant = text.substring(m.start < 8 ? 0 : m.start - 8, m.start);
+      if (!_debutDePhrase.hasMatch(avant) ||
+          _predicatDeChose.matchAsPrefix(text, m.end) == null) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /// « France Travail », « Ange Gardien » ([pairesExclues], P2-150).
   static bool _paireExclueAutour(String text, int debut, int fin) {
     final apres = _motDerriere.matchAsPrefix(text, fin)?.group(1);
@@ -941,7 +966,8 @@ final class PrenomInseeDetector implements EntityDetector {
         continue;
       }
       if (patronymesExclus.contains(_plie(patronyme)) ||
-          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
+          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}') ||
+          _estPossessifDevantEtiquette(text, m.start, fin)) {
         continue;
       }
       final debut = motsEtiquette.contains(_plie(prenom))
