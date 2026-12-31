@@ -33,4 +33,24 @@ void main() {
           reason: t);
     }
   });
+
+  // Sonde de #2357 : le motif allongé mordait sur une seconde adresse déjà
+  // lue, et tout le lieu-dit était alors écarté.
+  test('une seconde adresse derrière ne fait pas perdre le lieu-dit', () async {
+    for (final t in [
+      'Adresse : lieu-dit Les Pins au Chemin des Vignes, 70000 Vesoul',
+      'Adresse : lieu-dit Les Pins au Clos Fleuri, 70000 Vesoul',
+      'Adresse : lieu-dit Les Pins de la Rue des Lilas 25000 Besançon',
+      'Adresse : lieu-dit Les Pins de la Route de Gray, 70000 Vesoul',
+      'Lieu-dit Les Pins au Lotissement Les Vergers, 70000 Vesoul',
+      'Lieu-dit Les Pins au Hameau des Vergers, 70000 Vesoul',
+      'Adresse : lieu-dit La Combe au Loup de la Route de Gray, 70000 Vesoul',
+      'Adresse : lieu-dit Les Pins au Chemin des Vignes\n70000 Vesoul',
+    ]) {
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText, isNot(contains('Pins')), reason: t);
+      expect(r.maskedText, isNot(contains('Combe')), reason: t);
+      expect(Ecluse.restore(r.maskedText, r.mapping), t);
+    }
+  });
 }
