@@ -3887,3 +3887,9 @@ restent révisables par le mainteneur.
     2. **Contrat de la démo changé** : `/api/process` avec `apercuId` refuse tout ajout, qui se donne maintenant à `/api/apercu`. Un refus de masquage n’étant plus possible, la démo n’écrit plus d’entrée `apercu_refus`.
     3. **P2-1614** (#2371), suite : la page dit qu’un nom collé à un chiffre n’est pas pris.
     4. **Mesures** : civilités devant un nom (P2-1714, fiche P2-1721) ; « Rôle : J. Mot NOM » (P2-1705, fiche P2-1722).
+
+397. **1er janvier, 0 h 04 (décision du pilote, révisable par le mainteneur).** La démo : une fuite corrigée et le style Aurore ; quatre mesures, cinq fiches, cinq abandons. Sans code de bibliothèque.
+    1. **Fuite entrée par la décision 396, trouvée par une sonde, corrigée** (P2-1718, suite, #2374) : un mot ajouté à la main partait en clair si un dépôt était refusé pendant la revérification et que l’on ouvrait la porte aussitôt. Rejoué par le pilote : rien ne part avant la fin de la revérification, et le mot part masqué. **Leçon : une PR qui change ce que la démo envoie attend aussi sa sonde**, pas seulement celles de la bibliothèque.
+    2. **P2-1719** (#2387), demande du mainteneur : style Aurore, cartes l’une sous l’autre, demande et bouton toujours visibles, police Outfit dans le dépôt avec sa licence. Empreinte SHA-256 de la police vérifiée par le pilote contre le paquet npm ; aucune requête hors du serveur local ; essayée à 320, 390, 768 et 1280 points.
+    3. **Mesures** : ajouts de l’aperçu (P2-1688, fuite du serveur par requête directe, fiche P2-1723), doubles noms (P2-1715), courriel collé (P2-1716), nom suivi d’un âge (P2-1717).
+    4. **Abandonnées**, PR fermées sans fusion : P2-1709 (#2379) et P2-1710 (#2380), jours, sigles et communes masqués dès qu’un prénom est à côté ; P2-1638 (#2293), P2-1672 (#2360) et P2-1673 (#2336), deux sondes bloquantes chacune, des noms ou des initiales masqués redeviennent lisibles.
