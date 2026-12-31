@@ -1769,7 +1769,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | fusionnée |
 | P2-1703 | mesure | Nom dans un tableau sans en-tête de personne | - | fusionnée |
 | P2-1704 | mesure | Rejouer le sixième corpus à l’aveugle (P2-1643) sur la tête de `main` | - | fusionnée |
-| P2-1705 | mesure | Derrière « Rôle : J. Mot NOM », le patronyme repris plus loin | - | à faire |
+| P2-1705 | mesure | Derrière « Rôle : J. Mot NOM », le patronyme repris plus loin | - | fusionnée |
 | P2-1706 | mesure | Tableur et `.odt` : une ligne vide fait-elle perdre d’autres colonnes que la naissance ? | - | à faire |
 | P2-1707 | spec | Détecteur de noms : des relectures qui ne s’emboîtent plus (mesure P2-1664) | - | fusionnée |
 | P2-1708 | code | PDF : cases de naissance vides sur plusieurs pages, sans recoller deux tableaux (reprise de P2-1640) | - | à faire |
@@ -1778,13 +1778,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-1711 | code | Liste « Nom : … » : quand une tête de ligne est masquée comme nom, masquer les têtes des autres lignes (spec P2-1676) | - | à faire |
 | P2-1712 | code | Prénom en tête de ligne devant un verbe de personne : « Julie a mal dormi », « Karim refuse » (spec P2-1684) | P2-1683 | à faire |
 | P2-1713 | mesure | PDF de navigateur : pourquoi « une colonne étroite coupe des mots » sur des témoins qui n’en ont pas (mesure P2-1650) | - | à faire |
-| P2-1714 | mesure | Civilités et titres de métier devant un nom : « dr zelgof », « IDE Zelgof », « Pr. », « Mlle », « Sr » | - | à faire |
+| P2-1714 | mesure | Civilités et titres de métier devant un nom : « dr zelgof », « IDE Zelgof », « Pr. », « Mlle », « Sr » | - | fusionnée |
 | P2-1715 | mesure | Doubles noms et noms composés : « Zelgof-Quorvaux », « Zelgof Quorvaux Julie », « née Tulvec », « ép. Tulvec » | - | à faire |
 | P2-1716 | mesure | Courriel collé : « De : », « À : », « Cc : », « Bonjour Julie, », « Le … Zelgof a écrit : » | - | à faire |
 | P2-1717 | mesure | Nom seul suivi d’un âge ou d’une parenthèse : « Zelgof, 82 ans », « Zelgof (ch. 12) », « Zelgof 82a » | - | à faire |
-| P2-1718 | code | Page de la démo : deux étapes, « Vérifier ce qui part », puis « Ouvrir la porte vers l’IA » | - | à faire |
+| P2-1718 | code | Page de la démo : deux étapes, « Vérifier ce qui part », puis « Ouvrir la porte vers l’IA » | - | fusionnée |
 | P2-1719 | code | Page de la démo : graphisme clair, cartes empilées, police Outfit servie par le serveur | P2-1718 | à faire |
 | P2-1720 | code | Tableau : « Occupant » et « Qui » comme en-têtes de personne (mesure P2-1703) | - | à faire |
+| P2-1721 | code | Civilité en minuscules ou « DR » devant un mot à capitale : « mme Zelgof », « dr Zelgof » (mesure P2-1714) | - | à faire |
+| P2-1722 | code | Au champ « Rôle : J. Mot NOM », masquer aussi le patronyme en capitales (mesure P2-1705) | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10033,8 +10035,16 @@ Agent D. Demande du mainteneur, 31 décembre. Spec : `agent/specs/P2-1718.md`, �
 
 ### P2-1719 (décision 393)
 
-Agent D. Demande du mainteneur, 30 et 31 décembre ; remplace les couleurs, les trois colonnes et les « polices du système » de `agent/specs/P2-1615.md`. Spec : `agent/specs/P2-1718.md`, § 3, et le correctif de l’essai `agent/specs/P2-1719-essai.patch.txt`, à suivre pour le rendu et à réécrire proprement (une seule feuille de style, sans `!important` évitable ni règle remplacée par une autre). Fichiers prévus : `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/web/fonts/` (le fichier latin d’Outfit et sa licence SIL OFL 1.1), `packages/ecluse_demo/lib/src/server.dart` (la seule route de la police), les tests de la page et de la route. La police est prise dans le paquet npm `@fontsource-variable/outfit` 6.0.0, version et empreinte SHA-256 dites dans la PR ; aucune autre dépendance. **Fini quand** : cartes l’une sous l’autre à toutes les largeurs ; la demande et le bouton restent visibles en bas de l’écran sans cacher le champ actif ; l’ordre du document est l’ordre visible (test) ; aucune requête hors du serveur local (test) ; contraste d’au moins 4,5 pour le texte et de 3 pour les grands titres et le contour des champs, calculé et donné dans la PR ; étapes, réponse, refus et réglages dans le même style ; rien ne déborde à 320, 390, 768 et 1280 points ; « Réponse simulée » ne porte pas de point vert.
+Agent D. Demande du mainteneur, 30 et 31 décembre ; remplace les couleurs, les trois colonnes et les « polices du système » de `agent/specs/P2-1615.md`. Spec : `agent/specs/P2-1718.md`, § 3, et le correctif de l’essai `agent/specs/P2-1719-essai.patch.txt`, à suivre pour le rendu et à réécrire proprement (une seule feuille de style, sans `!important` évitable ni règle remplacée par une autre). Fichiers prévus : `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/web/fonts/` (le fichier latin d’Outfit et sa licence SIL OFL 1.1), `packages/ecluse_demo/lib/src/server.dart` (la seule route de la police), les tests de la page et de la route. La police est prise dans le paquet npm `@fontsource-variable/outfit` 6.0.0, version et empreinte SHA-256 dites dans la PR ; aucune autre dépendance. **Fini quand** : cartes l’une sous l’autre à toutes les largeurs ; la demande et le bouton restent visibles en bas de l’écran sans cacher le champ actif ; l’ordre du document est l’ordre visible (test) ; aucune requête hors du serveur local (test) ; contraste d’au moins 4,5 pour le texte et de 3 pour les grands titres et le contour des champs, calculé et donné dans la PR ; étapes, réponse, refus et réglages dans le même style ; rien ne déborde à 320, 390, 768 et 1280 points ; « Réponse simulée » ne porte pas de point vert. **Ajouté à la décision 396** : à l’ouverture, une pastille vide au cadenas s’affiche sous la demande, à retirer tant qu’elle n’a rien à dire ; après « Vérifier ce qui part », la page montre le même texte deux fois (« Ce qui part » et « Vérifiez avant d’ouvrir la porte ») : n’en garder qu’un, où l’on touche un mot pour le masquer.
 
 ### P2-1720 (décision 394)
 
 Agent B. Tâche 1 de `agent/specs/P2-1703.md` : sous « Chambre / Occupant » et « Lit / Qui », le nom seul est en clair 200 fois sur 200. **Fini quand** : sous ces deux en-têtes, nom seul et initiale passent de 1 464 sur 1 600 en clair à 0 ; les témoins des mêmes tableaux (« Libre », « Fauteuil », « Entretien ») à 0 ; au plus 10 % de faux positifs nouveaux dans chaque famille de témoins (mots d’usage, communes, sigles, établissements, jours et mois, étiquettes) ; un mot masqué à tort n’est pas appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1721 (décision 396)
+
+Agent A. Tâche 1 de `agent/specs/P2-1714.md`. **Fini quand** : au plus 10 en clair sur 200 par forme (« dr », « dr. », « DR », « pr », « mlle », « mme », « mr », « m. ») ; les 20 patronymes fréquents masqués ; témoins en minuscules inchangés ; « dr de garde » lisible. Au plus 10 % de faux positifs nouveaux dans chaque famille de témoins (mots d’usage, communes, sigles, établissements, jours et mois, étiquettes) ; un mot masqué à tort n’est pas appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1722 (décision 396)
+
+Agent B. Tâche 1 de `agent/specs/P2-1705.md`, dans `packages/ecluse_redact/lib/src/heuristics/initiale_libelle_detector.dart`. **Fini quand** : « au champ, seul » et « au champ, dossier » à 0 pour les communes et les mots courants ; témoins « J. Petit HTA » et « A. Dupont SSR » chiffrés. Au plus 10 % de faux positifs nouveaux dans chaque famille de témoins (mots d’usage, communes, sigles, établissements, jours et mois, étiquettes) ; un mot masqué à tort n’est pas appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.

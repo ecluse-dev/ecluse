@@ -3881,3 +3881,9 @@ restent révisables par le mainteneur.
     2. **Mesures sur les six ensemble** : suite entière de `ecluse_redact` verte (15 136 tests) ; 25 000 textes et 12 000 dossiers tirés au sort, 0 moins masqué, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 mots masqués à tort sur 6 570, 19 mots de noms en clair sur 467) ; garde de couverture, 0 document moins masqué sur 501 470.
     3. **L’indicateur ne bouge pas** avec ces six règles : leur gain ne se lit que sur les mesures de chaque fiche.
     4. **Sans code de bibliothèque** : P2-1614 (#2371), la démo compte les numéros et les dates à part des mots écartés ; P2-1707 (#2372), spec d’un seul étage de relectures (19,8 s à 5,8 s sur un texte construit), sans fiche de code pour l’instant : 242 découpages en jetons différents sur 2 000 textes n’ont pas été lus.
+
+396. **31 décembre, 22 h 17 (décision du pilote, révisable par le mainteneur).** La démo en deux étapes, deux mesures, deux fiches. Sans code de bibliothèque.
+    1. **P2-1718** (#2374), demande du mainteneur : « Vérifier ce qui part », puis « Ouvrir la porte vers l’IA ». L’étape 1 masque pour de bon et garde le résultat sur le serveur ; l’étape 2 n’envoie que lui. Vérifié par le pilote : texte et consigne envoyés identiques à ceux montrés, avec et sans mot ajouté ; un aperçu ne sert qu’une fois ; un texte modifié est refusé ; aucune requête hors du serveur local ; page essayée à 1280 et 390 points.
+    2. **Contrat de la démo changé** : `/api/process` avec `apercuId` refuse tout ajout, qui se donne maintenant à `/api/apercu`. Un refus de masquage n’étant plus possible, la démo n’écrit plus d’entrée `apercu_refus`.
+    3. **P2-1614** (#2371), suite : la page dit qu’un nom collé à un chiffre n’est pas pris.
+    4. **Mesures** : civilités devant un nom (P2-1714, fiche P2-1721) ; « Rôle : J. Mot NOM » (P2-1705, fiche P2-1722).
