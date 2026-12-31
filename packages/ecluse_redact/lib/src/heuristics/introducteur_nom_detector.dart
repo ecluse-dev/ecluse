@@ -159,6 +159,10 @@ final class IntroducteurNomDetector implements EntityDetector {
     });
   }
 
+  /// [valeur], un ou deux mots puis une initiale, nomme-t-elle une personne ?
+  /// Partagé avec `InitialeLibelleDetector` (P2-1697).
+  static bool nomDevantInitiale(String valeur) => _nomDevantInitiale(valeur);
+
   /// Mots d'un champ qui nomme une chose ou un organisme, et non une personne.
   static const Set<String> _pasDesPersonnes = {
     'voir', 'néant', 'neant', 'aucun', 'aucune', 'idem', 'même', 'sans', //

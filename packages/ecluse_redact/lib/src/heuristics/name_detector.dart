@@ -3331,6 +3331,12 @@ final class NameDetector implements EntityDetector {
     'et', 'ou', 'de', 'du', 'la', 'le', 'en', 'au', 'aux', 'un', 'sa', 'son', //
   };
 
+  /// P2-1682 (mesure `agent/specs/P2-1646.md`) : « petit » et « grand », mots
+  /// courants, sont aussi des patronymes fréquents. Collés à un prénom dans un
+  /// nom de fichier (« petit-julie-bilan.pdf »), ils font partie du nom. Devant
+  /// une extension seulement : une adresse web reste lue comme avant.
+  static const _motsAussiPatronymes = {'petit', 'grand'};
+
   static final RegExp _slug =
       RegExp(r'(?<![\w.\-])([a-zà-ÿ]{2,}(?:[._-][a-zà-ÿ]{2,}){1,3})(?![\w@])');
 
@@ -3380,7 +3386,10 @@ final class NameDetector implements EntityDetector {
           for (final j in [i - 1, i, i + 1])
             if (j >= 0 &&
                 j < parties.length &&
-                (j == i || !_motsCourants.contains(parties[j].group(0)!)))
+                (j == i ||
+                    !_motsCourants.contains(parties[j].group(0)!) ||
+                    extension &&
+                        _motsAussiPatronymes.contains(parties[j].group(0)!)))
               j
         ];
         for (final j in voisines) {
