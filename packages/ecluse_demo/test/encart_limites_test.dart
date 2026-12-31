@@ -26,8 +26,8 @@ void main() {
     expect(bloc, contains('Communes et lieux isolés.'));
     expect(bloc, contains('Images.'));
     expect(bloc, contains('scans, PDF-image et manuscrit'));
-    expect(bloc, contains('Restauration avec un vrai LLM.'));
-    expect(bloc, contains('pas été\n        mesurée avec un vrai LLM'));
+    expect(bloc, contains('Restauration avec une vraie IA.'));
+    expect(bloc, contains('pas été\n        mesurée avec une vraie IA'));
   });
 
   test('chaque ligne cite une section de LIMITES.md qui existe', () {
@@ -43,7 +43,7 @@ void main() {
     expect(lignes.length, 4);
     for (final l in lignes) {
       final m = RegExp(
-              r'<span class="limites-ref" data-titre="([^"]+)">LIMITES\.md, ([^<]+)</span>')
+              r'<span class="limites-ref" data-titre="([^"]+)">Document des limites : ([^<]+)</span>')
           .firstMatch(l.group(0)!);
       expect(m, isNotNull, reason: l.group(0)!.substring(0, 40));
       final titre = m!.group(1)!.replaceAll('&#39;', "'");

@@ -89,7 +89,8 @@ void main() {
   test('la page a des mots de présentation pour ces formats', () {
     final html = File('web/index.html').readAsStringSync();
     expect(html, contains("pptx: 'PowerPoint', odp: 'LibreOffice'"));
-    expect(html, contains("'ods', 'pdf', 'pptx', 'odp'"));
+    // P2-1621 : la phrase de dépôt cite toute la liste du serveur.
+    expect(html, contains("'Formats lus (' + lus.map"));
     expect(html, contains('AVERTISSEMENTS_PRESENTATION = {'));
     expect(html, contains('diapositives, formes ou cases masquées'));
     expect(html, contains('formatDepose = data.format;'));
