@@ -125,6 +125,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   derrière les trente rôles de P2-1624, de même « Néant », « Connu », « Actif », « Domicile », « Objet », « Définir »,
   « Cours », « Voir », « Idem », « Préciser ». **Masqué à tort** : un autre mot à majuscule derrière l'initiale
   (« Patient : A. Diabétique », « Agent : B. Retraité »).
+  **Patronyme en capitales derrière le mot (P2-1722)** : dans « Patient : J. Petit ZELGOF », le mot en capitales
+  qui suit, sur la même ligne, est masqué avec le reste s'il a quatre lettres au moins (ou un trait d'union). **Restent en
+  clair** : un patronyme de trois lettres (« J. Petit ROY »), le patronyme d'un deuxième nom d'une liste, et la reprise
+  du patronyme plus loin dans le texte ou dans le dossier. **Masqué à tort** : une commune ou un établissement écrit là
+  (« J. Petit VESOUL »), un sigle de quatre lettres absent des listes (« TDAH »).
 - **« Libellé : NOM J » (P2-1697)** : derrière « Patient : », « Résident : », « Usager : », « Nom : », « Salarié : »,
   « Référent : », « Contact : », « Demandeur : » en tête de ligne ou de puce, le patronyme en capitales et son initiale sont
   masqués quand ils finissent le champ. **Restent en clair** : la même écriture en pleine phrase, sous un autre libellé, ou

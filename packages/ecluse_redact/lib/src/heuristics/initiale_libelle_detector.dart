@@ -73,6 +73,42 @@ final class InitialeLibelleDetector implements EntityDetector {
       '((?:$_nom)(?:[ \\t]*(?:,|et)[ \\t]*$_nom)*)',
       multiLine: true);
 
+  /// « J. Petit ZELGOF » (P2-1722) : quand le mot derrière l'initiale est une
+  /// commune ou un mot courant, rien ne lisait le patronyme en capitales qui
+  /// suit, et il partait en clair. Quatre capitales au moins : à trois, les
+  /// sigles de soin sont trop nombreux pour une liste (19 masqués sur 40).
+  /// Sur la même ligne seulement.
+  static final RegExp _capitalesDerriere = RegExp(
+      r"[ \t\u00A0\u202F]+(?:(?:DE[ \t]+LA|DE|DU|DES|LE|LA|VAN|VON)[ \t]+|[DL]['’])?"
+      "([A-ZÀ-ÖØ-ÞŒ]{2,}(?:[-'’][A-ZÀ-ÖØ-ÞŒ]{2,})+|[A-ZÀ-ÖØ-ÞŒ]{4,})"
+      r'(?![\p{L}\p{N}])',
+      unicode: true);
+
+  /// Fin du patronyme en capitales qui suit [fin], ou [fin] : un sigle, un mot
+  /// courant ou une mention de formulaire reste lisible.
+  static int _avecCapitales(String text, int fin) {
+    final m = _capitalesDerriere.matchAsPrefix(text, fin);
+    if (m == null) return fin;
+    final mot = m.group(1)!;
+    final minuscules = mot.toLowerCase();
+    if (NameDetector.estSigleExclu(mot) ||
+        estMotCourant(minuscules, aussiEs: true) ||
+        _classements.contains(minuscules) ||
+        _mentions.contains(minuscules) ||
+        _etiquettes.contains(minuscules) ||
+        // « CHAMBRE », « AOÛT » : les listes fermées de P2-1231.
+        MetierPatronymeDetector.estOrdinaireDerriereRole(minuscules)) {
+      return fin;
+    }
+    return m.end;
+  }
+
+  /// Étiquettes de fiche et sigles de soin ou d'aide de quatre lettres ou
+  /// plus, en capitales derrière un nom : « J. Petit RPPS ».
+  static const Set<String> _etiquettes = {
+    'rpps', 'mail', 'chambre', 'sexe', 'motif', 'aomi', 'dnid', 'mapa', //
+  };
+
   static final RegExp _champDeRole = _champ(_rolesDeLaPersonne);
   static final RegExp _champAutreRole = _champ(_autresRoles);
 
@@ -367,7 +403,10 @@ final class InitialeLibelleDetector implements EntityDetector {
         if (!_germesEtMaladies.contains(mot) &&
             !(autreRole && _mentions.contains(mot)) &&
             !_prenomDUnNom(text, fin - patronyme.length, fin)) {
-          autres.add((base + m.start, nom));
+          autres.add((
+            base + m.start,
+            text.substring(base + m.start, _avecCapitales(text, fin)),
+          ));
         }
       }
     }
