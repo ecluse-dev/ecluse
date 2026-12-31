@@ -125,6 +125,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   derrière les trente rôles de P2-1624, de même « Néant », « Connu », « Actif », « Domicile », « Objet », « Définir »,
   « Cours », « Voir », « Idem », « Préciser ». **Masqué à tort** : un autre mot à majuscule derrière l'initiale
   (« Patient : A. Diabétique », « Agent : B. Retraité »).
+- **« Libellé : NOM J » (P2-1697)** : derrière « Patient : », « Résident : », « Usager : », « Nom : », « Salarié : »,
+  « Référent : », « Contact : », « Demandeur : » en tête de ligne ou de puce, le patronyme en capitales et son initiale sont
+  masqués quand ils finissent le champ. **Restent en clair** : la même écriture en pleine phrase, sous un autre libellé, ou
+  suivie d'un autre mot. **Masqué à tort** : un classement absent des listes (« Nom : CARTE B », « Contact : SOUS-SOL A »).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
