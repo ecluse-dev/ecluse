@@ -1,0 +1,142 @@
+// Mesure P2-1701 : noms à particule. Aucune correction. Chemin mesuré :
+// `Ecluse.redact(texte)`, sans dossier (ce que reçoit le LLM). Graine 1701,
+// personnes inventées. La sortie ne contient que des comptes et des formes.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1701-mesure.dart.txt /tmp/p2-1701.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1701.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const particules = ['de', 'du', 'le', 'van', 'el'];
+const casses = ['minuscule', 'majuscule', 'collée'];
+const prenoms = ['Julie', 'Marc', 'Sophie', 'Karim', 'Claire', 'Paul'];
+
+const formes = {
+  'civilité': [
+    'M. {N} est arrivé.',
+    'Mme {N} demande un rendez-vous.',
+    'Vu avec Dr {N} ce matin.',
+  ],
+  'prénom devant': [
+    '{P} {N} a appelé.',
+    'Réunion avec {P} {N} à 14h.',
+  ],
+  'nom seul': [
+    '{N} a bien dormi.',
+    'Appeler {N} demain.',
+    'Le dossier de {N} est complet.',
+  ],
+  'capitales': ['VU {N} CE MATIN.', '{N} PRÉSENT.'],
+  'liste': [
+    'Présents : Julie Marchand, {N}, Paul Morel.',
+    'Appeler :\n- {N}\n- Marc Petit',
+  ],
+  'tableau': ['Résident\tChambre\n{N}\t12', '| Nom | Lit |\n| {N} | 4 |'],
+  'signature': ['Cordialement,\n{N}', 'Bien à vous,\n{P} {N}'],
+};
+
+// Témoins : la même place, occupée par une expression sans personne.
+const temoins = [
+  'Service', 'Jardin', 'Couloir', 'Nuit', 'Soir', 'Matin', 'Parc', 'Secteur', //
+  'Self', 'Bureau',
+];
+
+String nomInvente(Random r) {
+  const debuts = ['Z', 'Qu', 'Br', 'V', 'K', 'Tr', 'Gr', 'D', 'Fl', 'M'];
+  const milieux = ['elg', 'orv', 'ald', 'ist', 'omb', 'arq', 'ub', 'env'];
+  const fins = ['of', 'aux', 'in', 'ec', 'ard', 'ier', 'ot', 'an'];
+  String t(List<String> l) => l[r.nextInt(l.length)];
+  return '${t(debuts)}${t(milieux)}${t(fins)}';
+}
+
+String maj(String s) => s[0].toUpperCase() + s.substring(1);
+
+/// La personne « particule + nom » dans la casse demandée.
+String compose(String particule, String casse, String nom) => switch (casse) {
+      'minuscule' => '$particule $nom',
+      'majuscule' => '${maj(particule)} $nom',
+      _ => '${maj(particule)}$nom',
+    };
+
+Future<void> main() async {
+  final combos = <String, List<int>>{}; // [en clair, total]
+  print('| Forme | Noms en clair | minuscule | majuscule | collée | '
+      'Témoins masqués à tort |');
+  print('|---|---:|---:|---:|---:|---:|');
+  for (final MapEntry(key: forme, value: gabarits) in formes.entries) {
+    final r = Random(1701);
+    var clairs = 0, aTort = 0, sans = 0;
+    final tortParCasse = {for (final c in casses) c: 0};
+    final parCasse = {for (final c in casses) c: <int>[0, 0]};
+    for (var i = 0; i < 200; i++) {
+      final particule = particules[i % 5];
+      final casse = casses[(i ~/ 5) % 3];
+      final gabarit = gabarits[(i ~/ 15) % gabarits.length];
+      final capitales = forme == 'capitales';
+      var nom = nomInvente(r);
+      var personne = compose(particule, casse, nom);
+      if (capitales) {
+        personne = casse == 'minuscule'
+            ? '$particule ${nom.toUpperCase()}'
+            : personne.toUpperCase();
+      }
+      final prenom = prenoms[i % prenoms.length];
+      String pose(String valeur) =>
+          gabarit.replaceAll('{P}', prenom).replaceAll('{N}', valeur);
+
+      // Contrôle : le même gabarit, le même nom, sans particule.
+      final seul = capitales ? nom.toUpperCase() : nom;
+      if ((await Ecluse.redact(pose(seul)))
+          .maskedText
+          .toLowerCase()
+          .contains(nom.toLowerCase())) {
+        sans++;
+      }
+
+      final sortie = (await Ecluse.redact(pose(personne))).maskedText;
+      final clair = sortie.toLowerCase().contains(nom.toLowerCase());
+      if (clair) clairs++;
+      parCasse[casse]![0] += clair ? 1 : 0;
+      parCasse[casse]![1]++;
+      final combo = combos.putIfAbsent(
+          '$forme / « $particule » / $casse', () => [0, 0]);
+      combo[0] += clair ? 1 : 0;
+      combo[1]++;
+
+      final mot = temoins[(i ~/ 2) % temoins.length];
+      var temoin = compose(particule, casse, mot);
+      if (capitales) temoin = temoin.toUpperCase();
+      final rendu = (await Ecluse.redact(pose(temoin))).maskedText;
+      if (!rendu.toLowerCase().contains(mot.toLowerCase())) {
+        aTort++;
+        tortParCasse[casse] = tortParCasse[casse]! + 1;
+      }
+    }
+    String p(List<int> l) => '${l[0]} / ${l[1]}';
+    print('| $forme | $clairs / 200 | ${p(parCasse['minuscule']!)} | '
+        '${p(parCasse['majuscule']!)} | ${p(parCasse['collée']!)} | '
+        '$sans / 200 | $aTort / 200 (${tortParCasse.values.join(' ; ')}) |');
+  }
+  print('\nDix cas les plus en clair (forme / particule / casse) :');
+  final tries = combos.entries.toList()
+    ..sort((a, b) {
+      final t = (b.value[0] / b.value[1]).compareTo(a.value[0] / a.value[1]);
+      return t != 0 ? t : b.value[0].compareTo(a.value[0]);
+    });
+  for (final e in tries.take(10)) {
+    print('- ${e.key} : ${e.value[0]} / ${e.value[1]}');
+  }
+  final totaux = <String, List<int>>{};
+  for (final e in combos.entries) {
+    final cle = e.key.split(' / ').skip(1).join(' / ');
+    final l = totaux.putIfAbsent(cle, () => [0, 0]);
+    l[0] += e.value[0];
+    l[1] += e.value[1];
+  }
+  print('\nPar particule et casse, toutes formes :');
+  for (final e in totaux.entries) {
+    print('- ${e.key} : ${e.value[0]} / ${e.value[1]}');
+  }
+}
