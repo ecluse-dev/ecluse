@@ -151,17 +151,24 @@ const int maxCaracteresPersonnes = 100000;
 /// La liste des personnes connues (P2-1561), prête pour un dossier. Aucune
 /// valeur n'est gardée hors de [connus] : le reste ne porte que des comptes.
 final class PersonnesConnues {
-  const PersonnesConnues._(this.connus, this.ecartes);
+  const PersonnesConnues._(this.connus, this.ecartes, this.numeros);
 
   /// `null` quand la liste ne contient aucun mot utilisable.
   final PatronymesConnus? connus;
 
-  /// Mots écartés : une lettre, sigle en capitales, ou contenant un chiffre
-  /// ou « @ ». Les civilités, particules et titres de colonne ne comptent pas.
+  /// Mots écartés : une lettre, sigle en capitales, ou contenant « @ ». Les
+  /// civilités, particules et titres de colonne ne comptent pas.
   final int ecartes;
 
-  Map<String, int> toJson() =>
-      {'retenus': connus?.length ?? 0, 'ecartes': ecartes};
+  /// Morceaux à chiffres (numéros, dates), comptés à part (P2-1614) : d'un
+  /// export de tableur, ils noyaient les sigles et les lettres seules.
+  final int numeros;
+
+  Map<String, int> toJson() => {
+        'retenus': connus?.length ?? 0,
+        'ecartes': ecartes,
+        'numeros': numeros,
+      };
 
   /// Une personne par ligne, ou des lignes de CSV. **Chaque mot compte**
   /// (P2-1574) : avec la seule entrée « Julie Zorbanec », « Zorbanec » écrit
@@ -171,6 +178,7 @@ final class PersonnesConnues {
   static PersonnesConnues lit(String liste) {
     final retenus = <String>{};
     var ecartes = 0;
+    var numeros = 0;
     bool retient(String entree) {
       // Seuls un mot d'une lettre ou en capitales peuvent être refusés : les
       // autres ne sont pas essayés un à un, une liste de 1 000 lignes suffit à
@@ -195,8 +203,12 @@ final class PersonnesConnues {
         if (_civilites.contains(bas) || _titresDeColonne.contains(bas)) {
           continue;
         }
-        if (_chiffreOuArobase.hasMatch(mot)) {
+        if (mot.contains('@')) {
           ecartes++;
+          continue;
+        }
+        if (_chiffre.hasMatch(mot)) {
+          numeros++;
           continue;
         }
         mots.add(mot);
@@ -223,7 +235,7 @@ final class PersonnesConnues {
       }
     }
     return PersonnesConnues._(
-        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes);
+        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes, numeros);
   }
 
   /// Le texte peut écrire « O’ » là où la liste écrit « O' », et l'inverse.
@@ -234,7 +246,7 @@ final class PersonnesConnues {
 
   static final RegExp _bords =
       RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
-  static final RegExp _chiffreOuArobase = RegExp(r'[\p{N}@]', unicode: true);
+  static final RegExp _chiffre = RegExp(r'\p{N}', unicode: true);
   static final RegExp _particuleElidee = RegExp(r"^[dlDL]['’]");
 
   static const Set<String> _particules = {
