@@ -7466,6 +7466,12 @@ absent de la liste fermée (« | Nom | Kubernetes | »).
 **Titre de fonction (P2-1238).** « Mme la Présidente Quorvaux » : le nom est masqué. **Reste en clair** : un nom à particule (« M. le Président
 de Montrévault »).
 
+**Civilité en minuscules ou « DR » (P2-1721).** « dr », « dr. », « DR », « pr », « mlle », « mme », « mr » et « m. » devant
+un mot à capitale masquent ce mot ; la civilité reste lisible. **Restent en clair** : un patronyme homonyme d'une commune ou
+d'un mot courant (« mme Dole », « dr Garde »), sauf « Roux » et « Blanc » ; un nom coupé de la civilité par un saut de
+ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » (« pour ») ou « DR » (« rdv pr Doliprane »).
+Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
+
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
 
