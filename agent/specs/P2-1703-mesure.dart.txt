@@ -1,0 +1,102 @@
+// Mesure P2-1703 : nom dans un tableau sans en-tête de personne. Aucune
+// correction. Chemin mesuré : `Ecluse.redact(texte)`, sans dossier (ce que
+// reçoit le LLM). Graine 1703, personnes inventées.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1703-mesure.dart.txt /tmp/p2-1703.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1703.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const prenoms = ['Julie', 'Marc', 'Sophie', 'Karim', 'Claire', 'Paul'];
+
+// Valeurs témoins : une cellule sans personne à la place du nom.
+const objets = [
+  'Fauteuil', 'Déambulateur', 'Matelas', 'Potence', 'Verticalisateur', //
+  'Oxygène', 'Libre', 'Entretien', 'Sortie', 'Admission',
+];
+
+const entetes = {
+  'sans en-tête': null,
+  'Chambre / Occupant': ['Chambre', 'Occupant'],
+  'Lit / Qui': ['Lit', 'Qui'],
+  'N° / Observation': ['N°', 'Observation'],
+};
+
+const valeurs = ['nom seul', 'NOM Prénom', 'initiale'];
+
+String nomInvente(Random r) {
+  const debuts = ['Z', 'Qu', 'Br', 'V', 'K', 'Tr', 'Gr', 'D', 'Fl', 'M'];
+  const milieux = ['elg', 'orv', 'ald', 'ist', 'omb', 'arq', 'ub', 'env'];
+  const fins = ['of', 'aux', 'in', 'ec', 'ard', 'ier', 'ot', 'an'];
+  String t(List<String> l) => l[r.nextInt(l.length)];
+  return '${t(debuts)}${t(milieux)}${t(fins)}';
+}
+
+/// Tableau de quatre lignes, à tabulations ou à barres verticales.
+String tableau(bool barres, List<String>? entete, List<String> cellules) {
+  final lignes = [
+    if (entete != null) entete,
+    for (var i = 0; i < cellules.length; i++) ['${12 + i}', cellules[i]],
+  ];
+  return lignes
+      .map((l) => barres ? '| ${l.join(' | ')} |' : l.join('\t'))
+      .join('\n');
+}
+
+Future<void> main() async {
+  print('| En-tête | Séparateur | Valeur | Noms en clair | '
+      'Cellules témoins masquées à tort |');
+  print('|---|---|---|---:|---:|');
+  final parValeur = <String, List<int>>{};
+  for (final MapEntry(key: titre, value: entete) in entetes.entries) {
+    for (final barres in [false, true]) {
+      for (final valeur in valeurs) {
+        final r = Random(1703);
+        var clairs = 0, aTort = 0;
+        for (var i = 0; i < 50; i++) {
+          final noms = [for (var j = 0; j < 4; j++) nomInvente(r)];
+          String ecrit(int j) {
+            final p = prenoms[(i + j) % prenoms.length];
+            return switch (valeur) {
+              'nom seul' => noms[j],
+              'NOM Prénom' => '${noms[j].toUpperCase()} $p',
+              _ => '${p[0]}. ${noms[j]}',
+            };
+          }
+
+          final sortie = (await Ecluse.redact(tableau(
+                  barres, entete, [for (var j = 0; j < 4; j++) ecrit(j)])))
+              .maskedText
+              .toLowerCase();
+          clairs += noms.where((n) => sortie.contains(n.toLowerCase())).length;
+
+          final mots = [
+            for (var j = 0; j < 4; j++) objets[(i + j) % objets.length],
+          ];
+          String temoin(int j) => switch (valeur) {
+                'nom seul' => mots[j],
+                'NOM Prénom' => '${mots[j].toUpperCase()} Médical',
+                _ => 'B. ${mots[j]}',
+              };
+          final rendu = (await Ecluse.redact(tableau(
+                  barres, entete, [for (var j = 0; j < 4; j++) temoin(j)])))
+              .maskedText
+              .toLowerCase();
+          aTort += mots.where((m) => !rendu.contains(m.toLowerCase())).length;
+        }
+        final sep = barres ? 'barres' : 'tabulations';
+        print('| $titre | $sep | $valeur | $clairs / 200 | $aTort / 200 |');
+        final total = parValeur.putIfAbsent(valeur, () => [0, 0, 0]);
+        total[0] += clairs;
+        total[1] += aTort;
+        total[2] += 200;
+      }
+    }
+  }
+  print('\nTotal par valeur (noms en clair ; témoins à tort ; sur) :');
+  for (final e in parValeur.entries) {
+    print('- ${e.key} : ${e.value.join(' ; ')}');
+  }
+}
