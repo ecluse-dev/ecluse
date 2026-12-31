@@ -392,11 +392,15 @@ final class EtablissementDetector implements EntityDetector {
   /// Têtes (formes normalisées) qui situent ou décrivent le lieu sans le
   /// nommer : « Pavillon Nord », « Pavillon Central », « Institut Supérieur ».
   static const Set<String> _situeSansNommer = {
-    'nord', 'sud', 'est', 'ouest', 'central', 'centrale', 'bas', 'haut', //
+    'nord', 'sud', 'est', 'ouest', 'central', 'centrale', //
     'neuf', 'ancien', 'nouveau', 'rouge', 'bleu', 'vert', 'jaune', 'blanc',
-    'noir', 'francais', 'superieur', 'thermal', 'mutualiste', 'adulte',
+    'noir', 'francais', 'superieur', 'thermal', 'adulte',
     'adultes', 'enfant', 'enfants', 'adolescent', 'adolescents', 'femmes',
-    'hommes', 'habitat', 'jeunes',
+    'hommes', 'habitat', 'jeunes', //
+    // Équipements et lieux d'un site : « Centre hospitalier Parking payant ».
+    'parking', 'accueil', 'entree', 'sortie', 'hall', 'cafeteria', 'bureau',
+    'secretariat', 'urgences', 'consultation', 'pharmacie', 'batiment', 'pole',
+    'visiteurs', 'personnel', 'arret', 'bus',
   };
 
   /// Adjectifs d'institution (formes normalisées) : « Chirurgical »,

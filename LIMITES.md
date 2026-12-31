@@ -7725,6 +7725,7 @@ Mesure P2-1663 : le nom partait en clair derrière ces quatre types (36 sur 36, 
 capitalisé, avec ou sans article (« FJT Le Clos Joli »), jamais avec « de ». **Restent en clair** : « Institut de X » ; un
 nom fait d'un mot courant sans article, d'une direction ou d'une couleur (« Pavillon Nord », « Pavillon Rouge ») ; un nom
 terminé comme un adjectif (« -ique », « -aire ») ; « unité », « aile », « bâtiment », « secteur » + nom. **Masqué à tort
-possible** : « Pavillon Les Lauréats » et tout mot capitalisé derrière un article qui n'est ni un rôle ni un moment. Quand
+possible** : « Pavillon Les Lauréats » et tout mot capitalisé derrière un article qui n'est ni un rôle ni un moment. Sans « de »,
+tout autre mot courant capitalisé derrière « Centre hospitalier » est pris pour un nom. Quand
 le prénom n'est pas reconnu seul, le type et le nom partent sous un seul jeton d'établissement au lieu d'un jeton de
 personne.
