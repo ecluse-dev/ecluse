@@ -2745,7 +2745,12 @@ final class AdresseDetector implements EntityDetector {
         "(?<nom>[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*)"
         // « La Combe au Loup » (P2-1669). Une civilité n'est pas un mot du lieu.
         '(?:$_h+'
-        '${allonge ? '(?:(?:de|du|des|la|le|les|aux|au)$_h+){0,2}'
+        // Derrière « au », une personne n’entre pas dans le lieu (« au
+        // Docteur X », « au J. X ») : son nom resterait à demi lu.
+        '${allonge ? '(?:(?:de|du|des|la|le|les|aux)$_h+'
+            '|au$_h+(?!(?:Docteur|Professeur|Madame|Monsieur|Mademoiselle'
+            '|DOCTEUR|DR|MME|MADAME|MONSIEUR|Famille)(?![\\wÀ-ÿ])'
+            '|[A-ZÀ-Þ]\\.)){0,2}'
             '(?!(?:Mme|Mlle|MM|Mr|M|Dr|Pr)(?![\\wÀ-ÿ]))' : '(?:(?:de|du|des|la|le|les|aux)$_h+)?'}'
         "[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*){0,3}"
         '|(?:[Bb][âa]t(?:iment|\\.)?|B[ÂA]T(?:IMENT|\\.)?)$_h*[A-Z0-9]{1,2}'

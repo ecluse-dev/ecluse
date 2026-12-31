@@ -53,4 +53,14 @@ void main() {
       expect(Ecluse.restore(r.maskedText, r.mapping), t);
     }
   });
+
+  test('derrière « au », une civilité ou une initiale ne fait pas le lieu',
+      () async {
+    for (final (t, reste) in [
+      ('Adresse : lieu-dit Les Pins au J. Zelgof', ' au J. Zelgof'),
+      ('Adresse : lieu-dit La Combe au Docteur Zelgof', ' au Docteur'),
+    ]) {
+      expect((await Ecluse.redact(t)).maskedText, contains(reste), reason: t);
+    }
+  });
 }
