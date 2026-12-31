@@ -4053,6 +4053,12 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
 
+**Colonne de naissance après une ligne vide (P2-1692).** Une ligne vide au milieu d'une liste (`.xlsx`, `.ods`, `.odt`,
+mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant que
+la ligne porte autant de cellules et, à la même place, une date ou rien. **Masqué à tort possible** : un second tableau sans
+en-tête, de même largeur, avec des dates à la même place ; un second en-tête dont la cellule est vide à cette place, ou porte
+elle-même une date. **Restent en clair** : une suite d'une autre largeur, ou derrière une ligne de texte.
+
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
 téléphone à côté, qui masquait les autres par hasard, 200 sans elle). Depuis P2-1391, « Date de⏎naissance » et
