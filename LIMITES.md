@@ -490,9 +490,9 @@ phase 2 » plus bas désignent des angles morts sans solution prévue à ce jour
 sous-domaines, TLD longs, majuscules, et les obfuscations entre crochets ou
 parenthèses `[at]`, `(at)`, `[arobase]`, `(arobase)` suivies d'un domaine.
 **« @ » entouré de blancs et « [@] » (P2-1672)** : « p.nom @ domaine.fr », « p.nom [@] domaine.fr » et « (@) » sont
-masqués quand l'extension est toute en minuscules ou toute en capitales ; la partie avant le signe et la partie depuis
+masqués quand l'extension est en minuscules, ou quand tout le domaine est en capitales et finit par FR, COM, ORG, NET, EU, INFO, CH, BE ou LU ; la partie avant le signe et la partie depuis
 le signe reçoivent deux jetons distincts. **Restent en clair** : un blanc d'un seul côté (« p.nom @domaine.fr »), plus
-de trois blancs, une extension à majuscule initiale (« @ Exemple.Fr »), une adresse coupée par une fin de ligne autour
+de trois blancs, une extension à majuscule initiale (« @ Exemple.Fr ») ou en capitales derrière un domaine en minuscules, une adresse coupée par une fin de ligne autour
 du signe, et, devant le signe, les mots d'un nom que la détection des noms ne lit pas. **Masqué à tort** : un « @ »
 qui n'est pas une adresse, suivi d'un mot à point (« Merci @ tous.bien »).
 

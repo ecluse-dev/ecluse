@@ -64,13 +64,16 @@ final class EmailDetector implements EntityDetector {
 
   /// « p.nom @ domaine.fr » (des blancs **des deux côtés**) et « p.nom [@]
   /// domaine.fr » (P2-1672), lus à part de [_at] : les lectures d'avant ne
-  /// changent pas. L'extension est tout en minuscules ou tout en capitales :
-  /// « Réunion @ B.Martin » n'est pas une adresse. Le groupe 1 va du signe à
-  /// la fin.
+  /// changent pas. L'extension est en minuscules, ou bien tout le domaine est
+  /// en capitales et l'extension est d'une liste fermée : « Réunion @ B.Martin »
+  /// n'est pas une adresse, et « @ salle.DURAND Paul » laisse le patronyme au
+  /// détecteur de noms, qui seul l'apprend au dossier. Le groupe 1 va du signe
+  /// à la fin.
   static final RegExp _espacee = RegExp(
     '$_blanc*((?:(?<=$_blanc)@(?=$_blanc)'
     '|[\\[(]$_blanc*@$_blanc*[\\])])'
-    '$_blanc{0,3}(?:$_label\\.)+(?:[a-z]{2,}|[A-Z]{2,}))'
+    '$_blanc{0,3}(?:(?:$_label\\.)+[a-z]{2,}'
+    '|(?:[A-Z0-9_-]+\\.)+(?:FR|COM|ORG|NET|EU|INFO|CH|BE|LU)))'
     r'(?![\p{L}\p{N}-])',
     unicode: true,
   );

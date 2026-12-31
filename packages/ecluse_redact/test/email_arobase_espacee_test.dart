@@ -64,4 +64,22 @@ void main() {
       test(texte, () async => expect(await courriels(texte), isEmpty));
     }
   });
+
+  // Sonde de #2360 : « .DURAND » pris pour une extension retirait le patronyme
+  // au détecteur de noms, et le dossier ne l'apprenait plus.
+  group('un patronyme collé par un point reste appris du dossier', () {
+    for (final (premiere, seconde, nom) in [
+      ('Réunion @ salle.DURAND Paul', 'Voir avec DURAND ce soir.', 'DURAND'),
+      ('p.zelgof @ exemple.fr.DURAND Paul', 'Repas : DURAND mange.', 'DURAND'),
+      ('Rdv [@] accueil.QUORVAUX Lucien', 'Quorvaux est calme.', 'Quorvaux'),
+      ('Point @ 14h.DURAND Paul absent', 'DURAND dort.', 'DURAND'),
+    ]) {
+      test(premiere, () async {
+        final dossier = Dossier();
+        await Ecluse.redact(premiere, dossier: dossier);
+        final r = await Ecluse.redact(seconde, dossier: dossier);
+        expect(r.maskedText, isNot(contains(nom)));
+      });
+    }
+  });
 }
