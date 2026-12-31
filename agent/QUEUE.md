@@ -1766,7 +1766,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1699 | code | « Présents : ZELGOF J, QUORVAUX M » : la liste de présence, nom puis initiale (mesure P2-1648) | P2-1697 | abandonnée (décision 393) |
 | P2-1700 | mesure | Page de la démo : chaque mot affiché, écran par écran, face au § 6 de la spec P2-1615 | - | à faire |
 | P2-1701 | mesure | Noms à particule (« de », « du », « Le », « van », « El ») : où partent-ils en clair, forme par forme | - | PR ouverte |
-| P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | à faire |
+| P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | PR ouverte |
 | P2-1703 | mesure | Nom dans un tableau sans en-tête de personne | - | à faire |
 | P2-1704 | mesure | Rejouer le sixième corpus à l’aveugle (P2-1643) sur la tête de `main` | - | PR ouverte |
 | P2-1705 | mesure | Derrière « Rôle : J. Mot NOM », le patronyme repris plus loin | - | à faire |
