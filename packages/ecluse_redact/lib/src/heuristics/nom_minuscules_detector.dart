@@ -468,6 +468,24 @@ final class NomMinusculesDetector implements EntityDetector {
     'respirer', 'tousser', 'vomir', 'hurler', 'frapper', 'pleurer', //
   };
 
+  /// P2-1698 : « 8⇥ZELGOF M⇥RAS » : la « M » est l'initiale du prénom et la
+  /// cellule suivante une mention. Les trois conditions sont exigées, pour ne
+  /// jamais rendre lisible un nom : un mot en capitales devant la « M » dans sa
+  /// cellule, une tabulation derrière elle, et une cellule faite d'une seule
+  /// mention de cette liste fermée.
+  static final RegExp _capitalesDevant =
+      RegExp(r'\p{Lu}{2,}[ \u00A0\u202F]+$', unicode: true);
+  static final RegExp _mentionSeule =
+      RegExp(r'[ \u00A0\u202F]*\t[ \t\u00A0\u202F]*'
+          r'(?:RAS|Ras|ras|OK|Ok|ok|NC|Néant|NÉANT|néant)'
+          r'[ \u00A0\u202F.]*(?=$|[\t\r\n])');
+
+  static bool _initialeAvantUneMention(String original, RegExpMatch m) =>
+      original.substring(m.start, m.end) == 'M' &&
+      _mentionSeule.matchAsPrefix(original, m.end) != null &&
+      _capitalesDevant.hasMatch(
+          original.substring(m.start < 40 ? 0 : m.start - 40, m.start));
+
   static bool _infinitif(String mot) =>
       _infinitifs.contains(_plie(mot)) ||
       (mot.endsWith('r') && estVerbeConjugue(mot.substring(0, mot.length - 1)));
@@ -1908,7 +1926,9 @@ final class NomMinusculesDetector implements EntityDetector {
       // La lecture d'avant, puis celle derrière une particule (P2-1145) : le
       // masque va jusqu'à la plus longue des deux, jamais moins loin qu'avant.
       int? direct, parParticule;
-      if (!colleAChiffre && _civilites.contains(mot)) {
+      if (!colleAChiffre &&
+          _civilites.contains(mot) &&
+          !_initialeAvantUneMention(original, mots[i])) {
         if (contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
             !_outil(mots[i + 1].group(0)!) &&
             titreAdmis(i)) {

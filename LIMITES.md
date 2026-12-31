@@ -4306,6 +4306,10 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   élidées (« d' »), une personne masquée sous « Nom Prénom » seulement.
   **Masqués à tort** : le même mot à majuscule derrière la même particule
   (« LA ROCHE est glissante » après « Mme La Roche »).
+- **« ZELGOF M⇥RAS »** (P2-1698) : une « M » précédée d'un mot en capitales et suivie, après une
+  tabulation, de la seule mention « RAS », « OK », « NC » ou « Néant » est lue comme une initiale.
+  **Reste masqué à tort** : la même « M » devant une autre mention. **Le patronyme devant la
+  « M »** reste en clair comme avant.
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
