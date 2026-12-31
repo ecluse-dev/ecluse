@@ -50,7 +50,7 @@ console.log(JSON.stringify(passagesDuMot(a, 'Quorvaux').length));
   });
 
   test('l\'aperçu prend le focus, et le champ est vidé à la fermeture', () {
-    expect(html, contains('<h2 id="apercu-titre" tabindex="-1">'));
+    expect(html, contains('<h3 id="apercu-titre" tabindex="-1">'));
     expect(fonction('ouvrirApercu'),
         contains("getElementById('apercu-titre').focus()"));
     expect(fonction('fermerApercu'), contains("'mot-masquer').value = ''"));
