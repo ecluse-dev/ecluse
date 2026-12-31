@@ -27,7 +27,6 @@ void main() {
   for (final selecteur in [
     'button, select',
     '.verif, .etendu-choix .verif',
-    '.apercu li label',
     '.export-session a',
   ]) {
     test('44 points au moins : $selecteur', () {

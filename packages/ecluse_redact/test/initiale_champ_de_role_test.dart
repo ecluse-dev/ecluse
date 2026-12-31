@@ -67,6 +67,90 @@ void main() {
     }
   });
 
+  test('prénom pris pour le patronyme : le nom repris seul reste masqué',
+      () async {
+    // Régression de P2-1608 (sonde de #2264) : « J. France » lu d'un bloc
+    // faisait perdre le patronyme qui suit. « Avril » n'y est pas : ce nom
+    // repartait déjà en clair avant P2-1608.
+    const premiers = [
+      'France', 'Saint', 'Sainte', 'Nancy', 'Olive', 'Ange', 'Aimé', //
+      'Parfait', 'Modeste', 'Désiré', 'Juste', 'Prudence', 'Soleil',
+      'Toussaint', 'Reine', 'Merveille', 'Fortuné', 'Paris', 'Perle', 'Lune',
+      'Ciel', 'Grâce', 'Espérance', 'Fidèle', 'Martin', 'Jean',
+    ];
+    final fuites = <String>[];
+    for (final premier in premiers) {
+      for (final champ in ['Patient : J.', 'Assuré : A.', 'Agent : J.']) {
+        for (final nom in ['QUORVAUX', 'Zeltrozel']) {
+          final texte = '$champ $premier $nom\n$nom revient.';
+          final m = await _masque(texte);
+          if (_enClair(m, nom)) fuites.add('$texte => $m');
+        }
+      }
+    }
+    for (final premier in premiers) {
+      final texte = 'Patient : J. de $premier QUORVAUX\nQUORVAUX revient.';
+      final m = await _masque(texte);
+      if (_enClair(m, 'QUORVAUX')) fuites.add('$texte => $m');
+    }
+    expect(fuites, isEmpty);
+  });
+
+  test('dossier : le patronyme repris dans la pièce suivante reste masqué',
+      () async {
+    // Prénoms de la liste écrite à la main : derrière « France » ou « Saint »,
+    // le patronyme repartait déjà en clair dans la pièce suivante avant P2-1608.
+    for (final premier in ['Martin', 'Jean']) {
+      final dossier = Dossier();
+      await Ecluse.redact('Patient : J. $premier QUORVAUX', dossier: dossier);
+      final suite = await Ecluse.redact(
+          'Il ne faut pas la lever. Quorvaux dort.',
+          dossier: dossier);
+      expect(_enClair(suite.maskedText, 'Quorvaux'), isFalse, reason: premier);
+      dossier.fermer();
+    }
+  });
+
+  test('P2-1624 : trente autres rôles, deux-points exigé', () async {
+    const autres = [
+      'Personne de confiance', 'Personne à prévenir', 'Médecin traitant', //
+      'Médecin coordonnateur', 'Représentant légal', 'Aidant', 'Proche aidant',
+      'Conjoint', 'Conjointe', 'Enfant', 'Père', 'Mère', 'Candidat',
+      'Candidate',
+      'Agent', 'Stagiaire', 'Intérimaire', 'Employeur', 'Élève', 'Bénévole',
+      'Adhérent', 'Client', 'Avocat', 'Notaire', 'Infirmière référente',
+      'Aide-soignante', 'Assistante sociale', 'Chef de service',
+      'Accompagnant', 'Défunt',
+    ];
+    final fuites = <String>[];
+    for (var i = 0; i < autres.length; i++) {
+      final nom = _noms[i % _noms.length];
+      final texte = '${autres[i]} : J. $nom';
+      if (_enClair(await _masque(texte), nom)) fuites.add(texte);
+    }
+    expect(fuites, isEmpty);
+  });
+
+  test('P2-1624 : mention de formulaire derrière un nouveau rôle, lisible',
+      () async {
+    for (final mention in [
+      'N. Néant', 'N. Connu', 'R. Actif', 'A. Domicile', 'S. Objet', //
+      'A. Définir', 'E. Cours', 'P. Voir', 'A. Préciser',
+    ]) {
+      for (final role in ['Agent', 'Conjoint', 'Médecin traitant']) {
+        final texte = '$role : $mention';
+        expect(await _masque(texte), texte);
+      }
+    }
+  });
+
+  test('P2-1624 : derrière les rôles de P2-1608, ces mots restent masqués',
+      () async {
+    for (final nom in ['Connu', 'Actif', 'Voir']) {
+      expect(_enClair(await _masque('Patient : J. $nom'), nom), isFalse);
+    }
+  });
+
   test('au fil d\'une phrase, sans champ : inchangé', () async {
     const texte = 'Le patient : J. Zeltrozel';
     expect(await _masque(texte), texte);

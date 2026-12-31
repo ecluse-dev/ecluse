@@ -109,14 +109,22 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
   absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
-- **« Patient : J. Nom » (P2-1608)** : masqué en tête de ligne ou de puce, deux-points exigé, derrière un rôle de la
+- **« Patient : J. Nom » (P2-1608, P2-1624)** : masqué en tête de ligne ou de puce, deux-points exigé, derrière un rôle de la
   personne d'une liste fermée (patient, résident, usager, salarié, assuré, allocataire, bénéficiaire, demandeur,
   défendeur, intimé, requérant, appelant, prévenu, plaignant, victime, témoin, bailleur, locataire, héritier,
-  créancier, débiteur, tuteur, curateur, mandataire). **Restent comme avant** : un autre rôle, le champ au milieu
-  d'une phrase, sans deux-points, en cellule de tableau, et un texte écrit en majuscules ou en minuscules (lu par
-  d'autres règles). Derrière ces champs, un germe ou un virus d'une liste fermée reste lisible (« E. Coli »,
-  « A. Grippe ») : une personne qui porterait ce nom n'est pas masquée par cette règle. **Masqué à tort** : un autre
-  mot à majuscule derrière l'initiale (« Patient : A. Diabétique »).
+  créancier, débiteur, tuteur, curateur, mandataire) et, depuis P2-1624, derrière trente autres : personne de confiance,
+  personne à prévenir, médecin traitant ou coordonnateur, représentant légal, (proche) aidant, conjoint(e), enfant,
+  père, mère, candidat(e), agent, stagiaire, intérimaire, employeur, élève, bénévole, adhérent, client, avocat,
+  notaire, infirmière référente, aide-soignante, assistante sociale, chef de service, accompagnant, défunt. Seules les
+  formes écrites ici sont lues (« Aidante », « Cliente », « Aide-soignant » ne le sont pas). **Restent comme avant** : un
+  autre rôle, le champ au milieu d'une phrase, sans deux-points, derrière une tabulation, un point-virgule ou en cellule
+  de tableau, et un texte écrit en majuscules ou en minuscules (lu par d'autres règles). Quand le mot derrière
+  l'initiale est le prénom d'un nom complet (« Patient : J. France QUORVAUX »), la règle s'abstient : le nom est lu par
+  les détecteurs de noms et l'initiale reste lisible. Derrière ces champs, un germe ou un virus d'une liste fermée
+  reste lisible (« E. Coli », « A. Grippe ») : une personne qui porterait ce nom n'est pas masquée par cette règle ;
+  derrière les trente rôles de P2-1624, de même « Néant », « Connu », « Actif », « Domicile », « Objet », « Définir »,
+  « Cours », « Voir », « Idem », « Préciser ». **Masqué à tort** : un autre mot à majuscule derrière l'initiale
+  (« Patient : A. Diabétique », « Agent : B. Retraité »).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
@@ -677,8 +685,14 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 - **BIC** (P2-1008) : masqué (`[IDENTIFIANT_n]`) derrière « BIC », « SWIFT » ou
   « code banque international », ou à côté d'un IBAN du même pays. Un BIC n'a pas
   de clé de contrôle et a la forme d'un mot en capitales : seul dans une phrase,
-  écrit en minuscules, ou dans une colonne de tableau sans libellé sur sa ligne,
-  il reste en clair.
+  ou dans une colonne de tableau sans libellé sur sa ligne, il reste en clair.
+  **En minuscules** (P2-1637), il est lu derrière son libellé, d'un bloc
+  seulement. **Restent en clair** : écrit par groupes (« zzza fr pp »), en casse
+  mêlée, à côté d'un IBAN sans libellé, ou d'un pays autre que la France au fil
+  d'une phrase sans deux-points, « est » ni « n° ». **Masqués à tort** : un mot
+  de huit ou onze lettres sans accent qui porte un code pays en cinquième et
+  sixième position, derrière « BIC » ou « SWIFT », hors d'une courte liste
+  (« manquant », « bancaire », « transmis », « virement »…).
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
   la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;
@@ -4287,6 +4301,16 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   comme un prénom et un nom. **Reste en clair** : une personne prénommée Son et
   nommée ainsi, écrite sans civilité (« M. Son Compte » reste masqué).
   « Son IBAN », « Son Code » sont encore pris pour des noms.
+- **Particule + Nom d'une personne déjà masquée** (P2-1639) : « de la Tour a
+  mal dormi » ou « DE LA TOUR » après « Mme Jeanne de la Tour » est masqué
+  (de, du, de la, des, le, la, van, von, ben, el ; même texte et `Dossier`).
+  Mesure (`bench/mesure_particules_minuscules.dart`, chemin `dossier`) : 163 à
+  180 noms sur 200 en clair avant pour de, du, de la, des, ben ; 0 après ;
+  témoins inchangés (28 sur 200). **Restent en clair** : le nom écrit en
+  minuscules après la particule, le nom sans sa particule, les particules
+  élidées (« d' »), une personne masquée sous « Nom Prénom » seulement.
+  **Masqués à tort** : le même mot à majuscule derrière la même particule
+  (« LA ROCHE est glissante » après « Mme La Roche »).
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
@@ -5258,10 +5282,20 @@ l'application déclenche en la fournissant :
   21 novembre). Mesure : 265 phrases de leurres, chacune seule dans son dossier,
   sont masquées à tort 265 fois quand la liste contient le mot, 0 fois sinon.
   Aucun budget de faux positifs ne tient pour un mot courant fourni comme nom.
-- **Les minuscules ne sont pas amorcées.** La liste n'entre pas dans
-  `NomMinusculesDetector` : « le marchand est venu » reste en clair. Un patronyme
-  seul écrit en minuscules (texte tout en minuscules) n'est donc pas rattrapé par
-  la liste seule.
+- **La liste amorce aussi les minuscules (P2-1606, décision 375).** « vu
+  verdier » est masqué. **Coût accepté** : le mot ordinaire homonyme d'un nom de
+  la liste est masqué partout (« un petit effort » quand la liste contient
+  « Petit »). Mesuré par `Ecluse.redact` avec un dossier neuf par texte : sur les
+  200 phrases sans personne de P2-1553 où le mot n'est écrit qu'en minuscules,
+  les 156 sont touchées quand la liste contient le patronyme qui est aussi ce mot
+  (1 sur 156 avant). Sans liste, la sortie ne change pas.
+  Dans une signature en minuscules après « cordialement », si un des deux mots
+  vient de la liste, les deux sont masqués ; sinon la signature se lit comme
+  sans liste. Le sas de la démo n'est
+  pas concerné : les noms qu'il a appris sont aussi déclarés « déjà masqués »
+  (`ajouterNomsDejaMasques`), et un nom déclaré ainsi garde sa règle de reprise
+  (P2-1279), même s'il figure dans la liste. De même, un prénom
+  qui s'écrit comme un sigle clinique (« Eva ») n'amorce pas les minuscules.
 - **Comparaison mot à mot, sur les formes écrites dans la liste.** Un nom à
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par
@@ -7337,6 +7371,19 @@ chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à ma
 indice (« Ch 3 Siphon bouché » sort `Ch 3 [NOM_1] bouché` ; « Ch 34 Pyrexie » n'est plus masqué, rejoué le 26 décembre 2026) ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
 
+**Nom derrière une heure de relève (P2-1610).** « relève 21h : Zelgof dort », « 16h Zelgof fébrile » : le nom est masqué si
+l'heure suit « relève » ou ouvre la ligne (puce admise, ou après un point) et si un mot le suit que la chambre reconnaît
+(verbe, état, participe, « RAS »). **Restent en clair** : « 16h Zelgof » seul, « 16h Zelgof : » suivi d'autre chose, les suites
+« chute », « douleur », « à revoir » (83 et 70 sur 200 dans la mesure P2-1601, 184 et 139 avant), une heure au milieu d'une
+phrase (« De 8h à 16h Zelgof dort »), une ligne tout en minuscules, et les suites qui disent le sort d'un évènement
+(« annulé », « reporté », « présent », « a lieu »), même quand le mot est un nom. **Masqué à tort** : un mot d'agenda absent
+des listes du soin devant un verbe ou un participe d'un autre sens (« 14h Scrabble continue » sort `14h [NOM_1] continue`).
+
+**« chute », « douleur », « à revoir » derrière la chambre (P2-1611).** « Ch 6 Zelgof chute » est masqué (mesure P2-1601 :
+83 et 70 noms sur 200 en clair avant, 0 et 9 après). **Masqué à tort** : un mot à majuscule absent des listes du soin,
+devant ces suites (« Ch 3 Barrière à revoir ») ; sur 50 mots de matériel, de soin et de médicaments écrits avant la règle,
+16 le sont, les mêmes que `main` masque devant « dort ».
+
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
 un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
@@ -7638,3 +7685,10 @@ corrections à partir de la ligne seule ont été refusées : elles découvraien
 cinquième, plus étroite (`agent/specs/P2-1599.md` : 3 codes masqués au lieu de 361), laisserait lisible une personne
 nommée « Matin » sous un en-tête de jour : le mainteneur l'a écartée le 28 décembre 2026. En attendant : « Prénom
 Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
+
+## Lettres de jours en tête d'un planning (P2-1598)
+
+« L Ma Me J V S D », les sept lettres entières et dans l'ordre, séparées par des espaces ou des tabulations, reste
+lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
+initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
+« Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
