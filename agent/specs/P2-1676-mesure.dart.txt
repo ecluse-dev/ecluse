@@ -1,0 +1,162 @@
+// P2-1676 : « Nom : … » en tête de ligne d'une liste, règle candidate simulée
+// sur la sortie de `Ecluse.redact` (aucun code de production). Listes et
+// témoins versés avant la première exécution. Données inventées ; graine 1676.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1676-mesure.dart.txt /tmp/p2-1676.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1676.dart [--detail]
+import 'dart:math';
+
+import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const repandus =
+    'Loiseau Lefèvre Moreau Fournier Girard Bonnet Dupont Lambert Fontaine '
+    'Rousseau Muller Faure Mercier Blanchard Guérin Boyer Garnier Chevalier '
+    'Legrand Gauthier Perrin Robin Clément Morin Nicolas Henry Roussel Mathieu '
+    'Gautier Masson Marchand Duval Denis Dumont Lemaire Gomez Lebon Marchetti';
+const prenoms = 'Julie Karim Nathalie Sofiane Camille Mehdi Thomas Manon';
+
+const titres = [
+  'Éléments variables paie :',
+  'Point du jour :',
+  'Retours à traiter :',
+  'Suivi de la semaine :',
+];
+const suites = [
+  '7 h supplémentaires',
+  'absence non justifiée',
+  'arrêt prolongé',
+  'prime de nuit à verser',
+  'solde de congés à vérifier',
+  'demande de formation',
+  'rendez-vous confirmé',
+  'à rappeler',
+];
+const rubriques =
+    'Primes Gants Objet Lieu Date Horaire Matériel Commande Stock Budget '
+    'Transport Repas Ménage Linge Sécurité Animation Formation Congés Divers '
+    'Urgent Action Décision Remarque Total Entretien Cuisine Parking Chauffage '
+    'Informatique Pharmacie Courrier Réunion';
+// Rubriques ambiguës : mots qui sont aussi des prénoms ou des patronymes.
+const ambigus =
+    'Rose Pierre Olive Marine Claire Aurore Victoire France Constant Prune '
+    'Iris Florence Petit Blanc Martin Roux';
+
+String invente(Random r) {
+  const a = ['Quor', 'Zel', 'Bro', 'Dra', 'Mal', 'Tav', 'Vern', 'Gri', 'Pol'];
+  const b = ['va', 'bi', 'ou', 'en', 'ti', 'ar', 'i', 'o'];
+  const c = ['vaux', 'gof', 'lard', 'mbert', 'nel', 'rek', 'dy', 'zat'];
+  return a[r.nextInt(a.length)] + b[r.nextInt(b.length)] + c[r.nextInt(c.length)];
+}
+
+class Liste {
+  Liste(this.famille, this.texte, this.cibles);
+  final String famille, texte;
+  final List<String> cibles;
+}
+
+List<Liste> corpus() {
+  final r = Random(1676);
+  final rep = repandus.split(' '), pre = prenoms.split(' ');
+  String un(List<String> l) => l[r.nextInt(l.length)];
+  String liste(int i, List<String> tetes) => [
+        titres[i % 4],
+        for (final t in tetes) '$t : ${un(suites)}',
+      ].join('\n');
+  final sortie = <Liste>[];
+  for (var i = 0; i < 100; i++) {
+    final noms = [
+      for (var k = 0; k < 4; k++) i < 50 ? un(rep) : invente(r),
+    ];
+    // Un tiers sans prénom, un tiers avec un, un tiers avec deux.
+    if (i % 3 >= 1) noms[1] = un(pre);
+    if (i % 3 == 2) noms[2] = un(pre);
+    sortie.add(Liste(
+        ['sans prénom', 'avec 1 prénom', 'avec 2 prénoms'][i % 3],
+        liste(i, noms),
+        noms));
+  }
+  final rub = rubriques.split(' '), amb = ambigus.split(' ');
+  for (var i = 0; i < 100; i++) {
+    final source = i < 70 ? rub : amb;
+    final pris = (List.of(source)..shuffle(r)).take(4).toList();
+    sortie.add(Liste(
+        i < 70 ? 'rubriques' : 'rubriques ambiguës', liste(i, pris), const []));
+  }
+  return sortie;
+}
+
+final tete = RegExp(r'^(\p{Lu}[\p{L}’-]+) :', multiLine: true, unicode: true);
+
+/// Règle candidate : si [seuil] lignes « Mot : … » au moins portent en tête un
+/// nom déjà masqué, masquer la tête des autres. [seuil] 0 : toutes les têtes
+/// d'un bloc de deux lignes au moins.
+List<(int, int)> regle(String t, RedactResult r, int seuil) {
+  // La première ligne est un titre : elle ne commence jamais par « Mot : ».
+  final mots = [
+    for (final m in tete.allMatches(t)) (m.start, m.start + m[1]!.length),
+  ];
+  if (mots.length < 2) return const [];
+  bool masque((int, int) s) => r.entities.any(
+      (x) => x.type == EntityType.nom && x.start < s.$2 && s.$1 < x.end);
+  if (mots.where(masque).length < seuil) return const [];
+  return mots.where((s) => !masque(s)).toList();
+}
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final listes = corpus();
+  final sorties = [for (final l in listes) await Ecluse.redact(l.texte)];
+  const variantes = {
+    'sans règle': 99,
+    'A : toutes les têtes (deux au moins)': 0,
+    'B : une tête déjà masquée': 1,
+    'C : deux têtes déjà masquées': 2,
+  };
+  for (final v in variantes.entries) {
+    final clair = <String, int>{}, total = <String, int>{};
+    final textes = <String, int>{}, mots = <String, int>{};
+    var premier = 0;
+    for (var i = 0; i < listes.length; i++) {
+      final l = listes[i];
+      final ajouts = regle(l.texte, sorties[i], v.value);
+      total[l.famille] =
+          (total[l.famille] ?? 0) + (l.cibles.isEmpty ? 1 : l.cibles.length);
+      if (l.cibles.isEmpty) {
+        if (ajouts.isNotEmpty) {
+          textes[l.famille] = (textes[l.famille] ?? 0) + 1;
+          mots[l.famille] = (mots[l.famille] ?? 0) + ajouts.length;
+          if (detail) print('TORT ${v.key} | ${l.texte.replaceAll('\n', '⏎')}');
+        }
+        continue;
+      }
+      var depuis = 0;
+      for (var k = 0; k < l.cibles.length; k++) {
+        final d = l.texte.indexOf('\n${l.cibles[k]} :', depuis) + 1;
+        final f = d + l.cibles[k].length;
+        depuis = f;
+        final couvert =
+            sorties[i].entities.any((x) => x.start <= d && f <= x.end) ||
+                ajouts.any((a) => a.$1 <= d && f <= a.$2);
+        if (!couvert) {
+          clair[l.famille] = (clair[l.famille] ?? 0) + 1;
+          if (k == 0) premier++;
+        }
+      }
+    }
+    print('\n== ${v.key}');
+    for (final f in total.keys) {
+      print(f.startsWith('rubriques')
+          ? '$f : listes touchées par la règle ${textes[f] ?? 0} / ${total[f]} '
+              '(${mots[f] ?? 0} mots)'
+          : '$f : noms en clair ${clair[f] ?? 0} / ${total[f]}');
+    }
+    print('première ligne en clair : $premier / 100');
+  }
+  var deja = 0;
+  for (var i = 100; i < listes.length; i++) {
+    if (sorties[i].entities.isNotEmpty) deja++;
+  }
+  print('\nlistes sans personne déjà touchées par `main` : $deja / 100');
+}

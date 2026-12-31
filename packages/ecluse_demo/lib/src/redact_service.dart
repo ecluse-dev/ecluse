@@ -668,7 +668,8 @@ final class RedactService {
     if (e == null) throw const ApercuException(_apercuInconnu);
     _verifieDecision(e.proposition, decision);
     if (reference == null) return null;
-    return e.dossier.demande(OrdreRisque(decision, ajoutsConsigne));
+    return e.dossier.demande(OrdreRisque(_completee(decision, e.proposition),
+        ajoutsSansRemplacer(ajoutsConsigne, e.consigne)));
   }
 
   /// Ce que [decision] laisserait en clair chez le tiers : types et nombres
@@ -712,6 +713,10 @@ final class RedactService {
     }
   }
 
+  DecisionApercu _completee(DecisionApercu d, VueProposition p) =>
+      DecisionApercu(
+          refusees: d.refusees, ajouts: ajoutsSansRemplacer(d.ajouts, p));
+
   /// Second temps : masque selon [decision], appelle le LLM, restaure.
   ///
   /// Usage unique : l'aperçu est retiré du magasin dès l'entrée, et son
@@ -747,7 +752,8 @@ final class RedactService {
       // compte, jamais la valeur) écrite avant le masquage (P2-679) : une
       // valeur laissée en clair par l'utilisateur ne doit pas manquer au
       // dossier de preuve.
-      final redacted = await fil.demande(OrdreApplique(decision, text),
+      final redacted = await fil.demande(
+          OrdreApplique(_completee(decision, e.proposition), text),
           journal: audit?.journal);
       // Écrit après le masquage réussi (le journal de `Apercu.applique` ne
       // porte que les refus) : les comptes sont ceux des entités réellement
@@ -756,7 +762,8 @@ final class RedactService {
           moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
       return await _suite(
           fil, text, instruction, redacted, llm, e.proposition.etendu,
-          ajoutsConsigne: ajoutsConsigne, finAnalyse: () => _engage(analyse));
+          ajoutsConsigne: ajoutsSansRemplacer(ajoutsConsigne, e.consigne),
+          finAnalyse: () => _engage(analyse));
     } catch (_) {
       if (analyse.annulee) await _annulee();
       rethrow;
@@ -765,4 +772,57 @@ final class RedactService {
       fil.fermer();
     }
   }
+}
+
+/// Une lettre ou un chiffre : un reste d'ajout sans l'un ni l'autre
+/// (ponctuation, blancs) n'identifie personne.
+final _porteur = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Les [ajouts], sans ce que [vue] détecte déjà (P2-1678).
+///
+/// `Apercu.applique` remplace par l'ajout les détections qu'il recouvre : un
+/// « M. Tassvaux absent » ajouté comme adresse faisait perdre le nom, qui
+/// repartait en clair dans la consigne. Ici la détection reste, et seul le
+/// reste du passage désigné est ajouté, morceau par morceau.
+///
+/// Laissés tels quels, pour que le composant les refuse comme avant : les
+/// ajouts hors du texte ou de type secret, ceux qui recouvrent un secret, et
+/// tous quand deux d'entre eux se chevauchent. Un chevauchement partiel avec
+/// une détection reste aussi un refus.
+List<AjoutManuel> ajoutsSansRemplacer(
+  List<AjoutManuel> ajouts,
+  VueProposition vue,
+) {
+  final tries = [...ajouts]..sort((a, b) => a.start.compareTo(b.start));
+  for (var i = 1; i < tries.length; i++) {
+    if (tries[i].start < tries[i - 1].end) return ajouts;
+  }
+  final sortie = <AjoutManuel>[];
+  for (final a in ajouts) {
+    final couvertes = [
+      for (final e in vue.entites)
+        if (a.start <= e.start && e.end <= a.end) e,
+    ]..sort((x, y) => x.start.compareTo(y.start));
+    if (a.start < 0 ||
+        a.end > vue.texte.length ||
+        a.type == EntityType.secret ||
+        couvertes.isEmpty ||
+        couvertes.any((e) => e.type == EntityType.secret)) {
+      sortie.add(a);
+      continue;
+    }
+    void ajoute(int debut, int fin) {
+      if (debut < fin && _porteur.hasMatch(vue.texte.substring(debut, fin))) {
+        sortie.add(AjoutManuel(debut, fin, a.type));
+      }
+    }
+
+    var curseur = a.start;
+    for (final e in couvertes) {
+      ajoute(curseur, e.start);
+      if (e.end > curseur) curseur = e.end;
+    }
+    ajoute(curseur, a.end);
+  }
+  return sortie;
 }

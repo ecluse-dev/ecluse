@@ -82,8 +82,9 @@ console.log(JSON.stringify({ tableur: classes.has('tableur'), tab: el.style.tabS
 
   test('sous le panneau 2 : le suffixe d\'un jeton n\'est pas une personne',
       () {
-    final panneau = html.substring(
-        html.indexOf('id="panel-masked"'), html.indexOf('id="reglages-titre"'));
+    // P2-1621 : le panneau 2 est dans la section « Pour les développeurs ».
+    final debut = html.indexOf('id="panel-masked"');
+    final panneau = html.substring(debut, html.indexOf('</section>', debut));
     expect(panneau, contains('compteur par type'));
     expect(panneau, contains('pas un numéro de personne'));
   });

@@ -142,6 +142,14 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Ce qui peut suivre la valeur de [_connexion] : la fin du texte ou de la
+  /// ligne, une cellule, ou une ponctuation qui n'ouvre pas la suite du mot
+  /// (« marie.d'almeida » n'est pas coupé à « marie.d »).
+  static final RegExp _finDeChamp = RegExp(
+    '[ \\u00A0\\u202F]*'
+    r'(?=$|[\r\n\t\u001F.,;!?()\[\]{}&<>|"»«]|[\x27’](?![A-Za-zÀ-ÿ]))',
+  );
+
   /// Mots qui ne sont pas au vocabulaire courant (patronymes à l'Insee, mots
   /// trop courts) et qui, derrière ces libellés, ne désignent personne.
   static final Set<String> _pasUnIdentifiant = {
@@ -1998,6 +2006,10 @@ final class IdentifiantDetector implements EntityDetector {
     }
     for (final match in _connexion.allMatches(text)) {
       final brute = match.group(1)!;
+      // La valeur doit clore son champ. Suivie d'un autre mot, c'est le début
+      // d'un nom (« Utilisateur : Yann LE GALL ») ou d'un libellé (« Nom : ») :
+      // une entité posée là empêchait le détecteur de noms de prendre la suite.
+      if (_finDeChamp.matchAsPrefix(text, match.end) == null) continue;
       final valeur = brute.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
       if (valeur.length < 3 || !_ressembleAUnLogin(valeur)) continue;
       final debut = match.end - brute.length;

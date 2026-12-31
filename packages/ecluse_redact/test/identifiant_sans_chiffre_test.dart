@@ -53,4 +53,35 @@ void main() {
       test(texte, () async => expect(await masque(texte), texte));
     }
   });
+
+  // Sonde de #2358 : une entité posée sur le premier mot empêchait le détecteur
+  // de noms de prendre la suite (« [NOM_1] GALL »).
+  group('la valeur suivie d’un mot laisse le nom au détecteur de noms', () {
+    for (final libelle in [
+      'Utilisateur : ',
+      'Identifiant : ',
+      'Identifiant de connexion : ',
+      'user=',
+      'Son login est ',
+    ]) {
+      for (final nom in [
+        'Yann LE GALL',
+        'Anne DA SILVA',
+        'Yann DE LA FONTAINE',
+        'Jean-pierre VAN DER BERG',
+        'Yann\u00A0LE\u00A0GALL',
+      ]) {
+        test('$libelle$nom', () async {
+          final sortie = await masque('$libelle$nom');
+          for (final mot in ['GALL', 'SILVA', 'FONTAINE', 'BERG']) {
+            expect(sortie, isNot(contains(mot)));
+          }
+        });
+      }
+    }
+  });
+
+  test('un libellé qui suit n’est pas un identifiant', () async {
+    expect(await masque('Utilisateur : Nom : Zelgof'), contains(': Nom :'));
+  });
 }

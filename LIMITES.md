@@ -628,7 +628,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   **Restent en clair** : sans séparateur (« login zelgof », « identifiant
   zelgof ») hors des formes déjà lues, au pluriel (« Utilisateurs : »),
   derrière « compte : » seul, à la ligne suivante, et un identifiant qui est un
-  mot courant sans point ni chiffre (« Utilisateur : petit » peut l'être). Le
+  mot courant sans point ni chiffre (« Utilisateur : petit » peut l'être), et
+  une valeur suivie d'un autre mot sur la même ligne (« Utilisateur : ntisserel
+  Service : USLD ») : ce mot peut être la fin d'un nom. Le
   nom repris plus loin n'est pas rattaché à l'identifiant. **Masqué à tort** : un
   mot absent du vocabulaire courant derrière ces libellés (un logiciel, un rôle
   abrégé, « user = request.user » dans du code) ; il se restaure.
