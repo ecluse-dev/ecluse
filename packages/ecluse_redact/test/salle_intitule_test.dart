@@ -33,4 +33,21 @@ void main() {
     expect(
         await masque('Prénom\tNom\nSalle\tZelgof'), isNot(contains('Zelgof')));
   });
+
+  // Cas de la sonde de #2364 : « Salle » est le nom d'une personne.
+  test('« Salle » rattaché à une personne reste masqué', () async {
+    for (final i in [
+      'Fournisseur', 'Prénom', 'Désignation', 'Référence', 'Responsable', //
+    ]) {
+      for (final t in [
+        'J. Salle\t$i',
+        'J. Salle $i',
+        'ZELGOF, Salle\t$i',
+        'Salle $i, née le 12/03/1941',
+        'Nom : Salle $i : Zelgof',
+      ]) {
+        expect(await masque(t), isNot(contains('Salle')), reason: t);
+      }
+    }
+  });
 }

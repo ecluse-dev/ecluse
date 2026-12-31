@@ -423,13 +423,6 @@ final class PrenomInseeDetector implements EntityDetector {
     'france travail',
     'ange gardien',
     'patient stable',
-    // P2-1693 : « Salle » est au fichier des prénoms, et ces mots sont des
-    // intitulés de colonne : « Salle⇥Fournisseur » n'est pas une personne.
-    'salle fournisseur',
-    'salle prenom',
-    'salle designation',
-    'salle reference',
-    'salle responsable',
   };
 
   /// Mots qui ne sont jamais un patronyme derrière un prénom du fichier de
@@ -907,6 +900,29 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _motDerriere =
       RegExp('[ \\t\u00A0\u202F]+([$_majuscule$_minuscule]+)');
 
+  /// « Salle » est au fichier des prénoms et aussi un patronyme ; devant l'un
+  /// de ces intitulés, ce sont deux colonnes (P2-1693). Seulement si une
+  /// tabulation les sépare et si « Salle » ouvre sa case sans rien qui la
+  /// rattache à une personne : « J. Salle », « ZELGOF, Salle » et
+  /// « Nom : Salle » restent masqués.
+  static const Set<String> _intitulesApresSalle = {
+    'fournisseur', 'prenom', 'designation', 'reference', 'responsable', //
+  };
+
+  static final RegExp _ouvreUneCase =
+      RegExp(r'(?:^|\n|[^.,:;\t\n \u00A0][ \u00A0]*\t)[ \u00A0\t]*$');
+
+  static bool _estIntituleDeSalle(
+      String text, int debut, String entre, String prenom, String patronyme) {
+    if (!entre.contains('\t') ||
+        _plie(prenom) != 'salle' ||
+        !_intitulesApresSalle.contains(_plie(patronyme))) {
+      return false;
+    }
+    final ligne = debut == 0 ? 0 : text.lastIndexOf('\n', debut - 1) + 1;
+    return _ouvreUneCase.hasMatch(text.substring(ligne, debut));
+  }
+
   /// « France Travail », « Ange Gardien » ([pairesExclues], P2-150).
   static bool _paireExclueAutour(String text, int debut, int fin) {
     final apres = _motDerriere.matchAsPrefix(text, fin)?.group(1);
@@ -940,7 +956,8 @@ final class PrenomInseeDetector implements EntityDetector {
         continue;
       }
       if (patronymesExclus.contains(_plie(patronyme)) ||
-          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
+          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}') ||
+          _estIntituleDeSalle(text, m.start, m.group(2)!, prenom, patronyme)) {
         continue;
       }
       final debut = motsEtiquette.contains(_plie(prenom))
