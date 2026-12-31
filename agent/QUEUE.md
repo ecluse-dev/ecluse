@@ -1730,7 +1730,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1663 | mesure | Établissements et services : « EHPAD Les Tilleuls », « CH de Vesoul », « service de cardiologie » | - | fusionnée |
 | P2-1664 | mesure | Détecteur de noms : où passent 104 secondes sur 138 pour 100 000 caractères | - | fusionnée |
 | P2-1665 | code | Date de naissance : six chiffres collés derrière « DDN » ou « né(e) le » (mesure P2-1661) | - | fusionnée |
-| P2-1666 | code | « DDN : » en tête de ligne n’est pas un nom (mesure P2-1661) | P2-1665 | à faire |
+| P2-1666 | code | « DDN : » en tête de ligne n’est pas un nom (mesure P2-1661) | P2-1665 | PR ouverte |
 | P2-1667 | code | Adresse : lettre minuscule derrière le numéro de voie, « 12b rue », « 12 b rue » (mesure P2-1658) | - | à faire |
 | P2-1668 | code | Adresse : boîte postale devant une commune masquée (mesure P2-1658) | P2-1667 | fusionnée |
 | P2-1669 | code | Adresse : « lieu-dit X, code postal commune » (mesure P2-1658) | P2-1668 | abandonnée (décision 394) |

@@ -8196,7 +8196,9 @@ final class NameDetector implements EntityDetector {
       // ont la forme d'une date, faisait du sigle un nom. Seul « RPPS » seul
       // est écarté : à côté d'un autre mot, particule comprise (« Ben RPPS »),
       // l'ensemble garde sa lecture.
-      if (mots.every((w) => w.toUpperCase() == 'RPPS')) continue;
+      // P2-1666 : de même « DDN : 28/08/1972 », où « DDN » passait pour le nom
+      // suivi de sa date de naissance.
+      if (mots.every(_estSigleJamaisNom)) continue;
       // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
       // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
       // était lu « nom » : 49 documents du corpus « identifiant suivi »).
@@ -8251,6 +8253,10 @@ final class NameDetector implements EntityDetector {
       ...ajouts,
     ]..sort((a, b) => a.start - b.start);
   }
+
+  /// Sigles de formulaire qui, seuls devant une date, ne sont pas un nom.
+  static bool _estSigleJamaisNom(String mot) =>
+      const {'RPPS', 'DDN'}.contains(mot.toUpperCase());
 
   List<DetectedEntity> _detectSansTete(String text) {
     try {
