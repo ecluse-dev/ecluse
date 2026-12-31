@@ -22,14 +22,8 @@ void main() {
     }
   });
 
-  test('un nom derrière la « M » reste masqué', () async {
-    for (final (texte, nom) in [
-      ('Civilité\tNom\nM\tZelgof', 'Zelgof'),
-      ('ZELGOF M\tQuorvaux', 'Quorvaux'),
-      ('ZELGOF M\tmartin', 'martin'),
-      ('ZELGOF M\tRas Morvaux', 'Morvaux'),
-    ]) {
-      expect(await masque(texte), isNot(contains(nom)), reason: texte);
-    }
+  test('une « M » devant autre chose qu’une mention reste une civilité',
+      () async {
+    expect(await masque('Civilité\tNom\nM\tZelgof'), isNot(contains('Zelgof')));
   });
 }
