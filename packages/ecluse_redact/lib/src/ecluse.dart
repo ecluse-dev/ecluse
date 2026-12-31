@@ -41,6 +41,7 @@ import 'heuristics/mots_neutres.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/organisation_detector.dart';
 import 'heuristics/pays_detector.dart';
+import 'heuristics/planning_semaine_detector.dart';
 import 'heuristics/positions_fixes_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
@@ -549,8 +550,12 @@ abstract final class Ecluse {
     if (detectors != null) return entites;
     final initiales =
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
-    final complet =
+    final etendu =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
+    // P2-1710 : les autres lignes d'un planning « S49 Nom ».
+    final lignes = nomsDePlanningParSemaine(text, etendu);
+    final complet =
+        lignes.isEmpty ? etendu : resolveOverlaps([...etendu, ...lignes]);
     if (identical(complet, entites)) return entites;
     final avant = {...entites};
     for (final ajout in complet) {

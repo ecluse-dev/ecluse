@@ -167,6 +167,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   minuscules ou se lit aussi comme un mot (P2-1242), ou pour une partie d'un nom composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
   inventaire) fait masquer ces mots partout dans le document. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Planning par semaine** (P2-1710). Dans des lignes « S49 Mot » qui se suivent, quand l'une est déjà un nom, les
+  autres le sont aussi, sans être apprises par le dossier. Sur le corpus de la spec P2-1675, 236 noms sur 800 restent
+  en clair (573 avant), dont les 200 des listes de patronymes inconnus seuls. **Masqués à tort** : 9 plannings de
+  matériel sur 50 et 46 listes ambiguës sur 50 (fleurs, villes, logiciels à prénom). « Sem. 49 : », les tableaux et
+  les PDF ne sont pas couverts.
 - **En-têtes de colonne soudés** (P2-1045, P2-1065) : « nom » ou « prénom » joint à un mot de
   personne d'une liste fermée (abonné, client, salarié, patient, résident, usager, titulaire,
   contact, adhérent, élève, employé, bénéficiaire, aidant, locataire ; « Nom_Abonné », « Nom du
