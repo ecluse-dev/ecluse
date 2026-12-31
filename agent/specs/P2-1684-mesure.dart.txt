@@ -1,0 +1,216 @@
+// P2-1684 : prénom ou patronyme en tête devant un verbe de personne. Voies
+// simulées sur la sortie de `Ecluse.redact` (aucun code de production).
+// Données de P2-1662 reprises telles quelles ; témoins de service ajoutés et
+// versés avant la première exécution. Aucun tirage.
+//
+// « Prénom reconnu » : le mot est masqué dans « Nous avons reçu X ce matin. »
+// (P2-1009), ce qui reprend les exclusions du détecteur sans le toucher.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1684-mesure.dart.txt /tmp/p2-1684.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1684.dart [--detail]
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const groupes = <String, String>{
+  // 50 prénoms de résidents âgés, répandus dans ces générations.
+  'résidents':
+      'Josette Ginette Monique Jacqueline Huguette Paulette Simone '
+      'Yvette Odette Raymonde Colette Suzanne Denise Germaine Madeleine '
+      'Lucienne Andrée Henriette Marcelle Georgette Renée Thérèse Liliane '
+      'Christiane Arlette Marcel Roger Lucien Fernand Gaston Raymond André '
+      'Henri René Maurice Robert Georges Albert Émile Louis Gilbert Bernard '
+      'Serge Claude Guy Yvon Gérard Michel Daniel Jeanine',
+  // 50 prénoms de collègues, répandus chez les actifs.
+  'collègues':
+      'Julie Sylvie Karim Nathalie Sandrine Céline Aurélie Émilie '
+      'Virginie Stéphanie Laetitia Élodie Camille Manon Léa Chloé Sarah '
+      'Laura Marion Pauline Mélanie Delphine Valérie Isabelle Caroline '
+      'Audrey Jessica Amandine Morgane Océane Nicolas Julien Sébastien '
+      'Mickaël Thomas Kévin Maxime Antoine Romain Mathieu Alexandre '
+      'Guillaume Vincent Fabien Olivier Cédric Mehdi Sofiane Yannick Ludovic',
+  // 50 prénoms moins portés ou récents.
+  'rares':
+      'Ylan Kwame Mathéo Aïssatou Ombeline Maëlys Lilou Nolwenn '
+      'Gwenaëlle Tiphaine Capucine Apolline Sixtine Domitille Bertille '
+      'Perrine Solenne Maïwenn Enora Louane Timéo Nolhan Ewen Malo Titouan '
+      'Loïs Evan Noham Kylian Soan Lissandro Marceau Côme Augustin Barnabé '
+      'Ismaël Younès Rayane Ilyes Adama Mamadou Fatoumata Moussa Ibrahima '
+      'Awa Bintou Sékou Djibril Fanta Oumou',
+  // 50 prénoms d'origines diverses, souvent hors de la liste écrite.
+  'origines diverses':
+      'Agnieszka Chinedu Birgit Thi Manuel Saïd Fatiha '
+      'Zohra Rachid Abdelkader Yamina Malika Nadia Samira Hakim Mourad '
+      'Farid Djamila Kheira Noureddine Giuseppe Salvatore Carmela Concetta '
+      'Joaquim Armindo Fernanda Conceição Piotr Wojciech Halina Zbigniew '
+      'Ayşe Mehmet Fatma Mustafa Ngoc Minh Linh Phuong Priya Arjun Olga '
+      'Dmitri Svetlana Ioana Mihai Kofi Amara Nkechi',
+};
+
+// 30 prénoms qui sont aussi des mots.
+const homographes =
+    'Rose Pierre Marguerite Aimé Olive Violette Clément Prune '
+    'Victoire Constant Marine France Reine Aurore Blanche Claire Colombe '
+    'Capucine Iris Jasmin Perle Ange Modeste Prosper Fleur Hyacinthe Désiré '
+    'Parfait Benjamin Florence';
+
+const temoins =
+    'Kiné Ergothérapie Pharmacie Doliprane Lundi Mardi Mercredi '
+    'Jeudi Vendredi Samedi Dimanche Noël Pâques Soins Repos Toilette Animation '
+    'Coiffure Pédicure Orthophonie Diététique Lingerie Cuisine Accueil '
+    'Direction Secrétariat Transport Oxygène Insuline Lovenox Kardégic '
+    'Forlax Contention Déambulateur Fauteuil Hydratation Surveillance Bilan '
+    'Radio Scanner';
+
+const emploisCommeMots = [
+  'Rose pâle autour de la plaie.',
+  'Pierre au rein confirmée par le scanner.',
+  'Marguerite offerte à l’atelier floral.',
+  'Aimé le dessert de midi.',
+  'Olive dans la salade, à éviter.',
+  'Violette séchée pour l’atelier.',
+  'Clément ce temps pour la sortie.',
+  'Prune et compote au goûter.',
+  'Victoire de l’équipe au loto.',
+  'Constant depuis hier, rien à signaler.',
+  'Marine sa chemise de rechange.',
+  'France Travail a répondu.',
+  'Reine des prés en tisane.',
+  'Aurore : lever très tôt.',
+  'Blanche la bande de contention.',
+  'Claire l’urine ce matin.',
+  'Colombe en papier à l’atelier.',
+  'Capucine dans le jardin thérapeutique.',
+  'Iris des deux yeux sans anomalie.',
+  'Jasmin en diffusion dans le salon.',
+  'Retour avec Rose sur les joues.',
+  'Atelier avec Pierre et ciseaux.',
+  'Bouquet fait avec Marguerite et mimosa.',
+  'Sirop parfumé par Violette naturelle.',
+  'Salade relevée par Olive noire.',
+  'Commande de compote pour Prune au goûter.',
+  'Marche de santé pour Victoire sur la peur.',
+  'Teinte notée chez Rose ou rouge à surveiller.',
+  'Parfait, pas de douleur.',
+  'Modeste amélioration de l’appétit.',
+  'Fleur fanée retirée de la chambre.',
+  'Ange gardien posé sur la table de nuit.',
+  'Désiré : un verre d’eau à 15h.',
+  'Perle avalée pendant l’atelier.',
+  'Iris : collyre à 8h.',
+  'Rose : couleur du bracelet.',
+  'Blanche, la tenue du soir.',
+  'Claire et fluide, la perfusion.',
+  'Pierre ponce pour les talons.',
+  'Marine nationale : ancien métier évoqué.',
+];
+
+const modeles = [
+    '{} a mal dormi cette nuit.',
+    '{} refuse la douche ce matin.',
+    '{} est descendu au jardin après le repas.',
+    '{} réclame sa fille depuis le goûter.',
+    '{} n’a rien mangé à midi.',
+  ];
+
+// Têtes de phrase sans personne nommée, devant les mêmes verbes.
+const tetesDeService =
+    'Famille Patient Résident Médecin Infirmière Voisin Mari Épouse Fils '
+    'Fille Chacun Personne Tout Rien Elle Chambre Alarme Ascenseur Chaudière '
+    'Pharmacie Mutuelle Direction Laboratoire Entourage Curateur';
+const verbesDeService = [
+  '{} refuse le transfert.',
+  '{} a mal dormi.',
+  '{} dort au salon.',
+  '{} est agité ce soir.',
+];
+// Patronymes inventés en tête (« Zorbel a mal dormi »).
+const patronymes =
+    'Zorbel Quorvaux Tavimbert Brelard Drouvier Malvaux Vernel Grimbert '
+    'Polnareck Dravaux';
+
+/// Verbes et attributs qui ne se disent que d'une personne (liste fermée,
+/// écrite avant la mesure).
+final predicat = RegExp(
+    r'^ (?:a (?:très )?(?:(?:bien|mal) )?dormi|dort|refuse|réclame|pleure|crie|'
+    r'déambule|va (?:mieux|mal)|a (?:chuté|crié|pleuré|vomi)|'
+    r'est (?:très )?(?:agitée?|angoissée?|confuse?|tombée?|somnolente?))'
+    r'(?![\p{L}])',
+    unicode: true);
+final tete = RegExp(r'^\p{Lu}[\p{L}’-]+', unicode: true);
+const grammaticaux = {
+  'Il', 'Elle', 'On', 'Tout', 'Rien', 'Personne', 'Chacun', 'Qui', 'Ça', //
+  'Cela', 'Ce', 'Nul', 'Aucun',
+};
+
+final _reconnus = <String, bool>{};
+Future<bool> reconnu(String mot) async {
+  final connu = _reconnus[mot];
+  if (connu != null) return connu;
+  final phrase = 'Nous avons reçu $mot ce matin.';
+  final r = await Ecluse.redact(phrase);
+  final d = phrase.indexOf(mot);
+  return _reconnus[mot] =
+      r.entities.any((e) => e.start <= d && d + mot.length <= e.end);
+}
+
+/// Vrai si la tête de [texte] est couverte par `main` ou par la voie [v].
+Future<bool> couvert(String texte, int v) async {
+  final m = tete.firstMatch(texte)!;
+  final r = await Ecluse.redact(texte);
+  if (r.entities.any((e) => e.start < m.end && m.start < e.end)) return true;
+  final mot = m[0]!;
+  final suit = predicat.hasMatch(texte.substring(m.end));
+  return switch (v) {
+    0 => false,
+    1 => suit && await reconnu(mot),
+    2 => suit && !grammaticaux.contains(mot),
+    _ => await reconnu(mot),
+  };
+}
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final prenoms = [for (final g in groupes.values) ...g.split(' ')];
+  const voies = [
+    'sans règle',
+    'A : prénom reconnu et verbe de personne',
+    'B : tout mot et verbe de personne',
+    'C : prénom reconnu, quelle que soit la suite',
+  ];
+  for (var v = 0; v < voies.length; v++) {
+    var clair = 0, pat = 0, t = 0, tn = 0, s = 0, sn = 0, w = 0;
+    for (var i = 0; i < prenoms.length; i++) {
+      final texte = modeles[i % 5].replaceFirst('{}', prenoms[i]);
+      if (!await couvert(texte, v)) clair++;
+    }
+    for (final p in patronymes.split(' ')) {
+      for (final m in verbesDeService) {
+        if (!await couvert(m.replaceFirst('{}', p), v)) pat++;
+      }
+    }
+    for (final m in modeles) {
+      for (final mot in temoins.split(' ')) {
+        tn++;
+        if (await couvert(m.replaceFirst('{}', mot), v)) t++;
+      }
+    }
+    for (final m in verbesDeService) {
+      for (final mot in tetesDeService.split(' ')) {
+        final texte = m.replaceFirst('{}', mot);
+        sn++;
+        if (await couvert(texte, v)) {
+          s++;
+          if (detail) print('  SERVICE $v | $texte');
+        }
+      }
+    }
+    for (final phrase in emploisCommeMots) {
+      if (await couvert(phrase, v)) w++;
+    }
+    print('${voies[v]} : prénoms en clair $clair / ${prenoms.length} ; '
+        'patronymes inventés en clair $pat / '
+        '${patronymes.split(' ').length * verbesDeService.length} ; '
+        'témoins P2-1662 $t / $tn ; témoins de service $s / $sn ; '
+        'prénoms-mots employés comme mots $w / ${emploisCommeMots.length}');
+  }
+}

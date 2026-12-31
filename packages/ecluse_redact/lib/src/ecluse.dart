@@ -544,9 +544,10 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
-    final entites = await _detecterAvecReprises(text, etat, detectors,
+    final lues = await _detecterAvecReprises(text, etat, detectors,
         supplementaires, formesVerbales, dateDeReference, budget);
-    if (detectors != null) return entites;
+    if (detectors != null) return lues;
+    final entites = _sansLettresDeLaLangue(text, etat, lues);
     final initiales =
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
@@ -558,6 +559,34 @@ abstract final class Ecluse {
     }
     return complet;
   }
+
+  /// P2-1673 : « M. A. » établissait « a », que la pièce suivante masquait dans
+  /// « Il a signé » (et « e » dans « 2e »). Une lettre **minuscule** seule,
+  /// reprise d'une pièce précédente, n'est plus masquée que si elle se lit
+  /// comme une initiale : suivie d'un point (« julien a. », mais pas « 2e. »)
+  /// ou derrière une civilité (« mme a »). Le filtre porte sur ce qui est
+  /// rendu, pas sur ce que le dossier retient : « A. », « A-Zelgof » restent
+  /// lus comme avant.
+  static List<DetectedEntity> _sansLettresDeLaLangue(
+      String text, _Etat etat, List<DetectedEntity> entites) {
+    bool motDeLaLangue(DetectedEntity e) {
+      if (e.type != EntityType.nom || e.end - e.start != 1) return false;
+      final lettre = text.substring(e.start, e.end);
+      if (lettre != lettre.toLowerCase() || !etat.patronymes.contains(lettre)) {
+        return false;
+      }
+      final avant = text.substring(max(0, e.start - 16), e.start);
+      if (_civiliteDevant.hasMatch(avant)) return false;
+      return !text.startsWith('.', e.end) || _chiffreFinal.hasMatch(avant);
+    }
+
+    return [
+      for (final e in entites)
+        if (!motDeLaLangue(e)) e,
+    ];
+  }
+
+  static final RegExp _chiffreFinal = RegExp(r'[0-9]$');
 
   /// Noms entiers déjà lus : ceux du dossier, et ceux du texte, deux noms
   /// que seul un blanc sépare n'en faisant qu'un.
@@ -2207,7 +2236,6 @@ abstract final class Ecluse {
         etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
-    _garderLettresSeulesEnCapitale(etat);
     final utilises = <String>{};
     final buffer = StringBuffer();
     var cursor = 0;
@@ -3020,27 +3048,6 @@ List<DetectedEntity> _elisionsEnCapitales(String vue, _Etat etat) {
         ),
   ];
 }
-
-/// P2-1673 : « M. A. » établissait « a », que la pièce suivante masquait dans
-/// « Il a signé » (et « e » dans « 2e »). Une lettre seule n'est pas un nom à
-/// reprendre comme un autre : elle n'est plus reprise que **telle quelle, en
-/// capitale** (« A. revient demain. » reste masqué), jamais en minuscules.
-void _garderLettresSeulesEnCapitale(_Etat etat) {
-  final lettres = [
-    for (final p in etat.patronymes)
-      if (_sansMarque(p).length == 1) p,
-  ];
-  for (final p in lettres) {
-    etat.patronymes
-      ..remove(p)
-      ..add('$_marqueMetier${_sansMarque(p).toUpperCase()}');
-  }
-}
-
-String _sansMarque(String p) =>
-    p.startsWith(_marqueMetier) || p.startsWith(_marqueLiaison)
-        ? p.substring(1)
-        : p;
 
 /// Les noms, en minuscules, que ce texte ou les précédents font masquer : les
 /// patronymes établis de [entites], ceux du dossier et ceux d'une session.

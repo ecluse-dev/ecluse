@@ -34,9 +34,37 @@ void main() {
   }
 
   test('« e » de « 2e » reste lisible après « M. E. »', () async {
-    const texte = '2e quinzaine : repos, 1re semaine e.';
+    const texte = '2e quinzaine, puis le 2e. Repos 1re semaine.';
     expect(await apres('Courrier de M. E. reçu.', texte), texte);
   });
+
+  // Sonde de #2336 : le patronyme derrière une initiale composée.
+  for (final texte in [
+    'J-Zelgof absent.',
+    'J–Zelgof absent.',
+    'Vu J-ZELGOF hier.',
+    'Présent : J-Quorvaux.',
+  ]) {
+    test('le composé « $texte » reste masqué en entier', () async {
+      final r = await apres('CR réunion : M. J. souhaite renégocier.', texte);
+      expect(r, isNot(anyOf(contains('Zelgof'), contains('ZELGOF'))));
+      expect(r, isNot(contains('Quorvaux')));
+    });
+  }
+
+  // Sonde de #2336 : l'initiale écrite en minuscule reste masquée.
+  const initiales = {
+    'julien a. a appelé.': r'^\[NOM_\d+\] \[NOM_\d+\]\. a appelé\.$',
+    'Zelgof, a. est là.': r'^Zelgof, \[NOM_\d+\]\. est là\.$',
+    'a. revient demain.': r'^\[NOM_\d+\]\. revient demain\.$',
+    'M. a. est là.': r'^M\. \[NOM_\d+\]\. est là\.$',
+    'mme a est là.': r'^mme \[NOM_\d+\] est là\.$',
+  };
+  for (final MapEntry(key: texte, value: attendu) in initiales.entries) {
+    test('l’initiale en minuscule de « $texte » reste masquée', () async {
+      expect(await apres(amorces.first, texte), matches(attendu));
+    });
+  }
 
   test('l’initiale de la première pièce reste masquée', () async {
     final r = await Ecluse.redact(amorces.first, dossier: Dossier());
