@@ -559,6 +559,51 @@ final class LlmSettingsStore {
       };
 }
 
+/// IA que la page peut proposer à la question « Quelle IA répond ? »
+/// (`GET /api/ia`, P2-1655) : au plus une par genre, dans l'ordre réponse
+/// simulée, IA sur ce poste, IA en ligne.
+///
+/// Seul ce que `/api/process` accepte est annoncé : les choix de [molette],
+/// donc avec clé ou à une adresse locale. Aucun service n'est interrogé :
+/// `disponible` veut dire « configurée », pas « joignable à cet instant ».
+/// À plusieurs IA d'un même genre, la présélection l'emporte, sinon la
+/// première.
+///
+/// Sans molette ([molette] à `null`), seul l'état [simule] du client unique
+/// est connu : d'un client réel, rien ne dit s'il est sur ce poste.
+///
+/// Ni clé, ni adresse, ni nom de modèle : `llm` est l'identifiant à renvoyer
+/// dans `/api/process`, déjà donné par `/api/llms`.
+List<Map<String, Object>> iaDisponibles(
+  LlmCatalogue? molette, {
+  required bool simule,
+}) {
+  Map<String, Object> entree(String genre, String libelle, String? llm) => {
+        'genre': genre,
+        'libelle': libelle,
+        'disponible': true,
+        if (llm != null) 'llm': llm,
+      };
+  const reponseSimulee = 'Réponse simulée';
+  if (molette == null) {
+    return [if (simule) entree('simulee', reponseSimulee, null)];
+  }
+  LlmChoice? premier(bool Function(LlmChoice) duGenre) {
+    final choix = molette.choices.where(duGenre);
+    return choix.where((c) => c.id == molette.defaultId).firstOrNull ??
+        choix.firstOrNull;
+  }
+
+  return [
+    if (premier((c) => c.simule) case final c?)
+      entree('simulee', reponseSimulee, c.id),
+    if (premier((c) => !c.simule && c.local) case final c?)
+      entree('poste', 'Une IA sur ce poste', c.id),
+    if (premier((c) => !c.simule && !c.local) case final c?)
+      entree('en-ligne', 'Une IA en ligne : ${c.label}', c.id),
+  ];
+}
+
 /// `true` quand [host] désigne une adresse link-local (169.254.0.0/16,
 /// fe80::/10), où se trouvent les services de métadonnées des machines
 /// virtuelles (P2-431, défense en profondeur).

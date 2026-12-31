@@ -8,97 +8,61 @@
   href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z' fill='%231B2A36'/%3E%3Cpath d='M9.5 15 L16 9.5 L22.5 15' fill='none' stroke='%23F2F4F3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
 />
 <style>
+  /* Un seul thème, sombre : couleurs de `agent/specs/P2-1615.md`, § 7. */
   :root {
-    color-scheme: light dark;
+    color-scheme: dark;
 
-    /* Palette de marque Écluse — cinq couleurs, jamais dérogées. */
-    --c-marine: #1B2A36;
-    --c-teal: #1E7A8C;
-    --c-vert: #5C9A2E;
-    --c-blanc: #F2F4F3;
-    --c-gris: #DCE3E2;
+    --bg: #06140F;
+    --panel-bg: #0B1E16;
+    --border: #24402F;
+    /* Autour des champs et boutons, la bordure est éclaircie : 3 au moins. */
+    --bord-champ: #5C7F6A;
+    --vif: #D2F77A;
+    --sur-vif: #0B1E16;
+    --sas-ligne: #E6FBB0;
+    --text: #F1F6EC;
+    --secondaire: #DCE6D6;
+    --muted: #A9BDA8;
+    --alerte: #FFC864;
+    --alerte-bg: #3A2E12;
 
-    --bg: var(--c-gris);
-    --panel-bg: var(--c-blanc);
-    --text: var(--c-marine);
-    --muted: color-mix(in srgb, var(--c-marine) 72%, var(--c-blanc) 28%);
-    --border: var(--c-gris);
+    --teal: var(--vif);
+    --teal-dark: var(--vif);
+    --teal-light: var(--border);
+    --vert: var(--vif);
+    --vert-dark: var(--vif);
+    --vert-light: var(--border);
+    --counter-fg: var(--text);
+    --accent: var(--vif);
+    --accent-contrast: var(--sur-vif);
+    --status-border: var(--alerte);
+    --status-bg: var(--alerte-bg);
 
-    --navy: var(--c-marine);
-    --navy-contrast: var(--c-blanc);
-
-    --teal: var(--c-teal);
-    --teal-dark: color-mix(in srgb, var(--c-teal) 80%, var(--c-marine) 20%);
-    --teal-light: color-mix(in srgb, var(--c-teal) 14%, var(--c-blanc) 86%);
-
-    --vert: var(--c-vert);
-    --vert-dark: color-mix(in srgb, var(--c-vert) 68%, var(--c-marine) 32%);
-    --vert-light: color-mix(in srgb, var(--c-vert) 14%, var(--c-blanc) 86%);
-
-    --counter-fg: var(--c-marine);
-    --accent: var(--c-teal);
-    --accent-contrast: var(--c-blanc);
-
-    --status-border: var(--c-marine);
-    --status-bg: color-mix(in srgb, var(--c-marine) 8%, var(--c-blanc) 92%);
-
-    --tag-nir-bg: color-mix(in srgb, var(--c-teal) 14%, var(--c-blanc) 86%);
-    --tag-nir-fg: var(--c-marine);
-    --tag-rpps-bg: color-mix(in srgb, var(--c-vert) 16%, var(--c-blanc) 84%);
-    --tag-rpps-fg: var(--c-marine);
-    --tag-iban-bg: color-mix(in srgb, var(--c-teal) 30%, var(--c-blanc) 70%);
-    --tag-iban-fg: var(--c-marine);
-    --tag-nom-bg: color-mix(in srgb, var(--c-vert) 30%, var(--c-blanc) 70%);
-    --tag-nom-fg: var(--c-marine);
-    --tag-datenaissance-bg: color-mix(in srgb, var(--c-teal) 70%, var(--c-marine) 30%);
-    --tag-datenaissance-fg: var(--c-blanc);
-    --tag-adresse-bg: color-mix(in srgb, var(--c-vert) 65%, var(--c-marine) 35%);
-    --tag-adresse-fg: var(--c-blanc);
-    --tag-telephone-bg: color-mix(in srgb, var(--c-marine) 12%, var(--c-blanc) 88%);
-    --tag-telephone-fg: var(--c-marine);
-    --tag-email-bg: color-mix(in srgb, var(--c-marine) 26%, var(--c-blanc) 74%);
-    --tag-email-fg: var(--c-marine);
-    --tag-etablissement-bg: var(--c-gris);
-    --tag-etablissement-fg: var(--c-marine);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: var(--c-marine);
-      --panel-bg: color-mix(in srgb, var(--c-marine) 88%, var(--c-blanc) 12%);
-      --text: var(--c-blanc);
-      --muted: color-mix(in srgb, var(--c-blanc) 68%, var(--c-marine) 32%);
-      --border: color-mix(in srgb, var(--c-blanc) 20%, var(--c-marine) 80%);
-
-      /* P2-1484 : sans ces deux valeurs, le compte, le refus de dépôt et les
-         boutons survolés gardaient leur encre foncée sur fond foncé. */
-      --teal-dark: color-mix(in srgb, var(--c-teal) 45%, var(--c-blanc) 55%);
-      --counter-fg: var(--c-blanc);
-      --teal-light: color-mix(in srgb, var(--c-teal) 22%, var(--c-marine) 78%);
-      --vert-light: color-mix(in srgb, var(--c-vert) 22%, var(--c-marine) 78%);
-
-      --status-border: var(--c-blanc);
-      --status-bg: color-mix(in srgb, var(--c-blanc) 10%, var(--c-marine) 90%);
-
-      --tag-nir-bg: color-mix(in srgb, var(--c-teal) 26%, var(--c-marine) 74%);
-      --tag-nir-fg: var(--c-blanc);
-      --tag-rpps-bg: color-mix(in srgb, var(--c-vert) 28%, var(--c-marine) 72%);
-      --tag-rpps-fg: var(--c-blanc);
-      --tag-iban-bg: color-mix(in srgb, var(--c-teal) 46%, var(--c-marine) 54%);
-      --tag-iban-fg: var(--c-blanc);
-      --tag-nom-bg: color-mix(in srgb, var(--c-vert) 46%, var(--c-marine) 54%);
-      --tag-nom-fg: var(--c-blanc);
-      --tag-datenaissance-bg: color-mix(in srgb, var(--c-teal) 68%, var(--c-marine) 32%);
-      --tag-datenaissance-fg: var(--c-blanc);
-      --tag-adresse-bg: color-mix(in srgb, var(--c-vert) 68%, var(--c-marine) 32%);
-      --tag-adresse-fg: var(--c-blanc);
-      --tag-telephone-bg: color-mix(in srgb, var(--c-blanc) 14%, var(--c-marine) 86%);
-      --tag-telephone-fg: var(--c-blanc);
-      --tag-email-bg: color-mix(in srgb, var(--c-blanc) 26%, var(--c-marine) 74%);
-      --tag-email-fg: var(--c-marine);
-      --tag-etablissement-bg: color-mix(in srgb, var(--c-gris) 55%, var(--c-marine) 45%);
-      --tag-etablissement-fg: var(--c-blanc);
-    }
+    /* Une teinte claire par type, toujours sous l'encre foncée. */
+    --tag-nir-bg: #BFE3FF;
+    --tag-rpps-bg: #C9F2C0;
+    --tag-iban-bg: #A8E6E0;
+    --tag-nom-bg: #E6FBB0;
+    --tag-datenaissance-bg: #FFD9A8;
+    --tag-adresse-bg: #F5C6EC;
+    --tag-telephone-bg: #D9D2FF;
+    --tag-email-bg: #FFC9C9;
+    --tag-etablissement-bg: #DCE6D6;
+    --tag-ins-bg: #9FD8FF;
+    --tag-maladierare-bg: #E3C9FF;
+    --tag-cartebancaire-bg: #B9E4C9;
+    --tag-nir-fg: var(--sur-vif);
+    --tag-rpps-fg: var(--sur-vif);
+    --tag-iban-fg: var(--sur-vif);
+    --tag-nom-fg: var(--sur-vif);
+    --tag-datenaissance-fg: var(--sur-vif);
+    --tag-adresse-fg: var(--sur-vif);
+    --tag-telephone-fg: var(--sur-vif);
+    --tag-email-fg: var(--sur-vif);
+    --tag-etablissement-fg: var(--sur-vif);
+    --tag-ins-fg: var(--sur-vif);
+    --tag-maladierare-fg: var(--sur-vif);
+    --tag-cartebancaire-fg: var(--sur-vif);
   }
 
   * { box-sizing: border-box; }
@@ -108,7 +72,8 @@
     padding: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
     line-height: 1.4;
   }
 
@@ -118,44 +83,88 @@
     padding: 1.5rem;
   }
 
-  .site-header {
-    background: var(--navy);
+  /* L'en-tête reste à l'écran : la pastille « Réponse simulée » avec lui. */
+  .entete {
+    position: sticky; top: 0; z-index: 10; background: var(--bg);
+    max-width: 1200px; margin: 0 auto; padding: 0.6rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   }
-
-  .site-header .container {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.9rem;
-    padding-top: 1.75rem;
-    padding-bottom: 1.75rem;
+  .marque { margin: 0; font-size: 1.25rem; font-weight: 800; }
+  main.container { padding-top: 0; }
+  .titre {
+    margin: 0 0 1rem; font-size: 44px; font-weight: 800; line-height: 0.95;
+    letter-spacing: -0.02em;
   }
+  .titre span { display: block; color: var(--vif); }
+  @media (min-width: 901px) { .titre { font-size: 96px; } }
 
-  .brand-badge {
-    flex: 0 0 auto;
-    margin-top: 0.1rem;
+  /* Un seul cadre à trois colonnes, la demande dessous. Au téléphone, la
+     demande suit la saisie : l'ordre du document est celui-là. */
+  .ouverture {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: "chez sas ia" "demande demande demande";
+    margin-bottom: 1rem;
   }
-
-  .site-header h1 {
-    margin: 0 0 0.3rem;
-    color: var(--navy-contrast);
-    font-size: 1.45rem;
-    letter-spacing: -0.01em;
+  .colonne {
+    display: flex; flex-direction: column; gap: 0.5rem; min-width: 0;
+    background: var(--panel-bg); border: 1px solid var(--border); padding: 1.1rem;
   }
-
-  .tagline {
-    margin: 0 0 0.6rem;
-    /* P2-1486 : sur le marine de l'en-tête, le teal seul reste sous 4,5. */
-    color: color-mix(in srgb, var(--c-teal) 60%, var(--c-blanc) 40%);
-    font-weight: 700;
-    font-size: 0.95rem;
-    letter-spacing: 0.01em;
+  .colonne h2 { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .colonne h2 label { font: inherit; }
+  .surtitre { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+  .colonne-chez { grid-area: chez; border-radius: 28px 0 0 28px; }
+  .colonne-sas {
+    grid-area: sas; background: var(--vif); border-color: var(--vif); color: var(--sur-vif);
   }
-
-  .site-header p.lede {
-    margin: 0;
-    color: color-mix(in srgb, var(--navy-contrast) 82%, transparent);
-    max-width: 68ch;
-    font-size: 0.95rem;
+  .colonne-sas .surtitre { color: var(--sur-vif); }
+  .colonne-ia { grid-area: ia; border-radius: 0 28px 28px 0; }
+  .vide { margin: 0; flex: 1; color: var(--muted); }
+  .colonne-sas .vide { color: var(--sur-vif); }
+  .sas-pied { margin: 0; font-size: 0.85rem; font-weight: 700; }
+  /* P2-1617 : le contenu défile dans sa colonne. La hauteur du cadre reste
+     celle de la saisie, et « Ouvrir la porte » reste dans le premier écran. */
+  .defile { position: relative; flex: 1; min-height: 8rem; }
+  .defile-contenu { position: absolute; inset: 0; overflow: auto; }
+  .colonne-sas .defile-contenu:focus-visible { outline: 2px solid var(--sur-vif); outline-offset: -2px; }
+  .colonne-ia .defile-contenu:focus-visible { outline: 2px solid var(--vif); outline-offset: -2px; }
+  .sas-liste { list-style: none; margin: 0; padding: 0; }
+  .sas-liste li {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem;
+    background: var(--sas-ligne); border-radius: 14px; padding: 0.4rem 0.7rem;
+    margin-bottom: 0.3rem;
+  }
+  .sas-valeur { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+  .sas-etiquette {
+    flex: 0 1 auto; max-width: 50%; text-align: right; font-size: 0.85rem; font-weight: 700;
+  }
+  .ia-texte { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .etiq { color: var(--vif); font-weight: 800; }
+  .colonne-chez textarea { line-height: 1.4; }
+  .colonne-chez.dragover { border-color: var(--vif); background: var(--border); }
+  .demande { grid-area: demande; margin-top: 0.75rem; }
+  .demande-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+  .demande-ligne label { font-weight: 700; }
+  .demande-ligne input[type=text] { flex: 1 1 16rem; width: auto; }
+  .demande #status:empty { display: none; }
+  .demande #texte-long:empty { display: none; }
+  @media screen and (max-width: 900px) {
+    .entete, .container { padding-left: 1rem; padding-right: 1rem; }
+    .ouverture {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "chez" "demande" "sas" "ia";
+    }
+    .colonne-chez { border-radius: 28px 28px 0 0; border-bottom: 0; padding-bottom: 0.25rem; }
+    .demande {
+      margin: 0 0 1rem; background: var(--panel-bg); border: 1px solid var(--border);
+      border-top: 0; border-radius: 0 0 28px 28px; padding: 0.25rem 1.1rem 1.1rem;
+    }
+    .demande-ligne { gap: 0.4rem; }
+    .demande-ligne input[type=text] { flex-basis: 100%; }
+    .demande-ligne .au-bouton { flex: 1; }
+    .colonne-sas { border-radius: 28px 28px 0 0; }
+    .colonne-ia { border-radius: 0 0 28px 28px; }
+    .defile { min-height: 0; }
+    .defile-contenu { position: static; max-height: 50vh; }
   }
 
   .controls {
@@ -169,8 +178,8 @@
   button, .btn {
     font: inherit;
     padding: 0.55rem 1rem;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+    border-radius: 14px;
+    border: 1px solid var(--bord-champ);
     background: var(--panel-bg);
     color: var(--text);
     font-weight: 600;
@@ -193,8 +202,10 @@
     font-weight: 700;
   }
 
+  #send-btn { width: 100%; padding: 0.75rem 1.5rem; font-size: 1.05rem; }
+
   #send-btn:hover:not(:disabled), #settings-save:hover:not(:disabled) {
-    border-color: var(--teal-dark);
+    border-color: var(--text);
     color: var(--accent-contrast);
   }
 
@@ -214,8 +225,8 @@
   textarea, input[type=text], input[type=url], select {
     font: inherit;
     padding: 0.6rem 0.7rem;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+    border-radius: 14px;
+    border: 1px solid var(--bord-champ);
     background: var(--panel-bg);
     color: var(--text);
     resize: vertical;
@@ -235,131 +246,18 @@
     color: var(--muted);
   }
 
-  /* Molette de sélection du LLM cible : un gros bouton rotatif, les
-     modèles cochés dans Paramètres répartis sur un arc de 270°. */
-  .dial-field {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.4rem;
-    margin-bottom: 0.9rem;
+  /* « Quelle IA répond ? » : trois lignes au plus, une par genre (P2-1620). */
+  .choix-ia { margin-bottom: 0.9rem; }
+  .choix-ia fieldset { border: 1px solid var(--border); border-radius: 16px; padding: 0.8rem 1rem; margin: 0 0 0.6rem; }
+  .choix-ia legend { font-weight: 800; padding: 0 0.3rem; }
+  .choix-ia p { margin: 0 0 0.5rem; }
+  .ia-ligne {
+    display: flex; align-items: center; gap: 0.7rem; min-height: 2rem;
+    padding: 0.3rem 0; cursor: pointer; overflow-wrap: anywhere;
   }
-
-  .dial-head {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--muted);
-  }
-
-  .dial-head button { font-size: 0.8rem; padding: 0.3rem 0.6rem; }
-
-  .dial {
-    --size: min(300px, 78vw);
-    --radius: calc(var(--size) * 0.43);
-    position: relative;
-    width: var(--size);
-    height: var(--size);
-  }
-
-  .dial-ring {
-    position: absolute;
-    inset: 12%;
-    border-radius: 50%;
-    background: var(--panel-bg);
-    border: 1px solid var(--border);
-  }
-
-  .dial-knob {
-    position: absolute;
-    inset: 22%;
-    border-radius: 50%;
-    border: 3px solid var(--teal);
-    background: radial-gradient(circle at 35% 30%,
-      color-mix(in srgb, var(--panel-bg) 80%, var(--c-blanc) 20%),
-      color-mix(in srgb, var(--teal) 18%, var(--panel-bg) 82%));
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--c-marine) 25%, transparent);
-    cursor: grab;
-    touch-action: none;
-    transition: transform 0.35s cubic-bezier(.3, 1.4, .5, 1);
-  }
-
-  .dial-knob.dragging { cursor: grabbing; transition: none; }
-  .dial-knob:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px; }
-
-  /* Repère de la molette : il pointe vers le modèle choisi. */
-  .dial-knob::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 6%;
-    width: 8px;
-    height: 22%;
-    margin-left: -4px;
-    border-radius: 4px;
-    background: var(--teal);
-  }
-
-  .dial-center {
-    position: absolute;
-    inset: 34%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    pointer-events: none;
-    line-height: 1.2;
-  }
-
-  .dial-center strong { font-size: 0.95rem; }
-  .dial-center span { font-size: 0.72rem; color: var(--muted); word-break: break-word; }
-
-  .dial-stop {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%) rotate(var(--angle))
-      translateY(calc(var(--radius) * -1)) rotate(calc(var(--angle) * -1));
-    font-size: 0.72rem;
-    padding: 0.2rem 0.45rem;
-    border-radius: 999px;
-    max-width: 7.5rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .dial-stop.active {
-    background: var(--accent);
-    color: var(--accent-contrast);
-    border-color: var(--accent);
-  }
-
-  .dial-stop.active:hover:not(:disabled) { color: var(--accent-contrast); }
-
-  .dial-stop .dot {
-    display: inline-block;
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-right: 0.25rem;
-    border-radius: 50%;
-    background: var(--vert);
-  }
-
-  .dial-empty {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 20%;
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
+  .ia-ligne input { width: 1.2rem; height: 1.2rem; flex: none; accent-color: var(--vif); }
+  .ia-ligne strong { display: block; }
+  .ia-ligne span span { display: block; font-size: 0.85rem; color: var(--muted); }
 
   /* Écran Paramètres. */
   dialog#settings {
@@ -372,7 +270,7 @@
     padding: 1rem;
   }
 
-  dialog#settings::backdrop { background: color-mix(in srgb, var(--c-marine) 55%, transparent); }
+  dialog#settings::backdrop { background: color-mix(in srgb, #000000 70%, transparent); }
   dialog#settings h2 { margin: 0 0 0.3rem; font-size: 1.1rem; }
 
   .model-card {
@@ -426,44 +324,50 @@
   #settings-error { color: var(--teal-dark); font-weight: 600; min-height: 1.2em; }
 
 
-  .dropzone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    text-align: center;
-    padding: 1.4rem 1rem;
-    border: 2px dashed var(--border);
-    border-radius: 10px;
-    background: var(--panel-bg);
-    color: var(--muted);
-    font-size: 0.88rem;
-    margin-bottom: 0.9rem;
-    transition: border-color 0.15s ease, background 0.15s ease;
+  .dropzone { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; }
+  .depot-boutons { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; }
+  .depot-boutons button, .depot-boutons select {
+    padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.88rem;
   }
-
-  .dropzone.dragover {
-    border-color: var(--teal);
-    background: var(--teal-light);
-    color: var(--text);
-  }
-
-  .dropzone p {
-    margin: 0;
-  }
+  .dropzone summary { cursor: pointer; color: var(--muted); }
+  .dropzone p { margin: 0; overflow-wrap: anywhere; }
 
   .depot-option {
     font-size: 0.9em;
-    color: var(--text);
+    color: var(--secondaire);
   }
 
   .depot-option[hidden] { display: none; }
 
   .depot-refus {
-    font-weight: 600;
-    color: var(--teal-dark);
+    color: var(--alerte);
+    background: var(--alerte-bg);
+    border-radius: 14px;
+    padding: 0.6rem 0.8rem;
+    overflow-wrap: anywhere;
+    scroll-margin-top: 4rem;
   }
+  .depot-refus h3 { margin: 0 0 0.2rem; font-size: 1.15rem; font-weight: 800; }
+  .depot-refus p { margin: 0.2rem 0; }
+  .depot-refus ul { margin: 0.2rem 0 0.5rem; padding-left: 1.1rem; }
+  .refus-quoi { font-weight: 700; }
+  .colonne-chez textarea { scroll-margin-top: 4rem; }
+
+  /* P2-1618 : la réponse, bloc clair sous l'ouverture. */
+  .reponse {
+    background: var(--text); color: var(--sur-vif); border-radius: 28px;
+    padding: 1.2rem 1.4rem; margin-bottom: 1rem; scroll-margin-top: 4rem;
+  }
+  .reponse[hidden] { display: none; }
+  .reponse h2 { margin: 0 0 0.6rem; font-size: 1.6rem; font-weight: 800; line-height: 1.15; }
+  .reponse h3 { margin: 0.4rem 0; font-size: 1rem; }
+  .reponse .panel-content { max-height: 50vh; }
+  .reponse .warnings { color: var(--text); margin-bottom: 0.7rem; }
+  .reponse .llm-hint { color: var(--sur-vif); }
+  .reponse summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
+  .reponse :focus-visible { outline: 2px solid var(--sur-vif); outline-offset: 1px; }
+  .reponse button:hover:not(:disabled) { color: var(--text); border-color: var(--sur-vif); }
+  .reponse-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.6rem 0; }
 
   .depot-refus[hidden] { display: none; }
 
@@ -501,7 +405,7 @@
   }
 
   #status.error {
-    color: var(--text);
+    color: var(--alerte);
     background: var(--status-bg);
     border-left: 3px solid var(--status-border);
     padding: 0.5rem 0.7rem;
@@ -550,7 +454,7 @@
     padding: 0;
     border-radius: 3px;
     display: inline-block;
-    border: 1px solid color-mix(in srgb, var(--c-marine) 22%, transparent);
+    border: 1px solid var(--bord-champ);
   }
 
   /* --- Séquence des 4 panneaux (le trajet du texte à travers le sas) --- */
@@ -616,14 +520,7 @@
     display: flex;
     flex-direction: column;
     min-height: 240px;
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--c-marine) 6%, transparent);
-  }
-
-  /* Panneau 4 : l'aboutissement du trajet — la preuve de réversibilité. */
-  .panel-restored {
-    border-color: var(--vert);
-    border-width: 1.5px;
-    box-shadow: 0 2px 12px color-mix(in srgb, var(--c-vert) 18%, transparent);
+    box-shadow: none;
   }
 
   .panel-head {
@@ -640,8 +537,8 @@
     width: 1.6rem;
     height: 1.6rem;
     border-radius: 50%;
-    background: var(--navy);
-    color: var(--navy-contrast);
+    background: var(--border);
+    color: var(--text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -649,28 +546,11 @@
     font-weight: 700;
   }
 
-  .step-badge--done {
-    background: var(--vert-dark);
-  }
-
   .panel-head h2 {
     margin: 0;
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--text);
-  }
-
-  .restored-tag {
-    margin-left: auto;
-    flex: 0 0 auto;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text);
-    background: var(--vert-light);
-    border: 1px solid var(--vert);
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
-    white-space: nowrap;
   }
 
   .counter-wrap {
@@ -709,7 +589,7 @@
   .warnings[hidden] { display: none; }
   .warnings p { margin: 0; }
   .warnings p + p { margin-top: 0.3rem; }
-  #expliquer-btn { margin-top: 0.4rem; padding: 0.25rem 0.7rem; }
+  #expliquer-btn { margin-top: 0.4rem; padding: 0.25rem 0.7rem; border-color: var(--alerte); }
   #explication { margin-top: 0.4rem; white-space: pre-wrap; }
 
   .panel-content {
@@ -729,11 +609,14 @@
     font-size: 0.85rem;
   }
 
+  /* Toute valeur surlignée se lit, avec ou sans règle pour son type (défaut
+     B4 de P2-1607). */
   mark {
     border-radius: 4px;
     padding: 0.05em 0.3em;
-    font-weight: 600;
-    color: inherit;
+    font-weight: 700;
+    background: #FFF1A8;
+    color: var(--sur-vif);
   }
 
   .tag-nir { background: var(--tag-nir-bg); color: var(--tag-nir-fg); }
@@ -745,6 +628,9 @@
   .tag-telephone { background: var(--tag-telephone-bg); color: var(--tag-telephone-fg); }
   .tag-email { background: var(--tag-email-bg); color: var(--tag-email-fg); }
   .tag-etablissement { background: var(--tag-etablissement-bg); color: var(--tag-etablissement-fg); }
+  .tag-ins { background: var(--tag-ins-bg); color: var(--tag-ins-fg); }
+  .tag-maladierare { background: var(--tag-maladierare-bg); color: var(--tag-maladierare-fg); }
+  .tag-cartebancaire { background: var(--tag-cartebancaire-bg); color: var(--tag-cartebancaire-fg); }
   .tag-date { background: var(--tag-datenaissance-bg); color: var(--tag-datenaissance-fg); }
   .tag-lieu { background: var(--tag-adresse-bg); color: var(--tag-adresse-fg); }
 
@@ -772,11 +658,13 @@
     margin: 0 0 1rem;
     background: var(--panel-bg);
     border: 1px solid var(--border);
-    border-left: 4px solid var(--c-teal);
+    border-left: 4px solid var(--vif);
     border-radius: 12px;
     padding: 0.85rem 1.1rem 0.9rem;
   }
-  .limites h2 { margin: 0 0 0.35rem; font-size: 1rem; }
+  .limites-phrase { margin: 0 0 0.3rem; font-weight: 600; }
+  .limites summary { cursor: pointer; color: var(--muted); }
+  .limites h2 { margin: 0.5rem 0 0.35rem; font-size: 1rem; }
   .limites ul { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; }
   .limites li { margin-bottom: 0.3rem; }
   .limites .limites-ref { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
@@ -819,11 +707,11 @@
     display: block;
     height: 100%;
     width: var(--w);
-    background: var(--c-teal);
+    background: var(--muted);
     border-radius: 4px;
     min-width: 2px;
   }
-  .barres li.ecluse .piste span { background: var(--c-vert); }
+  .barres li.ecluse .piste span { background: var(--vif); }
   .barres .valeur { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
   .mesure .reserve { margin: 0.5rem 0 0; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
   .mesure .reserve strong { color: var(--text); }
@@ -833,10 +721,14 @@
 
   /* Démo pour rendez-vous (P2-418) */
   .repetition-banner {
-    position: sticky; top: 0; z-index: 10;
-    background: #8a3b00; color: #fff; text-align: center;
-    padding: 0.55rem 1rem; font-weight: 700; letter-spacing: 0.02em;
+    color: var(--alerte); background: var(--alerte-bg); border-radius: 999px;
+    padding: 0.25rem 0.8rem; font-size: 0.85rem; font-weight: 700;
   }
+  .hors-ecran {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .reglages { margin-top: 1.75rem; }
   .repetition-banner[hidden] { display: none; }
   .verif { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
   .etendu {
@@ -861,12 +753,17 @@
   .apercu h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
   .apercu h3 { margin: 0.6rem 0 0; font-size: 0.9rem; }
   .apercu-alerte { margin: 0 0 0.6rem; font-weight: 700; }
-  .apercu-texte { white-space: pre-wrap; line-height: 1.55; margin: 0.6rem 0; }
-  .apercu mark.clair {
-    background: transparent !important; color: inherit;
-    border-bottom: 2px dashed #b3261e;
+  .apercu-texte { cursor: pointer; }
+  /* P2-1619 : le menu du mot touché reste à l'écran, en bas. */
+  .menu-mot {
+    position: fixed; left: 50%; bottom: 0.75rem; transform: translateX(-50%); z-index: 20;
+    width: min(34rem, calc(100vw - 1.5rem)); max-height: 60vh; overflow: auto;
+    background: var(--panel-bg); border: 2px solid var(--vif); border-radius: 16px;
+    padding: 0.7rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.5rem;
   }
-  .apercu .occurrences p { margin: 0.3rem 0; font-size: 0.9rem; }
+  .menu-mot[hidden] { display: none; }
+  .menu-mot p { margin: 0; flex-basis: 100%; font-weight: 700; overflow-wrap: anywhere; }
+  .apercu-texte { white-space: pre-wrap; line-height: 1.55; margin: 0.6rem 0; }
   .apercu ul { list-style: none; padding: 0; margin: 0.4rem 0; }
   .apercu li { padding: 0.15rem 0; font-size: 0.9rem; }
   .apercu li.fixe { color: var(--muted); }
@@ -876,6 +773,9 @@
   }
   .apercu .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
   .export-session { margin: 1rem 0; font-size: 0.9rem; }
+  /* P2-1621 : sections repliées, cible d'au moins 44 points. */
+  .repli > summary { cursor: pointer; font-weight: 600; padding: 11px 0; }
+  .bilan { margin-top: 1rem; }
   .export-session a {
     display: inline-block; margin-right: 0.8rem; padding: 0.35rem 0.7rem;
     border: 1px solid var(--teal); border-radius: 6px; text-decoration: none; color: var(--text);
@@ -901,12 +801,8 @@
       min-height: 44px;
       min-width: 44px;
     }
-    .verif, .etendu-choix .verif, .model-card .row-inline { min-height: 44px; }
-    .apercu li label {
-      display: inline-block;
-      min-height: 44px;
-      padding: 12px 0;
-    }
+    .verif, .etendu-choix .verif, .model-card .row-inline, .ia-ligne { min-height: 44px; }
+    summary { min-height: 44px; padding: 11px 0; }
     .export-session a {
       display: inline-flex;
       align-items: center;
@@ -916,127 +812,206 @@
   }
 </style>
 
-<header class="site-header">
-  <div class="container">
-    <svg class="brand-badge" width="34" height="38" viewBox="0 0 32 36" fill="none" aria-hidden="true">
-      <defs>
-        <clipPath id="ecluseShield">
-          <path d="M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z" />
-        </clipPath>
-      </defs>
-      <path d="M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z" fill="#F2F4F3" />
-      <g clip-path="url(#ecluseShield)">
-        <rect x="2" y="21" width="28" height="15" fill="#1E7A8C" />
-        <rect x="2" y="27" width="28" height="9" fill="#5C9A2E" />
-      </g>
-      <path d="M16 2 L28 7.2 L28 17 C28 25.2 22.2 31.6 16 34 C9.8 31.6 4 25.2 4 17 L4 7.2 Z" stroke="#1B2A36" stroke-width="1.1" />
-      <path d="M9.5 14.5 L16 9 L22.5 14.5" stroke="#5C9A2E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-    </svg>
-    <div>
-      <h1>Écluse — le sas RGPD entre vos prompts et les LLM</h1>
-      <p class="tagline">Dites oui à l'IA.</p>
-      <p class="lede">
-        Un texte part masqué vers l'IA, et revient complet avec les vraies
-        informations remises en place localement. La table de correspondance
-        entre jetons et valeurs réelles ne quitte jamais ce serveur.
-      </p>
-    </div>
+<header class="entete">
+  <p class="marque">écluse</p>
+  <div class="repetition-banner" id="bandeau-repetition" role="status" hidden>
+    Réponse simulée<span class="hors-ecran"> : ce n'est pas une IA</span>
   </div>
 </header>
 
-<div class="repetition-banner" id="bandeau-repetition" role="status" hidden>
-  MODE RÉPÉTITION — réponse simulée localement, ce n'est pas une IA
-</div>
-
 <main class="container">
+  <h1 class="titre">L'IA lit votre texte. <span>Pas vos noms.</span></h1>
   <div class="warnings" id="etat-reference" role="status"></div>
+
+  <div class="ouverture">
+    <section class="colonne colonne-chez" id="col-chez">
+      <p class="surtitre">Chez vous</p>
+      <h2><label for="free-text">Votre texte</label></h2>
+      <div id="depot-refus" class="depot-refus" role="alert" hidden>
+        <h3 id="refus-titre"></h3>
+        <p>Rien n'a été envoyé à l'IA.</p>
+        <p id="refus-fichier"></p>
+        <p><strong>Pourquoi :</strong> <span id="refus-motif"></span></p>
+        <p class="refus-quoi">Ce que vous pouvez faire</p>
+        <ul id="refus-faire"></ul>
+        <button type="button" id="refus-fermer">Fermer</button>
+      </div>
+      <textarea id="free-text" rows="10" autocomplete="off" placeholder="Collez ici un texte, choisissez un exemple ou déposez un fichier."></textarea>
+      <div class="dropzone" id="dropzone">
+        <div class="depot-boutons">
+          <button type="button" id="browse-btn">Déposer un fichier</button>
+          <input type="file" id="file-input" accept=".txt,.md,.pdf" />
+          <select id="samples-btns" aria-label="Essayer un exemple">
+            <option value="">Essayer un exemple</option>
+          </select>
+          <button type="button" id="charger-exemple" hidden>Charger cet exemple</button>
+        </div>
+        <p id="dropzone-filename"></p>
+        <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
+        <details>
+          <summary>Formats et tailles acceptés</summary>
+          <p id="depot-phrase">Formats lus (.txt, .md, .pdf). Vous pouvez aussi glisser un fichier dans cette colonne.</p>
+          <p id="depot-option" class="depot-option" hidden></p>
+          <p id="depot-bornes" class="depot-option">Bornes : un fichier de moins de 15 Mio, au plus 500 000 caractères de texte. Un texte qui contient trop de nombres écrits en toutes lettres est refusé en entier : rien n'est envoyé, le motif s'affiche ici.</p>
+        </details>
+      </div>
+    </section>
+
+    <div class="demande" id="demande">
+      <p id="texte-long" role="status"></p>
+      <div class="demande-ligne">
+        <label for="instruction">Votre demande à l'IA</label>
+        <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
+        <span class="au-bouton">
+          <button id="send-btn" type="button">Ouvrir la porte</button>
+          <span id="attente-envoi" class="attente" aria-hidden="true"></span>
+        </span>
+      </div>
+      <div id="status" role="status"></div>
+      <div id="duree" role="timer"></div>
+      <div id="annulation" hidden><button id="annuler-analyse" type="button">Annuler l'analyse</button></div>
+    </div>
+
+    <section class="colonne colonne-sas" id="col-sas">
+      <p class="surtitre">Dans le sas</p>
+      <h2>Ce qui reste ici</h2>
+      <div class="defile">
+        <div class="defile-contenu" id="sas-contenu" role="region" aria-label="Valeurs retenues sur ce poste">
+          <p class="vide" id="sas-vide">Rien encore : écrivez ou déposez un texte.</p>
+          <ul class="sas-liste" id="sas-liste" hidden></ul>
+        </div>
+      </div>
+      <p class="sas-pied">Cette liste ne quitte jamais ce poste.</p>
+    </section>
+
+    <section class="colonne colonne-ia" id="col-ia">
+      <p class="surtitre">Vers l'IA</p>
+      <h2>Ce qui part</h2>
+      <div class="defile">
+        <div class="defile-contenu" id="ia-contenu" role="region" aria-label="Texte masqué qui part vers l'IA">
+          <p class="vide" id="ia-vide">Rien encore.</p>
+          <div class="ia-texte" id="ia-texte" hidden></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
+    <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
+    <p class="apercu-alerte">Touchez un mot pour le masquer. Un nom masqué reste masqué.</p>
+    <div class="counter" id="apercu-resume" role="status"></div>
+    <div class="warnings" id="apercu-risque" role="status" hidden></div>
+    <div class="apercu-texte" id="apercu-texte"></div>
+    <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
+    <div class="actions">
+      <span class="au-bouton">
+        <button id="apercu-envoyer" type="button">Envoyer à l'IA avec ces choix</button>
+        <span id="attente-apercu" class="attente" aria-hidden="true"></span>
+      </span>
+      <button id="apercu-annuler" type="button">Annuler</button>
+    </div>
+    <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
+    <div class="apercu-texte" id="apercu-consigne" aria-labelledby="apercu-consigne-titre"></div>
+    <ul id="apercu-liste"></ul>
+    <div class="actions">
+      <label for="mot-masquer">Mot à masquer (au clavier)</label>
+      <input type="text" id="mot-masquer" autocomplete="off" />
+      <label for="ajout-type">comme</label>
+      <select id="ajout-type">
+        <option value="nom">personne</option>
+        <option value="adresse">lieu ou adresse</option>
+        <option value="telephone">téléphone</option>
+        <option value="email">email</option>
+        <option value="dateNaissance">date de naissance</option>
+        <option value="etablissement">établissement</option>
+        <option value="maladieRare">maladie rare</option>
+      </select>
+      <button id="mot-btn" type="button">Masquer ce mot</button>
+    </div>
+    <div class="menu-mot" id="menu-mot" role="group" aria-labelledby="menu-mot-titre" hidden>
+      <p id="menu-mot-titre"></p>
+      <button id="menu-personne" type="button">Masquer comme une personne</button>
+      <button id="menu-lieu" type="button">Masquer comme un lieu</button>
+      <button id="menu-laisser" type="button">Laisser tel quel</button>
+    </div>
+  </section>
+
+  <section class="reponse" id="reponse" aria-labelledby="titre-resultat" hidden>
+    <h2 id="titre-resultat" tabindex="-1">Votre réponse, avec les vrais noms</h2>
+    <div class="warnings" id="warnings" role="status" hidden></div>
+    <div class="panel-content empty" id="panel-restored"></div>
+    <div class="reponse-gestes">
+      <button type="button" id="copier-reponse">Copier la réponse</button>
+      <span id="copie-etat" role="status"></span>
+    </div>
+    <details>
+      <summary>Voir ce que l'IA a écrit</summary>
+      <h3 id="titre-llm">Réponse de l'IA</h3>
+      <p class="llm-hint" id="llm-used" hidden></p>
+      <div class="panel-content empty" id="panel-llm"></div>
+    </details>
+  </section>
+
+  <div class="bilan" id="bilan">
+      <div class="counter-wrap">
+        <svg class="counter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 10V7a6 6 0 1112 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="2" />
+        </svg>
+        <div class="counter" id="counter" role="status"></div>
+      </div>
+      <div class="warnings" id="risque" role="status" hidden></div>
+  </div>
+
   <section class="limites" id="limites" aria-labelledby="limites-titre">
+    <p class="limites-phrase">Écluse réduit le risque, il ne l'annule pas. Un nom de
+      famille seul peut passer, les images ne sont pas lues. Relisez toujours ce qui part.</p>
+    <details>
+    <summary>Le détail des limites</summary>
     <h2 id="limites-titre">Ce qu'Écluse ne fait pas</h2>
     <ul>
       <li><strong>Fuite résiduelle.</strong> Écluse réduit le risque, il ne
         l'annule pas : un nom, une adresse ou un identifiant peut rester en
         clair, et l'estimation de ré-identification est un rapport, pas une
-        garantie. <span class="limites-ref" data-titre="Fuites résiduelles">LIMITES.md, fuites résiduelles</span></li>
+        garantie. <span class="limites-ref" data-titre="Fuites résiduelles">Document des limites : fuites résiduelles</span></li>
       <li><strong>Communes et lieux isolés.</strong> Une commune seule, une
         profession ou une pathologie fréquente reste en clair : seule une
-        adresse complète est masquée. <span class="limites-ref" data-titre="3. Lieux et quasi-identifiants">LIMITES.md, § 3</span></li>
+        adresse complète est masquée. <span class="limites-ref" data-titre="3. Lieux et quasi-identifiants">Document des limites : § 3</span></li>
       <li><strong>Images.</strong> Photos, scans, PDF-image et manuscrit ne
         sont pas lus : ils sont refusés avec un motif, jamais lus.
-        <span class="limites-ref" data-titre="Ce qu&#39;Écluse ne lit pas (formats)">LIMITES.md, formats</span></li>
-      <li><strong>Restauration avec un vrai LLM.</strong> Elle n'a pas été
-        mesurée avec un vrai LLM : un jeton réécrit par le modèle est signalé,
-        pas toujours restauré. <span class="limites-ref" data-titre="Restauration">LIMITES.md, restauration</span></li>
+        <span class="limites-ref" data-titre="Ce qu&#39;Écluse ne lit pas (formats)">Document des limites : formats</span></li>
+      <li><strong>Restauration avec une vraie IA.</strong> Elle n'a pas été
+        mesurée avec une vraie IA : une étiquette réécrite par l'IA est signalé,
+        pas toujours remise. <span class="limites-ref" data-titre="Restauration">Document des limites : restauration</span></li>
     </ul>
-    <p class="limites-pied">Liste non exhaustive : le détail fait foi dans
-      LIMITES.md.</p>
+    <p class="limites-pied">Liste non exhaustive : le document des limites
+      du projet fait foi.</p>
+    </details>
   </section>
 
-  <div class="controls" id="samples-btns">
-  </div>
-
-  <div class="dropzone" id="dropzone">
-    <p id="depot-phrase">Glissez-déposez un compte rendu (.txt, .md, .pdf), ou</p>
-    <button type="button" id="browse-btn">Parcourir…</button>
-    <p id="dropzone-filename"></p>
-    <p id="depot-option" class="depot-option" hidden></p>
-    <p id="depot-bornes" class="depot-option">Bornes : un fichier de moins de 15 Mio, au plus 500 000 caractères de texte. Un texte qui contient trop de nombres écrits en toutes lettres est refusé en entier : rien n'est envoyé, le motif s'affiche ici.</p>
-    <p id="depot-refus" class="depot-refus" role="alert" hidden></p>
-    <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
-    <input type="file" id="file-input" accept=".txt,.md,.pdf" />
-  </div>
-
-  <div class="field">
-    <label for="free-text">Texte à traiter</label>
-    <textarea id="free-text" autocomplete="off" placeholder="Collez ici un texte, ou chargez un exemple ci-dessus, ou déposez un fichier."></textarea>
-  </div>
-
-  <div class="field">
-    <label for="instruction">Consigne pour l'IA</label>
-    <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
-  </div>
-
-  <div class="dial-field">
-    <div class="dial-head">
-      <span id="dial-label">LLM cible</span>
-      <button type="button" id="settings-btn">⚙ Paramètres</button>
+  <details class="reglages repli">
+    <summary id="reglages-titre">Réglages</summary>
+    <div class="controls">
+      <label class="verif" for="verif-toggle">
+        <input type="checkbox" id="verif-toggle" autocomplete="off" />
+        Vérifier avant d'envoyer
+      </label>
+      <label class="verif" for="dates-toggle"
+          title="Exemple : « Mme X, 14/03/1958, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
+        <input type="checkbox" id="dates-toggle" autocomplete="off" />
+        Masquer les dates de naissance déduites d'un âge
+      </label>
     </div>
-    <div class="dial" id="dial">
-      <div class="dial-ring"></div>
-      <div class="dial-knob" id="dial-knob" role="slider" tabindex="0"
-           aria-labelledby="dial-label" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
-      <div class="dial-center" id="dial-center"></div>
-    </div>
-    <span class="llm-hint" id="llm-hint"></span>
-  </div>
-
-  <dialog id="settings" aria-labelledby="settings-title">
-    <h2 id="settings-title">Paramètres d'Écluse — LLM cibles</h2>
-    <p class="llm-hint">
-      Tous les modèles sont définis ici ; cochez ceux qui apparaissent sur la
-      molette (<span id="settings-max"></span> au plus). Les clés ne se saisissent
-      jamais ici : elles restent dans les variables d'environnement du serveur,
-      dont seul le nom est indiqué.
-    </p>
-    <div id="settings-list"></div>
-    <p id="settings-error" role="alert"></p>
-    <div class="settings-buttons">
-      <button type="button" id="settings-add">+ Ajouter un modèle</button>
-      <span>
-        <button type="button" id="settings-cancel">Annuler</button>
-        <button type="button" id="settings-save">Enregistrer</button>
-      </span>
-    </div>
-  </dialog>
 
   <fieldset class="etendu">
-    <legend>Masquer en plus (le texte devient moins lisible pour le modèle)</legend>
+    <legend>Masquer en plus</legend>
     <div class="etendu-choix">
       <label class="verif" for="etendu-dates">
         <input type="checkbox" id="etendu-dates" autocomplete="off"
             aria-describedby="etendu-dates-limite" />
         Les dates écrites
       </label>
-      <p id="etendu-dates-limite">Les mois et les jours seuls (« en juin », « le 20 ») restent lisibles.</p>
+      <p id="etendu-dates-limite">Exemple : « 12 mars » devient « Date 1 ». Les jours en lettres (« le douze mars »), les mois et les jours seuls (« en juin », « le 20 ») restent lisibles.</p>
     </div>
     <div class="etendu-choix">
       <label class="verif" for="etendu-communes">
@@ -1044,8 +1019,9 @@
             aria-describedby="etendu-communes-limite" />
         Les communes
       </label>
-      <p id="etendu-communes-limite">Une commune n'est lue que derrière une préposition (« à », « de »…) ou un code postal.</p>
+      <p id="etendu-communes-limite">Exemple : « à Besançon » devient « à Commune 1 ». Une commune n'est lue que derrière une préposition (« à », « de »…) ou un code postal.</p>
     </div>
+    <p>Plus vous masquez, moins l'IA a de contexte pour répondre.</p>
   </fieldset>
 
   <details class="personnes" id="personnes">
@@ -1062,66 +1038,47 @@
     <p id="personnes-etat" role="status"></p>
   </details>
 
-  <p id="texte-long" role="status"></p>
-
-  <div class="controls">
-    <label class="verif" for="verif-toggle">
-      <input type="checkbox" id="verif-toggle" autocomplete="off" />
-      Vérifier avant d'envoyer
-    </label>
-    <label class="verif" for="dates-toggle"
-        title="Exemple : « Mme X, 14/03/1958, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
-      <input type="checkbox" id="dates-toggle" autocomplete="off" />
-      Masquer les dates de naissance déduites d'un âge
-    </label>
-    <span class="au-bouton">
-      <button id="send-btn" type="button">Envoyer à l'IA</button>
-      <span id="attente-envoi" class="attente" aria-hidden="true"></span>
-    </span>
+  <div class="choix-ia">
+    <fieldset>
+      <legend>Quelle IA répond ?</legend>
+      <p>Quel que soit votre choix, les noms restent sur ce poste.</p>
+      <div id="ia-lignes"></div>
+    </fieldset>
+    <button type="button" id="settings-btn">⚙ Paramètres</button>
   </div>
+  </details>
 
-  <div id="status" role="status"></div>
-  <div id="duree" role="timer"></div>
-  <div id="annulation" hidden><button id="annuler-analyse" type="button">Annuler l'analyse</button></div>
-
-  <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
-    <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
-    <p class="apercu-alerte">Décocher, c'est envoyer ce passage en clair à l'IA.</p>
-    <div class="counter" id="apercu-resume" role="status"></div>
-    <div class="warnings" id="apercu-risque" role="status" hidden></div>
-    <div class="apercu-texte" id="apercu-texte"></div>
-    <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
-    <div class="apercu-texte" id="apercu-consigne" aria-labelledby="apercu-consigne-titre"></div>
-    <ul id="apercu-liste"></ul>
-    <div class="occurrences" id="apercu-occurrences" role="status"></div>
-    <div class="actions">
-      <label for="ajout-type">Masquer la sélection comme</label>
-      <select id="ajout-type">
-        <option value="nom">nom</option>
-        <option value="adresse">adresse</option>
-        <option value="telephone">téléphone</option>
-        <option value="email">email</option>
-        <option value="dateNaissance">date de naissance</option>
-        <option value="etablissement">établissement</option>
-        <option value="maladieRare">maladie rare</option>
-      </select>
-      <button id="ajout-btn" type="button">Ajouter</button>
-    </div>
-    <div class="actions">
-      <label for="mot-masquer">Mot à masquer (au clavier)</label>
-      <input type="text" id="mot-masquer" autocomplete="off" />
-      <button id="mot-btn" type="button">Masquer ce mot</button>
-    </div>
-    <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
-    <div class="actions">
-      <span class="au-bouton">
-        <button id="apercu-envoyer" type="button">Envoyer à l'IA avec ces choix</button>
-        <span id="attente-apercu" class="attente" aria-hidden="true"></span>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Paramètres d'Écluse — les IA proposées</h2>
+    <p class="llm-hint">
+      Tous les modèles sont définis ici ; cochez ceux que la page peut proposer
+      (<span id="settings-max"></span> au plus). Elle en montre un par genre (sur ce
+      poste, en ligne) : la présélection, sinon le premier. Les clés ne se saisissent
+      jamais ici : elles restent dans les variables d'environnement du serveur,
+      dont seul le nom est indiqué.
+    </p>
+    <div id="settings-list"></div>
+    <p id="settings-error" role="alert"></p>
+    <div class="settings-buttons">
+      <button type="button" id="settings-add">+ Ajouter un modèle</button>
+      <span>
+        <button type="button" id="settings-cancel">Annuler</button>
+        <button type="button" id="settings-save">Enregistrer</button>
       </span>
-      <button id="apercu-annuler" type="button">Annuler</button>
     </div>
-  </section>
+  </dialog>
 
+  <details class="export-session repli" id="export-session">
+    <summary>Exports et journal de la session</summary>
+    <p><strong>Session de démonstration</strong> (données synthétiques, seuil d'agrégation abaissé à 1 pour la démonstration).
+    Matière première pour une analyse d'impact, à relire par le responsable de traitement : ni registre ni attestation.</p>
+    <a href="/api/export?format=md" download>Récapitulatif pour l'analyse d'impact (Markdown)</a>
+    <a href="/api/export?format=txt" download>Récapitulatif pour l'analyse d'impact (texte)</a>
+    <a href="/api/dossier-preuve" download id="dossier-preuve">Dossier de preuve (zip : rapport DPO, récapitulatif imprimable, journal d'audit)</a>
+  </details>
+
+  <details class="developpeurs repli" id="developpeurs">
+    <summary>Pour les développeurs</summary>
   <div class="legend" id="legend"></div>
 
   <div class="flow">
@@ -1142,55 +1099,13 @@
         <span class="step-badge">2</span>
         <h2>Ce qui part vers l'IA</h2>
       </div>
-      <div class="counter-wrap">
-        <svg class="counter-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 10V7a6 6 0 1112 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="2" />
-        </svg>
-        <div class="counter" id="counter" role="status"></div>
-      </div>
-      <div class="warnings" id="warnings" role="status" hidden></div>
-      <div class="warnings" id="risque" role="status" hidden></div>
       <div class="panel-content empty" id="panel-masked">
         Le texte masqué apparaîtra ici.
       </div>
       <p class="llm-hint">Le numéro à la fin d'un jeton est un compteur par type, pas un numéro de personne : NOM_2 et NIR_2 ne désignent pas forcément la même personne.</p>
     </section>
 
-    <div class="flow-arrow" aria-hidden="true">→</div>
-
-    <section class="panel">
-      <div class="panel-head">
-        <span class="step-badge">3</span>
-        <h2 id="titre-llm">Réponse de l'IA</h2>
-      </div>
-      <p class="llm-hint" id="llm-used" hidden></p>
-      <div class="panel-content empty" id="panel-llm">
-        La réponse brute du LLM (jetons visibles) apparaîtra ici.
-      </div>
-    </section>
-
-    <div class="flow-arrow" aria-hidden="true">→</div>
-
-    <section class="panel panel-restored">
-      <div class="panel-head">
-        <span class="step-badge step-badge--done">4</span>
-        <h2 id="titre-resultat" tabindex="-1">Résultat final restauré</h2>
-        <span class="restored-tag">Réversible</span>
-      </div>
-      <div class="panel-content empty" id="panel-restored">
-        Le texte restauré apparaîtra ici.
-      </div>
-    </section>
   </div>
-
-  <section class="export-session" id="export-session" aria-label="Export de la session">
-    <p><strong>Session de démonstration</strong> (données synthétiques, seuil d'agrégation abaissé à 1 pour la démonstration).
-    Matière première pour une analyse d'impact, à relire par le responsable de traitement : ni registre ni attestation.</p>
-    <a href="/api/export?format=md" download>Récapitulatif AIPD (Markdown)</a>
-    <a href="/api/export?format=txt" download>Récapitulatif AIPD (texte)</a>
-    <a href="/api/dossier-preuve" download id="dossier-preuve">Dossier de preuve (zip : rapport DPO, export AIPD imprimable, journal d'audit)</a>
-  </section>
 
   <section class="mesures" id="mesures" aria-labelledby="mesures-titre">
     <h2 id="mesures-titre">Ce que disent les mesures</h2>
@@ -1269,40 +1184,159 @@
       </figure>
     </div>
   </section>
+  </details>
 </main>
 
 <footer class="site-footer">
   <div class="container">
     <p>
-      Écluse réduit le risque, il ne l'annule pas. Pseudonymisation
-      réversible — pas d'anonymisation destructive : la table de
-      correspondance reste locale, jamais journalisée.
+      Écluse réduit le risque, il ne l'annule pas. Les valeurs sont remplacées
+      puis remises : ce n'est pas une anonymisation. La liste reste sur ce
+      poste, jamais dans un journal.
     </p>
   </div>
 </footer>
 
 <script>
   const TYPE_LABELS = {
-    nir: 'NIR', rpps: 'RPPS', iban: 'IBAN', nom: 'noms',
+    nir: 'numéros de sécurité sociale', rpps: 'numéros de professionnel de santé',
+    iban: 'IBAN', nom: 'noms',
     dateNaissance: 'dates de naissance', adresse: 'adresses',
     telephone: 'téléphones', email: 'emails',
     etablissement: 'établissements',
-    ins: 'INS', maladieRare: 'maladies rares',
+    ins: 'numéros nationaux de santé', maladieRare: 'maladies rares',
     carteBancaire: 'cartes bancaires',
     date: 'dates', lieu: 'communes',
   };
 
   // Singulier des libellés du compteur (« 1 nom », pas « 1 noms »).
   const TYPE_LABELS_UN = {
-    nir: 'NIR', rpps: 'RPPS', iban: 'IBAN',
-    nom: 'nom', dateNaissance: 'date de naissance', adresse: 'adresse',
+    nir: 'numéro de sécurité sociale', rpps: 'numéro de professionnel de santé',
+    iban: 'IBAN', nom: 'nom', dateNaissance: 'date de naissance', adresse: 'adresse',
     telephone: 'téléphone', email: 'email', etablissement: 'établissement',
-    ins: 'INS', maladieRare: 'maladie rare',
+    ins: 'numéro national de santé', maladieRare: 'maladie rare',
     carteBancaire: 'carte bancaire',
     date: 'date', lieu: 'commune',
   };
 
+  // P2-1617 : les étiquettes dites en mots dans les deux colonnes du haut.
+  // Affichage seul : le texte envoyé à l'IA garde ses jetons.
+  const ETIQUETTES_EN_MOTS = {
+    NOM: 'Personne', NIR: 'N° de sécurité sociale', RPPS: 'N° de professionnel de santé',
+    ADELI: 'Ancien n° de professionnel', IBAN: 'Compte bancaire',
+    FINESS: 'N° d\'établissement de santé', SIREN: 'N° d\'entreprise', SECRET: 'Secret',
+    DATE_NAISSANCE: 'Date de naissance', ADRESSE: 'Adresse', TELEPHONE: 'Téléphone',
+    EMAIL: 'E-mail', ETABLISSEMENT: 'Établissement', INS: 'N° national de santé',
+    IDENTIFIANT: 'Identifiant', PIECE_IDENTITE: 'Pièce d\'identité', VEHICULE: 'Véhicule',
+    RESEAU: 'Adresse réseau', MALADIE_RARE: 'Maladie rare', CARTE_BANCAIRE: 'Carte bancaire',
+    DATE: 'Date', HEURE: 'Heure', LIEU: 'Commune', ORGANISATION: 'Organisation',
+    LITTERAL: 'Texte entre crochets',
+  };
+  // `[NOM_1]`, ou `[NOM_1.2]` pour une autre écriture de la même personne.
+  const FORME_JETON = '\\[([A-Z_]+)_(\\d+(?:\\.\\d+)?)\\]';
+
+  // Les numéros des jetons partent d'un nombre tiré au hasard : à l'écran, ils
+  // sont recomptés à partir de 1, par sorte, dans l'ordre du texte.
+  function numerotation(masque) {
+    const rangs = new Map();
+    for (const [, prefixe, numero] of jetonsDuTexte(masque)) {
+      if (!rangs.has(prefixe)) rangs.set(prefixe, new Map());
+      const bases = rangs.get(prefixe);
+      const base = numero.split('.')[0];
+      if (!bases.has(base)) bases.set(base, bases.size + 1);
+    }
+    return (prefixe, numero) => {
+      const mot = ETIQUETTES_EN_MOTS[prefixe] || 'Masqué';
+      if (!numero) return mot;
+      const [base, variante] = numero.split('.');
+      // Espace insécable : le numéro ne passe pas seul à la ligne.
+      return mot + '\u00A0' + rangs.get(prefixe).get(base) + (variante ? '.' + variante : '');
+    };
+  }
+
+  // Les jetons posés par le moteur, dans l'ordre du texte. Un crochet d'une
+  // autre forme est du texte de l'utilisateur, et un jeton recopié dans ce
+  // texte arrive ici en `[LITTERAL_n]`.
+  function jetonsDuTexte(masque) {
+    return [...masque.matchAll(new RegExp(FORME_JETON, 'g'))]
+      .filter((m) => Object.hasOwn(ETIQUETTES_EN_MOTS, m[1]));
+  }
+
+  // Une ligne par valeur retenue. La n-ième valeur porte le n-ième jeton hors
+  // `[LITTERAL_n]` ; si les deux listes ne se répondent plus, les valeurs sont
+  // listées avec leur sorte, sans numéro.
+  function valeursRetenues(original, masque, entites) {
+    const enMots = numerotation(masque);
+    const poses = jetonsDuTexte(masque).filter((m) => m[1] !== 'LITTERAL');
+    const triees = [...entites].sort((a, b) => a.start - b.start);
+    const sorte = (e) => e.type.replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+    const suivi = poses.length === triees.length &&
+      triees.every((e, i) => poses[i][1] === sorte(e));
+    const lignes = new Map();
+    triees.forEach((e, i) => {
+      const valeur = original.slice(e.start, e.end);
+      const etiquette = suivi ? enMots(poses[i][1], poses[i][2]) : enMots(sorte(e), '');
+      lignes.set(JSON.stringify([valeur, etiquette]), { valeur, etiquette });
+    });
+    return [...lignes.values()];
+  }
+
+  function etiquettesDansLeTexte(masque) {
+    const enMots = numerotation(masque);
+    let html = '';
+    let fin = 0;
+    for (const m of jetonsDuTexte(masque)) {
+      html += escapeHtml(masque.slice(fin, m.index)) +
+        '<strong class="etiq">' + escapeHtml(enMots(m[1], m[2])) + '</strong>';
+      fin = m.index + m[0].length;
+    }
+    return html + escapeHtml(masque.slice(fin));
+  }
+
+  // Les colonnes ne décrivent que le texte du champ : vidées dès qu'il change
+  // et avant toute nouvelle analyse. Vidées dans le DOM, pas seulement cachées.
+  function videColonnes() {
+    for (const zone of ['sas', 'ia']) {
+      document.getElementById(zone + '-vide').hidden = false;
+      const plein = document.getElementById(zone === 'sas' ? 'sas-liste' : 'ia-texte');
+      plein.replaceChildren();
+      plein.hidden = true;
+      document.getElementById(zone + '-contenu').removeAttribute('tabindex');
+    }
+  }
+
+  function remplitColonnes(data) {
+    videColonnes();
+    // Texte changé pendant l'attente : la réponse décrit l'ancien.
+    if (data.originalText !== document.getElementById('free-text').value) return;
+    const liste = document.getElementById('sas-liste');
+    for (const l of valeursRetenues(data.originalText, data.maskedText, data.entities)) {
+      const li = document.createElement('li');
+      const valeur = document.createElement('span');
+      valeur.className = 'sas-valeur';
+      valeur.textContent = l.valeur;
+      const etiquette = document.createElement('span');
+      etiquette.className = 'sas-etiquette';
+      etiquette.textContent = l.etiquette;
+      li.append(valeur, etiquette);
+      liste.appendChild(li);
+    }
+    if (liste.children.length === 0) {
+      const li = document.createElement('li');
+      li.textContent = 'Aucune valeur retenue : relisez ce qui part.';
+      liste.appendChild(li);
+    }
+    setPanel('ia-texte', etiquettesDansLeTexte(data.maskedText), false);
+    for (const zone of ['sas', 'ia']) {
+      document.getElementById(zone + '-vide').hidden = true;
+      document.getElementById(zone === 'sas' ? 'sas-liste' : 'ia-texte').hidden = false;
+      // Au clavier, une colonne qui défile doit pouvoir prendre le focus.
+      document.getElementById(zone + '-contenu').setAttribute('tabindex', '0');
+    }
+  }
+
   let samples = [];
+  let reponseACopier = '';
 
   function escapeHtml(s) {
     return s
@@ -1321,8 +1355,22 @@
     return type.toLowerCase().replace(/[^a-z]/g, '');
   }
 
+  // P2-1621 : les motifs du serveur parlent aux développeurs ; à l'écran, en
+  // mots courants. Ils sont fixes et ne citent aucune valeur.
+  function motsCourants(message) {
+    return String(message)
+      .replace(/Aucun LLM [a-z]+ configuré/g, 'Aucune IA configurée')
+      .replace(/LLM [a-z]+ inconnu/g, 'IA inconnue')
+      .replace(/fournisseur LLM/g, 'fournisseur de l\'IA')
+      .replace(/\ble LLM\b/g, 'l\'IA')
+      .replace(/\bLLM\b/g, 'IA')
+      .replace(/\bjetons\b/g, 'étiquettes')
+      .replace(/\bjeton\b/g, 'étiquette');
+  }
+
   function setStatus(message, isError) {
     const el = document.getElementById('status');
+    message = motsCourants(message);
     el.textContent = message;
     el.classList.toggle('error', Boolean(isError));
   }
@@ -1332,188 +1380,161 @@
   // du texte, jamais de HTML.
   function afficheRefusDepot(message) {
     const zone = document.getElementById('depot-refus');
-    zone.textContent = message;
+    message = motsCourants(message);
+    document.getElementById('refus-motif').textContent = message;
+    direRefus('Ce texte n\'est pas parti.', '', [
+      'Raccourcir le texte, ou l\'envoyer en plusieurs parties.',
+      'Suivre le conseil du motif ci-dessus, s\'il en donne un.',
+    ]);
     zone.hidden = false;
+    zone.scrollIntoView({ block: 'nearest' });
+  }
+
+  // P2-1618 : le refus d'un fichier le nomme. Aucun conseil ne propose de
+  // coller à la main sans relire : un fichier refusé peut porter des noms que
+  // la lecture n'aurait pas reconnus.
+  function nommeRefus(fichier) {
+    direRefus('Ce fichier n\'est pas parti.', 'Fichier : ' + fichier.name + texteInchange().replace(/^ /, '. '), [
+      'Suivre le conseil du motif ci-dessus, s\'il en donne un, puis redéposer le fichier.',
+      'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
+      'Si vous collez le texte à la main, cocher d\'abord « Vérifier avant d\'envoyer » (sous Réglages) et relire chaque ligne.',
+    ]);
+    document.getElementById('depot-refus').scrollIntoView({ block: 'nearest' });
+  }
+
+  function direRefus(titre, fichier, gestes) {
+    document.getElementById('refus-titre').textContent = titre;
+    document.getElementById('refus-fichier').textContent = fichier;
+    document.getElementById('refus-faire').replaceChildren(...gestes.map((geste) => {
+      const li = document.createElement('li');
+      li.textContent = geste;
+      return li;
+    }));
   }
 
   function effaceRefusDepot() {
     const zone = document.getElementById('depot-refus');
-    zone.textContent = '';
+    for (const id of ['refus-titre', 'refus-fichier', 'refus-motif']) {
+      document.getElementById(id).textContent = '';
+    }
+    document.getElementById('refus-faire').replaceChildren();
     zone.hidden = true;
   }
 
+  // La réponse affichée est celle du dernier envoi : retirée au suivant.
+  function cacheReponse() {
+    document.getElementById('reponse').hidden = true;
+    document.getElementById('copie-etat').textContent = '';
+    for (const id of ['panel-restored', 'panel-llm']) document.getElementById(id).replaceChildren();
+  }
+
+  async function copierReponse() {
+    const etat = document.getElementById('copie-etat');
+    try {
+      await navigator.clipboard.writeText(reponseACopier);
+      etat.textContent = 'Réponse copiée.';
+    } catch (e) {
+      etat.textContent = 'Copie impossible : sélectionnez le texte et copiez-le.';
+    }
+  }
+
+  // P2-1689 : un bouton désactivé pendant l'attente perd le focus. Il lui est
+  // rendu, sans le prendre à ce qui l'a reçu entre-temps (le titre de la
+  // réponse, celui de l'aperçu).
+  let focusAvantAttente = null;
+
+  function rendFocus() {
+    const actif = document.activeElement;
+    if (actif && actif !== document.body && actif.offsetParent !== null) return;
+    const cible = [focusAvantAttente, document.getElementById('send-btn')]
+      .find((e) => e && e !== document.body && !e.disabled && e.offsetParent !== null);
+    if (cible) cible.focus({ preventScroll: true });
+  }
+
   function setBusy(busy) {
+    const actif = document.activeElement;
+    if (busy && actif && actif !== document.body) focusAvantAttente = actif;
     if (busy) effaceRefusDepot();
     document.getElementById('send-btn').disabled = busy;
-    document.querySelectorAll('#samples-btns button').forEach((b) => { b.disabled = busy; });
+    document.getElementById('samples-btns').disabled = busy;
     document.getElementById('apercu-envoyer').disabled = busy;
     document.getElementById('dates-toggle').disabled = busy;
     FAMILLES_ETENDUES.forEach((f) => { document.getElementById('etendu-' + f).disabled = busy; });
     document.getElementById('browse-btn').disabled = busy;
     document.getElementById('settings-btn').disabled = busy;
-    document.getElementById('dial-knob').setAttribute('aria-disabled', String(busy));
+    document.querySelectorAll('#ia-lignes input').forEach((el) => { el.disabled = busy; });
+    if (!busy) rendFocus();
   }
 
-  // ===== Molette du LLM cible =====
-  // La page ne voit ni clé ni adresse : seulement un identifiant, un
-  // libellé, le modèle et le caractère local de chaque modèle de la molette.
-  let llmChoices = [];
-  let llmIndex = 0;
+  // ===== Quelle IA répond ? =====
+  // La page ne voit ni clé ni adresse. Le serveur dit quelles IA il propose,
+  // une au plus par genre (`/api/ia`, P2-1655) : une ligne n'existe que s'il
+  // l'annonce.
+  let iaChoix = [];
+  let iaIndex = 0;
+
+  const IA_PRECISIONS = {
+    simulee: 'Pour essayer. Rien ne part sur Internet.',
+    poste: 'Rien ne sort de cette machine.',
+    'en-ligne': 'Seul le texte masqué lui est envoyé.',
+  };
 
   function llmLabel(c) {
     return c.label + ' — ' + c.model + (c.local ? ' (local)' : '');
   }
 
-  function dialAngles(n) {
-    if (n <= 1) return [0];
-    const out = [];
-    for (let i = 0; i < n; i++) out.push(-135 + (i * 270) / (n - 1));
-    return out;
-  }
-
+  // Identifiant à renvoyer à `/api/process` ; `null` quand le serveur n'en
+  // donne pas (client unique, sans liste) ou n'annonce rien.
   function selectedLlm() {
-    return llmChoices[llmIndex] || null;
+    const c = iaChoix[iaIndex];
+    return c && c.llm ? { id: c.llm } : null;
   }
 
-  function renderDial() {
-    const dial = document.getElementById('dial');
-    const knob = document.getElementById('dial-knob');
-    dial.querySelectorAll('.dial-stop, .dial-empty').forEach((el) => el.remove());
-    const center = document.getElementById('dial-center');
-    knob.setAttribute('aria-valuemax', String(Math.max(0, llmChoices.length - 1)));
-
-    if (llmChoices.length === 0) {
-      knob.hidden = true;
-      center.replaceChildren();
-      const empty = document.createElement('div');
-      empty.className = 'dial-empty';
-      empty.textContent = 'Aucun modèle utilisable. Ouvrez Paramètres pour en définir un.';
-      dial.appendChild(empty);
-      document.getElementById('llm-hint').textContent = '';
+  function rendreChoixIa() {
+    const zone = document.getElementById('ia-lignes');
+    zone.replaceChildren();
+    if (iaChoix.length === 0) {
+      const vide = document.createElement('p');
+      vide.textContent = 'Aucune IA utilisable. Ouvrez les paramètres pour en définir une.';
+      zone.appendChild(vide);
       return;
     }
-    knob.hidden = false;
-    const angles = dialAngles(llmChoices.length);
-    llmChoices.forEach((c, i) => {
-      const stop = document.createElement('button');
-      stop.type = 'button';
-      stop.className = 'dial-stop' + (i === llmIndex ? ' active' : '');
-      stop.style.setProperty('--angle', angles[i] + 'deg');
-      stop.title = llmLabel(c);
-      if (c.local) {
-        const dot = document.createElement('span');
-        dot.className = 'dot';
-        dot.setAttribute('aria-hidden', 'true');
-        stop.appendChild(dot);
-      }
-      stop.appendChild(document.createTextNode(c.label));
-      stop.addEventListener('click', () => setLlmIndex(i));
-      dial.appendChild(stop);
+    iaChoix.forEach((c, i) => {
+      const ligne = document.createElement('label');
+      ligne.className = 'ia-ligne';
+      const bouton = document.createElement('input');
+      bouton.type = 'radio';
+      bouton.name = 'ia';
+      bouton.autocomplete = 'off';
+      bouton.checked = i === iaIndex;
+      bouton.addEventListener('change', () => { iaIndex = i; });
+      const texte = document.createElement('span');
+      const nom = document.createElement('strong');
+      nom.textContent = c.libelle;
+      const precision = document.createElement('span');
+      precision.textContent = IA_PRECISIONS[c.genre] || '';
+      texte.append(nom, precision);
+      ligne.append(bouton, texte);
+      zone.appendChild(ligne);
     });
-    updateDialState();
   }
 
-  function updateDialState() {
-    const c = selectedLlm();
-    if (!c) return;
-    const angles = dialAngles(llmChoices.length);
-    const knob = document.getElementById('dial-knob');
-    knob.style.transform = 'rotate(' + angles[llmIndex] + 'deg)';
-    knob.setAttribute('aria-valuenow', String(llmIndex));
-    knob.setAttribute('aria-valuetext', llmLabel(c));
-    document.querySelectorAll('.dial-stop').forEach((el, i) =>
-      el.classList.toggle('active', i === llmIndex));
-    const center = document.getElementById('dial-center');
-    const name = document.createElement('strong');
-    name.textContent = c.label;
-    const model = document.createElement('span');
-    model.textContent = c.model;
-    center.replaceChildren(name, model);
-    document.getElementById('llm-hint').textContent = c.simule
-      ? 'Mode répétition : réponse simulée localement, ce n\'est pas une IA.'
-      : c.local
-        ? 'Modèle sur cette machine : le texte masqué ne la quitte pas.'
-        : 'Fournisseur distant : seul le texte masqué lui est envoyé.';
-  }
-
-  function setLlmIndex(i) {
-    if (llmChoices.length === 0) return;
-    llmIndex = Math.max(0, Math.min(llmChoices.length - 1, i));
-    updateDialState();
-  }
-
-  function setupDial() {
-    const knob = document.getElementById('dial-knob');
-    knob.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setLlmIndex(llmIndex + 1); e.preventDefault(); }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setLlmIndex(llmIndex - 1); e.preventDefault(); }
-      if (e.key === 'Home') { setLlmIndex(0); e.preventDefault(); }
-      if (e.key === 'End') { setLlmIndex(llmChoices.length - 1); e.preventDefault(); }
-    });
-    knob.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      setLlmIndex(llmIndex + (e.deltaY > 0 ? 1 : -1));
-    }, { passive: false });
-
-    // Rotation à la souris ou au doigt : l'angle du pointeur autour du
-    // centre désigne le cran le plus proche. Un simple clic sans
-    // mouvement passe au modèle suivant.
-    let drag = null;
-    function angleOf(e) {
-      const r = knob.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height / 2);
-      return Math.atan2(dx, -dy) * 180 / Math.PI;
-    }
-    knob.addEventListener('pointerdown', (e) => {
-      if (llmChoices.length === 0 || knob.getAttribute('aria-disabled') === 'true') return;
-      drag = { moved: false, x: e.clientX, y: e.clientY };
-      knob.setPointerCapture(e.pointerId);
-      knob.classList.add('dragging');
-    });
-    knob.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
-      if (!drag.moved) return;
-      const a = angleOf(e);
-      knob.style.transform = 'rotate(' + Math.max(-150, Math.min(150, a)) + 'deg)';
-      const angles = dialAngles(llmChoices.length);
-      let best = 0;
-      angles.forEach((v, i) => { if (Math.abs(v - a) < Math.abs(angles[best] - a)) best = i; });
-      if (best !== llmIndex) {
-        llmIndex = best;
-        document.querySelectorAll('.dial-stop').forEach((el, i) =>
-          el.classList.toggle('active', i === llmIndex));
-      }
-    });
-    function endDrag() {
-      if (!drag) return;
-      const wasMoved = drag.moved;
-      drag = null;
-      knob.classList.remove('dragging');
-      if (!wasMoved) setLlmIndex((llmIndex + 1) % llmChoices.length);
-      else updateDialState();
-    }
-    knob.addEventListener('pointerup', endDrag);
-    knob.addEventListener('pointercancel', endDrag);
-  }
-
-  // Après un enregistrement des paramètres, la molette revient sur la
-  // présélection ; sinon elle garde le modèle choisi s'il existe encore.
+  // Après un enregistrement des paramètres, le choix revient sur la
+  // présélection ; sinon il reste sur la même IA si elle est encore proposée.
   async function loadLlms(preferDefault) {
     try {
-      const res = await fetch('/api/llms');
-      const data = await res.json();
+      const [ia, data] = await Promise.all(['/api/ia', '/api/llms'].map(
+        async (route) => (await fetch(route)).json()));
       const previous = selectedLlm();
-      llmChoices = Array.isArray(data.choices) ? data.choices : [];
+      iaChoix = Array.isArray(ia.ia) ? ia.ia.filter((c) => c.disponible) : [];
       // Pas d'écran Paramètres en mode répétition.
       document.getElementById('settings-btn').hidden = !data.parametrable;
-      let i = preferDefault ? -1 : llmChoices.findIndex((c) => previous && c.id === previous.id);
-      if (i < 0) i = llmChoices.findIndex((c) => c.id === data.default);
-      llmIndex = Math.max(0, i);
-      renderDial();
+      let i = preferDefault ? -1 : iaChoix.findIndex((c) => previous && c.llm === previous.id);
+      if (i < 0) i = iaChoix.findIndex((c) => c.llm === data.default);
+      iaIndex = Math.max(0, i);
+      rendreChoixIa();
     } catch (e) {
-      setStatus('Impossible de charger la liste des LLM cibles.', true);
+      setStatus('Impossible de charger la liste des IA.', true);
     }
   }
 
@@ -1579,7 +1600,7 @@
       model.addEventListener('input', () => { row.model = model.value; });
 
       const cells = [
-        el('label', {}, ['Nom sur la molette', label]),
+        el('label', {}, ['Nom affiché', label]),
         el('label', {}, ['Fournisseur', provider]),
         el('label', {}, ['Modèle', model]),
       ];
@@ -1628,7 +1649,7 @@
 
       cells.push(el('div', { className: 'actions' }, [
         el('span', {}, [
-          el('label', { className: 'row-inline' }, [onDial, 'Sur la molette']),
+          el('label', { className: 'row-inline' }, [onDial, 'Proposée dans la page']),
           el('label', { className: 'row-inline' }, [isDefault, 'Présélectionné']),
         ]),
         status,
@@ -1701,7 +1722,7 @@
         // garde l'écran ouvert pour que ce soit vu.
         settingsRows = rowsFrom(data);
         renderSettings();
-        error.textContent = 'Enregistré. Hors molette tant que leur clé manque : ' +
+        error.textContent = 'Enregistré. Non proposées tant que leur clé manque : ' +
           missing.map((m) => m.label + ' (' + m.keyEnv + ')').join(', ') + '.';
       } else {
         document.getElementById('settings').close();
@@ -1843,30 +1864,31 @@
   // Phrases lisibles pour un soignant, une par code d'avertissement du moteur
   // (P2-822). Aucune ne cite la valeur avertie ; chacune renvoie à LIMITES.md.
   const AVERTISSEMENTS_MOTEUR = {
-    secret_masque: 'Un secret (mot de passe, clé) a été masqué : changez-le s\'il a déjà été partagé ailleurs. Voir LIMITES.md.',
-    cle_invalide_masque: 'Un numéro d\'identifiant à clé de contrôle fausse a été masqué par précaution : vérifiez-le. Voir LIMITES.md.',
-    ocr_masque: 'Un identifiant lu avec des lettres d\'OCR a été masqué : vérifiez-le. Voir LIMITES.md.',
-    dicte_masque: 'Une suite de nombres dictés, abîmée ou non reconnue, a été masquée en « identifiant » : la réponse l\'ignorera. Relisez ce passage. Voir LIMITES.md.',
-    dicte_a_relire: 'Une suite de nombres dictés n\'a pas été reconnue et n\'est pas masquée : relisez le texte avant tout envoi. Voir LIMITES.md.',
-    dicte_code_masque: 'Une suite de nombres dictés, derrière un mot comme « code », a été masquée : vérifiez qu\'elle devait l\'être. Voir LIMITES.md.',
-    dicte_code_clair: 'Une suite de nombres dictés, derrière un mot comme « code », n\'est pas masquée : relisez-la avant tout envoi. Voir LIMITES.md.',
-    siret_tva_masque: 'Un numéro d\'entreprise (SIRET ou TVA) a été masqué sans libellé : vérifiez-le. Voir LIMITES.md.',
-    date_voisine_clair: 'Un identifiant suivi d\'une date n\'est pas masqué : relisez ce passage avant tout envoi. Voir LIMITES.md.',
-    mot_commun_clair: 'Un mot pris pour un nom commun derrière un prénom ou « dossier de » n\'est pas masqué : relisez-le, il peut être un nom. Voir LIMITES.md.',
-    iban_groupes_clair: 'Un IBAN écrit en groupes inhabituels n\'est pas masqué : relisez-le avant tout envoi. Voir LIMITES.md.',
-    nir_groupes_clair: 'Un numéro de sécurité sociale écrit en groupes inhabituels n\'est pas masqué : relisez-le avant tout envoi. Voir LIMITES.md.',
-    suite_ocr_clair: 'Un identifiant ou une adresse suivi de lettres d\'OCR n\'est pas masqué : relisez ce passage avant tout envoi. Voir LIMITES.md.',
-    sans_majuscule: 'Le texte manque de majuscules : les noms, adresses et établissements sont moins bien repérés. Relisez-le avant tout envoi. Voir LIMITES.md.',
-    forme_de_jeton: 'Une partie du texte ressemble à un jeton de masquage : elle est masquée et sera rendue à l\'identique. Voir LIMITES.md.',
-    jeton_litteral: 'Le texte contient déjà un jeton de masquage : il sera remplacé à la restauration, qui ne sera pas identique au texte d\'origine. Voir LIMITES.md.',
-    reglage_ignore: 'Un réglage du serveur a été ignoré : vérifiez la configuration. Voir LIMITES.md.',
-    autre_moteur: 'Le moteur a émis un avertissement que cette page ne sait pas expliquer : relisez le texte avant tout envoi. Voir LIMITES.md.',
+    secret_masque: 'Un secret (mot de passe, clé) a été masqué : changez-le s\'il a déjà été partagé ailleurs. Voir le document des limites.',
+    cle_invalide_masque: 'Un numéro d\'identifiant à clé de contrôle fausse a été masqué par précaution : vérifiez-le. Voir le document des limites.',
+    ocr_masque: 'Un identifiant lu avec des lettres d\'OCR a été masqué : vérifiez-le. Voir le document des limites.',
+    dicte_masque: 'Une suite de nombres dictés, abîmée ou non reconnue, a été masquée en « identifiant » : la réponse l\'ignorera. Relisez ce passage. Voir le document des limites.',
+    dicte_a_relire: 'Une suite de nombres dictés n\'a pas été reconnue et n\'est pas masquée : relisez le texte avant tout envoi. Voir le document des limites.',
+    dicte_code_masque: 'Une suite de nombres dictés, derrière un mot comme « code », a été masquée : vérifiez qu\'elle devait l\'être. Voir le document des limites.',
+    dicte_code_clair: 'Une suite de nombres dictés, derrière un mot comme « code », n\'est pas masquée : relisez-la avant tout envoi. Voir le document des limites.',
+    siret_tva_masque: 'Un numéro d\'entreprise (SIRET ou TVA) a été masqué sans libellé : vérifiez-le. Voir le document des limites.',
+    date_voisine_clair: 'Un identifiant suivi d\'une date n\'est pas masqué : relisez ce passage avant tout envoi. Voir le document des limites.',
+    mot_commun_clair: 'Un mot pris pour un nom commun derrière un prénom ou « dossier de » n\'est pas masqué : relisez-le, il peut être un nom. Voir le document des limites.',
+    iban_groupes_clair: 'Un IBAN écrit en groupes inhabituels n\'est pas masqué : relisez-le avant tout envoi. Voir le document des limites.',
+    nir_groupes_clair: 'Un numéro de sécurité sociale écrit en groupes inhabituels n\'est pas masqué : relisez-le avant tout envoi. Voir le document des limites.',
+    suite_ocr_clair: 'Un identifiant ou une adresse suivi de lettres d\'OCR n\'est pas masqué : relisez ce passage avant tout envoi. Voir le document des limites.',
+    sans_majuscule: 'Le texte manque de majuscules : les noms, adresses et établissements sont moins bien repérés. Relisez-le avant tout envoi. Voir le document des limites.',
+    forme_de_jeton: 'Une partie du texte ressemble à une étiquette de masquage : elle est masquée et sera rendue à l\'identique. Voir le document des limites.',
+    jeton_litteral: 'Le texte contient déjà une étiquette de masquage : elle sera remplacée à la restauration, qui ne sera pas identique au texte d\'origine. Voir le document des limites.',
+    reglage_ignore: 'Un réglage du serveur a été ignoré : vérifiez la configuration. Voir le document des limites.',
+    autre_moteur: 'Le moteur a émis un avertissement que cette page ne sait pas expliquer : relisez le texte avant tout envoi. Voir le document des limites.',
   };
 
   function renderResult(data) {
     // Après un aperçu, la réponse ne porte pas de comptes : on garde ceux de
     // l'aperçu.
     if (data.personnes) annoncePersonnes(data.personnes);
+    remplitColonnes(data);
     setPanel('panel-original', highlightByOffsets(data.originalText, data.entities), false);
     setPanel('panel-masked', highlightTokens(data.maskedText), false);
     setPanel('panel-llm', rendreGras(highlightTokens(data.llmResponse)), false);
@@ -1874,6 +1896,9 @@
     used.textContent = data.llm ? 'Répondu par : ' + llmLabel(data.llm) : '';
     used.hidden = !data.llm;
     setPanel('panel-restored', rendreGras(highlightByValues(data.restoredText, data.entities)), false);
+    reponseACopier = data.restoredText;
+    document.getElementById('copie-etat').textContent = '';
+    document.getElementById('reponse').hidden = false;
     document.getElementById('counter').textContent =
       data.entities.length > 0 ? countsSentence(data.entities) : 'Aucun élément détecté.';
     const warnings = document.getElementById('warnings');
@@ -1886,7 +1911,7 @@
     const nonRestaures = Array.isArray(data.nonRestaures) ? data.nonRestaures.length : 0;
     const lignes = liste.map((w) => '<p>⚠ ' + escapeHtml(w) + '</p>');
     if (nonRestaures > 0) {
-      lignes.push('<p>⚠ ' + nonRestaures + (nonRestaures > 1 ? ' jetons non restaurés' : ' jeton non restauré') + '</p>');
+      lignes.push('<p>⚠ ' + nonRestaures + (nonRestaures > 1 ? ' étiquettes non remplacées par leur valeur' : ' étiquette non remplacée par sa valeur') + '</p>');
     }
     // Une valeur restaurée porte un guillemet, une barre oblique inverse ou un
     // saut de ligne : la réponse structurée ne se lit plus (P2-1516).
@@ -1905,6 +1930,10 @@
     const actif = document.activeElement;
     if (!actif || actif.tagName === 'BODY' || actif.tagName === 'BUTTON') {
       document.getElementById('titre-resultat').focus({ preventScroll: true });
+      // P2-1618 : le titre de la réponse vient à l'écran, sauf si la personne
+      // a repris un champ pendant l'attente.
+      // Après le retrait de la ligne d'attente, qui décale la page.
+      setTimeout(() => document.getElementById('reponse').scrollIntoView({ block: 'start' }), 0);
     }
   }
 
@@ -1969,14 +1998,12 @@
     try {
       const res = await fetch('/api/samples');
       samples = await res.json();
-      const zone = document.getElementById('samples-btns');
-      zone.innerHTML = '';
+      const liste = document.getElementById('samples-btns');
       samples.forEach((sample, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = 'Charger : ' + sample.title;
-        b.addEventListener('click', () => loadSample(i));
-        zone.appendChild(b);
+        const choix = document.createElement('option');
+        choix.value = String(i);
+        choix.textContent = sample.title;
+        liste.appendChild(choix);
       });
     } catch (e) {
       setStatus("Impossible de charger les documents d'exemple.", true);
@@ -1995,12 +2022,21 @@
     if (ligne.textContent !== message) ligne.textContent = message;
   }
 
+  // P2-1618 : le début du texte chargé se voit, où que soit la page.
+  function montreTexteCharge() {
+    const champ = document.getElementById('free-text');
+    champ.scrollTop = 0;
+    champ.scrollIntoView({ block: 'nearest' });
+  }
+
   function loadSample(index) {
     const sample = samples[index];
     if (!sample) return;
     effaceIngestion();
     document.getElementById('free-text').value = sample.text;
     document.getElementById('instruction').value = sample.instruction;
+    effaceRefusDepot();
+    montreTexteCharge();
     majTexteLong();
     // `.value = …` n'émet pas d'événement `input` : sans cet appel l'aperçu
     // du texte précédent restait ouvert sous le nouveau texte (P2-774).
@@ -2009,11 +2045,11 @@
   }
 
   // --- Démo pour rendez-vous (P2-418) ---------------------------------------
-  let apercu = null; // { id, texte, entites, ajouts: [], consigne, entitesConsigne, ajoutsConsigne: [], decochees: Set, avertissement, enAttente }
+  let apercu = null; // { id, texte, entites, ajouts: [], consigne, entitesConsigne, ajoutsConsigne: [], enAttente }
 
   function majLibelleEnvoi() {
     const v = document.getElementById('verif-toggle').checked;
-    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : "Envoyer à l'IA";
+    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : 'Ouvrir la porte';
   }
 
   // Un long traitement ne montrait qu'un message immobile (P2-1076) : on
@@ -2132,16 +2168,15 @@
   // le serveur lit vraiment. `accept` n'est qu'une aide : le serveur reste seul
   // juge. Si /api/etat ne répond pas, le texte écrit dans le HTML (txt, md, pdf)
   // reste, sans mention des formats en option.
-  const FORMATS_CITES = ['txt', 'md', 'docx', 'odt', 'xlsx', 'ods', 'pdf', 'pptx', 'odp'];
   const NOMS_FORMATS_OPTION = { docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint', odp: 'LibreOffice', odt: 'LibreOffice', ods: 'LibreOffice' };
 
   function afficheFormatsDepot(etat) {
     if (!Array.isArray(etat.formats) || etat.formats.length === 0) return;
     const lus = etat.formats.filter(e => /^[a-z0-9]+$/.test(e));
     document.getElementById('file-input').accept = lus.map(e => '.' + e).join(',');
-    const cites = lus.filter(e => FORMATS_CITES.includes(e));
+    // La même liste que le sélecteur et que le motif d'un refus.
     document.getElementById('depot-phrase').textContent =
-      'Glissez-déposez un compte rendu (' + cites.map(e => '.' + e).join(', ') + '), ou';
+      'Formats lus (' + lus.map(e => '.' + e).join(', ') + '). Vous pouvez aussi glisser un fichier dans cette colonne.';
     const option = Array.isArray(etat.formatsEnOption) ? etat.formatsEnOption : [];
     // `.odt` et `.ods` portent le même nom : cité une fois.
     const noms = [...new Set(option.map(e => NOMS_FORMATS_OPTION[e]).filter(Boolean))];
@@ -2158,7 +2193,7 @@
     try {
       const etat = await (await fetch('/api/etat')).json();
       if (etat.referenceChargee) {
-        zone.textContent = 'Référence chargée : prénoms INSEE, maladies rares, risque.';
+        zone.hidden = true;
       } else {
         zone.innerHTML = '<strong>⚠ Référence absente : prénoms INSEE, maladies rares et rapport de risque désactivés.</strong>';
       }
@@ -2180,7 +2215,7 @@
     document.getElementById('apercu-texte').replaceChildren();
     document.getElementById('apercu-consigne').replaceChildren();
     document.getElementById('apercu-liste').replaceChildren();
-    document.getElementById('apercu-occurrences').replaceChildren();
+    fermeMenuMot();
     document.getElementById('mot-masquer').value = '';
     document.getElementById('apercu').hidden = true;
   }
@@ -2224,11 +2259,14 @@
     document.getElementById('personnes-etat').textContent = message;
   }
 
-  // Ce que le serveur a pris de la liste : deux comptes, jamais un nom.
+  // Ce que le serveur a pris de la liste, sans compte d'écritures (qui ne
+  // correspond à rien que l'utilisateur ait écrit) et sans jamais un nom.
   function annoncePersonnes(comptes) {
     if (!comptes) return direPersonnes('');
-    direPersonnes(`Liste : ${comptes.retenus} écriture(s) de nom prise(s), ${comptes.ecartes} mot(s) écarté(s) (lettre seule, sigle, chiffre).`
-      + (comptes.retenus ? '' : ' Aucune entrée utilisable : la liste n\'a rien ajouté.'));
+    direPersonnes((comptes.retenus
+      ? 'Les noms et prénoms de la liste seront masqués.'
+      : 'Aucune entrée utilisable : la liste n\'a rien ajouté.')
+      + (comptes.ecartes ? ' Une lettre seule, un sigle ou un mot avec un chiffre ne sont pas pris.' : ''));
   }
 
   function listeModifiee() {
@@ -2285,7 +2323,7 @@
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { setStatus(data.error, true); return; }
-      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], decochees: new Set(), avertissement: null, enAttente: false, personnes: data.personnes };
+      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], enAttente: false, personnes: data.personnes };
       setStatus('');
       renderApercu();
       renderApercuRisque(data.risque);
@@ -2299,12 +2337,8 @@
   }
 
   function segmentsApercu(entites, ajouts) {
-    const segs = entites.map((e) => ({ start: e.start, end: e.end, type: e.type, id: e.id, clair: apercu.decochees.has(e.id) }));
-    ajouts.forEach((a, i) => segs.push({ start: a.start, end: a.end, type: a.type, ajout: i, clair: false }));
-    // Un ajout qui recouvre des détections les remplace (comme Apercu).
-    const finals = segs.filter((s) => s.ajout !== undefined ||
-      !ajouts.some((a) => a.start <= s.start && s.end <= a.end));
-    return finals.sort((a, b) => a.start - b.start);
+    return entites.concat(ajouts).map((e) => ({ start: e.start, end: e.end, type: e.type }))
+      .sort((a, b) => a.start - b.start);
   }
 
   function dessineZone(id, t, segments) {
@@ -2313,7 +2347,7 @@
     for (const s of segments) {
       if (s.start < cur) continue;
       html += `<span data-start="${cur}">${escapeHtml(t.slice(cur, s.start))}</span>`;
-      const cls = 'tag-' + normalizeType(s.type) + (s.clair ? ' clair' : '');
+      const cls = 'tag-' + normalizeType(s.type);
       html += `<mark class="${cls}" data-start="${s.start}">${escapeHtml(t.slice(s.start, s.end))}</mark>`;
       cur = s.end;
     }
@@ -2321,133 +2355,10 @@
     document.getElementById(id).innerHTML = html;
   }
 
-  function ligneAjout(prefixe, texte, a, retirer) {
+  function ligneAjout(prefixe, texte, a) {
     const li = document.createElement('li');
-    li.textContent = prefixe + (TYPE_LABELS_UN[a.type] || a.type) + ' « ' + texte.slice(a.start, a.end) + ' » ';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = 'Retirer';
-    b.addEventListener('click', retirer);
-    li.appendChild(b);
+    li.textContent = prefixe + (TYPE_LABELS_UN[a.type] || a.type) + ' « ' + texte.slice(a.start, a.end) + ' »';
     return li;
-  }
-
-  // Détections de la consigne (P2-1390) : montrées et complétables, jamais
-  // refusables. Celles qu'un ajout recouvre sont remplacées par lui.
-  function consigneGardee() {
-    return apercu.entitesConsigne.filter((e) =>
-      !apercu.ajoutsConsigne.some((a) => a.start <= e.start && e.end <= a.end));
-  }
-
-  // Autres occurrences d'un nom ajouté ou refusé (P2-1397) : la page les
-  // propose, et rien ne change sans un clic (deux personnes peuvent porter le
-  // même patronyme). Recherche par mot entier, sans tenir compte de la casse,
-  // dans le texte et dans la consigne.
-  function positionsDuMot(texte, mot) {
-    const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const motif = new RegExp('(?<![\\p{L}\\p{N}_])' + echappe + '(?![\\p{L}\\p{N}_])', 'giu');
-    return [...texte.matchAll(motif)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
-  }
-
-  // Pour chaque mot ajouté à la main : les passages qui partiraient en clair.
-  // Un passage déjà refusé par l'utilisateur n'est pas reproposé.
-  function propositionsAjout(a) {
-    const zones = [
-      { texte: a.texte, entites: a.entites, ajouts: a.ajouts },
-      { texte: a.consigne, entites: a.entitesConsigne, ajouts: a.ajoutsConsigne },
-    ];
-    const mots = new Map();
-    for (const z of zones) {
-      for (const x of z.ajouts) {
-        const mot = z.texte.slice(x.start, x.end).trim();
-        if (mot.length > 1 && !mots.has(mot.toLowerCase())) mots.set(mot.toLowerCase(), { mot, type: x.type });
-      }
-    }
-    const coupe = (p, q) => p.start < q.end && q.start < p.end;
-    return [...mots.values()].map(({ mot, type }) => {
-      const passages = [];
-      for (const z of zones) {
-        for (const p of positionsDuMot(z.texte, mot)) {
-          const pris = z.ajouts.some((x) => coupe(p, x)) || z.entites.some((e) => coupe(p, e) &&
-            // Une détection plus courte, gardée, est recouverte par l'ajout.
-            (a.decochees.has(e.id) || !(p.start <= e.start && e.end <= p.end && e.end - e.start < p.end - p.start)));
-          if (!pris) passages.push({ ajouts: z.ajouts, start: p.start, end: p.end });
-        }
-      }
-      return { mot, type, passages };
-    }).filter((p) => p.passages.length > 0);
-  }
-
-  // Pour chaque nom refusé : les occurrences du même nom qui restent masquées,
-  // celles qu'on peut décocher et celles de la consigne.
-  function propositionsRefus(a) {
-    const contient = (grand, petit) => positionsDuMot(grand, petit).length > 0;
-    const memeNom = (r, e) => r.type === e.type && (contient(r.value, e.value) || contient(e.value, r.value));
-    // Les refus d'un même nom (« Mme X », « X ») font une seule ligne.
-    let groupes = [];
-    for (const r of a.entites.filter((e) => a.decochees.has(e.id))) {
-      const lies = groupes.filter((g) => g.some((x) => memeNom(x, r)));
-      groupes = groupes.filter((g) => !lies.includes(g)).concat([lies.flat().concat(r)]);
-    }
-    const sorties = [];
-    for (const g of groupes) {
-      const lie = (e) => g.some((r) => memeNom(r, e));
-      const ids = a.entites.filter((e) => !a.decochees.has(e.id) && e.refusable && lie(e) &&
-        !a.ajouts.some((x) => x.start <= e.start && e.end <= x.end)).map((e) => e.id);
-      const consigne = a.entitesConsigne.filter(lie).length;
-      if (ids.length + consigne > 0) sorties.push({ mot: g[0].value, ids, consigne });
-    }
-    return sorties;
-  }
-
-  function ligneProposition(phrase, action, agir) {
-    const p = document.createElement('p');
-    p.textContent = phrase + ' ';
-    if (action) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = action;
-      b.addEventListener('click', agir);
-      p.appendChild(b);
-    }
-    return p;
-  }
-
-  function renderOccurrences() {
-    const lignes = propositionsAjout(apercu).map((p) => ligneProposition(
-      '« ' + p.mot + ' » apparaît encore ' + p.passages.length + ' fois sans masque.',
-      'Masquer aussi', () => masquerPassages(p.type, p.passages)));
-    for (const p of propositionsRefus(apercu)) {
-      const total = p.ids.length + p.consigne;
-      lignes.push(ligneProposition(
-        '« ' + p.mot + ' » : ' + total + ' autre(s) occurrence(s) du même nom reste(nt) masquée(s)' +
-          (p.consigne ? ', dont ' + p.consigne + ' dans la consigne (toujours masquée).' : '.'),
-        p.ids.length ? 'Envoyer en clair aussi (' + p.ids.length + ')' : null,
-        () => decocherTout(p.ids)));
-    }
-    document.getElementById('apercu-occurrences').replaceChildren(...lignes);
-  }
-
-  async function masquerPassages(type, passages) {
-    const poses = passages.map((p) => {
-      const ajout = { start: p.start, end: p.end, type };
-      p.ajouts.push(ajout);
-      return { liste: p.ajouts, ajout };
-    });
-    renderApercu();
-    if (!(await recalculerRisque())) {
-      poses.forEach((x) => x.liste.splice(x.liste.indexOf(x.ajout), 1));
-      renderApercu();
-    }
-  }
-
-  async function decocherTout(ids) {
-    ids.forEach((id) => apercu.decochees.add(id));
-    renderApercu();
-    if (!(await recalculerRisque())) {
-      ids.forEach((id) => apercu.decochees.delete(id));
-      renderApercu();
-    }
   }
 
   function renderApercu() {
@@ -2460,82 +2371,49 @@
     liste.innerHTML = '';
     for (const e of apercu.entites) {
       const li = document.createElement('li');
-      const remplace = apercu.ajouts.some((a) => a.start <= e.start && e.end <= a.end);
-      if (remplace) continue;
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = !apercu.decochees.has(e.id);
-      const libelle = TYPE_LABELS_UN[e.type] || e.type;
-      const label = document.createElement('label');
-      label.append(cb, ' ' + libelle + ' « ' + e.value + ' »');
+      li.textContent = (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' »';
       if (e.aVerifier) {
         const tag = document.createElement('span');
         tag.className = 'etiquette';
         tag.textContent = 'à vérifier';
-        tag.title = '« À vérifier » ne veut pas dire « probablement faux » : le nom reste masqué par défaut.';
-        label.append(tag);
-      }
-      li.appendChild(label);
-      if (!e.refusable) {
-        cb.disabled = true;
-        cb.checked = true;
-        li.classList.add('fixe');
-        const m = document.createElement('span');
-        m.className = 'etiquette';
-        m.textContent = e.motif;
-        li.appendChild(m);
-      } else {
-        cb.addEventListener('change', () => basculer(e.id, cb.checked));
+        tag.title = '« À vérifier » ne veut pas dire « probablement faux » : le nom reste masqué.';
+        li.append(tag);
       }
       liste.appendChild(li);
     }
-    apercu.ajouts.forEach((a, i) => {
-      liste.appendChild(ligneAjout('ajout manuel : ', apercu.texte, a, () => retirerAjout(apercu.ajouts, i)));
+    apercu.ajouts.forEach((a) => {
+      liste.appendChild(ligneAjout('ajout manuel : ', apercu.texte, a));
     });
-    for (const e of consigneGardee()) {
+    // Détections de la consigne (P2-1390) : montrées et complétables.
+    for (const e of apercu.entitesConsigne) {
       const li = document.createElement('li');
       li.className = 'fixe';
       li.textContent = 'consigne : ' + (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' » (toujours masqué)';
       liste.appendChild(li);
     }
-    apercu.ajoutsConsigne.forEach((a, i) => {
-      liste.appendChild(ligneAjout('ajout manuel dans la consigne : ', apercu.consigne, a, () => retirerAjout(apercu.ajoutsConsigne, i)));
+    apercu.ajoutsConsigne.forEach((a) => {
+      liste.appendChild(ligneAjout('ajout manuel dans la consigne : ', apercu.consigne, a));
     });
 
-    const masquees = apercu.entites.filter((e) => !apercu.decochees.has(e.id));
     document.getElementById('apercu-resume').textContent =
-      resumeApercu(masquees.concat(apercu.ajouts), consigneGardee().concat(apercu.ajoutsConsigne));
-    renderOccurrences();
+      resumeApercu(apercu.entites.concat(apercu.ajouts), apercu.entitesConsigne.concat(apercu.ajoutsConsigne));
     document.getElementById('apercu').hidden = false;
     renderAvertissement();
   }
 
-  // Avertissement de refus (P2-638, P2-639) : types et nombres venus du
-  // serveur, jamais une valeur. Tant que le serveur n'a pas répondu pour la
-  // décision en cours, l'envoi est suspendu : on ne montre pas un avertissement
-  // périmé.
+  // Tant que le serveur n'a pas répondu pour la décision en cours, l'envoi
+  // est suspendu.
   function renderAvertissement() {
     const el = document.getElementById('apercu-avertissement');
-    const btn = document.getElementById('apercu-envoyer');
-    const w = apercu.avertissement;
-    if (apercu.enAttente) {
-      el.textContent = 'Vérification de vos choix…';
-      el.hidden = false;
-      btn.textContent = 'Envoyer à l\'IA avec ces choix';
-    } else if (w) {
-      el.textContent = w.message;
-      el.hidden = false;
-      btn.textContent = 'Envoyer quand même (' + w.total + ' en clair)';
-    } else {
-      el.textContent = '';
-      el.hidden = true;
-      btn.textContent = 'Envoyer à l\'IA avec ces choix';
-    }
-    btn.disabled = apercu.enAttente;
+    el.textContent = apercu.enAttente ? 'Vérification de vos choix…' : '';
+    el.hidden = !apercu.enAttente;
+    document.getElementById('apercu-envoyer').disabled = apercu.enAttente;
   }
 
+  // La page ne demande jamais de retirer un masquage (P2-1619) : la demande ne
+  // porte que des ajouts.
   function decisionApercu() {
-    return { refusees: [...apercu.decochees], ajouts: apercu.ajouts, ajoutsConsigne: apercu.ajoutsConsigne };
+    return { ajouts: apercu.ajouts, ajoutsConsigne: apercu.ajoutsConsigne };
   }
 
   function renderApercuRisque(r) {
@@ -2563,7 +2441,6 @@
       const data = await res.json();
       if (data.error) { setStatus(data.error, true); return false; }
       renderApercuRisque(data.risque);
-      apercu.avertissement = data.avertissement || null;
       setStatus('');
       return true;
     } catch (e) {
@@ -2574,21 +2451,6 @@
     }
   }
 
-  async function basculer(id, masque) {
-    if (masque) apercu.decochees.delete(id); else apercu.decochees.add(id);
-    renderApercu();
-    if (!(await recalculerRisque())) {
-      if (masque) apercu.decochees.add(id); else apercu.decochees.delete(id);
-      renderApercu();
-    }
-  }
-
-  async function retirerAjout(ajouts, i) {
-    const retire = ajouts.splice(i, 1)[0];
-    renderApercu();
-    if (!(await recalculerRisque())) { ajouts.splice(i, 0, retire); renderApercu(); }
-  }
-
   function positionDansTexte(noeud, decalage) {
     const el = noeud.nodeType === 3 ? noeud.parentElement : noeud;
     const seg = el && el.closest('[data-start]');
@@ -2596,85 +2458,142 @@
     return Number(seg.dataset.start) + decalage;
   }
 
-  async function ajouterSelection() {
-    const sel = window.getSelection();
-    if (!apercu || !sel || sel.rangeCount === 0 || sel.isCollapsed) {
-      setStatus('Sélectionnez d\'abord un passage dans le texte ci-dessus.', true);
-      return;
-    }
-    const r = sel.getRangeAt(0);
-    const dans = (id) => {
-      const zone = document.getElementById(id);
-      return zone.contains(r.startContainer) && zone.contains(r.endContainer);
-    };
-    const ajouts = dans('apercu-texte') ? apercu.ajouts : dans('apercu-consigne') ? apercu.ajoutsConsigne : null;
-    if (!ajouts) {
-      setStatus('La sélection doit être dans le texte ou la consigne de l\'aperçu.', true);
-      return;
-    }
-    const start = positionDansTexte(r.startContainer, r.startOffset);
-    const end = positionDansTexte(r.endContainer, r.endOffset);
-    if (start === null || end === null || start >= end) {
-      setStatus('Sélection illisible.', true);
-      return;
-    }
-    const ajout = { start, end, type: document.getElementById('ajout-type').value };
-    ajouts.push(ajout);
-    renderApercu();
-    if (!(await recalculerRisque())) { ajouts.pop(); renderApercu(); }
-    sel.removeAllRanges();
-  }
-
-  // Ajout au clavier seul (P2-1398) : chaque occurrence du mot entier, casse
-  // ignorée, dans le texte et dans la consigne, est masquée. Le mot tapé vaut
-  // demande, y compris sur une détection décochée. Un passage déjà masqué est
-  // laissé tel quel.
+  // Ajout à la main (P2-1398, P2-1619) : chaque occurrence du mot entier, casse
+  // ignorée, dans le texte et dans la consigne, est masquée. Un ajout ne
+  // recouvre jamais une détection : remplacée par un passage plus large, elle
+  // cesserait de masquer ce nom ailleurs (dans la consigne, par exemple). Seuls
+  // les morceaux encore en clair autour d'elle sont ajoutés.
   function passagesDuMot(a, mot) {
     const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const motif = new RegExp('(?<![\\p{L}\\p{N}_])' + echappe + '(?![\\p{L}\\p{N}_])', 'giu');
-    const coupe = (p, q) => p.start < q.end && q.start < p.end;
     const sorties = [];
     for (const z of [
       { texte: a.texte, entites: a.entites, ajouts: a.ajouts },
       { texte: a.consigne, entites: a.entitesConsigne, ajouts: a.ajoutsConsigne },
     ]) {
       for (const m of z.texte.matchAll(motif)) {
-        const p = { start: m.index, end: m.index + m[0].length };
-        const pris = z.ajouts.some((x) => coupe(p, x)) || z.entites.some((e) => coupe(p, e) &&
-          !a.decochees.has(e.id) &&
-          !(p.start <= e.start && e.end <= p.end && e.end - e.start < p.end - p.start));
-        if (!pris) sorties.push({ ajouts: z.ajouts, start: p.start, end: p.end });
+        const fin = m.index + m[0].length;
+        const pris = z.entites.concat(z.ajouts)
+          .filter((e) => e.start < fin && m.index < e.end)
+          .sort((x, y) => x.start - y.start);
+        let debut = m.index;
+        for (const e of pris.concat([{ start: fin, end: fin }])) {
+          // Un morceau sans lettre ni chiffre (« . », « : ») ne s'ajoute pas.
+          const bout = z.texte.slice(debut, e.start);
+          const lu = /[\p{L}\p{N}].*[\p{L}\p{N}]|[\p{L}\p{N}]/su.exec(bout);
+          if (lu) sorties.push({ ajouts: z.ajouts, start: debut + lu.index, end: debut + lu.index + lu[0].length });
+          debut = Math.max(debut, e.end);
+        }
       }
     }
     return sorties;
   }
 
-  async function ajouterMot() {
-    if (!apercu) return;
-    const champ = document.getElementById('mot-masquer');
-    const mot = champ.value.trim();
+  async function masquerMot(mot, type) {
+    if (!apercu) return false;
     if (mot.length < 2) {
-      setStatus('Tapez un mot d\'au moins deux caractères.', true);
-      return;
+      setStatus('Choisissez un mot d\'au moins deux caractères.', true);
+      return false;
     }
     const passages = passagesDuMot(apercu, mot);
     if (passages.length === 0) {
-      setStatus('Aucune occurrence à masquer pour ce mot.', true);
-      return;
+      setStatus('Rien à masquer de plus : ce mot est déjà masqué ou absent.', true);
+      return false;
     }
-    const type = document.getElementById('ajout-type').value;
     const poses = passages.map((p) => {
       const ajout = { start: p.start, end: p.end, type };
       p.ajouts.push(ajout);
       return { liste: p.ajouts, ajout };
     });
     renderApercu();
-    if (await recalculerRisque()) {
-      champ.value = '';
-    } else {
+    if (await recalculerRisque()) return true;
+    if (apercu) {
       poses.forEach((x) => x.liste.splice(x.liste.indexOf(x.ajout), 1));
       renderApercu();
     }
+    return false;
+  }
+
+  async function ajouterMot() {
+    const champ = document.getElementById('mot-masquer');
+    if (await masquerMot(champ.value.trim(), document.getElementById('ajout-type').value)) champ.value = '';
+  }
+
+  // Mot touché ou sélectionné (P2-1619) : la sélection est élargie aux mots
+  // entiers, ce qui ne peut qu'en masquer davantage. Le trait d'union tient les
+  // prénoms composés ensemble ; l'apostrophe sépare (« l'hôpital »).
+  function motsEntiers(texte, debut, fin) {
+    const lettre = (i) => i >= 0 && i < texte.length && /[\p{L}\p{M}\p{N}_]/u.test(texte[i]);
+    const dansMot = (i) => lettre(i) || (texte[i] === '-' && lettre(i - 1) && lettre(i + 1));
+    while (debut < fin && !dansMot(debut)) debut++;
+    while (fin > debut && !dansMot(fin - 1)) fin--;
+    if (debut === fin) {
+      if (!dansMot(debut)) return '';
+      fin = debut + 1;
+    }
+    while (dansMot(debut - 1)) debut--;
+    while (dansMot(fin)) fin++;
+    return texte.slice(debut, fin);
+  }
+
+  let motChoisi = '';
+
+  function fermeMenuMot() {
+    motChoisi = '';
+    document.getElementById('menu-mot-titre').textContent = '';
+    document.getElementById('menu-mot').hidden = true;
+  }
+
+  function ouvreMenuMot(mot) {
+    if (mot.length < 2) return;
+    motChoisi = mot;
+    const dejaMasque = passagesDuMot(apercu, mot).length === 0;
+    document.getElementById('menu-mot-titre').textContent = dejaMasque
+      ? '« ' + mot + ' » : déjà masqué. Un nom masqué reste masqué.'
+      : '« ' + mot + ' » : masqué partout où il est écrit.';
+    document.getElementById('menu-personne').hidden = dejaMasque;
+    document.getElementById('menu-lieu').hidden = dejaMasque;
+    document.getElementById('menu-mot').hidden = false;
+  }
+
+  // Un clic sans sélection désigne le mot sous le doigt ; une sélection désigne
+  // les mots qu'elle touche.
+  function choisitMot(zone, evenement) {
+    if (!apercu) return;
+    const texte = zone.id === 'apercu-consigne' ? apercu.consigne : apercu.texte;
+    const sel = window.getSelection();
+    let debut = null;
+    let fin = null;
+    if (sel && sel.rangeCount && !sel.isCollapsed) {
+      const r = sel.getRangeAt(0);
+      if (!zone.contains(r.startContainer) || !zone.contains(r.endContainer)) return;
+      debut = positionDansTexte(r.startContainer, r.startOffset);
+      fin = positionDansTexte(r.endContainer, r.endOffset);
+    } else if (evenement) {
+      const x = evenement.clientX;
+      const y = evenement.clientY;
+      let noeud = null;
+      let decalage = 0;
+      if (document.caretPositionFromPoint) {
+        const c = document.caretPositionFromPoint(x, y);
+        if (c) { noeud = c.offsetNode; decalage = c.offset; }
+      } else if (document.caretRangeFromPoint) {
+        const c = document.caretRangeFromPoint(x, y);
+        if (c) { noeud = c.startContainer; decalage = c.startOffset; }
+      }
+      if (!noeud || !zone.contains(noeud)) return;
+      debut = positionDansTexte(noeud, decalage);
+      fin = debut;
+    }
+    if (debut === null || fin === null || debut > fin) return;
+    ouvreMenuMot(motsEntiers(texte, debut, fin));
+  }
+
+  async function masqueMotChoisi(type) {
+    const mot = motChoisi;
+    fermeMenuMot();
+    window.getSelection().removeAllRanges();
+    await masquerMot(mot, type);
   }
 
   // Case « Vérifier » retenue d'une visite à l'autre (P2-1398) : un booléen,
@@ -2808,6 +2727,7 @@
   // Le texte affiché ne vient plus du fichier : ni l'avertissement qui le
   // concernait ni « Fichier chargé » ne doivent rester (P2-747).
   function effaceIngestion() {
+    videColonnes();
     afficheAvertissementsIngestion([]);
     document.getElementById('dropzone-filename').textContent = '';
     texteDeTableur = false;
@@ -2831,6 +2751,7 @@
     if (file.size <= TAILLE_MAX_DEPOT) return false;
     const motif = 'Fichier trop gros : le dépôt accepte un fichier de moins de 15 Mio. Il n\'a été ni lu ni envoyé.';
     afficheRefusDepot(motif);
+    nommeRefus(file);
     setStatus(motif + texteInchange(), true);
     return true;
   }
@@ -2852,12 +2773,14 @@
       const data = await res.json();
       if (data.error) {
         afficheRefusDepot(data.error);
+        nommeRefus(file);
         setStatus(data.error + texteInchange(), true);
         return;
       }
       effaceIngestion();
       document.getElementById('free-text').value = data.text;
       majTexteLong();
+      montreTexteCharge();
       texteDeTableur = data.format === 'xlsx' || data.format === 'ods';
       formatDepose = data.format;
       ajusteColonnes(document.getElementById('free-text'));
@@ -2866,7 +2789,7 @@
       document.getElementById('dropzone-filename').textContent =
         `Fichier chargé : ${file.name}`;
       afficheAvertissementsIngestion(data.avertissements);
-      setStatus('');
+      setStatus('Fichier chargé : relisez le texte avant de l\'envoyer.');
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
@@ -2875,7 +2798,7 @@
   }
 
   function setupDropzone() {
-    const dropzone = document.getElementById('dropzone');
+    const dropzone = document.getElementById('col-chez');
     const fileInput = document.getElementById('file-input');
 
     document.getElementById('browse-btn').addEventListener('click', () => {
@@ -2922,6 +2845,48 @@
     });
   }
 
+  // P2-1689 : au clavier, une flèche ou une lettre sur la liste change sa
+  // valeur ; l'exemple n'est alors chargé que par Entrée ou par le bouton. Un
+  // choix à la souris ou au doigt vaut validation.
+  const exemples = document.getElementById('samples-btns');
+  const chargerExemple = document.getElementById('charger-exemple');
+  let exempleAuClavier = false;
+
+  function chargeExempleChoisi() {
+    if (exemples.value === '') return;
+    loadSample(Number(exemples.value));
+    exemples.value = '';
+    chargerExemple.hidden = true;
+    setStatus('Exemple chargé.');
+  }
+
+  exemples.addEventListener('pointerdown', () => { exempleAuClavier = false; });
+  exemples.addEventListener('keydown', (e) => {
+    exempleAuClavier = true;
+    if (e.key === 'Enter' && exemples.value !== '') {
+      e.preventDefault();
+      chargeExempleChoisi();
+    }
+  });
+  exemples.addEventListener('change', () => {
+    if (!exempleAuClavier) return chargeExempleChoisi();
+    chargerExemple.hidden = exemples.value === '';
+  });
+  chargerExemple.addEventListener('click', () => {
+    chargeExempleChoisi();
+    exemples.focus();
+  });
+  // Posés avant l'envoi : les colonnes sont vides dès le bouton pressé.
+  for (const id of ['send-btn', 'apercu-envoyer']) {
+    document.getElementById(id).addEventListener('click', videColonnes);
+    document.getElementById(id).addEventListener('click', cacheReponse);
+  }
+  // Le bouton pressé disparaît avec sa zone : le focus suit à côté (P2-1689).
+  document.getElementById('refus-fermer').addEventListener('click', () => {
+    effaceRefusDepot();
+    document.getElementById('browse-btn').focus();
+  });
+  document.getElementById('copier-reponse').addEventListener('click', copierReponse);
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
@@ -2955,9 +2920,40 @@
   });
   document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu, 'attente-apercu'));
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
-  document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
+  document.getElementById('apercu-annuler').addEventListener('click',
+    () => document.getElementById('send-btn').focus());
+  for (const id of ['apercu-texte', 'apercu-consigne']) {
+    const zone = document.getElementById(id);
+    zone.addEventListener('click', (e) => choisitMot(zone, e));
+    // Au doigt, un appui long sélectionne sans « clic ».
+    zone.addEventListener('touchend', () => setTimeout(() => {
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) choisitMot(zone, null);
+    }, 300));
+  }
+  let attenteSelection = null;
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(attenteSelection);
+    attenteSelection = setTimeout(() => {
+      const sel = window.getSelection();
+      if (!apercu || !sel || sel.isCollapsed || !sel.rangeCount) return;
+      const zone = ['apercu-texte', 'apercu-consigne'].map((id) => document.getElementById(id))
+        .find((z) => z.contains(sel.getRangeAt(0).startContainer));
+      if (zone) choisitMot(zone, null);
+    }, 400);
+  });
+  document.getElementById('menu-personne').addEventListener('click', () => masqueMotChoisi('nom'));
+  document.getElementById('menu-lieu').addEventListener('click', () => masqueMotChoisi('adresse'));
+  document.getElementById('menu-laisser').addEventListener('click', () => {
+    fermeMenuMot();
+    window.getSelection().removeAllRanges();
+  });
+  document.getElementById('apercu').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') fermeMenuMot();
+  });
   document.getElementById('free-text').addEventListener('input', () => {
     majTexteLong();
+    videColonnes();
     // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
     if (!document.getElementById('free-text').value) effaceIngestion();
     if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
@@ -2971,7 +2967,6 @@
   document.getElementById('settings-save').addEventListener('click', saveSettings);
   document.getElementById('settings-cancel').addEventListener('click', () =>
     document.getElementById('settings').close());
-  setupDial();
   setupDropzone();
 
   renderLegend();

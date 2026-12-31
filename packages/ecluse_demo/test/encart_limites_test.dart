@@ -26,8 +26,8 @@ void main() {
     expect(bloc, contains('Communes et lieux isolés.'));
     expect(bloc, contains('Images.'));
     expect(bloc, contains('scans, PDF-image et manuscrit'));
-    expect(bloc, contains('Restauration avec un vrai LLM.'));
-    expect(bloc, contains('pas été\n        mesurée avec un vrai LLM'));
+    expect(bloc, contains('Restauration avec une vraie IA.'));
+    expect(bloc, contains('pas été\n        mesurée avec une vraie IA'));
   });
 
   test('chaque ligne cite une section de LIMITES.md qui existe', () {
@@ -43,7 +43,7 @@ void main() {
     expect(lignes.length, 4);
     for (final l in lignes) {
       final m = RegExp(
-              r'<span class="limites-ref" data-titre="([^"]+)">LIMITES\.md, ([^<]+)</span>')
+              r'<span class="limites-ref" data-titre="([^"]+)">Document des limites : ([^<]+)</span>')
           .firstMatch(l.group(0)!);
       expect(m, isNotNull, reason: l.group(0)!.substring(0, 40));
       final titre = m!.group(1)!.replaceAll('&#39;', "'");
@@ -52,20 +52,30 @@ void main() {
     expect(bloc, isNot(contains('<a ')));
   });
 
-  test('l\'encart précède le texte à traiter et le bouton d\'envoi', () {
-    expect(debut, lessThan(html.indexOf('id="free-text"')));
-    expect(debut, lessThan(html.indexOf('id="send-btn"')));
-    expect(debut, lessThan(html.indexOf('id="browse-btn"')));
+  // P2-1616 : la maquette retenue (`agent/specs/P2-1615.md`, § 3) remplace
+  // l'encart déplié en tête par une phrase toujours visible sous l'ouverture et
+  // un détail repliable, forme validée par le mainteneur.
+  test('l\'encart suit l\'ouverture et précède les panneaux de résultat', () {
+    expect(debut, greaterThan(html.indexOf('id="send-btn"')));
+    expect(debut, lessThan(html.indexOf('id="panel-masked"')));
   });
 
-  test('l\'encart est toujours visible : ni replié, ni masqué', () {
-    // Ni <details>, ni attribut hidden sur la section ou en amont d'elle.
+  test('la phrase des limites est toujours visible, le détail repliable', () {
     final ouverture =
         html.substring(html.lastIndexOf('<section', debut), debut);
     expect(ouverture, isNot(contains('hidden')));
-    expect(bloc, isNot(contains('<details')));
+    final visible = bloc.substring(0, bloc.indexOf('<details'));
+    final phrase = visible.replaceAll(RegExp(r'\s+'), ' ');
+    expect(
+        phrase,
+        contains('Écluse réduit le risque, il ne l\'annule pas. Un nom de '
+            'famille seul peut passer, les images ne sont pas lues. Relisez '
+            'toujours ce qui part.'));
+    expect(visible, isNot(contains('hidden')));
+    expect(bloc, isNot(contains('<details open')));
     final avant = html.substring(html.indexOf('<main'), debut);
-    expect(avant, isNot(contains('<details')));
-    expect(avant, isNot(contains('hidden')));
+    expect('<details'.allMatches(avant).length,
+        '</details>'.allMatches(avant).length,
+        reason: 'la section elle-même n\'est dans aucun repli');
   });
 }
