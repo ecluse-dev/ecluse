@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
@@ -388,7 +390,9 @@ final class AdresseDetector implements EntityDetector {
           adresse(match.start, _finRetenue(text, match, exact, neutre), 0.7));
     }
     for (final m in _patternAdjectif.allMatches(text)) {
-      ajouts.add(adresse(m.start, m.end, 0.55));
+      if (_finVoieLettreMinuscule(m.group(0)!) case final fin?) {
+        ajouts.add(adresse(m.start, m.start + fin, 0.55));
+      }
     }
     if (ajouts.isEmpty) return;
 
@@ -522,6 +526,61 @@ final class AdresseDetector implements EntityDetector {
     }
     return fin;
   }
+
+  static final RegExp _numeroLettreMinuscule =
+      RegExp('^\\d{1,4}$_h*[a-df](?![A-Za-zÀ-ÿ])');
+
+  static final RegExp _typeDeVoieLu = RegExp(
+    '(?<![\\wÀ-ÿ])(?:${_voiesSansCodePostal.map(_ci).join('|')})\\.?(?![\\wÀ-ÿ])',
+  );
+
+  /// Longueur que garde la voie sans code postal [lu] ; `null` : pas d’adresse.
+  /// Seule la forme à lettre minuscule (P2-1667) est rognée.
+  ///
+  /// Sans code postal, rien ne dit où finit le nom de la voie : « 9289d allée B
+  /// Petit Dr Saint-Aubin Lucie » prenait la personne avec l’adresse, et le
+  /// `Dossier` ne l’apprenait plus — elle repartait en clair dans la pièce
+  /// suivante (sonde de #2346). L’adresse ne prend donc les mots derrière le
+  /// type de voie que s’ils sont à eux seuls toute la suite à capitale : un
+  /// mot, ou deux liés. Sinon elle s’arrête au type, et le détecteur de noms
+  /// lit le reste comme sans cette règle. Une civilité juste derrière le type :
+  /// pas d’adresse.
+  static int? _finVoieLettreMinuscule(String lu) {
+    if (!_numeroLettreMinuscule.hasMatch(lu)) return lu.length;
+    final voie = _typeDeVoieLu.firstMatch(lu);
+    if (voie == null) return lu.length;
+    final mots = <({String cle, int fin})>[];
+    for (final m in RegExp(r'[^ \t\u00A0\u202F]+').allMatches(lu, voie.end)) {
+      final mot = m[0]!.replaceFirst(RegExp("^[dlDL]['’]"), '');
+      // Particules en minuscules, devant le premier mot.
+      if (mots.isEmpty &&
+          !_majuscule.hasMatch(mot) &&
+          int.tryParse(mot) == null) {
+        continue;
+      }
+      final cle = normName(mot).toLowerCase().replaceAll('.', '');
+      mots.add((cle: cle, fin: m.end));
+    }
+    if (mots.isEmpty) return lu.length;
+    final premier = mots.first.cle;
+    if (_civilitesDeVoie.contains(premier)) return null;
+    // Trois chiffres ou plus : le début d’un code postal (le nom de voie
+    // n’admet que quatre chiffres), qui reste à sa commune.
+    if (_debutCodePostal.hasMatch(premier)) return voie.end;
+    // Un mot, ou deux liés (« Saint Exupéry », « Grand Nord ») sans prénom :
+    // le nom de la voie. Toute autre suite reste au détecteur de noms.
+    final nomDeVoie = mots.length == 1 ||
+        (mots.length == 2 &&
+            !frenchFirstNames.contains(premier) &&
+            !frenchFirstNames.contains(mots[1].cle) &&
+            !_civilitesDeVoie.contains(mots[1].cle) &&
+            !_debutCodePostal.hasMatch(mots[1].cle) &&
+            (_liensDeNomVoie.contains(premier) ||
+                _pointsCardinauxVoie.contains(mots[1].cle)));
+    return nomDeVoie ? mots.last.fin : voie.end;
+  }
+
+  static final RegExp _debutCodePostal = RegExp(r'^\d{3}');
 
   /// Civilités et titres (sans accent, sans point, en minuscules) : le mot qui
   /// les suit est une personne, jamais la suite d'un nom de voie.
@@ -2320,6 +2379,8 @@ final class AdresseDetector implements EntityDetector {
       return null;
     }
 
+    late final voiesSansNumero =
+        _patternSansNumero.allMatches(text).toList(growable: false);
     for (final match in _pattern.allMatches(text)) {
       if (_looksLikeUnit(match)) continue;
       if (!_communeStartsWithUppercase(match)) continue;
@@ -2327,8 +2388,20 @@ final class AdresseDetector implements EntityDetector {
       final neutre = capitales && _communeNeutre(match);
       if (neutre && exact == null) continue;
       var end = _finRetenue(text, match, exact, neutre);
-      final start = debutReel(match, numerote: true);
-      if (start == null) continue;
+      final reel = debutReel(match, numerote: true);
+      if (reel == null) continue;
+      var start = reel;
+      // Lettre minuscule : une « voie sans numéro » commencée plus tôt (« R.
+      // Croix 12a chemin… », « r. » lu « rue ») couvrait aussi ce qui précède
+      // le numéro ; l’adresse le garde, au lieu de le rendre en clair.
+      if (_numeroLettreMinuscule.hasMatch(match.group(0)!)) {
+        for (final plusTot in voiesSansNumero) {
+          if (plusTot.start < start && plusTot.end > start) {
+            start = plusTot.start;
+            break;
+          }
+        }
+      }
       if (start != match.start) {
         end =
             _finAvantDernierCodePostal(text, start, end, codesPostauxRetenus());
@@ -2379,16 +2452,21 @@ final class AdresseDetector implements EntityDetector {
     claimed.fige();
     final sansCodePostal = [
       for (final m in _patternSansCodePostal.allMatches(text))
-        (start: m.start, end: m.end, voisines: false),
+        if (_finVoieLettreMinuscule(m.group(0)!) case final fin?)
+          (start: m.start, end: m.start + fin, voisines: false),
       for (final m in _patternVoieEtablissement.allMatches(text))
-        (
-          start: m.start,
-          // Le groupe 1 termine le motif : il commence à `m.end - longueur`.
-          end: m.end -
-              m.group(1)!.length +
-              _finNomVoieEtablissement(m.group(1)!),
-          voisines: true,
-        ),
+        if (_finVoieLettreMinuscule(m.group(0)!) case final garde?)
+          (
+            start: m.start,
+            // Le groupe 1 termine le motif : il commence à `m.end - longueur`.
+            // Lettre minuscule : jamais au-delà de ce que garde la voie.
+            end: min(
+                m.start + garde,
+                m.end -
+                    m.group(1)!.length +
+                    _finNomVoieEtablissement(m.group(1)!)),
+            voisines: true,
+          ),
     ];
     for (final (start: debut, end: fin, :voisines) in sansCodePostal) {
       var start = debut, end = fin;

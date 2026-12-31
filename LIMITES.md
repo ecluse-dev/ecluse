@@ -3095,6 +3095,10 @@ postale, adresse sans code postal.
 (« la 2e rue »), et « 12e rue » écrit pour une adresse reste en clair. La lettre
 minuscule n’est pas lue derrière un numéro collé à un autre nombre (« … 00013 b rue », date, numéro pointé) : la
 lecture reste celle d’avant. Un « a » verbe devant un mot de voie (« Le 15 a cours d’Anglais ») est masqué à tort.
+Sans code postal, l’adresse à lettre minuscule ne prend les mots derrière le type de voie que s’ils sont toute la suite
+à capitale (un mot, ou deux liés) : sinon elle s’arrête au type, et le reste de la rue (« de la Croix Blanche ») reste
+lisible quand le détecteur de noms ne le prend pas. C’est pour ne pas avaler la personne qui suit, que le `Dossier`
+n’apprendrait plus. La même perte existe, sans changement ici, derrière « 12 rue » et « 12B rue ».
 
 **Numéro de CEDEX (P2-164, 13 novembre).** Mesure P2-157 : « 70000 VESOUL CEDEX 9 » était masqué jusqu'au mot
 « CEDEX », et le numéro de distribution restait en clair (« [ADRESSE_1] 9 ») ; « cedex » en minuscules et

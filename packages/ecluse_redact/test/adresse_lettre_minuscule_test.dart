@@ -46,4 +46,45 @@ void main() {
       expect(Ecluse.restore(r.maskedText, r.mapping), t);
     }
   });
+
+  // Retrait de la décision 398 : sans code postal, l’adresse avalait la
+  // personne qui suit, et le `Dossier` ne l’apprenait plus.
+  test('la personne derrière la voie est encore reprise à la pièce suivante',
+      () async {
+    for (final (piece, suite, nom) in [
+      (
+        '9289d allée B Petit Dr Saint-Aubin Lucie',
+        'Appeler Saint-Aubin.',
+        'Saint-Aubin',
+      ),
+      ('12b rue des Lilas Dr Zorbel Lucie', 'Appeler Zorbel.', 'Zorbel'),
+      ('12b rue des Lilas M. Zorbel', 'Appeler Zorbel.', 'Zorbel'),
+      ('12b rue Lucien Morvaux', 'Appeler Morvaux.', 'Morvaux'),
+      ('12b bd Le Goff Karim', 'Appeler Le Goff.', 'Goff'),
+      (
+        '2156c RUE de la clinique Pasteur Karim de ZELGOF',
+        'Vu ZELGOF lundi.',
+        'ZELGOF',
+      ),
+    ]) {
+      final d = Dossier(regle: RegleNoms.inclusion);
+      final un = await Ecluse.redact(piece, dossier: d);
+      final deux = await Ecluse.redact(suite, dossier: d);
+      expect(un.maskedText, isNot(contains(nom)), reason: un.maskedText);
+      expect(deux.maskedText, isNot(contains(nom)), reason: deux.maskedText);
+      expect(Ecluse.restore(un.maskedText, un.mapping), piece);
+    }
+  });
+
+  test('ce qu’une « voie sans numéro » couvrait avant le numéro le reste',
+      () async {
+    final r = await Ecluse.redact(
+        'M R. Croix 1271a chemin Pasteur, 25000 Besançon');
+    expect(r.maskedText, isNot(contains('Croix')), reason: r.maskedText);
+  });
+
+  test('un début de code postal n’est pas un nom de voie', () async {
+    final r = await Ecluse.redact('9124b rue 25000 Besançon');
+    expect(r.maskedText, isNot(contains('Besançon')), reason: r.maskedText);
+  });
 }
