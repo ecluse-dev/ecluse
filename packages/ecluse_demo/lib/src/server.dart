@@ -858,14 +858,26 @@ Future<Response> _handleApercu(
   if (illisible != null) return illisible;
   final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
   if (refusPersonnes != null) return refusPersonnes;
+  // Mots masqués en plus (P2-1718) : la vérification est refaite en entier.
+  final List<AjoutManuel> ajouts;
+  final List<AjoutManuel> ajoutsConsigne;
+  try {
+    ajouts = _lireDecision(body).ajouts;
+    ajoutsConsigne = _lireAjouts(body['ajoutsConsigne']);
+  } on FormatException catch (e) {
+    return _jsonResponse({'error': e.message});
+  }
   try {
     final r = await redactService.propose(text,
         instruction: instruction,
         datesDeduites: datesDeduites,
         etendu: etendu,
         annulationId: annulationId,
-        connus: personnes?.connus);
+        connus: personnes?.connus,
+        ajouts: ajouts,
+        ajoutsConsigne: ajoutsConsigne);
     final p = r.proposition;
+    final masque = r.pret.masque;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
     return _jsonResponse({
@@ -897,9 +909,20 @@ Future<Response> _handleApercu(
             },
         ],
       },
-      'risque': _encodeRisque(p.risque),
+      // Ce qui partira, gardé ici jusqu'à l'envoi (P2-1718). La table de
+      // correspondance, elle, ne quitte pas le serveur.
+      'maskedText': masque.maskedText,
+      'maskedInstruction': r.pret.masqueConsigne.maskedText,
+      'entities': [
+        for (final entity in masque.entities) _encodeEntity(entity),
+      ],
+      'risque': _encodeRisque(masque.risque),
       if (personnes != null) 'personnes': personnes.toJson(),
     });
+  } on ApercuException catch (e) {
+    return _jsonResponse({'error': 'Aperçu refusé : ${e.message}'});
+  } on DossierFermeException {
+    return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
   } on LlmError catch (error) {
     return _jsonResponse({'error': error.message});
   } on NumerotationEpuiseeException {

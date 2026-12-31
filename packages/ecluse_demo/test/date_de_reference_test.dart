@@ -159,9 +159,8 @@ void main() {
           html, contains('Masquer les dates de naissance déduites d\'un âge'));
     });
 
-    test('les deux trajets transmettent la case, la changer ferme l\'aperçu',
-        () {
-      expect('...optionDates()'.allMatches(html), hasLength(2));
+    test('la vérification transmet la case, la changer ferme l\'aperçu', () {
+      expect('...optionDates()'.allMatches(html), hasLength(1));
       expect(html, contains("getElementById('dates-toggle').addEventListener"));
     });
   });
