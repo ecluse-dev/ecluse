@@ -1346,7 +1346,7 @@
   // et avant toute nouvelle analyse. Vidées dans le DOM, pas seulement cachées.
   // Ce qui part, morceau par morceau, avec la place de chacun dans le texte
   // d'origine : un mot touché se retrouve. Null si le masque et les empans ne
-  // se répondent pas : la carte montre alors le texte d'origine surligné.
+  // se répondent pas.
   function morceauxQuiPartent(original, masque, entites) {
     const enMots = numerotation(masque);
     const poses = jetonsDuTexte(masque).filter((m) => m[1] !== 'LITTERAL');
@@ -2477,10 +2477,12 @@
   // La carte montre ce qui part, tel que le serveur l'a rendu ; une étiquette
   // touchée désigne la valeur qu'elle remplace.
   function dessineCeQuiPart() {
-    const morceaux = apercu.masque === undefined ? null
-      : morceauxQuiPartent(apercu.texte, apercu.masque, apercu.retenues);
+    const morceaux = morceauxQuiPartent(apercu.texte, apercu.masque, apercu.retenues);
+    // Places introuvables (le texte imite une étiquette) : la carte montre
+    // quand même ce qui part, jamais le texte d'origine ; un mot s'ajoute
+    // alors par le champ « Mot à masquer ».
     if (!morceaux) {
-      dessineZone('apercu-texte', apercu.texte, segmentsApercu(apercu.entites, apercu.ajouts));
+      document.getElementById('apercu-texte').innerHTML = etiquettesDansLeTexte(apercu.masque);
       return;
     }
     document.getElementById('apercu-texte').innerHTML = morceaux.map((m) => m.etiquette === undefined

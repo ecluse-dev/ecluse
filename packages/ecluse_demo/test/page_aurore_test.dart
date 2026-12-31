@@ -239,4 +239,23 @@ console.log(JSON.stringify(morceauxQuiPartent(${jsonEncode(original)},
         ]),
         isNull);
   });
+
+  test('places introuvables : la carte montre le masque, pas l\'original', () {
+    final r = Process.runSync('node', [
+      '-e',
+      '''
+const zone = { innerHTML: '' };
+const document = { getElementById: () => zone };
+const apercu = { texte: 'Mme Zelgof [NOM_9].', masque: 'ETIQUETTES', retenues: [] };
+const morceauxQuiPartent = () => null;
+const etiquettesDansLeTexte = (m) => m;
+const escapeHtml = (t) => t;
+${fonction('dessineCeQuiPart')}
+dessineCeQuiPart();
+console.log(zone.innerHTML);
+'''
+    ]);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    expect((r.stdout as String).trim(), 'ETIQUETTES');
+  });
 }
