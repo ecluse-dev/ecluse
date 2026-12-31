@@ -1733,9 +1733,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1666 | code | « DDN : » en tête de ligne n’est pas un nom (mesure P2-1661) | P2-1665 | à faire |
 | P2-1667 | code | Adresse : lettre minuscule derrière le numéro de voie, « 12b rue », « 12 b rue » (mesure P2-1658) | - | à faire |
 | P2-1668 | code | Adresse : boîte postale devant une commune masquée (mesure P2-1658) | P2-1667 | à faire |
-| P2-1669 | code | Adresse : « lieu-dit X, code postal commune » (mesure P2-1658) | P2-1668 | à faire |
+| P2-1669 | code | Adresse : « lieu-dit X, code postal commune » (mesure P2-1658) | P2-1668 | abandonnée (décision 394) |
 | P2-1670 | code | Téléphone : numéro interne derrière « poste », « DECT », « bip », « ext. » (mesure P2-1659) | - | abandonnée (décision 393) |
-| P2-1671 | code | Identifiant de connexion sans chiffre derrière « identifiant », « login », « utilisateur », « user= » (mesure P2-1660) | - | à faire |
+| P2-1671 | code | Identifiant de connexion sans chiffre derrière « identifiant », « login », « utilisateur », « user= » (mesure P2-1660) | - | abandonnée (décision 394) |
 | P2-1672 | code | Courriel : « @ » entouré d’espaces et « [@] » (mesure P2-1660) | - | à faire |
 | P2-1673 | code | Dossier : une lettre seule n’est pas un nom à reprendre (mesure P2-1643) | - | à faire |
 | P2-1674 | spec | Énumération : le patronyme dont un voisin de liste est masqué (mesure P2-1643) | - | fusionnée |
@@ -1743,7 +1743,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1676 | spec | « Nom : … » en tête de ligne d’une liste (mesure P2-1644) | - | fusionnée |
 | P2-1677 | mesure | Page de la démo : rejouer la revue P2-1607 sur la page d’aujourd’hui | - | à faire |
 | P2-1678 | code | Démo, serveur : un ajout de l’aperçu ne remplace jamais une détection, et le serveur n’accepte plus de retrait | - | fusionnée |
-| P2-1679 | code | « Pt Zelgof », « Rés. Zelgof » : deux désignations d’une personne suivie (mesure P2-1645) | - | à faire |
+| P2-1679 | code | « Pt Zelgof », « Rés. Zelgof » : deux désignations d’une personne suivie (mesure P2-1645) | - | abandonnée (décision 394) |
 | P2-1680 | code | « fils Zelgof », « fille Zelgof » comme « épouse Zelgof » (mesure P2-1645) | P2-1679 | abandonnée (décision 393) |
 | P2-1681 | code | « Objet : dossier Zelgof » comme « dossier de Zelgof » (mesure P2-1646) | - | abandonnée (décision 393) |
 | P2-1682 | code | Nom de fichier à tirets : « petit-julie-bilan.pdf » (mesure P2-1646) | - | à faire |
@@ -1759,16 +1759,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-1692 | code | Tableur et `.odt` : une ligne vide au milieu d’une liste ne fait plus perdre la colonne de naissance (mesure P2-1649) | - | à faire |
 | P2-1693 | code | « Salle⇥Fournisseur » et « Salle » devant une case vide ne sont pas des noms (mesures P2-1649 et P2-1651) | - | à faire |
 | P2-1694 | code | Restauration : signaler une étiquette mise au pluriel ou groupée par l’IA (mesure P2-1653) | - | à faire |
-| P2-1695 | code | « J. Nom » derrière « Garde : », « Astreinte : », « Équipe de nuit : », « Sortants : », « Entrants : », « À voir : » (mesure P2-1647) | - | à faire |
+| P2-1695 | code | « J. Nom » derrière « Garde : », « Astreinte : », « Équipe de nuit : », « Sortants : », « Entrants : », « À voir : » (mesure P2-1647) | - | abandonnée (décision 394) |
 | P2-1696 | spec | Un patronyme seul dans une liste derrière un en-tête : signaler ou masquer ? (mesure P2-1647) | - | fusionnée |
 | P2-1697 | code | « Résident : ZELGOF J », « Usager : », « Salarié : », « Référent : », « Contact : », « Demandeur : » (mesure P2-1648) | P2-1695 | à faire |
 | P2-1698 | code | Une « M » suivie d’une tabulation n’est pas « M. » quand un mot en capitales la précède (mesure P2-1648) | - | à faire |
 | P2-1699 | code | « Présents : ZELGOF J, QUORVAUX M » : la liste de présence, nom puis initiale (mesure P2-1648) | P2-1697 | abandonnée (décision 393) |
 | P2-1700 | mesure | Page de la démo : chaque mot affiché, écran par écran, face au § 6 de la spec P2-1615 | - | à faire |
-| P2-1701 | mesure | Noms à particule (« de », « du », « Le », « van », « El ») : où partent-ils en clair, forme par forme | - | PR ouverte |
-| P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | PR ouverte |
-| P2-1703 | mesure | Nom dans un tableau sans en-tête de personne | - | PR ouverte |
-| P2-1704 | mesure | Rejouer le sixième corpus à l’aveugle (P2-1643) sur la tête de `main` | - | PR ouverte |
+| P2-1701 | mesure | Noms à particule (« de », « du », « Le », « van », « El ») : où partent-ils en clair, forme par forme | - | fusionnée |
+| P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | fusionnée |
+| P2-1703 | mesure | Nom dans un tableau sans en-tête de personne | - | fusionnée |
+| P2-1704 | mesure | Rejouer le sixième corpus à l’aveugle (P2-1643) sur la tête de `main` | - | fusionnée |
 | P2-1705 | mesure | Derrière « Rôle : J. Mot NOM », le patronyme repris plus loin | - | à faire |
 | P2-1706 | mesure | Tableur et `.odt` : une ligne vide fait-elle perdre d’autres colonnes que la naissance ? | - | à faire |
 | P2-1707 | spec | Détecteur de noms : des relectures qui ne s’emboîtent plus (mesure P2-1664) | - | à faire |
@@ -1784,6 +1784,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1717 | mesure | Nom seul suivi d’un âge ou d’une parenthèse : « Zelgof, 82 ans », « Zelgof (ch. 12) », « Zelgof 82a » | - | à faire |
 | P2-1718 | code | Page de la démo : deux étapes, « Vérifier ce qui part », puis « Ouvrir la porte vers l’IA » | - | à faire |
 | P2-1719 | code | Page de la démo : graphisme clair, cartes empilées, police Outfit servie par le serveur | P2-1718 | à faire |
+| P2-1720 | code | Tableau : « Occupant » et « Qui » comme en-têtes de personne (mesure P2-1703) | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10028,8 +10029,12 @@ Agent A. Sans rien corriger. Lire `agent/specs/P2-1475.md` et `agent/specs/P2-14
 
 ### P2-1718 (décision 393)
 
-Agent D. Demande du mainteneur, 31 décembre. Spec : `agent/specs/P2-1718.md`, § 1 et 2. Fichiers prévus : `packages/ecluse_demo/web/index.html`, les tests de la page que le changement touche et un nouveau, `README.md`, `DEROULE.md` et `SCENARIO-10-MIN.md` de `ecluse_demo` pour les seules phrases qui citent l’ancien bouton ou la case. Le serveur ne change pas ; s’il le faut, s’arrêter et le dire. **Fini quand** : « Vérifier ce qui part » remplit « Ce qui reste ici » et « Ce qui part » et n’appelle jamais `/api/process` (test) ; « Ouvrir la porte vers l’IA » n’apparaît qu’après et envoie la version relue ; changer le texte, la demande, la liste de personnes ou une option de masquage ramène à la première étape et vide les cartes ; les étiquettes des cartes à l’étape 1 sont celles du texte envoyé à l’étape 2 ; un mot masqué en plus apparaît dans les deux cartes ; aucun moyen de retirer un masquage ; la case « Vérifier avant d’envoyer » a disparu ; aucune carte ne dit « Rien encore : écrivez ou déposez un texte » quand un texte est là ; après l’envoi, les cartes restent au-dessus de la réponse ; essai à 1280 × 800 et 390 × 844, dit dans la PR.
+Agent D. Demande du mainteneur, 31 décembre. Spec : `agent/specs/P2-1718.md`, § 1 et 2. Fichiers prévus : `packages/ecluse_demo/web/index.html`, les tests de la page que le changement touche et un nouveau, `README.md`, `DEROULE.md` et `SCENARIO-10-MIN.md` de `ecluse_demo` pour les seules phrases qui citent l’ancien bouton ou la case. **Corrigé à la décision 394** (blocage justifié de l’agent D, #2362) : le serveur de démo peut changer, `packages/ecluse_demo/lib/src/redact_service.dart`, `fil_analyse.dart`, `apercu_store.dart` et `server.dart`, avec leurs tests ; aucun fichier de `ecluse_redact` ni de `ecluse_core`. Piste conseillée : séparer en deux ce que fait aujourd’hui l’envoi. L’étape 1 masque pour de bon le texte et la consigne, garde le résultat côté serveur et rend le texte masqué ; l’étape 2 n’envoie que ce résultat gardé, sans rien remasquer : ce qui est montré est alors ce qui part, par construction. Un mot ajouté relance l’étape 1 en entier. Le résultat gardé expire et ne sert qu’une fois, comme l’aperçu aujourd’hui ; la table de correspondance ne quitte pas le serveur ; le journal compte un envoi une seule fois, à l’étape 2. **Fini quand** : « Vérifier ce qui part » remplit « Ce qui reste ici » et « Ce qui part » et n’appelle jamais `/api/process` (test) ; « Ouvrir la porte vers l’IA » n’apparaît qu’après et envoie la version relue ; changer le texte, la demande, la liste de personnes ou une option de masquage ramène à la première étape et vide les cartes ; les étiquettes des cartes à l’étape 1 sont celles du texte envoyé à l’étape 2 ; un mot masqué en plus apparaît dans les deux cartes ; aucun moyen de retirer un masquage ; la case « Vérifier avant d’envoyer » a disparu ; aucune carte ne dit « Rien encore : écrivez ou déposez un texte » quand un texte est là ; après l’envoi, les cartes restent au-dessus de la réponse ; essai à 1280 × 800 et 390 × 844, dit dans la PR.
 
 ### P2-1719 (décision 393)
 
 Agent D. Demande du mainteneur, 30 et 31 décembre ; remplace les couleurs, les trois colonnes et les « polices du système » de `agent/specs/P2-1615.md`. Spec : `agent/specs/P2-1718.md`, § 3, et le correctif de l’essai `agent/specs/P2-1719-essai.patch.txt`, à suivre pour le rendu et à réécrire proprement (une seule feuille de style, sans `!important` évitable ni règle remplacée par une autre). Fichiers prévus : `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/web/fonts/` (le fichier latin d’Outfit et sa licence SIL OFL 1.1), `packages/ecluse_demo/lib/src/server.dart` (la seule route de la police), les tests de la page et de la route. La police est prise dans le paquet npm `@fontsource-variable/outfit` 6.0.0, version et empreinte SHA-256 dites dans la PR ; aucune autre dépendance. **Fini quand** : cartes l’une sous l’autre à toutes les largeurs ; la demande et le bouton restent visibles en bas de l’écran sans cacher le champ actif ; l’ordre du document est l’ordre visible (test) ; aucune requête hors du serveur local (test) ; contraste d’au moins 4,5 pour le texte et de 3 pour les grands titres et le contour des champs, calculé et donné dans la PR ; étapes, réponse, refus et réglages dans le même style ; rien ne déborde à 320, 390, 768 et 1280 points ; « Réponse simulée » ne porte pas de point vert.
+
+### P2-1720 (décision 394)
+
+Agent B. Tâche 1 de `agent/specs/P2-1703.md` : sous « Chambre / Occupant » et « Lit / Qui », le nom seul est en clair 200 fois sur 200. **Fini quand** : sous ces deux en-têtes, nom seul et initiale passent de 1 464 sur 1 600 en clair à 0 ; les témoins des mêmes tableaux (« Libre », « Fauteuil », « Entretien ») à 0 ; au plus 10 % de faux positifs nouveaux dans chaque famille de témoins (mots d’usage, communes, sigles, établissements, jours et mois, étiquettes) ; un mot masqué à tort n’est pas appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
