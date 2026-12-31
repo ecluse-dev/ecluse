@@ -154,4 +154,51 @@ console.log(JSON.stringify(
     expect(fonction('fermerApercu'), contains('fermeMenuMot()'));
     expect(fonction('fermeMenuMot'), contains("textContent = ''"));
   });
+
+  // Un dépôt refusé rend « Ouvrir la porte » actif pendant une revérification.
+  test('pendant une revérification ou un envoi, rien ne part ni ne s\'ajoute',
+      () {
+    final p = node('''
+let dit = '', appels = 0;
+const document = { getElementById: () => ({ value: 'x' }) };
+let apercu = { id: 'a1', enAttente: true, texte: 'Voir Tassvaux.', consigne: 'x',
+  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [] };
+function setStatus(m) { dit = m; }
+function setBusy() {}
+async function fetch() { appels++; return new Promise(() => {}); }
+const selectedLlm = () => null;
+function renderApercu() {}
+function reverifie() {}
+async function avecDuree() { return true; }
+${fonction('passagesDuMot')}
+${fonction('masquerMot')}
+${fonction('envoyerApercu')}
+(async () => {
+  await envoyerApercu();
+  const pendant = [appels, dit];
+  apercu.enAttente = false;
+  envoyerApercu();
+  const ok = await masquerMot('Tassvaux', 'nom');
+  console.log(JSON.stringify([pendant, appels, ok, apercu.ajouts.length, dit]));
+})();
+''');
+    expect(p, [
+      [0, 'Vérification en cours : ouvrez la porte ensuite.'],
+      1,
+      false,
+      0,
+      'Envoi en cours : ce mot ne peut plus être ajouté.',
+    ]);
+  });
+
+  test('un mot retapé pendant la revérification reste dans le champ', () {
+    final p = node('''
+const champ = { value: 'Tassvaux' };
+const document = { getElementById: (id) => id === 'mot-masquer' ? champ : { value: 'nom' } };
+async function masquerMot() { champ.value = 'Orvasquet'; return true; }
+${fonction('ajouterMot')}
+ajouterMot().then(() => console.log(JSON.stringify(champ.value)));
+''');
+    expect(p, 'Orvasquet');
+  });
 }
