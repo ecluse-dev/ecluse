@@ -82,4 +82,33 @@ void main() {
       });
     }
   });
+
+  // Deuxième sonde de #2360 : un mot en minuscules derrière un point sans blanc
+  // était pris pour une extension, et le nom qui le suit n'était plus appris.
+  group('un mot derrière un point n\'est pas une extension', () {
+    for (final (premiere, restes) in [
+      ('Réunion @ bureau.monsieur Zelgof', ''),
+      ('Réunion @ bureau.madame Zelgof', ''),
+      ('Réunion @ bureau.mademoiselle Zelgof', ''),
+      ('p.quorvaux @ exemple.fr.monsieur Zelgof', 'exemple'),
+      ('Écrire à x.y [@] exemple.fr.madame Zelgof', 'exemple'),
+    ]) {
+      test(premiere, () async {
+        final dossier = Dossier();
+        final un = await Ecluse.redact(premiere, dossier: dossier);
+        expect(un.maskedText, isNot(contains('Zelgof')));
+        if (restes.isNotEmpty) {
+          expect(un.maskedText, isNot(contains(restes)));
+        }
+        expect(Ecluse.restore(un.maskedText, un.mapping), premiere);
+        final deux = await Ecluse.redact('Zelgof dort.', dossier: dossier);
+        expect(deux.maskedText, isNot(contains('Zelgof')));
+      });
+    }
+
+    test('une extension hors de la liste n\'est pas lue', () async {
+      expect(await courriels('Merci @ tous.bien reçu'), isEmpty);
+      expect(await courriels('Réunion @ salle.de repos'), isEmpty);
+    });
+  });
 }

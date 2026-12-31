@@ -64,19 +64,24 @@ final class EmailDetector implements EntityDetector {
 
   /// « p.nom @ domaine.fr » (des blancs **des deux côtés**) et « p.nom [@]
   /// domaine.fr » (P2-1672), lus à part de [_at] : les lectures d'avant ne
-  /// changent pas. L'extension est en minuscules, ou bien tout le domaine est
-  /// en capitales et l'extension est d'une liste fermée : « Réunion @ B.Martin »
-  /// n'est pas une adresse, et « @ salle.DURAND Paul » laisse le patronyme au
-  /// détecteur de noms, qui seul l'apprend au dossier. Le groupe 1 va du signe
-  /// à la fin.
+  /// changent pas. L'extension est d'une **liste fermée**, en minuscules, ou
+  /// en capitales quand tout le domaine l'est : avec « des minuscules »,
+  /// « @ salle.DURAND Paul » ou « @ bureau.monsieur Zelgof » prenaient le mot
+  /// d'après le point pour une extension, et le nom n'était plus appris du
+  /// dossier. Le groupe 1 va du signe à la fin.
   static final RegExp _espacee = RegExp(
     '$_blanc*((?:(?<=$_blanc)@(?=$_blanc)'
     '|[\\[(]$_blanc*@$_blanc*[\\])])'
-    '$_blanc{0,3}(?:(?:$_label\\.)+[a-z]{2,}'
+    '$_blanc{0,3}(?:(?:$_label\\.)+(?:$_extensionsEspacees)'
     '|(?:[A-Z0-9_-]+\\.)+(?:FR|COM|ORG|NET|EU|INFO|CH|BE|LU)))'
     r'(?![\p{L}\p{N}-])',
     unicode: true,
   );
+
+  /// Sans « de », « es », « me » ni « ca », qui sont aussi des mots français.
+  static const String _extensionsEspacees =
+      'fr|com|org|net|eu|info|ch|be|lu|io|uk|it|'
+      'pro|re|mq|gp|gf|yt|nc|pf|bzh|paris|alsace|corsica|health|test';
   static const String _blanc = r'[ \t\u00A0\u202F]';
   static final RegExp _blancDArobase = RegExp(_blanc);
 
