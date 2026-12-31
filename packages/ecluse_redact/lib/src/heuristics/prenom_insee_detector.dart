@@ -622,17 +622,25 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static final RegExp _deuxPoints = RegExp('$_espace*:');
 
+  /// Un nombre derrière les deux-points, signe ou comparaison admis : une
+  /// mesure (« Max : 38,9 », « Min : ≥ 5 »), pas ce qu'on dit d'une personne.
+  static final RegExp _nombreDerriere =
+      RegExp('$_espace*[<>≤≥~≈=+±−-]{0,2}$_espace*\\d');
+
   /// Vrai si le mot est seul devant deux-points en tête de ligne (P2-1594) :
   /// « Josiane : refus du soir ». La majuscule ne dit rien à cette place, mais
   /// les libellés ordinaires ne sont pas des prénoms de la table, ou sont déjà
-  /// retenus par les gardes de mots courants (mesure P2-1587).
+  /// retenus par les gardes de mots courants (mesure P2-1587). Devant un nombre,
+  /// c'est une mesure : « Josiane : 2 refus » reste lisible, comme avant.
   static bool _enEtiquetteDeLigne(String text, int debut, int fin) {
     var i = debut;
     while (i > 0 && ' \t\u00A0\u202F'.contains(text[i - 1])) {
       i--;
     }
-    return (i == 0 || text[i - 1] == '\n' || text[i - 1] == '\r') &&
-        _deuxPoints.matchAsPrefix(text, fin) != null;
+    if (i > 0 && text[i - 1] != '\n' && text[i - 1] != '\r') return false;
+    final deux = _deuxPoints.matchAsPrefix(text, fin);
+    return deux != null &&
+        _nombreDerriere.matchAsPrefix(text, deux.end) == null;
   }
 
   /// Jours, fêtes et temps forts qui sont aussi des prénoms du fichier de

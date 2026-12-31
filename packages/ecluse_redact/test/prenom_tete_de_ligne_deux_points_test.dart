@@ -88,6 +88,20 @@ void main() {
     }
   });
 
+  test('devant un nombre, c’est une mesure : rien n’est masqué', () async {
+    for (final t in const [
+      'Min : 36,5\nMax : 38,9',
+      'Max : 4 g par jour',
+      'Max : 12 personnes',
+      'Chance : 1 sur 10',
+      'Min : ≥ 5',
+      'Max :< 10',
+      'Max : -2',
+    ]) {
+      expect(await masque(t), t);
+    }
+  });
+
   test(
       'les 232 libellés de P2-1587 : seul « Constance » est masqué, '
       'comme avant', () async {
