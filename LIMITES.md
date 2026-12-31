@@ -167,6 +167,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   minuscules ou se lit aussi comme un mot (P2-1242), ou pour une partie d'un nom composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
   inventaire) fait masquer ces mots partout dans le document. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Énumérations** (P2-1709). Dans une liste d'au moins trois éléments à capitale séparés par « , » ou « et »,
+  quand deux au moins sont déjà des noms, les autres le sont aussi, sans être appris par le dossier. Sur le corpus
+  de la spec P2-1674, 57 patronymes visés sur 200 restent en clair (120 avant) : les listes où un seul élément au
+  plus est reconnu. **Masqués à tort** : 25 listes de lieux et de logiciels sur 80, 14 listes mixtes sur 40.
 - **En-têtes de colonne soudés** (P2-1045, P2-1065) : « nom » ou « prénom » joint à un mot de
   personne d'une liste fermée (abonné, client, salarié, patient, résident, usager, titulaire,
   contact, adhérent, élève, employé, bénéficiaire, aidant, locataire ; « Nom_Abonné », « Nom du

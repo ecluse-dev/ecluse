@@ -17,6 +17,7 @@ import 'heuristics/communes_par_departement.dart';
 import 'heuristics/date_etendue_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
 import 'heuristics/email_detector.dart';
+import 'heuristics/enumeration_detector.dart';
 import 'heuristics/etablissement_detector.dart';
 import 'heuristics/french_first_names.dart';
 import 'heuristics/heure_detector.dart';
@@ -549,8 +550,12 @@ abstract final class Ecluse {
     if (detectors != null) return entites;
     final initiales =
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
-    final complet =
+    final etendu =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
+    // P2-1709 : les voisins d'énumération des noms déjà retenus.
+    final voisins = nomsDEnumeration(text, etendu);
+    final complet =
+        voisins.isEmpty ? etendu : resolveOverlaps([...etendu, ...voisins]);
     if (identical(complet, entites)) return entites;
     final avant = {...entites};
     for (final ajout in complet) {
