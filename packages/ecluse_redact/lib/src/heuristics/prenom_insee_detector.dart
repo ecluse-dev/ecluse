@@ -423,6 +423,13 @@ final class PrenomInseeDetector implements EntityDetector {
     'france travail',
     'ange gardien',
     'patient stable',
+    // P2-1693 : « Salle » est au fichier des prénoms, et ces mots sont des
+    // intitulés de colonne : « Salle⇥Fournisseur » n'est pas une personne.
+    'salle fournisseur',
+    'salle prenom',
+    'salle designation',
+    'salle reference',
+    'salle responsable',
   };
 
   /// Mots qui ne sont jamais un patronyme derrière un prénom du fichier de

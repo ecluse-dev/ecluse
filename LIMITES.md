@@ -4306,6 +4306,11 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   élidées (« d' »), une personne masquée sous « Nom Prénom » seulement.
   **Masqués à tort** : le même mot à majuscule derrière la même particule
   (« LA ROCHE est glissante » après « Mme La Roche »).
+- **« Salle⇥Fournisseur »** (P2-1693) : « Salle » suivi de « Fournisseur », « Prénom », « Désignation »,
+  « Référence » ou « Responsable » est lu comme deux intitulés, plus comme un prénom et un nom.
+  **Reste en clair** : une personne prénommée Salle et nommée ainsi, sans civilité.
+  **Reste masqué à tort** : « Salle » suivie d'un autre intitulé, ou seule sur sa ligne après
+  d'autres lignes (c'est aussi la forme d'une liste d'un nom par ligne).
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
