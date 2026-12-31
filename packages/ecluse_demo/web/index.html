@@ -844,6 +844,7 @@
           <select id="samples-btns" aria-label="Essayer un exemple">
             <option value="">Essayer un exemple</option>
           </select>
+          <button type="button" id="charger-exemple" hidden>Charger cet exemple</button>
         </div>
         <p id="dropzone-filename"></p>
         <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
@@ -1437,7 +1438,22 @@
     }
   }
 
+  // P2-1689 : un bouton désactivé pendant l'attente perd le focus. Il lui est
+  // rendu, sans le prendre à ce qui l'a reçu entre-temps (le titre de la
+  // réponse, celui de l'aperçu).
+  let focusAvantAttente = null;
+
+  function rendFocus() {
+    const actif = document.activeElement;
+    if (actif && actif !== document.body && actif.offsetParent !== null) return;
+    const cible = [focusAvantAttente, document.getElementById('send-btn')]
+      .find((e) => e && e !== document.body && !e.disabled && e.offsetParent !== null);
+    if (cible) cible.focus({ preventScroll: true });
+  }
+
   function setBusy(busy) {
+    const actif = document.activeElement;
+    if (busy && actif && actif !== document.body) focusAvantAttente = actif;
     if (busy) effaceRefusDepot();
     document.getElementById('send-btn').disabled = busy;
     document.getElementById('samples-btns').disabled = busy;
@@ -1447,6 +1463,7 @@
     document.getElementById('browse-btn').disabled = busy;
     document.getElementById('settings-btn').disabled = busy;
     document.querySelectorAll('#ia-lignes input').forEach((el) => { el.disabled = busy; });
+    if (!busy) rendFocus();
   }
 
   // ===== Quelle IA répond ? =====
@@ -2772,7 +2789,7 @@
       document.getElementById('dropzone-filename').textContent =
         `Fichier chargé : ${file.name}`;
       afficheAvertissementsIngestion(data.avertissements);
-      setStatus('');
+      setStatus('Fichier chargé : relisez le texte avant de l\'envoyer.');
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
@@ -2828,17 +2845,47 @@
     });
   }
 
-  document.getElementById('samples-btns').addEventListener('change', (e) => {
-    if (e.target.value === '') return;
-    loadSample(Number(e.target.value));
-    e.target.value = '';
+  // P2-1689 : au clavier, une flèche ou une lettre sur la liste change sa
+  // valeur ; l'exemple n'est alors chargé que par Entrée ou par le bouton. Un
+  // choix à la souris ou au doigt vaut validation.
+  const exemples = document.getElementById('samples-btns');
+  const chargerExemple = document.getElementById('charger-exemple');
+  let exempleAuClavier = false;
+
+  function chargeExempleChoisi() {
+    if (exemples.value === '') return;
+    loadSample(Number(exemples.value));
+    exemples.value = '';
+    chargerExemple.hidden = true;
+    setStatus('Exemple chargé.');
+  }
+
+  exemples.addEventListener('pointerdown', () => { exempleAuClavier = false; });
+  exemples.addEventListener('keydown', (e) => {
+    exempleAuClavier = true;
+    if (e.key === 'Enter' && exemples.value !== '') {
+      e.preventDefault();
+      chargeExempleChoisi();
+    }
+  });
+  exemples.addEventListener('change', () => {
+    if (!exempleAuClavier) return chargeExempleChoisi();
+    chargerExemple.hidden = exemples.value === '';
+  });
+  chargerExemple.addEventListener('click', () => {
+    chargeExempleChoisi();
+    exemples.focus();
   });
   // Posés avant l'envoi : les colonnes sont vides dès le bouton pressé.
   for (const id of ['send-btn', 'apercu-envoyer']) {
     document.getElementById(id).addEventListener('click', videColonnes);
     document.getElementById(id).addEventListener('click', cacheReponse);
   }
-  document.getElementById('refus-fermer').addEventListener('click', effaceRefusDepot);
+  // Le bouton pressé disparaît avec sa zone : le focus suit à côté (P2-1689).
+  document.getElementById('refus-fermer').addEventListener('click', () => {
+    effaceRefusDepot();
+    document.getElementById('browse-btn').focus();
+  });
   document.getElementById('copier-reponse').addEventListener('click', copierReponse);
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
@@ -2873,6 +2920,8 @@
   });
   document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu, 'attente-apercu'));
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
+  document.getElementById('apercu-annuler').addEventListener('click',
+    () => document.getElementById('send-btn').focus());
   for (const id of ['apercu-texte', 'apercu-consigne']) {
     const zone = document.getElementById(id);
     zone.addEventListener('click', (e) => choisitMot(zone, e));
