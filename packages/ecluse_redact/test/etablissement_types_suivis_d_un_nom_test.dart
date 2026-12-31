@@ -5,8 +5,6 @@ import 'package:test/test.dart';
 /// P2-1685 : « Institut », « Pavillon », « FJT » et « Centre hospitalier »
 /// suivis d'un nom (mesure P2-1663). Noms inventés.
 void main() {
-  Future<String> masque(String t) async => (await Ecluse.redact(t)).maskedText;
-
   test('le nom ne part plus en clair', () async {
     for (final (texte, nom) in [
       ('Admis au Pavillon Peldul depuis lundi.', 'Peldul'),
