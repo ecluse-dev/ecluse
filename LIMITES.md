@@ -4332,7 +4332,8 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   comme un nom quand la paire ouvre une phrase et qu'un prédicat de chose suit
   (« est absent », « est à jour », « est le 30004… »). Partout ailleurs elle
   reste masquée. **Reste en clair** : une personne nommée ainsi dont le texte ne
-  dit que « Son Compte est absent ». « Son IBAN », « Son Code » sont encore pris
+  dit que « Son Compte est absent », même si une pièce précédente du même
+  `Dossier` l'a désignée (« Nom : Son Compte »). « Son IBAN », « Son Code » sont encore pris
   pour des noms.
 - **Particule + Nom d'une personne déjà masquée** (P2-1639) : « de la Tour a
   mal dormi » ou « DE LA TOUR » après « Mme Jeanne de la Tour » est masqué
