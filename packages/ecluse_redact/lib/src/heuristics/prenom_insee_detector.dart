@@ -775,6 +775,61 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
+  /// Ce qui suit un prénom en tête de ligne dans une transmission ou un
+  /// planning (P2-1683) : un poste (« de nuit », « du matin »), une heure
+  /// (« 14h », « à 7h30 », « jusqu’à 21h »). Sur la même ligne.
+  static final RegExp _horaireOuPoste = RegExp('[ \\t\u00A0\u202F]+(?:'
+      '(?:de[ \\t]+(?:nuit|jour|matin|soir(?:ée)?|garde)'
+      '|d[\'’]après-midi|du[ \\t]+(?:matin|soir))'
+      '|(?:(?:à|jusqu[\'’]à)[ \\t]+)?(?:[01]?[0-9]|2[0-3])[ \\t\u00A0\u202F]?'
+      '(?:h(?:[0-5][0-9])?|:[0-5][0-9])'
+      ')(?![\\w$_minuscule$_majuscule])');
+
+  /// Jours et mois abrégés d'un planning (« Ven 14h », « Sam de nuit ») : ils
+  /// sont aussi dans la table des prénoms. Minuscules sans accents.
+  static const Set<String> _abreviationsDeCalendrier = {
+    'lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim', 'jan', 'janv', 'fev', //
+    'fevr', 'avr', 'juil', 'sept', 'oct', 'nov', 'dec',
+  };
+
+  /// Mots d'écrit de travail qui sont aussi dans la table des prénoms et qui
+  /// ouvrent une ligne devant une heure (« Remise à 14h », « Sondes 14h »).
+  /// Un prénom de cette liste reste en clair ici. Minuscules sans accents.
+  static const Set<String> _motsDevantHoraire = {
+    'aines', 'alpha', 'atlas', 'chain', 'chaine', 'chaines', 'chance', //
+    'check', 'cloud', 'conception', 'courte', 'delice', 'dia', 'divine', //
+    'don', 'done', 'edite', 'elan', 'engin', 'even', 'ferie', 'gala', //
+    'gentil', 'gorge', 'line', 'lines', 'link', 'long', 'loue', 'maire', //
+    'miel', 'neige', 'passion', 'patience', 'plume', 'promesse', 'racine', //
+    'remise', 'second', 'sem', 'semi', 'sol', 'sondes', 'success', //
+    'symphonie', 'time', 'tome', 'tranquille', 'vital',
+  };
+
+  /// Prénom de la table INSEE en tête de ligne ou de phrase, devant un horaire
+  /// ou un poste (P2-1683) : « Ylan de nuit. », « Andrée 14h : » partaient en
+  /// clair, la majuscule de tête ne disant rien à [_prenomsSeuls]. Ici, c'est
+  /// ce qui suit qui désigne une personne. Les prénoms qui sont aussi des mots
+  /// restent lisibles. Un mot seul n'établit aucun patronyme.
+  Iterable<DetectedEntity> _prenomsAvantHoraire(String text) sync* {
+    for (final m in _motifSeul.allMatches(text)) {
+      final mot = m.group(0)!;
+      if (_horaireOuPoste.matchAsPrefix(text, m.end) == null ||
+          !_ouvreUnePhrase(text, m.start) ||
+          !estPrenom(normName(mot))) {
+        continue;
+      }
+      final plie = _plie(mot);
+      if (_abreviationsDeCalendrier.contains(plie) ||
+          _homographesMinuscules.contains(plie) ||
+          _motsDevantHoraire.contains(plie) ||
+          _motCourantSeul(mot) ||
+          _ecarteParLeVoisinage(text, m.start, m.end)) {
+        continue;
+      }
+      yield _nom(text, m.start, m.end);
+    }
+  }
+
   /// « prénom Nom » (P2-1182) : « La toilette de josette Brelard » partait en
   /// clair. Le prénom tout en minuscules, puis un patronyme à capitale sur la
   /// même ligne. Comme pour [_motif], seul le prénom est consommé.
@@ -992,7 +1047,12 @@ final class PrenomInseeDetector implements EntityDetector {
     final particule = _prenomParticuleNom(text).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
     // En tout dernier : un prénom seul ne complète que ce qui reste en clair.
-    final isoles = _prenomsSeuls(text).toList();
+    // Triés : [_completees] lit ses ajouts dans l'ordre du texte, et en perd un
+    // placé avant le précédent.
+    final isoles = [
+      ..._prenomsSeuls(text),
+      ..._prenomsAvantHoraire(text),
+    ]..sort((a, b) => a.start - b.start);
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
     final minuscules = _prenomMinusculeNom(text).toList();
     if (minuscules.isNotEmpty) sortie = _completees(text, sortie, minuscules);

@@ -56,7 +56,6 @@ void main() {
     for (final debut in [
       'async function ouvrirApercu()',
       'async function envoyerApercu()',
-      'async function sendToAi()',
     ]) {
       final f = corps(debut, 1800);
       expect(

@@ -10,10 +10,10 @@ Données synthétiques seulement. Public visé : une référente RGPD, devant un
 |---|---|---|
 | 0:00 | Page vide, ligne « Référence chargée » | « Tout se passe sur cette machine ; seul le texte masqué part. » |
 | 0:30 | Charger « Contrat de travail » (celui qui contient noms, NIR, RPPS, IBAN et un lieu pour le risque) | « Un document de travail, entièrement inventé. » |
-| 1:00 | Envoyer le « Contrat de travail » (interrupteur **désactivé**, comme au quotidien) | « Pour l'utilisateur, un seul bouton. Rien à vérifier, rien à apprendre. » |
+| 1:00 | « Vérifier ce qui part », puis « Ouvrir la porte vers l'IA » sur le « Contrat de travail » | « D'abord je vois ce qui part ; ensuite seulement j'ouvre la porte. » |
 | 1:45 | Panneau « Ce qui part vers l'IA » (sur le « Contrat de travail » : 18 éléments, aucun avertissement) | « Les noms et identifiants sont remplacés par des jetons. » |
 | 2:30 | Réponse, puis texte restauré (« Contrat de travail ») | « L'IA n'a jamais eu les vrais noms ; vous retrouvez votre texte. » |
-| 3:15 | Rejouer le « Contrat de travail » avec « Vérifier avant d'envoyer » | « Pour qui veut garder la main : on voit, on peut retirer, jamais un NIR ni un secret. » |
+| 3:15 | Rejouer « Vérifier ce qui part » sur le « Contrat de travail », masquer un mot resté en clair | « On voit avant d'envoyer, et on peut masquer en plus. Un nom masqué reste masqué. » |
 | 4:00 | Rapport de risque du « Contrat de travail » | « Une estimation, pas une garantie. » |
 | 4:30 | Télécharger le récapitulatif AIPD (après le « Contrat de travail ») | « De la matière première pour votre analyse d'impact, à relire par vous. » |
 | 5:00 | Dire une limite, spontanément | « Voici ce qu'Écluse ne fait pas » (liste ci-dessous) |

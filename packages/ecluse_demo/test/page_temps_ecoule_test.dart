@@ -30,12 +30,18 @@ void main() {
           r"\.addEventListener\('click',.*;")
       .stringMatch(html);
 
+  /// Ligne qui branche « Vérifier ce qui part ».
+  final verification = RegExp(r"document\.getElementById\('send-btn'\)"
+          r"\.addEventListener\('click', \(\) => avecDuree.*;")
+      .stringMatch(html);
+
   /// Clique sur le bouton qui mène à [appel], avec un serveur qui répond après
   /// 75 s simulées selon [issue] (`resultat`, `refus` ou `panne`). Rend le
   /// contenu du compteur à 0 s, 1 s et 75 s, puis après la réponse, et les
   /// minuteries restantes.
   Map<String, Object?> joue(String appel, String issue) {
     expect(ecouteur, isNotNull);
+    expect(verification, isNotNull);
     final script = '''
 let maintenant = 0, suivant = 1;
 const minuteries = new Map();
@@ -47,7 +53,6 @@ const elements = {};
 const document = { getElementById: (id) => elements[id] ||= {
   value: '', textContent: '', addEventListener(_, f) { this.clic = f; } } };
 document.getElementById('free-text').value = ${jsonEncode(texte)};
-document.getElementById('verif-toggle').checked = '$appel' === 'ouvrirApercu';
 let repond;
 const fetch = () => new Promise((ok, ko) => { repond = { ok, ko }; });
 let apercu = { id: 'a1' };
@@ -55,22 +60,27 @@ const setBusy = () => {}, setStatus = () => {}, renderResult = () => {};
 const renderApercu = () => {}, renderApercuRisque = () => {};
 const fermerApercu = () => {}, afficheRefusDepot = () => {};
 const optionDates = () => ({}), optionEtendu = () => ({});
-const selectedLlm = () => null, decisionApercu = () => ({});
+const selectedLlm = () => null, remplitColonnes = () => {};
+const montreEtape = () => {}, videColonnes = () => {};
+let revision = 0;
 let minuterieDuree = null;
 ${fonction('avecDuree')}
-${fonction('onSendClick')}
-${fonction(appel)}
+${fonction('demandeVerification')}
+${fonction('ouvrirApercu')}
+${fonction('envoyerApercu')}
+$verification
 $ecouteur
 (async () => {
   const fini = '$appel' === 'envoyerApercu'
-      ? document.getElementById('apercu-envoyer').clic() : onSendClick();
+      ? document.getElementById('apercu-envoyer').clic()
+      : document.getElementById('send-btn').clic();
   const vu = () => document.getElementById('duree').textContent;
   const pendant = [vu()];
   avance(1); pendant.push(vu());
   avance(75); pendant.push(vu());
   if ('$issue' === 'panne') repond.ko(new Error('x'));
   else repond.ok({ status: 200, json: async () =>
-    '$issue' === 'refus' ? { error: 'refus' } : { apercuId: 'a2', entites: [] } });
+    '$issue' === 'refus' ? { error: 'refus' } : { apercuId: 'a2', entites: [], consigne: { entites: [] } } });
   await fini;
   console.log(JSON.stringify({ pendant, apres: vu(), minuteries: minuteries.size }));
 })();
@@ -80,7 +90,7 @@ $ecouteur
     return jsonDecode(r.stdout as String) as Map<String, Object?>;
   }
 
-  for (final appel in ['ouvrirApercu', 'sendToAi', 'envoyerApercu']) {
+  for (final appel in ['ouvrirApercu', 'envoyerApercu']) {
     for (final issue in ['resultat', 'refus', 'panne']) {
       test('$appel : les secondes montent puis s\'arrêtent ($issue)', () {
         final vu = joue(appel, issue);
