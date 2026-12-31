@@ -1027,10 +1027,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   (`Ecluse.redact`, graine 1509). **Restent en clair** : un libellé deux lignes
   plus haut, ou dans une ligne d'en-tête de tableau à plusieurs colonnes ; sous
   une colonne « RPPS », un numéro coupé ou entre parenthèses ; une coupure qui
-  laisse moins de trois chiffres d'un côté ; une coupure ou un espace qui laisse
-  un dernier groupe de cinq chiffres suivi d'un mot (lu comme « code postal +
-  nom » : le nom reste masqué, le début du numéro non). **Sur-masquage possible** : onze
-  chiffres d'un autre objet placés juste sous une ligne qui finit par « RPPS ».
+  laisse moins de trois chiffres ou plus de huit d'un côté (3 + 8 et 8 + 3 sont
+  masqués depuis P2-1636) ; une coupure ou un espace qui laisse un dernier groupe
+  de cinq chiffres suivi d'un mot autre que « à », « est », « a » ou « et » en
+  minuscules (lu comme « code postal + nom » : le début du numéro reste lisible,
+  et le mot n'est masqué que si l'adresse ou le nom le reconnaît ; « 00008 le
+  Zelgof » reste lisible en entier) ; reste aussi lisible en entier un numéro
+  coupé suivi, sur sa ligne, d'un mot qui commence par « o » ou « l » (« ou »,
+  « le »), lu comme un chiffre d'OCR. **Sur-masquage possible** :
+  onze chiffres d'un autre objet placés juste sous une ligne qui finit par
+  « RPPS ».
 
   **Barres (P2-1519).** Un RPPS écrit « 100/012/345/67 » est masqué derrière
   « RPPS » (même ligne, ligne précédente, collé, parenthèse ouvrante) et sous une
