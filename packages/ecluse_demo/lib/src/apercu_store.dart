@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:ecluse_audit/ecluse_audit.dart';
+
 import 'fil_analyse.dart';
 
 /// Un aperçu en attente de décision : ce que la page en montre, et le fil qui
@@ -12,6 +14,7 @@ final class ApercuEnCours {
     required this.dossier,
     required this.expire,
     required this.consigne,
+    required this.pret,
   });
 
   final VueProposition proposition;
@@ -22,7 +25,32 @@ final class ApercuEnCours {
 
   /// Détections de la consigne montrées à l'utilisateur (P2-1390).
   final VueProposition consigne;
+
+  /// Ce qui partira, masqué dès la vérification (P2-1718).
+  final EnvoiPret pret;
   Timer? _minuteur;
+}
+
+/// Résultat de la première étape : le texte et la consigne tels qu'ils ont été
+/// montrés. La seconde étape n'envoie que lui, sans rien remasquer.
+final class EnvoiPret {
+  EnvoiPret({
+    required this.masque,
+    required this.masqueConsigne,
+    required this.entrees,
+    required this.consigneAvecAjouts,
+  });
+
+  final Masque masque;
+  final Masque masqueConsigne;
+
+  /// Entrées du journal d'audit, écrites seulement si l'envoi a lieu : une
+  /// vérification abandonnée n'est pas un envoi.
+  final List<AuditEntry> entrees;
+
+  /// Avec des mots ajoutés dans la consigne, la bibliothèque n'écrit pas
+  /// d'entrée de masquage : le service l'écrit à l'envoi.
+  final bool consigneAvecAjouts;
 }
 
 /// Magasin en mémoire des aperçus entre `POST /api/apercu` et l'envoi
@@ -60,6 +88,7 @@ final class ApercuStore {
     VueProposition proposition,
     FilAnalyse dossier, {
     required VueProposition consigne,
+    required EnvoiPret pret,
   }) {
     _purge();
     while (_entrees.length >= maxEntrees) {
@@ -71,6 +100,7 @@ final class ApercuStore {
       dossier: dossier,
       expire: _horloge().add(duree),
       consigne: consigne,
+      pret: pret,
     );
     // Filet : même sans nouvel appel, le dossier est fermé à l'expiration.
     entree._minuteur = Timer(duree, () => _retire(id));

@@ -131,10 +131,10 @@ void main() {
 
   test('la page envoie la liste, dit sa limite et ne la stocke pas', () {
     final html = File('web/index.html').readAsStringSync();
-    // Les deux demandes (envoi direct, aperçu) passent par les options.
+    // La demande de vérification, la seule qui analyse, passe par les options.
     expect(
         html, contains('{ etendu: choisies } : {}), ...optionPersonnes() }'));
-    expect('...optionEtendu()'.allMatches(html), hasLength(2));
+    expect('...optionEtendu()'.allMatches(html), hasLength(1));
     expect(
         html, contains('La liste ne protège ni une personne qui n\'y est pas'));
     expect(RegExp(r'Storage\.setItem\([^)]*personnes').hasMatch(html), isFalse);

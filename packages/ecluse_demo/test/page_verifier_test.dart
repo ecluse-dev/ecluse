@@ -25,13 +25,10 @@ void main() {
   final section = html.substring(html.indexOf('<section class="apercu"'),
       html.indexOf('<section class="reponse"'));
 
-  test('la demande d\'envoi ne porte que des ajouts', () {
-    final p = node('''
-const apercu = { ajouts: [], ajoutsConsigne: [], decochees: new Set([0]) };
-${fonction('decisionApercu')}
-console.log(JSON.stringify(Object.keys(decisionApercu())));
-''');
-    expect(p, ['ajouts', 'ajoutsConsigne']);
+  test('l\'envoi ne porte ni ajout ni retrait : le résultat vérifié seul', () {
+    final envoi = fonction('envoyerApercu');
+    expect(envoi, contains('apercuId: apercu.id'));
+    expect(envoi, isNot(contains('ajouts')));
     expect(html, isNot(contains('refusees')));
     // Sans retrait, l'avertissement de refus du serveur n'a plus d'objet.
     expect(html, isNot(matches(RegExp(r'data\.avertissement\b'))));
@@ -62,13 +59,6 @@ console.log(JSON.stringify(Object.keys(decisionApercu())));
     }
   });
 
-  test('le bouton d\'envoi suit le texte', () {
-    int place(String id) => section.indexOf('id="$id"');
-    expect(place('apercu-envoyer'), greaterThan(place('apercu-texte')));
-    expect(place('apercu-envoyer'), lessThan(place('apercu-consigne')));
-    expect(place('apercu-envoyer'), lessThan(place('apercu-liste')));
-  });
-
   test('le mot touché ou la sélection sont élargis aux mots entiers', () {
     const texte = 'Vu à l\'Orvasquet : Jean-Tassvaux, chambre 4.';
     final i = texte.indexOf('Tassvaux');
@@ -95,7 +85,8 @@ let apercu = { texte: ${jsonEncode(texte)}, consigne: ${jsonEncode(consigne)},
   entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [] };
 function renderApercu() {}
 function setStatus() {}
-async function recalculerRisque() { return $accepte; }
+function reverifie() {}
+async function avecDuree() { return $accepte; }
 ${fonction('passagesDuMot')}
 ${fonction('masquerMot')}
 masquerMot('Orvasquet', 'adresse').then(() => console.log(JSON.stringify(

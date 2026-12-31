@@ -122,7 +122,7 @@
   .colonne-sas .vide { color: var(--sur-vif); }
   .sas-pied { margin: 0; font-size: 0.85rem; font-weight: 700; }
   /* P2-1617 : le contenu défile dans sa colonne. La hauteur du cadre reste
-     celle de la saisie, et « Ouvrir la porte » reste dans le premier écran. */
+     celle de la saisie, et le bouton d’étape reste dans le premier écran. */
   .defile { position: relative; flex: 1; min-height: 8rem; }
   .defile-contenu { position: absolute; inset: 0; overflow: auto; }
   .colonne-sas .defile-contenu:focus-visible { outline: 2px solid var(--sur-vif); outline-offset: -2px; }
@@ -153,6 +153,9 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: "chez" "demande" "sas" "ia";
     }
+    /* P2-1718 : vérifié, le bouton « Ouvrir la porte » suit les cartes relues. */
+    .ouverture:has(#etape-envoi:not([hidden])) { grid-template-areas: "chez" "sas" "ia" "demande"; }
+    .ouverture:has(#etape-envoi:not([hidden])) .colonne-ia { border-radius: 0; }
     .colonne-chez { border-radius: 28px 28px 0 0; border-bottom: 0; padding-bottom: 0.25rem; }
     .demande {
       margin: 0 0 1rem; background: var(--panel-bg); border: 1px solid var(--border);
@@ -195,16 +198,16 @@
     outline-offset: 1px;
   }
 
-  #send-btn, #settings-save {
+  #send-btn, #apercu-envoyer, #settings-save {
     background: var(--accent);
     color: var(--accent-contrast);
     border-color: var(--accent);
     font-weight: 700;
   }
 
-  #send-btn { width: 100%; padding: 0.75rem 1.5rem; font-size: 1.05rem; }
+  #send-btn, #apercu-envoyer { width: 100%; padding: 0.75rem 1.5rem; font-size: 1.05rem; }
 
-  #send-btn:hover:not(:disabled), #settings-save:hover:not(:disabled) {
+  #send-btn:hover:not(:disabled), #apercu-envoyer:hover:not(:disabled), #settings-save:hover:not(:disabled) {
     border-color: var(--text);
     color: var(--accent-contrast);
   }
@@ -421,6 +424,7 @@
   /* Attente au bouton pressé (P2-1090) : la recopie prend la case du bouton,
      rendu transparent mais laissé en place pour le lecteur d'écran. */
   .au-bouton { display: inline-grid; }
+  .au-bouton[hidden] { display: none; }
   .au-bouton > * { grid-area: 1 / 1; }
   .attente {
     align-self: center; justify-self: stretch; text-align: center;
@@ -863,8 +867,12 @@
         <label for="instruction">Votre demande à l'IA</label>
         <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
         <span class="au-bouton">
-          <button id="send-btn" type="button">Ouvrir la porte</button>
+          <button id="send-btn" type="button">Vérifier ce qui part</button>
           <span id="attente-envoi" class="attente" aria-hidden="true"></span>
+        </span>
+        <span class="au-bouton" id="etape-envoi" hidden>
+          <button id="apercu-envoyer" type="button">Ouvrir la porte vers l'IA</button>
+          <span id="attente-apercu" class="attente" aria-hidden="true"></span>
         </span>
       </div>
       <div id="status" role="status"></div>
@@ -897,17 +905,13 @@
   </div>
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
-    <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
+    <h2 id="apercu-titre" tabindex="-1">Vérifiez avant d'ouvrir la porte</h2>
     <p class="apercu-alerte">Touchez un mot pour le masquer. Un nom masqué reste masqué.</p>
     <div class="counter" id="apercu-resume" role="status"></div>
     <div class="warnings" id="apercu-risque" role="status" hidden></div>
     <div class="apercu-texte" id="apercu-texte"></div>
     <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
     <div class="actions">
-      <span class="au-bouton">
-        <button id="apercu-envoyer" type="button">Envoyer à l'IA avec ces choix</button>
-        <span id="attente-apercu" class="attente" aria-hidden="true"></span>
-      </span>
       <button id="apercu-annuler" type="button">Annuler</button>
     </div>
     <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
@@ -992,10 +996,6 @@
   <details class="reglages repli">
     <summary id="reglages-titre">Réglages</summary>
     <div class="controls">
-      <label class="verif" for="verif-toggle">
-        <input type="checkbox" id="verif-toggle" autocomplete="off" />
-        Vérifier avant d'envoyer
-      </label>
       <label class="verif" for="dates-toggle"
           title="Exemple : « Mme X, 14/03/1958, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
         <input type="checkbox" id="dates-toggle" autocomplete="off" />
@@ -1303,6 +1303,13 @@
       plein.hidden = true;
       document.getElementById(zone + '-contenu').removeAttribute('tabindex');
     }
+    direVide();
+  }
+
+  function direVide() {
+    document.getElementById('sas-vide').textContent = document.getElementById('free-text').value.trim()
+      ? 'Appuyez sur « Vérifier ce qui part ».'
+      : 'Rien encore : écrivez ou déposez un texte.';
   }
 
   function remplitColonnes(data) {
@@ -1446,7 +1453,7 @@
   function rendFocus() {
     const actif = document.activeElement;
     if (actif && actif !== document.body && actif.offsetParent !== null) return;
-    const cible = [focusAvantAttente, document.getElementById('send-btn')]
+    const cible = [focusAvantAttente, document.getElementById('send-btn'), document.getElementById('apercu-envoyer')]
       .find((e) => e && e !== document.body && !e.disabled && e.offsetParent !== null);
     if (cible) cible.focus({ preventScroll: true });
   }
@@ -2047,11 +2054,6 @@
   // --- Démo pour rendez-vous (P2-418) ---------------------------------------
   let apercu = null; // { id, texte, entites, ajouts: [], consigne, entitesConsigne, ajoutsConsigne: [], enAttente }
 
-  function majLibelleEnvoi() {
-    const v = document.getElementById('verif-toggle').checked;
-    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : 'Ouvrir la porte';
-  }
-
   // Un long traitement ne montrait qu'un message immobile (P2-1076) : on
   // compte le temps écoulé, sans rien tirer du texte. La zone a le rôle
   // « timer » : un lecteur d'écran ne l'annonce pas à chaque seconde. Le
@@ -2159,11 +2161,6 @@
     }
   }
 
-  function onSendClick() {
-    if (document.getElementById('verif-toggle').checked) return avecDuree(ouvrirApercu, 'attente-envoi');
-    return avecDuree(sendToAi, 'attente-envoi');
-  }
-
   // Formats du dépôt (P2-781) : la page les tire de /api/etat, donc de ce que
   // le serveur lit vraiment. `accept` n'est qu'une aide : le serveur reste seul
   // juge. Si /api/etat ne répond pas, le texte écrit dans le HTML (txt, md, pdf)
@@ -2210,7 +2207,27 @@
   // Masquer la section ne vide pas son DOM : le texte d'origine et les valeurs
   // détectées y resteraient lisibles (extension, « enregistrer la page »).
   // Point de passage unique de l'envoi, de l'annulation et des invalidations.
+  // La première étape est celle du bouton « Vérifier » ; la seconde n'existe
+  // qu'avec un résultat à envoyer (P2-1718).
+  function montreEtape(envoi) {
+    document.getElementById('send-btn').parentElement.hidden = envoi;
+    document.getElementById('etape-envoi').hidden = !envoi;
+  }
+
+  // Compte les changements : une réponse arrivée après l'un d'eux décrit une
+  // demande qui n'existe plus.
+  let revision = 0;
+
+  // Texte, demande, liste ou option changés : retour à la première étape,
+  // cartes vidées. Rien à dire si rien n'avait été vérifié.
+  function revientAuDebut(message) {
+    revision++;
+    videColonnes();
+    if (apercu) { fermerApercu(); setStatus(message); }
+  }
+
   function fermerApercu() {
+    montreEtape(false);
     apercu = null;
     document.getElementById('apercu-texte').replaceChildren();
     document.getElementById('apercu-consigne').replaceChildren();
@@ -2223,7 +2240,7 @@
   // Le texte du champ vient d'être remplacé par le code (exemple, fichier) :
   // l'aperçu ouvert décrit l'ancien texte, on le ferme (P2-774).
   function invalideApercuTexteRemplace() {
-    if (apercu) fermerApercu();
+    revientAuDebut('');
   }
 
   // Option « date + âge » (P2-488) : transmise seulement si la case est cochée.
@@ -2271,7 +2288,7 @@
 
   function listeModifiee() {
     direPersonnes('');
-    if (apercu) { fermerApercu(); setStatus('Liste modifiée : refaire l\'aperçu.'); }
+    revientAuDebut('Liste modifiée : vérifiez à nouveau.');
   }
 
   // Un CSV d'Excel est souvent en Windows-1252 : lu en UTF-8, ses accents
@@ -2304,6 +2321,21 @@
     listeModifiee();
   }
 
+  // Ce que la vérification demande au serveur ; les mots en plus n'y sont que
+  // s'il y en a.
+  function demandeVerification(text, instruction, ajouts, ajoutsConsigne) {
+    return fetch('/api/apercu', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text, instruction, ...optionDates(), ...optionEtendu(),
+        ...(ajouts.length ? { ajouts } : {}),
+        ...(ajoutsConsigne.length ? { ajoutsConsigne } : {}),
+        annulationId: globalThis.idAnnulation }),
+    });
+  }
+
+  // Première étape : « Ce qui reste ici » et « Ce qui part » viennent du
+  // serveur, tels qu'ils seront envoyés.
   async function ouvrirApercu() {
     const text = document.getElementById('free-text').value;
     const instruction = document.getElementById('instruction').value;
@@ -2311,22 +2343,22 @@
       setStatus('Collez un texte ou chargez un exemple avant de continuer.', true);
       return;
     }
+    fermerApercu();
+    const vue = revision;
     setBusy(true);
     setStatus('Analyse en cours…');
     try {
-      const res = await fetch('/api/apercu', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, instruction, ...optionDates(), ...optionEtendu(),
-          annulationId: globalThis.idAnnulation }),
-      });
+      const res = await demandeVerification(text, instruction, [], []);
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { setStatus(data.error, true); return; }
+      if (vue !== revision) { setStatus('Modifié pendant l\'analyse : vérifiez à nouveau.'); return; }
       apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], enAttente: false, personnes: data.personnes };
       setStatus('');
+      remplitColonnes({ originalText: text, maskedText: data.maskedText, entities: data.entities });
       renderApercu();
       renderApercuRisque(data.risque);
+      montreEtape(true);
       // Au clavier et au lecteur d'écran, on repart du titre de l'aperçu.
       document.getElementById('apercu-titre').focus();
     } catch (e) {
@@ -2410,12 +2442,6 @@
     document.getElementById('apercu-envoyer').disabled = apercu.enAttente;
   }
 
-  // La page ne demande jamais de retirer un masquage (P2-1619) : la demande ne
-  // porte que des ajouts.
-  function decisionApercu() {
-    return { ajouts: apercu.ajouts, ajoutsConsigne: apercu.ajoutsConsigne };
-  }
-
   function renderApercuRisque(r) {
     const el = document.getElementById('apercu-risque');
     if (!r) { el.hidden = true; el.textContent = ''; return; }
@@ -2429,17 +2455,21 @@
     el.hidden = false;
   }
 
-  async function recalculerRisque() {
-    apercu.enAttente = true;
+  // Un mot ajouté refait la première étape en entier (P2-1718) : le résultat
+  // gardé par le serveur ne se retouche pas. Faux si le serveur refuse.
+  async function reverifie() {
+    const vise = apercu;
+    const vue = revision;
+    vise.enAttente = true;
     renderAvertissement();
+    setStatus('Vérification de vos choix…');
     try {
-      const res = await fetch('/api/apercu/risque', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ apercuId: apercu.id, ...decisionApercu() }),
-      });
+      const res = await demandeVerification(vise.texte, vise.consigne, vise.ajouts, vise.ajoutsConsigne);
       const data = await res.json();
+      if (vue !== revision || vise !== apercu) return false;
       if (data.error) { setStatus(data.error, true); return false; }
+      vise.id = data.apercuId;
+      remplitColonnes({ originalText: vise.texte, maskedText: data.maskedText, entities: data.entities });
       renderApercuRisque(data.risque);
       setStatus('');
       return true;
@@ -2447,7 +2477,8 @@
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
       return false;
     } finally {
-      if (apercu) { apercu.enAttente = false; renderAvertissement(); }
+      vise.enAttente = false;
+      if (vise === apercu) renderAvertissement();
     }
   }
 
@@ -2506,7 +2537,7 @@
       return { liste: p.ajouts, ajout };
     });
     renderApercu();
-    if (await recalculerRisque()) return true;
+    if (await avecDuree(reverifie, 'attente-apercu')) return true;
     if (apercu) {
       poses.forEach((x) => x.liste.splice(x.liste.indexOf(x.ajout), 1));
       renderApercu();
@@ -2596,23 +2627,6 @@
     await masquerMot(mot, type);
   }
 
-  // Case « Vérifier » retenue d'une visite à l'autre (P2-1398) : un booléen,
-  // jamais de texte. Sans stockage, elle reste décochée.
-  const CLE_VERIFIER = 'ecluse.verifier';
-
-  function retientVerifier() {
-    try {
-      localStorage.setItem(CLE_VERIFIER, document.getElementById('verif-toggle').checked ? '1' : '0');
-    } catch (e) { /* stockage refusé : la case n'est pas retenue */ }
-  }
-
-  function rappelleVerifier() {
-    try {
-      document.getElementById('verif-toggle').checked = localStorage.getItem(CLE_VERIFIER) === '1';
-    } catch (e) { /* idem */ }
-    majLibelleEnvoi();
-  }
-
   async function envoyerApercu() {
     const text = document.getElementById('free-text').value;
     const instruction = document.getElementById('instruction').value;
@@ -2623,51 +2637,22 @@
       const res = await fetch('/api/process', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, instruction, apercuId: apercu.id, ...decisionApercu(),
+        body: JSON.stringify({ text, instruction, apercuId: apercu.id,
           annulationId: globalThis.idAnnulation,
           ...(selectedLlm() ? { llm: selectedLlm().id } : {}) }),
       });
       const data = await res.json();
       // L'aperçu est à usage unique : il est consommé, accepté ou refusé.
+      // Refusé, les cartes ne décrivent plus rien qui puisse partir.
       fermerApercu();
       if (res.status === 413) afficheRefusDepot(data.error);
-      if (data.error) { setStatus(data.error, true); return; }
+      if (data.error) { videColonnes(); setStatus(data.error, true); return; }
       renderResult(data);
       setStatus('');
     } catch (e) {
-      setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function sendToAi() {
-    const text = document.getElementById('free-text').value;
-    const instruction = document.getElementById('instruction').value;
-    if (!text.trim()) {
-      setStatus('Collez un texte ou chargez un exemple avant de continuer.', true);
-      return;
-    }
-
-    setBusy(true);
-    setStatus('Traitement en cours…');
-    try {
-      const res = await fetch('/api/process', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(Object.assign({ text, instruction, ...optionDates(), ...optionEtendu(),
-          annulationId: globalThis.idAnnulation },
-          selectedLlm() ? { llm: selectedLlm().id } : {})),
-      });
-      const data = await res.json();
-      if (res.status === 413) afficheRefusDepot(data.error);
-      if (data.error) {
-        setStatus(data.error, true);
-        return;
-      }
-      renderResult(data);
-      setStatus('');
-    } catch (e) {
+      // La requête a pu partir : l'aperçu ne resservira pas.
+      fermerApercu();
+      videColonnes();
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
     } finally {
       setBusy(false);
@@ -2876,9 +2861,10 @@
     chargeExempleChoisi();
     exemples.focus();
   });
-  // Posés avant l'envoi : les colonnes sont vides dès le bouton pressé.
+  // Posés avant l'analyse : les colonnes sont vides dès le bouton pressé. À
+  // l'envoi, elles restent : elles montrent ce qui part.
+  document.getElementById('send-btn').addEventListener('click', videColonnes);
   for (const id of ['send-btn', 'apercu-envoyer']) {
-    document.getElementById(id).addEventListener('click', videColonnes);
     document.getElementById(id).addEventListener('click', cacheReponse);
   }
   // Le bouton pressé disparaît avec sa zone : le focus suit à côté (P2-1689).
@@ -2887,23 +2873,20 @@
     document.getElementById('browse-btn').focus();
   });
   document.getElementById('copier-reponse').addEventListener('click', copierReponse);
-  document.getElementById('send-btn').addEventListener('click', onSendClick);
+  document.getElementById('send-btn').addEventListener('click', () => avecDuree(ouvrirApercu, 'attente-envoi'));
   document.getElementById('annuler-analyse').addEventListener('click', annulerAnalyse);
-  document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
-  document.getElementById('verif-toggle').addEventListener('change', retientVerifier);
-  rappelleVerifier();
   document.getElementById('mot-btn').addEventListener('click', ajouterMot);
   document.getElementById('mot-masquer').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); ajouterMot(); }
   });
   // L'aperçu porte le choix fait à son ouverture : le changer oblige à le refaire.
   document.getElementById('dates-toggle').addEventListener('change', () => {
-    if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
+    revientAuDebut('Option modifiée : vérifiez à nouveau.');
   });
   FAMILLES_ETENDUES.forEach((f) => {
     document.getElementById('etendu-' + f).addEventListener('change', () => {
       renderLegend();
-      if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
+      revientAuDebut('Option modifiée : vérifiez à nouveau.');
     });
   });
   document.getElementById('personnes-liste').addEventListener('input', listeModifiee);
@@ -2920,6 +2903,7 @@
   });
   document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu, 'attente-apercu'));
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
+  document.getElementById('apercu-annuler').addEventListener('click', videColonnes);
   document.getElementById('apercu-annuler').addEventListener('click',
     () => document.getElementById('send-btn').focus());
   for (const id of ['apercu-texte', 'apercu-consigne']) {
@@ -2953,13 +2937,12 @@
   });
   document.getElementById('free-text').addEventListener('input', () => {
     majTexteLong();
-    videColonnes();
+    revientAuDebut('Texte modifié : vérifiez à nouveau.');
     // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
     if (!document.getElementById('free-text').value) effaceIngestion();
-    if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
   });
   document.getElementById('instruction').addEventListener('input', () => {
-    if (apercu) { fermerApercu(); setStatus('Consigne modifiée : refaire l\'aperçu.'); }
+    revientAuDebut('Demande modifiée : vérifiez à nouveau.');
   });
   chargerEtat();
   document.getElementById('settings-btn').addEventListener('click', openSettings);
