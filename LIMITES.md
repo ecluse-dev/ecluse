@@ -3092,7 +3092,9 @@ non-détection). Tests d'abord (4 rouges) ; banc inchangé octet pour octet ; co
 (« 1 B rue » × 4000 : ~0,2 s). **Restent non traités** : lettres au-delà de F, « Lieu-dit », boîte
 postale, adresse sans code postal.
 **Lettre minuscule (P2-1667).** « 12b rue » et « 12 b rue » sont lus (a à d, et f). « e » reste exclu
-(« la 2e rue »), et « 12e rue » écrit pour une adresse reste en clair.
+(« la 2e rue »), et « 12e rue » écrit pour une adresse reste en clair. La lettre
+minuscule n’est pas lue derrière un numéro collé à un autre nombre (« … 00013 b rue », date, numéro pointé) : la
+lecture reste celle d’avant. Un « a » verbe devant un mot de voie (« Le 15 a cours d’Anglais ») est masqué à tort.
 
 **Numéro de CEDEX (P2-164, 13 novembre).** Mesure P2-157 : « 70000 VESOUL CEDEX 9 » était masqué jusqu'au mot
 « CEDEX », et le numéro de distribution restait en clair (« [ADRESSE_1] 9 ») ; « cedex » en minuscules et

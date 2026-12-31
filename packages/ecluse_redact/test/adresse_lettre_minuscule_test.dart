@@ -27,4 +27,23 @@ void main() {
       expect((await Ecluse.redact(t)).maskedText, t, reason: t);
     }
   });
+
+  // Sonde de #2346 : le numéro commençait dans la fin d’un SIRET, l’adresse
+  // chevauchait alors l’identifiant et se perdait.
+  test('un numéro de voie ne commence pas dans un autre nombre', () async {
+    for (final t in [
+      'SIRET : 81234567800013 b rue des Lilas, 25000 Besançon',
+      'SIRET 812 345 678 00013 a rue des Lilas, 25000 Besançon',
+      '81234567800013 d chemin Neuf, 70000 Vesoul',
+      'SIREN 812 345 676 b rue des Lilas, 25000 Besançon',
+      'Siège : 81234567800013 a route de Belfort, 25000 Besançon',
+    ]) {
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText, isNot(contains('Lilas')), reason: r.maskedText);
+      expect(r.maskedText, isNot(contains('chemin Neuf')),
+          reason: r.maskedText);
+      expect(r.maskedText, isNot(contains('Belfort')), reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), t);
+    }
+  });
 }

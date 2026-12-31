@@ -254,12 +254,18 @@ final class AdresseDetector implements EntityDetector {
   /// être isolée : le type de voie qui suit reste obligatoire, ce qui écarte
   /// « Annexe 12 B : voir page 3 ». En minuscule, « e » est exclu (« la 2e
   /// rue »), comme une lettre élidée (« d’ ») (P2-1667).
-  static final String _numero = '\\d{1,4}(?:$_h*(?:${[
+  ///
+  /// La forme à lettre minuscule ne commence pas dans un autre nombre : « SIRET
+  /// … 00013 b rue » prenait « 0013 b » pour un numéro, et l’adresse, mordant
+  /// sur l’identifiant, se perdait. Sinon, lecture inchangée.
+  static final String _numero = '(?:(?<![0-9](?:$_h|[./-])?)\\d{1,4}$_h*'
+      '[a-df](?![A-Za-zÀ-ÿ0-9\'’])'
+      '|\\d{1,4}(?:$_h*(?:${[
     'bis',
     'ter',
     'quater',
     'quinquies'
-  ].map(_ci).join('|')}|[A-F](?![A-Za-zÀ-ÿ])|[a-df](?![A-Za-zÀ-ÿ0-9\'’])))?';
+  ].map(_ci).join('|')}|[A-F](?![A-Za-zÀ-ÿ])))?)';
 
   /// Nom de voie borné à 80 caractères : le quantificateur paresseux non
   /// borné rendait le motif quadratique quand « N rue » se répète sans code
