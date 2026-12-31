@@ -3929,6 +3929,9 @@ intacts (`/sous-marin`, `/pierre-et-vacances`, `/rose-des-vents`, `compte_rendu_
 positifs connus** : un lien dont deux parties sont un prénom et un mot rare (`/louis-vuitton`, `/pierre-curie`) est masqué ; `/pierre-papier` ne l'est
 que parce que `papier` est dans la liste de mots courants. **Non traité** : prénom hors gazetteer (`zorglub-quenelle`), nom sans séparateur
 (`BilanPierreDupont.pdf`, `pierredupont`), nom seul (`/pierre/`), identifiants à chiffres (`pdupont42`), et le contenu des fichiers eux-mêmes.
+**Depuis P2-1682** : devant une extension de fichier, « petit » et « grand » collés à un prénom font partie du nom
+(`petit-julie-bilan.pdf`). Hors nom de fichier (`/petit-julie`, `login=julie.petit`), ils restent en clair ; « petit-marie-photo.jpg »
+écrit pour un petit enfant est masqué.
 
 **Nom coupé par un retour à la ligne (P2-73).** Sonde de 14 coupures (1ᵉʳ novembre 2026) : un texte extrait d'un PDF ou copié d'une mise en page coupe
 les lignes n'importe où, et un nom coupé restait **en clair** — « Mme⏎Dupont », « Le Dr⏎Quenelle », « née⏎Dupont », surtout la disposition
