@@ -27,8 +27,10 @@ void main() {
     const t = 'Nom;Né le;DDN\n'
         'Zorvor;12/03/1950;01/02/1920\n\n'
         'Quelda;04/07/1948;03/05/1921\n';
-    expect(dates(t),
-        unorderedEquals(['12/03/1950', '01/02/1920', '04/07/1948', '03/05/1921']));
+    expect(
+        dates(t),
+        unorderedEquals(
+            ['12/03/1950', '01/02/1920', '04/07/1948', '03/05/1921']));
   });
 
   test('un second tableau qui a son en-tête n\'est pas masqué', () {
@@ -37,7 +39,8 @@ void main() {
     expect(dates(t), ['12/03/1950']);
   });
 
-  test('une ligne d\'une autre largeur ou un autre contenu arrête la suite', () {
+  test('une ligne d\'une autre largeur ou un autre contenu arrête la suite',
+      () {
     expect(dates('$tete\nVisites\nA\tB\t05/02/2026\t1\n'), ['12/03/1950']);
     expect(dates('$tete\nA\tB\t05/02/2026\n'), ['12/03/1950']);
     expect(dates('$tete\nA\tB\tsans date\t1\nC\tD\t05/02/2026\t1\n'),
