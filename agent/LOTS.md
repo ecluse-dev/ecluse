@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1679, P2-1681, P2-1682, P2-1667, P2-1695, P2-1696, P2-1626, P2-1680, P2-1625, P2-1697, P2-1699, P2-1668, P2-1669, P2-1609, P2-1594
-NOTE DU PILOTE (décision 390) : P2-1647 et P2-1648 sont fusionnées : quatre tâches en sortent. P2-1695, P2-1697 et P2-1699 touchent le même fichier que #2327 (P2-1625) : les prendre dans cet ordre.
+LOT : P2-1714, P2-1715, P2-1716, P2-1717, P2-1667, P2-1594
+NOTE DU PILOTE (décision 394) : Finis les quatre mesures. Puis #2346 (P2-1667) : sonde bloquante, « SIRET … b rue des Lilas » laisse l’adresse en clair, le numéro de voie ne doit pas commencer dans un autre nombre. #2249 (P2-1594) attend sa nouvelle sonde. P2-1669, P2-1679 et P2-1695 sont abandonnées.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -42,8 +42,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1673, P2-1683, P2-1674, P2-1675, P2-1676, P2-1684, P2-1411
-NOTE DU PILOTE (décision 390) : Lot inchangé.
+LOT : P2-1705, P2-1720, P2-1709, P2-1710, P2-1673
+NOTE DU PILOTE (décision 394) : Tes quatre mesures sont fusionnées. P2-1705, puis P2-1720 qui en sort. Une règle par PR, avec un budget de 10 % par famille de témoins : c’est ce qui a fait refuser plusieurs PR aujourd’hui. #2336 (P2-1673) attend sa nouvelle sonde.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1640, P2-1692, P2-1688, P2-1685, P2-1650, P2-1652, P2-1687, P2-1641, P2-1642, P2-1686
-NOTE DU PILOTE (décision 390) : P2-1649, P2-1651 et P2-1653 sont fusionnées. **#2297 (P2-1640) : sonde bloquante à corriger en premier, puis P2-1692 (fuite de dates de naissance sur `main`, tableurs et `.odt`).**
+LOT : P2-1692, P2-1708, P2-1706, P2-1688, P2-1685, P2-1713
+NOTE DU PILOTE (décision 394) : Les deux premières d’abord, dans cet ordre : ce sont les deux fuites de dates de naissance connues sur `main`. Ouvre la PR de P2-1692 dès maintenant : la sonde ne voit que les PR.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1620, P2-1690, P2-1657, P2-1677, P2-1700, P2-1613, P2-1689, P2-1614
-NOTE DU PILOTE (décision 390) : P2-1678 est fusionnée. P2-1620 (choix de l’IA) est l’étape suivante de la page. #2274 (P2-1613) : sonde bloquante à corriger.
+LOT : P2-1718, P2-1719, P2-1614, P2-1690, P2-1657, P2-1677
+NOTE DU PILOTE (décision 394) : **P2-1718 est débloquée : relis sa fiche, corrigée.** Ton arrêt était juste. #2362 est fermée et la branche `claude/P2-1718-deux-etapes` est obsolète : repars de `main` avec la branche `claude/P2-1718-parcours`. P2-1690, P2-1657 et P2-1677 après P2-1719.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
@@ -103,8 +103,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1665, P2-1670, P2-1671, P2-1672, P2-1693, P2-1698, P2-1534, P2-1666, P2-1638
-NOTE DU PILOTE (décision 390) : Deux sur-masquages mesurés : P2-1693 et P2-1698. #2293 (P2-1638) : sonde bloquante à corriger.
+LOT : P2-1638, P2-1672, P2-1666, P2-1534
+NOTE DU PILOTE (décision 394) : #2293 (P2-1638) d’abord : sonde bloquante et conflit avec `main`. #2360 (P2-1672) et #2364 (P2-1693) attendent leur sonde. #2368 (P2-1698) attend le mainteneur : n’y touche plus. #2353 (P2-1665) est acceptée, le pilote l’intègre. P2-1671 est abandonnée.
 NOTE DU PILOTE (décision 361) : #2135 (P2-1448) passe à la décision 362, avec les mois retirés par le pilote.
 NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
@@ -122,8 +122,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1691, P2-1694, P2-1415, P2-1416, P2-1417, P2-1395
-NOTE DU PILOTE (décision 390) : P2-1694 : signaler les étiquettes mises au pluriel ou groupées par l’IA.
+LOT : P2-1694, P2-1707, P2-1415, P2-1416, P2-1417, P2-1395
+NOTE DU PILOTE (décision 392) : Lot inchangé.
 NOTE DU PILOTE (décision 347) : P2-1418 et P2-1419 sont fusionnées : la première montre une promesse trop forte, P2-1452 la retire.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
 NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.

@@ -3846,3 +3846,32 @@ restent révisables par le mainteneur.
     4. **Listes derrière un en-tête** (P2-1647) et **nom en capitales** (P2-1648) : fiches P2-1695 à P2-1699.
     5. **Étiquettes au pluriel ou groupées par l’IA** (P2-1653) : non signalées, 0 sur 200. Fiche P2-1694.
     6. **Sur-masquage** : « Salle⇥Fournisseur » lu comme un nom, « RAS » derrière « M⇥ ». Fiches P2-1693 et P2-1698.
+
+391. **29 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** Page de la démo, étape 5 ; une mesure, une spec, sept fiches.
+    1. **Page de la démo** (P2-1620) : « Quelle IA répond ? », trois lignes au plus (réponse simulée, IA sur ce poste, IA en ligne configurée), à la place de la molette et de la liste de marques (accord du mainteneur, 28 décembre, 13 h 41). La page lit `GET /api/ia`. La bibliothèque et le serveur sont identiques à `main`.
+    2. **Longs textes** (P2-1664) : le temps passe dans des relectures emboîtées du détecteur de noms ; P2-1416 n’en traite qu’une. Fiche P2-1707.
+    3. **Feuille de route** (P2-1691) : la spec propose les lignes de `ROADMAP.md` à mettre à jour ; au mainteneur de décider.
+    4. **Files** : cinq mesures pour l’agent B (particules, signatures, tableaux, sixième corpus rejoué, patronyme repris derrière un rôle), P2-1706 pour l’agent C.
+
+392. **29 décembre, 4 h 55 (décision du pilote, révisable par le mainteneur).** Quatre specs, deux mesures, dix fiches, trois abandons. Sans code.
+    1. **Specs de l’agent B** (P2-1674, P2-1675, P2-1676, P2-1684) : chacune mesure une règle et son coût ; quatre tâches de code en sortent (P2-1709 à P2-1712), toutes avec sonde.
+    2. **PDF imprimés par un navigateur** (P2-1650) : la fuite de P2-1560 ne se reproduit plus, au prix de 89 plannings refusés sur 90 et de 40 témoins sur 90. Fiche P2-1713. La proposition sur « Sam » devant une date attend la réponse du mainteneur (question du 27 décembre).
+    3. **Dépôts hostiles** (P2-1652) : aucun défaut sur 46 fichiers (ni plantage, ni dépassement de 4 s, ni écriture sur le disque).
+    4. **Abandonnées**, PR fermées sans fusion : P2-1640 (#2297, deux sondes bloquantes : deux tableaux sans lien recollés, noms en clair ; reprise P2-1708) ; P2-1613 (#2274, deux sondes bloquantes : des noms rangés sous une colonne écartée n’étaient plus masqués) ; P2-1609 (#2267, deux sondes : listes lettrées ordinaires masquées jusqu’à 10 sur 10, « Fini quand » tenu en partie).
+    5. **P2-1670** (#2350) : la fiche l’emporte sur l’ancien test qui gardait « poste : 4512 » lisible (décision 319, 80 témoins sur 480 touchés alors, 0 aujourd’hui) ; l’agent E est autorisé à changer cette seule ligne.
+
+393. **31 décembre, 18 h 30 (réponses du mainteneur, et arbitrages du pilote à sa demande, révisables par lui).** Page de la démo, une spec, deux fiches, six abandons. Aucun code de bibliothèque.
+    1. **Page de la démo**, mainteneur, 18 h 07 : deux étapes, « Vérifier ce qui part » puis « Ouvrir la porte vers l’IA » ; cartes empilées à toutes les largeurs, bouton toujours visible ; police Outfit dans le dépôt avec sa licence, sans appel réseau ; logo de l’essai gardé pour l’instant. Remplace, pour les couleurs, la disposition et la police, la maquette du 28 décembre. Spec P2-1718, fiches P2-1718 et P2-1719.
+    2. **Intégrées** : P2-1621 (mots de tous les jours, #2354), P2-1689 (page au clavier, #2356), P2-1696 (spec, patronyme seul dans une liste, #2359).
+    3. **Refusées**, PR fermées sans fusion : le masquage touche trop de mots ordinaires. P2-1625 (#2327 : « N. Dossier », « D. Naissance », en-têtes de tableau 12 sur 12) ; P2-1626 (#2330 : « Dossier 12 : Loyers », titres administratifs 96 sur 168) ; P2-1670 (#2350 : années, références et codes lus comme un numéro interne, 8 étiquettes sur 15) ; P2-1680 (#2348 : fils de suture 13 sur 13, « Fille Née le ») ; P2-1681 (#2344 : « Objet : dossier Netsoins », communes 14 sur 16, et le mot est repris dans le reste du texte) ; P2-1699 (#2355 : « Participants : SALLE B », « Présents : OUI N »). Ce que ces règles fermaient reste donc en clair. Une reprise demande un identifiant neuf et un budget par famille de témoins, pas seulement un total.
+    4. **Acceptées sur le principe**, à contrôler et à intégrer dans une décision avec code, avec une sonde sur leur version exacte : P2-1636 (#2300), P2-1668 (#2351 ; `LIMITES.md` doit dire que « BP N, » en fin de ligne reste en clair), P2-1682 (#2345), P2-1683 (#2337), P2-1697 (#2349).
+    5. **Renvoyées à leur agent** : P2-1679 (#2343 : garder « Pt Zelgof », mais « Pt NIR : », « Pt IPP : », « Pt Médecin : », « Rés. Biologie » doivent rester lisibles) ; P2-1594 (#2249 : utile, mots d’usage 0 sur 28, mais en conflit avec `main` ; nouvelle sonde ensuite).
+    6. **Reprise du travail**, mainteneur, 18 h 11 : agents C et D d’abord ; A, B, E et F quand moins de 15 PR sont ouvertes ; deux PR par session de sonde ; le minimum de cinq tâches par agent est suspendu d’ici là.
+
+394. **31 décembre, 20 h 55 (décision du pilote, révisable par le mainteneur).** Quatre mesures, une fiche corrigée, une fiche, quatre abandons. Sans code.
+    1. **Mesures de l’agent B** : sixième corpus rejoué, 183 mots de noms en clair sur 648, contre 184 (P2-1704) ; noms à particule (P2-1701) ; signatures (P2-1702) ; tableaux sans en-tête de personne, nom seul en clair 200 sur 200, aucun témoin masqué à tort sur 4 800 (P2-1703). Fiche P2-1720.
+    2. **P2-1718 débloquée** : l’agent D s’est arrêté à raison (#2362). L’aperçu ne dit pas quels noms désignent la même personne ; le serveur de démo peut donc changer, pas la bibliothèque.
+    3. **Abandonnées**, PR fermées sans fusion : P2-1669 (#2357, deuxième sonde bloquante : « lieu-dit Les Pins M Zelgof » laisse le nom en clair) ; P2-1671 (#2358 : « Utilisateur : médecin », « Identifiant : valide », logiciels et jours masqués, et 1 000 identifiants sur 1 000 encore en clair devant une phrase) ; P2-1679 (#2343 : « Rés. Radiographie », « Pt Régime : » masqués et repris dans tout le dossier) ; P2-1695 (#2347 : « Sortants : A. Plan de sortie », communes 8 sur 10, noms de germes).
+    4. **P2-1665** (#2353, date de naissance à six chiffres) : acceptée sur le principe, 0 en clair sur 400 ; le seul coût vu est « Lot né le », « La société est née le ».
+    5. **P2-1698** (#2368) : attend le mainteneur. « IDE M⇥RAS » redevient lisible, alors que « RAS » pourrait être un nom.
+    6. **Agents**, mainteneur, 19 h 42 : tous au travail. La condition des 15 PR (décision 393) est levée ; le plafond de 22 reste.

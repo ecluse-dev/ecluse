@@ -208,7 +208,8 @@ void main() {
 
   test('la page nomme les tableurs et dit quoi faire', () {
     final html = File('web/index.html').readAsStringSync();
-    expect(html, contains("'docx', 'odt', 'xlsx', 'ods', 'pdf'"));
+    // P2-1621 : la phrase de dépôt cite toute la liste du serveur.
+    expect(html, contains("'Formats lus (' + lus.map"));
     expect(html, contains("xlsx: 'Excel'"));
     // Une phrase par code : `avertissements_ingestion_test.dart`.
   });
