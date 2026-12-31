@@ -3117,7 +3117,8 @@ au-delà de F, « Lieu-dit », boîte postale, adresse sans code postal.
 
 **Boîte postale (P2-1668).** « BP N », « B.P. N », « CS N », « TSA N », « Boîte postale N » partent avec l'adresse quand ils
 précèdent un code postal et sa commune, sur la même ligne ou la ligne d'avant. **Restent en clair** : une boîte postale sans
-adresse derrière, ou séparée d'elle par une ligne vide ou un autre mot.
+adresse derrière, ou séparée d'elle par une ligne vide, un autre mot ou une virgule en fin de ligne (« BP 120, » puis
+l'adresse à la ligne suivante).
 
 **Numéro de CEDEX (P2-164, 13 novembre).** Mesure P2-157 : « 70000 VESOUL CEDEX 9 » était masqué jusqu'au mot
 « CEDEX », et le numéro de distribution restait en clair (« [ADRESSE_1] 9 ») ; « cedex » en minuscules et
