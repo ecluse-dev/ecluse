@@ -44,4 +44,20 @@ void main() {
       expect((await Ecluse.redact(t)).maskedText, t, reason: t);
     }
   });
+
+  test('une étiquette de formulaire ou un examen reste lisible', () async {
+    for (final t in [
+      'Pt NIR : 1 85 05 25 056 001 08',
+      'Pt IPP : 123456',
+      'Pt Mail : a.b@exemple.fr',
+      'Pt Médecin : à préciser',
+      'Pt Sécurité à faire lundi.',
+      'Rés. Biologie à voir.',
+      'RÉS. Total en hausse.',
+      'Pt Budget lundi.',
+    ]) {
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText, isNot(contains('[NOM_')), reason: t);
+    }
+  });
 }

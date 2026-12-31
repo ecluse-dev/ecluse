@@ -7335,8 +7335,10 @@ commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux 
 **« Pt X », « Rés. X » (P2-1679).** Lus comme « La patiente X ». « Pt » et « Rés. » s'écrivent avec leur capitale, « Rés. » avec
 son point. **Coût** : « Rés. » abrège aussi « résidence » : « Rés. Bellevue » ou « Rés. La Roseraie » sont masqués comme des noms
 (« Rés. Les Lilas » reste lisible) ; « Pt Rosée » et « Pt Info » sont écartés par une petite liste fermée, mais un autre « point X »
-écrit avec deux capitales est masqué. **Restent en clair** : « pt », « Pt. », « Pte », « Résid. », « Rés » sans point, et un texte tout
-en capitales.
+écrit avec deux capitales est masqué. Les étiquettes de formulaire et les examens d’une autre liste fermée (« Pt NIR : », « Pt Médecin : »,
+« Rés. Biologie ») restent lisibles, au prix d’un patronyme homonyme. **Restent en clair** : « pt », « Pt. », « Pte », « Résid. »,
+« Rés » sans point, un texte tout en capitales, et « Pt » ou « Rés. » écrit derrière un nombre (« Chambre 12 Pt Zelgof »),
+lu comme le point typographique.
 
 **Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
 « Le client X » : le mot à capitale est masqué et repris, comme derrière une personne suivie. **Coût** : sur 200 témoins écrits avant la

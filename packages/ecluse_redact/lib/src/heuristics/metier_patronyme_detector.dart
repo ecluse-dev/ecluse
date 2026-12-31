@@ -84,7 +84,13 @@ final class MetierPatronymeDetector implements EntityDetector {
   static final Set<String> _apresAbreviationSansNom = ('attendu attendue '
           'attendus attendues autonomie hebdo info negatif negative negatifs '
           'negatives normal normale normaux positif positive positifs '
-          'positives recu recue recus recues rosee senior seniors')
+          'positives recu recue recus recues rosee senior seniors '
+          // Étiquettes de formulaire et examens (sonde de #2343) : « Pt NIR : »,
+          // « Pt Médecin : », « Rés. Biologie ».
+          'adresse bacterio bio biologie budget courriel dossier echo ecg '
+          'email iban iep imagerie ins ipp irm labo laboratoire mail medecin '
+          'mutuelle naissance nir nom prenom radio rib rpps sanguin scanner '
+          'securite tel telephone total urinaire vu')
       .split(' ')
       .toSet();
 
