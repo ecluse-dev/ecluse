@@ -20,7 +20,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1714, P2-1715, P2-1716, P2-1717, P2-1667, P2-1594
+LOT : P2-1715, P2-1716, P2-1717, P2-1721, P2-1667, P2-1594
 NOTE DU PILOTE (décision 394) : Finis les quatre mesures. Puis #2346 (P2-1667) : sonde bloquante, « SIRET … b rue des Lilas » laisse l’adresse en clair, le numéro de voie ne doit pas commencer dans un autre nombre. #2249 (P2-1594) : nouvelle sonde à arbitrer, « Max : 38,9 » ne doit pas être masqué ; exiger autre chose qu’un nombre derrière les deux-points, puis dire le coût sur les noms de salles. P2-1669, P2-1679 et P2-1695 sont abandonnées.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
@@ -42,7 +42,7 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1705, P2-1720, P2-1709, P2-1710, P2-1673
+LOT : P2-1720, P2-1722, P2-1709, P2-1710, P2-1673
 NOTE DU PILOTE (décision 394) : Tes quatre mesures sont fusionnées. P2-1705, puis P2-1720 qui en sort. Une règle par PR, avec un budget de 10 % par famille de témoins : c’est ce qui a fait refuser plusieurs PR aujourd’hui. #2336 (P2-1673) attend sa nouvelle sonde.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
 NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
@@ -82,8 +82,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1718, P2-1719, P2-1690, P2-1657, P2-1677
-NOTE DU PILOTE (décision 394) : **P2-1718 est débloquée : relis sa fiche, corrigée.** Ton arrêt était juste. #2362 est fermée et la branche `claude/P2-1718-deux-etapes` est obsolète : repars de `main` avec la branche `claude/P2-1718-parcours`. P2-1690, P2-1657 et P2-1677 après P2-1719.
+LOT : P2-1719, P2-1690, P2-1657, P2-1677
+NOTE DU PILOTE (décision 396) : P2-1718 est fusionnée. P2-1719 maintenant : relis sa fiche, deux points y sont ajoutés. P2-1690, P2-1657 et P2-1677 ensuite.
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
