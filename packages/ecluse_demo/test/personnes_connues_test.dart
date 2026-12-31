@@ -89,7 +89,10 @@ console.log(dit);
 '''
     ]);
     expect(r.exitCode, 0, reason: '${r.stderr}');
-    expect(r.stdout, contains('Les numéros et les dates ne sont pas des noms'));
+    expect(r.stdout, contains('Les numéros et les dates ne sont pas pris'));
+    // Un nom collé à un chiffre est compté là : la page doit le dire.
+    expect(
+        r.stdout, contains('Un nom collé à un chiffre ne l\'est pas non plus'));
     expect(r.stdout, isNot(contains('sigle')));
   });
 
