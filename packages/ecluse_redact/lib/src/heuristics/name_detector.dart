@@ -9642,6 +9642,23 @@ final class NameDetector implements EntityDetector {
       claimed.add(c.start, c.end);
     }
 
+    // P2-1720 : « Occupant » et « Qui ». Confiance 0,5 et source vide : un mot
+    // pris à tort n'est ni repris ni appris.
+    for (final c in cellulesDOccupants(text)) {
+      if (claimed.overlaps(c.start, c.end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: c.start,
+          end: c.end,
+          value: text.substring(c.start, c.end),
+          confidence: 0.5,
+        ),
+      );
+      surnameSources.add('');
+      claimed.add(c.start, c.end);
+    }
+
     // Prénom(s) derrière l'étiquette « Prénom » (P2-40), connus ou non du
     // gazetteer.
     for (final match in _champPrenom.allMatches(text)) {
