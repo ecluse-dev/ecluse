@@ -577,7 +577,8 @@ abstract final class Ecluse {
       }
       final avant = text.substring(max(0, e.start - 16), e.start);
       if (_civiliteDevant.hasMatch(avant)) return false;
-      return !text.startsWith('.', e.end) || _chiffreFinal.hasMatch(avant);
+      return _pointApres.matchAsPrefix(text, e.end) == null ||
+          _chiffreFinal.hasMatch(avant);
     }
 
     return [
@@ -587,6 +588,7 @@ abstract final class Ecluse {
   }
 
   static final RegExp _chiffreFinal = RegExp(r'[0-9]$');
+  static final RegExp _pointApres = RegExp(r'[ \t\u00A0\u202F]?\.');
 
   /// Noms entiers déjà lus : ceux du dossier, et ceux du texte, deux noms
   /// que seul un blanc sépare n'en faisant qu'un.

@@ -57,6 +57,7 @@ void main() {
     'julien a. a appelé.': r'^\[NOM_\d+\] \[NOM_\d+\]\. a appelé\.$',
     'Zelgof, a. est là.': r'^Zelgof, \[NOM_\d+\]\. est là\.$',
     'a. revient demain.': r'^\[NOM_\d+\]\. revient demain\.$',
+    'a . revient.': r'^\[NOM_\d+\] \. revient\.$',
     'M. a. est là.': r'^M\. \[NOM_\d+\]\. est là\.$',
     'mme a est là.': r'^mme \[NOM_\d+\] est là\.$',
   };

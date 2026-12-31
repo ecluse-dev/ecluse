@@ -314,7 +314,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   pièces suivantes, sauf en **minuscule** quand elle n'est ni suivie d'un point ni précédée d'une civilité
   (« il a signé » et « 2e » restent lisibles). Coût : « julien a signé » écrit sans point laisse la lettre en clair ;
   à l'inverse, « il y a. » en fin de phrase reste masqué à tort. Mesure (corpus P2-1643, un dossier par domaine) :
-  20 mots ordinaires masqués à tort avant, NNN après.
+  20 mots ordinaires masqués à tort avant, 14 après.
 - **Sas Claude Code : patronyme déjà masqué qui revient seul.** Les mots des
   noms masqués dans une session (patronymes **et prénoms**, en tout ordre, nom
   composé en entier et par parties, tiret insécable compris ; particule élidée
