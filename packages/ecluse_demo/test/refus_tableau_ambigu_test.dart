@@ -183,6 +183,7 @@ function selectedLlm() { return null; }
 function afficheRefusDepot() {}
 function renderResult() { throw new Error('résultat affiché'); }
 function renderApercu() { throw new Error('aperçu affiché'); }
+${fonction('motsCourants')}
 ${fonction('setStatus')}
 async ${fonction(envoi)}
 $envoi().then(() => console.log(JSON.stringify(

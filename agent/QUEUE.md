@@ -1657,12 +1657,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-1589 | mesure | Dossier : le nom d’une paire lue par la table de l’Insee n’est pas retenu (décision 371) | - | fusionnée |
 | P2-1590 | mesure | Liste des personnes connues face aux noms en minuscules (décision 371) | - | fusionnée |
 | P2-1591 | mesure | Démo : les documents du scénario de dix minutes rejoués sur `main` (décision 371) | - | fusionnée |
-| P2-1592 | code | Planning Word : un téléphone ne traverse pas une tabulation entre deux dates ou deux horaires (décision 372) | - | à faire |
+| P2-1592 | code | Planning Word : un téléphone ne traverse pas une tabulation entre deux dates ou deux horaires (décision 372) | - | abandonnée (décision 389) |
 | P2-1593 | code | Planning : les lettres de jours d’un en-tête (« L Ma Me J V S D ») ne sont pas des noms (décision 372) | - | reportée (cause hors des fichiers prévus, reprise en P2-1598) |
 | P2-1594 | code | Fuite : « Prénom : … » en tête de ligne, prénom de la table de l’Insee (décision 373) | - | à faire |
 | P2-1595 | code | BIC et « Compte » seul, sans masquer « compte » verbe ni un total (décision 373) | - | abandonnée (décision 381) |
 | P2-1596 | code | « Affaire Nom », « succession Nom » : sans masquer un libellé ni un en-tête de tableau (décision 373) | - | abandonnée (décision 381) |
-| P2-1597 | code | PDF : la garde de P2-1577 refuse des listes qui étaient lues sans fuite (décision 374) | - | à faire |
+| P2-1597 | code | PDF : la garde de P2-1577 refuse des listes qui étaient lues sans fuite (décision 374) | - | abandonnée (décision 389) |
 | P2-1598 | code | Planning : « L Ma Me J V S D » n’est pas « Maître » suivi d’initiales (décision 374) | - | fusionnée |
 | P2-1599 | spec | Planning : le code du premier jour masqué derrière un nom ou un matricule, après deux corrections refusées (décision 374) | - | fusionnée |
 | P2-1600 | mesure | Initiale et nom : « F. Zelgof » en liste de présents, en signature, derrière « Appelant : » (décision 374) | - | fusionnée |
@@ -1673,24 +1673,24 @@ tâches copiées ici sont prises par l'agent.
 | P2-1606 | code | Liste des personnes connues : elle rattrape aussi un nom écrit en minuscules (accord du mainteneur, décision 375) | - | fusionnée |
 | P2-1607 | mesure | Démo : revue de la page, ce qui gêne un premier utilisateur (demande du mainteneur, décision 375) | - | fusionnée |
 | P2-1608 | code | « Patient : J. Nom » : l’initiale et le nom derrière un rôle de la personne (mesure P2-1600) | - | retirée (décision 383), reprise dans P2-1624 |
-| P2-1609 | code | « S. Quorvaux, T. Zelgof » : deux initiales qui se suivent dans l’alphabet ne font pas une liste lettrée (mesure P2-1600) | - | à faire |
+| P2-1609 | code | « S. Quorvaux, T. Zelgof » : deux initiales qui se suivent dans l’alphabet ne font pas une liste lettrée (mesure P2-1600) | - | abandonnée (décision 392) |
 | P2-1610 | code | Relève : « relève 21h : Nom dort » lu comme « Ch 6 Nom dort » (mesure P2-1601) | - | fusionnée |
 | P2-1611 | code | Chambre : « Ch 6 Nom chute », « douleur », « à revoir » (mesure P2-1601) | P2-1610 | fusionnée |
 | P2-1612 | mesure | Dossier : reprendre le nom d’une paire « Prénom Nom » seulement dans une tournure de personne (suite de P2-1603) | - | fusionnée |
-| P2-1613 | code | Démo : d’un export à colonnes, la liste des personnes ne prend que les colonnes de noms (mesure P2-1602) | - | à faire |
-| P2-1614 | code | Démo : le compte « écarté » de la liste ne mêle plus les numéros et les mots refusés (mesure P2-1602) | P2-1613 | à faire |
+| P2-1613 | code | Démo : d’un export à colonnes, la liste des personnes ne prend que les colonnes de noms (mesure P2-1602) | - | abandonnée (décision 392) |
+| P2-1614 | code | Démo : le compte « écarté » de la liste ne mêle plus les numéros et les mots refusés (mesure P2-1602) | - | à faire |
 | P2-1615 | spec | Page de la démo : la maquette retenue par le mainteneur, « piste C, le sas » (écrite par le pilote) | - | fusionnée |
 | P2-1616 | code | Page de la démo, étape 1 : l’ouverture en trois colonnes, les couleurs, le bouton dans le premier écran | - | fusionnée |
 | P2-1617 | code | Page de la démo, étape 2 : « Ce qui reste ici » et « Ce qui part » | P2-1616 | fusionnée |
 | P2-1618 | code | Page de la démo, étape 3 : la réponse dans l’écran, le refus à côté du geste | P2-1617 | fusionnée |
 | P2-1619 | code | Page de la démo, étape 4 : vérifier avant d’envoyer, sans jamais retirer un masquage | P2-1618 | fusionnée |
-| P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | à faire |
-| P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | à faire |
+| P2-1620 | code | Page de la démo, étape 5 : « Quelle IA répond ? » en trois lignes, « Masquer en plus » avec ses exemples | P2-1619 | fusionnée |
+| P2-1621 | code | Page de la démo, étape 6 : des mots de tous les jours, une seule liste de formats, le reste replié | P2-1620 | fusionnée |
 | P2-1622 | mesure | « Rôle : J. Nom » hors de la liste de P2-1608 : autres rôles, sans deux-points, en cellule de tableau | - | fusionnée |
 | P2-1623 | mesure | Patronyme seul derrière un lit, un box, un numéro de dossier ou de séjour | - | fusionnée |
 | P2-1624 | code | « Rôle : J. Nom » : trente autres rôles, deux-points exigé (mesure P2-1622) | - | fusionnée |
-| P2-1625 | code | « Rôle : J. Nom » derrière une tabulation, dans une cellule ou après un point-virgule (mesure P2-1622) | P2-1624 | à faire |
-| P2-1626 | code | « Box », « Séjour n° », « Dossier N » et « UF N » lus comme la chambre (mesure P2-1623) | P2-1611 | à faire |
+| P2-1625 | code | « Rôle : J. Nom » derrière une tabulation, dans une cellule ou après un point-virgule (mesure P2-1622) | P2-1624 | abandonnée (décision 393) |
+| P2-1626 | code | « Box », « Séjour n° », « Dossier N » et « UF N » lus comme la chambre (mesure P2-1623) | P2-1611 | abandonnée (décision 393) |
 | P2-1627 | mesure | RPPS : les écritures que le détecteur ne lit pas | - | fusionnée |
 | P2-1628 | mesure | Cartes, comptes, pièces d’identité, adresses IP : la fuite d’ensemble aujourd’hui | - | fusionnée |
 | P2-1629 | mesure | Démo : aucune valeur dans un journal, une exception ou une réponse d’erreur, après les changements du 28 décembre | - | fusionnée |
@@ -1704,45 +1704,86 @@ tâches copiées ici sont prises par l'agent.
 | P2-1637 | code | BIC écrit en minuscules derrière « BIC », « SWIFT » ou « Code BIC » (mesure P2-1628) | - | fusionnée |
 | P2-1638 | code | « Son BIC », « Son Compte », « Son RIB » ne sont pas des noms (mesure P2-1628) | - | à faire |
 | P2-1639 | code | Dossier : reprendre « particule + Nom » d’une personne déjà masquée (mesure P2-1632) | - | fusionnée |
-| P2-1640 | code | Fuite : PDF de plusieurs pages, des cases de naissance vides laissent les autres dates en clair (mesure P2-1630) | - | à faire |
-| P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | P2-1640 | à faire |
+| P2-1640 | code | Fuite : PDF de plusieurs pages, des cases de naissance vides laissent les autres dates en clair (mesure P2-1630) | - | abandonnée (décision 392) |
+| P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | - | à faire |
 | P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
 | P2-1643 | mesure | Sixième corpus à l’aveugle : 400 phrases neuves du soin, du social, des ressources humaines et du droit | - | fusionnée |
 | P2-1644 | mesure | Corpus à l’aveugle P2-1307 et P2-1358 : ce qui reste en clair sur `main`, forme par forme | - | fusionnée |
-| P2-1645 | mesure | Transmissions : le nom derrière « Pt », « Rés. », « la patiente », « le résident », « famille », « fils », « épouse » | - | à faire |
-| P2-1646 | mesure | Objets de courriel, noms de fichiers et en-têtes : « RE: Zelgof Julie », « CR_Zelgof_Julie.docx » | - | à faire |
-| P2-1647 | mesure | Listes de noms sans civilité derrière « Absents », « Excusés », « Équipe de nuit », « Chambres 1 à 5 » | - | à faire |
-| P2-1648 | mesure | « ZELGOF Julie », « Julie ZELGOF », « ZELGOF, Julie », « ZELGOF J » : le nom en capitales dans ses écritures | - | à faire |
-| P2-1649 | mesure | Word, Excel, LibreOffice : cases de naissance vides, cellules fusionnées, en-tête répété | - | à faire |
-| P2-1650 | mesure | PDF imprimés par un navigateur : où en est la fuite de P2-1560 sur `main` | - | à faire |
-| P2-1651 | mesure | Parties cachées des fichiers : commentaires, révisions, notes, en-têtes, feuilles masquées, notes de présentation | - | à faire |
-| P2-1652 | mesure | Dépôts hostiles : fichier compressé géant, PDF malformé, XML à entités, chemins piégés | - | à faire |
-| P2-1653 | mesure | Restauration : la réponse de l’IA abîme une étiquette (casse, espace, pluriel, crochet manquant, traduction) | - | à faire |
-| P2-1654 | mesure | Page de la démo : parcours au clavier et au lecteur d’écran, zoom à 200 % | - | à faire |
-| P2-1655 | code | Démo : le serveur dit à la page quelles IA sont disponibles (réponse simulée, sur ce poste, en ligne) | - | à faire |
-| P2-1656 | spec | Déroulé de dix minutes : le réécrire pour la nouvelle page | - | à faire |
+| P2-1645 | mesure | Transmissions : le nom derrière « Pt », « Rés. », « la patiente », « le résident », « famille », « fils », « épouse » | - | fusionnée |
+| P2-1646 | mesure | Objets de courriel, noms de fichiers et en-têtes : « RE: Zelgof Julie », « CR_Zelgof_Julie.docx » | - | fusionnée |
+| P2-1647 | mesure | Listes de noms sans civilité derrière « Absents », « Excusés », « Équipe de nuit », « Chambres 1 à 5 » | - | fusionnée |
+| P2-1648 | mesure | « ZELGOF Julie », « Julie ZELGOF », « ZELGOF, Julie », « ZELGOF J » : le nom en capitales dans ses écritures | - | fusionnée |
+| P2-1649 | mesure | Word, Excel, LibreOffice : cases de naissance vides, cellules fusionnées, en-tête répété | - | fusionnée |
+| P2-1650 | mesure | PDF imprimés par un navigateur : où en est la fuite de P2-1560 sur `main` | - | fusionnée |
+| P2-1651 | mesure | Parties cachées des fichiers : commentaires, révisions, notes, en-têtes, feuilles masquées, notes de présentation | - | fusionnée |
+| P2-1652 | mesure | Dépôts hostiles : fichier compressé géant, PDF malformé, XML à entités, chemins piégés | - | fusionnée |
+| P2-1653 | mesure | Restauration : la réponse de l’IA abîme une étiquette (casse, espace, pluriel, crochet manquant, traduction) | - | fusionnée |
+| P2-1654 | mesure | Page de la démo : parcours au clavier et au lecteur d’écran, zoom à 200 % | - | fusionnée |
+| P2-1655 | code | Démo : le serveur dit à la page quelles IA sont disponibles (réponse simulée, sur ce poste, en ligne) | - | fusionnée |
+| P2-1656 | spec | Déroulé de dix minutes : le réécrire pour la nouvelle page | - | fusionnée |
 | P2-1657 | mesure | Page de la démo dans Firefox et WebKit, à 768 points de large, et sans JavaScript | - | à faire |
 | P2-1658 | mesure | Adresses : « 12 bis rue », « appt 4 », lieu-dit, boîte postale, CEDEX, adresse sans numéro | - | fusionnée |
 | P2-1659 | mesure | Téléphones : « +33 », « 0033 », points, poste interne, numéro court, bip | - | fusionnée |
 | P2-1660 | mesure | Courriels et identifiants en ligne écrits en toutes lettres ou coupés | - | fusionnée |
 | P2-1661 | mesure | Dates de naissance : « né en 41 », « 3 avril 1941 », « 03.04.41 », « DDN 030441 », âge | - | fusionnée |
-| P2-1662 | mesure | Prénoms seuls dans les transmissions : « Julie a mal dormi », « vu avec Sylvie », « Karim de nuit » | - | à faire |
-| P2-1663 | mesure | Établissements et services : « EHPAD Les Tilleuls », « CH de Vesoul », « service de cardiologie » | - | à faire |
-| P2-1664 | mesure | Détecteur de noms : où passent 104 secondes sur 138 pour 100 000 caractères | - | à faire |
+| P2-1662 | mesure | Prénoms seuls dans les transmissions : « Julie a mal dormi », « vu avec Sylvie », « Karim de nuit » | - | fusionnée |
+| P2-1663 | mesure | Établissements et services : « EHPAD Les Tilleuls », « CH de Vesoul », « service de cardiologie » | - | fusionnée |
+| P2-1664 | mesure | Détecteur de noms : où passent 104 secondes sur 138 pour 100 000 caractères | - | fusionnée |
 | P2-1665 | code | Date de naissance : six chiffres collés derrière « DDN » ou « né(e) le » (mesure P2-1661) | - | à faire |
 | P2-1666 | code | « DDN : » en tête de ligne n’est pas un nom (mesure P2-1661) | P2-1665 | à faire |
 | P2-1667 | code | Adresse : lettre minuscule derrière le numéro de voie, « 12b rue », « 12 b rue » (mesure P2-1658) | - | à faire |
 | P2-1668 | code | Adresse : boîte postale devant une commune masquée (mesure P2-1658) | P2-1667 | à faire |
 | P2-1669 | code | Adresse : « lieu-dit X, code postal commune » (mesure P2-1658) | P2-1668 | à faire |
-| P2-1670 | code | Téléphone : numéro interne derrière « poste », « DECT », « bip », « ext. » (mesure P2-1659) | - | à faire |
+| P2-1670 | code | Téléphone : numéro interne derrière « poste », « DECT », « bip », « ext. » (mesure P2-1659) | - | abandonnée (décision 393) |
 | P2-1671 | code | Identifiant de connexion sans chiffre derrière « identifiant », « login », « utilisateur », « user= » (mesure P2-1660) | - | à faire |
 | P2-1672 | code | Courriel : « @ » entouré d’espaces et « [@] » (mesure P2-1660) | - | PR ouverte |
 | P2-1673 | code | Dossier : une lettre seule n’est pas un nom à reprendre (mesure P2-1643) | - | à faire |
-| P2-1674 | spec | Énumération : le patronyme dont un voisin de liste est masqué (mesure P2-1643) | - | à faire |
-| P2-1675 | spec | Liste derrière une semaine : « S49 Nom⏎S50 Nom » (mesure P2-1644) | - | à faire |
-| P2-1676 | spec | « Nom : … » en tête de ligne d’une liste (mesure P2-1644) | - | à faire |
+| P2-1674 | spec | Énumération : le patronyme dont un voisin de liste est masqué (mesure P2-1643) | - | fusionnée |
+| P2-1675 | spec | Liste derrière une semaine : « S49 Nom⏎S50 Nom » (mesure P2-1644) | - | fusionnée |
+| P2-1676 | spec | « Nom : … » en tête de ligne d’une liste (mesure P2-1644) | - | fusionnée |
 | P2-1677 | mesure | Page de la démo : rejouer la revue P2-1607 sur la page d’aujourd’hui | - | à faire |
-| P2-1678 | code | Démo, serveur : un ajout de l’aperçu ne remplace jamais une détection, et le serveur n’accepte plus de retrait | - | à faire |
+| P2-1678 | code | Démo, serveur : un ajout de l’aperçu ne remplace jamais une détection, et le serveur n’accepte plus de retrait | - | fusionnée |
+| P2-1679 | code | « Pt Zelgof », « Rés. Zelgof » : deux désignations d’une personne suivie (mesure P2-1645) | - | à faire |
+| P2-1680 | code | « fils Zelgof », « fille Zelgof » comme « épouse Zelgof » (mesure P2-1645) | P2-1679 | abandonnée (décision 393) |
+| P2-1681 | code | « Objet : dossier Zelgof » comme « dossier de Zelgof » (mesure P2-1646) | - | abandonnée (décision 393) |
+| P2-1682 | code | Nom de fichier à tirets : « petit-julie-bilan.pdf » (mesure P2-1646) | - | à faire |
+| P2-1683 | code | Prénom connu en tête de ligne devant un horaire ou un poste : « Karim de nuit », « Julie 14h : » (mesure P2-1662) | - | à faire |
+| P2-1684 | spec | Prénom ou patronyme en tête devant « a mal dormi », « refuse », « dort », « est agité » (mesure P2-1662) | - | fusionnée |
+| P2-1685 | code | Établissement : « Institut », « Pavillon », « FJT », « Centre hospitalier » suivis d’un nom (mesure P2-1663) | - | à faire |
+| P2-1686 | code | Unité : « aile », « bâtiment », « secteur », « pavillon » suivis de « Les X » (mesure P2-1663) | P2-1685 | à faire |
+| P2-1687 | spec | Patronyme seul derrière un mot d’unité : un bâtiment à nom propre et une personne s’écrivent pareil (mesure P2-1663) | - | à faire |
+| P2-1688 | mesure | Démo, serveur : les ajouts de l’aperçu qui chevauchent une détection, par la route | - | à faire |
+| P2-1689 | code | Page de la démo au clavier : parcourir les exemples n’efface rien, le focus ne se perd pas (mesure P2-1654) | P2-1620 | fusionnée |
+| P2-1690 | code | Déroulé de dix minutes : remplacer `SCENARIO-10-MIN.md` par le texte de la spec P2-1656 | - | à faire |
+| P2-1691 | spec | `ROADMAP.md` : ce qui est fait, en cours et gelé au 29 décembre, d’après les décisions 360 à 389 | - | fusionnée |
+| P2-1692 | code | Tableur et `.odt` : une ligne vide au milieu d’une liste ne fait plus perdre la colonne de naissance (mesure P2-1649) | - | à faire |
+| P2-1693 | code | « Salle⇥Fournisseur » et « Salle » devant une case vide ne sont pas des noms (mesures P2-1649 et P2-1651) | - | à faire |
+| P2-1694 | code | Restauration : signaler une étiquette mise au pluriel ou groupée par l’IA (mesure P2-1653) | - | à faire |
+| P2-1695 | code | « J. Nom » derrière « Garde : », « Astreinte : », « Équipe de nuit : », « Sortants : », « Entrants : », « À voir : » (mesure P2-1647) | - | à faire |
+| P2-1696 | spec | Un patronyme seul dans une liste derrière un en-tête : signaler ou masquer ? (mesure P2-1647) | - | fusionnée |
+| P2-1697 | code | « Résident : ZELGOF J », « Usager : », « Salarié : », « Référent : », « Contact : », « Demandeur : » (mesure P2-1648) | P2-1695 | à faire |
+| P2-1698 | code | Une « M » suivie d’une tabulation n’est pas « M. » quand un mot en capitales la précède (mesure P2-1648) | - | à faire |
+| P2-1699 | code | « Présents : ZELGOF J, QUORVAUX M » : la liste de présence, nom puis initiale (mesure P2-1648) | P2-1697 | abandonnée (décision 393) |
+| P2-1700 | mesure | Page de la démo : chaque mot affiché, écran par écran, face au § 6 de la spec P2-1615 | - | à faire |
+| P2-1701 | mesure | Noms à particule (« de », « du », « Le », « van », « El ») : où partent-ils en clair, forme par forme | - | à faire |
+| P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | à faire |
+| P2-1703 | mesure | Nom dans un tableau sans en-tête de personne | - | à faire |
+| P2-1704 | mesure | Rejouer le sixième corpus à l’aveugle (P2-1643) sur la tête de `main` | - | à faire |
+| P2-1705 | mesure | Derrière « Rôle : J. Mot NOM », le patronyme repris plus loin | - | à faire |
+| P2-1706 | mesure | Tableur et `.odt` : une ligne vide fait-elle perdre d’autres colonnes que la naissance ? | - | à faire |
+| P2-1707 | spec | Détecteur de noms : des relectures qui ne s’emboîtent plus (mesure P2-1664) | - | à faire |
+| P2-1708 | code | PDF : cases de naissance vides sur plusieurs pages, sans recoller deux tableaux (reprise de P2-1640) | - | à faire |
+| P2-1709 | code | Énumération : masquer les autres éléments à capitale quand deux au moins sont déjà des noms (spec P2-1674) | - | à faire |
+| P2-1710 | code | Planning : quand une ligne « S49 Mot » est masquée, masquer les autres lignes de même forme du bloc (spec P2-1675) | - | à faire |
+| P2-1711 | code | Liste « Nom : … » : quand une tête de ligne est masquée comme nom, masquer les têtes des autres lignes (spec P2-1676) | - | à faire |
+| P2-1712 | code | Prénom en tête de ligne devant un verbe de personne : « Julie a mal dormi », « Karim refuse » (spec P2-1684) | P2-1683 | à faire |
+| P2-1713 | mesure | PDF de navigateur : pourquoi « une colonne étroite coupe des mots » sur des témoins qui n’en ont pas (mesure P2-1650) | - | à faire |
+| P2-1714 | mesure | Civilités et titres de métier devant un nom : « dr zelgof », « IDE Zelgof », « Pr. », « Mlle », « Sr » | - | à faire |
+| P2-1715 | mesure | Doubles noms et noms composés : « Zelgof-Quorvaux », « Zelgof Quorvaux Julie », « née Tulvec », « ép. Tulvec » | - | à faire |
+| P2-1716 | mesure | Courriel collé : « De : », « À : », « Cc : », « Bonjour Julie, », « Le … Zelgof a écrit : » | - | à faire |
+| P2-1717 | mesure | Nom seul suivi d’un âge ou d’une parenthèse : « Zelgof, 82 ans », « Zelgof (ch. 12) », « Zelgof 82a » | - | à faire |
+| P2-1718 | code | Page de la démo : deux étapes, « Vérifier ce qui part », puis « Ouvrir la porte vers l’IA » | - | à faire |
+| P2-1719 | code | Page de la démo : graphisme clair, cartes empilées, police Outfit servie par le serveur | P2-1718 | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -9828,3 +9869,167 @@ Agent D. Après P2-1616 à P2-1619. Reprendre la grille de `agent/specs/P2-1607.
 ### P2-1678 (décision 388)
 
 Agent D. **En premier.** Constat de #2301 : sur `main`, sélectionner « M. Tassvaux absent » et l’ajouter comme adresse fait partir la consigne « Écris à Tassvaux. » en clair, parce que l’ajout plus large remplace la détection du nom. La page ne le fait plus depuis P2-1619, mais le serveur l’accepte encore ; il lit aussi toujours `refusees` (un retrait de masquage), que le mainteneur ne veut plus (décision 377). Fichiers prévus : `packages/ecluse_demo/lib/src/server.dart`, le fichier de l’aperçu qu’il appelle (le citer), un test. **Fini quand** : un ajout qui recouvre une détection garde la détection (test avec la phrase ci-dessus, par la route, sans la page) ; une requête qui porte `refusees` non vide est refusée avec un motif, ou le champ est ignoré et le dit ; aucune valeur dans un journal ; sonde avant fusion.
+
+### P2-1679 (décision 389)
+
+Agent A. Fiche 1 de `agent/specs/P2-1645.md`. Fichiers prévus : `introducteur_nom_detector.dart` (à confirmer en citant la règle), un test, `LIMITES.md`. **Fini quand** : les 400 cas « Pt » et « Rés. » de la mesure à 0 en clair ; au plus 10 témoins masqués sur 200 par forme ; « Rés. Les Lilas » et « Pt INR » inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1680 (décision 389)
+
+Agent A. Fiche 2 de `agent/specs/P2-1645.md` : « fils » 199 en clair sur 200. Mesurer « fille » de la même façon avant de coder. Mêmes fichiers que P2-1679. **Fini quand** : les 200 cas « fils » et les 200 cas « fille » à 0 en clair ; témoins pas plus masqués que derrière « tutrice » dans la mesure ; « Fils résorbables posés » et « fille de salle » inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1681 (décision 389)
+
+Agent A. Fiche 1 de `agent/specs/P2-1646.md` : 184 en clair sur 200. Fichiers prévus : la lecture des introducteurs (citer le fichier), un test, `LIMITES.md`. **Fini quand** : les cas « objet, nom seul » du script de la mesure à 0 en clair pour les patronymes inventés ; les 200 témoins de la forme (« Objet : dossier Archivage ») inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1682 (décision 389)
+
+Agent A. Fiche 2 de `agent/specs/P2-1646.md` : 11 en clair sur 100. Fichiers prévus : la lecture de P2-71 (la citer), son test. **Fini quand** : 0 sur 100 ; « /pierre-papier » et les treize contre-exemples de P2-71 inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1683 (décision 389)
+
+Agent B. Fiche 1 de `agent/specs/P2-1662.md` : 68 en clair sur 200. Fichiers prévus : `prenom_insee_detector.dart`, son test, `LIMITES.md`. **Fini quand** : au plus 8 en clair sur 200 sur la forme « tête + horaire » ; au plus 5 témoins masqués sur 200. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1684 (décision 389)
+
+Agent B. Fiche 2 de `agent/specs/P2-1662.md`. Aucun code de production. **Fini quand** : `agent/specs/P2-1684.md` mesure deux voies au moins sur les 41 cas et les témoins de la mesure, avec leur coût, et propose une tâche de code au « Fini quand » atteignable, ou dit pourquoi il n’y en a pas.
+
+### P2-1685 (décision 389)
+
+Agent C. Fiche 1 de `agent/specs/P2-1663.md`. Fichiers prévus : `etablissement_detector.dart`, son test, `LIMITES.md`. **Fini quand** : 0 en clair sur les 36 cas de C et les 36 de G de la mesure ; pas plus de 122 témoins typés masqués sur 200 ; « l’institut de beauté », « le pavillon de chasse » inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1686 (décision 389)
+
+Agent C. Fiche 2 de `agent/specs/P2-1663.md`. Mêmes fichiers. **Fini quand** : 0 en clair sur les 120 cas de E ; au plus 14 témoins d’unité masqués sur 200. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1687 (décision 389)
+
+Agent C. Fiche 3 de `agent/specs/P2-1663.md`. Aucun code de production. **Fini quand** : `agent/specs/P2-1687.md` mesure une règle au moins sur les 154 cas et les 200 témoins d’unité (« Bâtiment B », « secteur Est ») et dit son coût.
+
+### P2-1688 (décision 389)
+
+Agent C. Constat de #2301 : un ajout plus large qu’une détection la remplaçait et un nom partait en clair dans la consigne. Sans rien corriger (P2-1678 le fait, agent D), attaquer `/api/apercu` et `/api/process` par requêtes directes, noms inventés : ajout qui englobe, qui précède, qui suit, qui coupe une détection ; ajout dans la consigne ; ajouts répétés ; types différents ; champ `refusees`. **Fini quand** : `agent/specs/P2-1688.md` dit pour chaque forme ce qui part vers l’IA, cite chaque valeur détectée qui redevient lisible, et donne les requêtes à rejouer.
+
+### P2-1689 (décision 389)
+
+Agent D. Tâches 1 et 2 de `agent/specs/P2-1654.md`. Fichiers prévus : `packages/ecluse_demo/web/index.html`, un test. **Fini quand** : une flèche ou une lettre sur la liste d’exemples ne change pas « Votre texte », l’exemple n’est chargé que par un geste de validation ; après un envoi refusé, un dépôt réussi ou refusé, « Annuler » dans l’aperçu et « Fermer » sur un refus, l’élément actif n’est pas le corps de page ; un dépôt réussi est annoncé.
+
+### P2-1690 (décision 389)
+
+Agent D. Fichiers prévus : `packages/ecluse_demo/SCENARIO-10-MIN.md` et les tests qui le lisent, s’il y en a. Reprendre le déroulé de `agent/specs/P2-1656.md`, en retirant ce qui attend encore P2-1620 et P2-1621 (le dire en une ligne en tête). **Fini quand** : chaque étape correspond à la page de `main` ; aucun mot interdit par le § 6 de `agent/specs/P2-1615.md` ; les plannings et listes PDF sont dans « à éviter ».
+
+### P2-1691 (décision 389)
+
+Agent F. Ne pas modifier `ROADMAP.md` : proposer dans `agent/specs/P2-1691.md` chaque ligne dont le statut ou le texte ne correspond plus à `DECISIONS.md`, `LIMITES.md` et `agent/QUEUE.md`, avec la décision qui le montre. **Fini quand** : chaque changement proposé cite sa source ; rien n’est marqué fait sans mesure ou CI ; les chantiers gelés par le mainteneur (image, OCR, modèle local dans `packages/`, prospection) restent gelés.
+
+### P2-1692 (décision 390)
+
+Agent C. **Fuite sur `main`** : 300 dates de naissance en clair sur 600, sans refus, en `.odt`, `.xlsx` et `.ods`. Fiche 1 de `agent/specs/P2-1649.md`. Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/date_naissance_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 0 date en clair sur les formes `coupe` et `coupe_vides` et sur les deux lignes « ligne vide » du § 3 ; un second tableau qui a son propre en-tête (« Date de visite ») n’est pas masqué ; 0 témoin masqué de plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1693 (décision 390)
+
+Agent E. Fiche 2 de `agent/specs/P2-1649.md` ; même défaut dans `agent/specs/P2-1651.md` (`case_recouverte`, 50 sur 50). Fichiers prévus : le détecteur de noms qui rend cet empan (le citer), un test, `LIMITES.md`. **Fini quand** : 0 masquage sur les 640 témoins de P2-1649 ; 0 nom en clair de plus sur les 640 listes ; aucun empan de nom à cheval sur deux intitulés de colonne. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1694 (décision 390)
+
+Agent F. Fiche de `agent/specs/P2-1653.md` : 0 signalé sur 200 pour chacune des deux formes. Fichiers prévus : `packages/ecluse_redact/lib/src/restauration.dart` (`_jetonsNonRestaures`), un test, `LIMITES.md`. **Fini quand** : 200 sur 200 signalés pour chaque forme ; texte rendu inchangé ; aucun témoin signalé en plus ; aucune valeur dans le signalement.
+
+### P2-1695 (décision 390)
+
+Agent A. Fiche 1 de `agent/specs/P2-1647.md` : environ 420 en clair sur 800 par en-tête, 0 derrière « Excusés : ». Fichiers prévus : `initiale_libelle_detector.dart`, son test, `LIMITES.md`. **Fini quand** : 0 en clair sur les cas « J. Nom » du script de la mesure ; témoins « A. Gants, B. Masques » : pas un de plus masqué que dans la mesure. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1696 (décision 390)
+
+Agent A. Fiche 2 de `agent/specs/P2-1647.md` : 6 660 en clair sur 7 200. Aucun code de production. Lire `agent/specs/P2-1529.md`. **Fini quand** : `agent/specs/P2-1696.md` dit quels en-têtes n’introduisent que des personnes et propose une règle avec, sur le script de la mesure, les noms gagnés et les témoins touchés (« Absents : Gants, Masques »), ou dit pourquoi il n’y en a pas.
+
+### P2-1697 (décision 390)
+
+Agent A. Fiche 1 de `agent/specs/P2-1648.md` : 41 à 258 en clair par libellé. Fichiers prévus : `initiale_libelle_detector.dart`, son test, `LIMITES.md`. **Fini quand** : 0 patronyme en clair sur les cas « libellé » du script ; « Nom : GROUPE B », « Contact : BAT C », « Résultat : HEPATITE B » inchangés ; rien de moins masqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1698 (décision 390)
+
+Agent E. Fiche 2 de `agent/specs/P2-1648.md` : « RAS » masqué 282 fois sur 282. Fichiers prévus : le détecteur de civilité (le citer), son test. **Fini quand** : « 8⇥ZELGOF M⇥RAS » garde « RAS » ; « M⇥Zelgof » sous « Civilité⇥Nom » reste masqué ; rien de moins masqué sur les noms. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1699 (décision 390)
+
+Agent A. Fiche 3 de `agent/specs/P2-1648.md`. Mêmes fichiers que P2-1697. **Fini quand** : 0 en clair sur 200 listes inventées dans cet ordre ; « Présents : GROUPE B, BAT C » inchangée. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1700 (décision 390)
+
+Agent D. Prépare P2-1621. Sans rien corriger : servir la page de `main` en mode répétition, à 1280 × 800 et 390 × 844, et relever tous les textes visibles (titres, boutons, aides, refus, messages d’erreur du serveur montrés à l’écran) sur les écrans : accueil, sas ouvert, réponse, refus d’un dépôt, masquer un mot de plus. **Fini quand** : `agent/specs/P2-1700.md` liste chaque texte avec son écran, marque ceux qui emploient un mot interdit par le § 6 de `agent/specs/P2-1615.md` ou un mot de métier (« entité », « jeton », « pseudonyme », « détection »), et propose le mot de tous les jours ; aucune donnée réelle.
+
+### P2-1701 (décision 391)
+
+Agent B. Le sixième corpus à l’aveugle (`agent/specs/P2-1643.md`) laisse 16 mots sur 69 en clair pour ces noms. Sans rien corriger : 200 cas inventés et 200 témoins par forme (civilité, prénom devant, nom seul, capitales, liste, tableau, signature ; particule en minuscule, en majuscule, collée). **Fini quand** : `agent/specs/P2-1701.md` donne le compte par forme sur `main`, les dix cas les plus fréquents, et propose au plus trois tâches de code au « Fini quand » atteignable.
+
+### P2-1702 (décision 391)
+
+Agent B. `agent/specs/P2-1643.md` : 10 mots sur 60. Lire d’abord ce que la décision 360 a corrigé. Sans rien corriger : 200 cas et 200 témoins par forme (nom seul sous une formule, prénom et nom en minuscules, initiale et nom, fonction puis nom, deux signataires, pied de courriel sur une ligne). **Fini quand** : `agent/specs/P2-1702.md` donne le compte par forme et propose au plus trois tâches de code atteignables.
+
+### P2-1703 (décision 391)
+
+Agent B. `agent/specs/P2-1643.md` : 19 mots sur 105. Sans rien corriger : tableaux à tabulations et à barres verticales, en-tête absent, en-tête sans mot de personne (« Chambre⇥Occupant », « Lit⇥Qui »), nom seul, « NOM Prénom », initiale ; 200 cas et 200 témoins par forme. **Fini quand** : `agent/specs/P2-1703.md` donne le compte par forme et propose au plus trois tâches de code atteignables.
+
+### P2-1704 (décision 391)
+
+Agent B. La mesure date d’avant les décisions 385 et 387. Rejouer le script de `agent/specs/P2-1643.md` sans le modifier. **Fini quand** : `agent/specs/P2-1704.md` donne, par forme, le compte d’avant et celui d’aujourd’hui (mots de noms en clair, mots ordinaires masqués), et cite le commit mesuré ; aucune correction.
+
+### P2-1705 (décision 391)
+
+Agent B. Constat du pilote (décision 387) : sur 375 phrases du type « Patient : J. France QUORVAUX, chambre 12. Quorvaux dort. », 10 laissent le patronyme repris en clair, sur `main` avant comme après P2-1624. Sans rien corriger : 200 cas par rôle et par second mot (prénom, commune, mot ordinaire), texte seul et dossier. **Fini quand** : `agent/specs/P2-1705.md` donne le compte, dit quelle lecture produit les cas en clair, et propose une tâche de code atteignable ou dit pourquoi il n’y en a pas.
+
+### P2-1706 (décision 391)
+
+Agent C. Suite de `agent/specs/P2-1649.md`, sans rien corriger. Mêmes formes `coupe` et `coupe_vides`, colonnes : matricule, téléphone, NIR, adresse, courriel, médecin. `.docx`, `.odt`, `.xlsx`, `.ods`, `.csv` et texte collé. **Fini quand** : `agent/specs/P2-1706.md` donne le compte en clair par colonne et par format, avec les témoins, et dit si P2-1692 suffit ou s’il faut une autre tâche.
+
+### P2-1707 (décision 391)
+
+Agent F. Fiche 1 de `agent/specs/P2-1664.md`. Aucun code de production. **Fini quand** : `agent/specs/P2-1707.md` classe chaque relecture conditionnelle de la façade et du détecteur (ligne, paragraphe ou document entier), avec pour chacune un exemple exécuté montrant si restreindre la relecture change la sortie ; le gain attendu est chiffré sur le texte « prose + 8 formes » de la mesure.
+
+### P2-1708 (décision 392)
+
+Agent C. P2-1640 est abandonnée après deux sondes bloquantes (#2297) : la suite d’un tableau était reconnue trop largement, deux tableaux sans lien étaient recollés et des noms masqués sur `main` partaient en clair (40 cas, puis 7 quand le second en-tête porte un chiffre face à une case vide). Lire les deux sondes de #2297 et en faire d’abord des tests qui échouent. Fichiers prévus : `packages/ecluse_ingest/lib/src/pdf/pdf_guard.dart`, son test, `LIMITES.md`. **Fini quand** : les 414 dates de naissance de `agent/specs/P2-1630.md` § 4 à 0 en clair ou le document refusé avec motif ; les cas des deux sondes : rien de moins masqué que sur `main` ; pas plus de listes sûres refusées que sur `main` ; sonde sans défaut bloquant avant fusion. Dans le doute, refuser le document plutôt que recoller.
+
+### P2-1709 (décision 392)
+
+Agent B. Tâche de `agent/specs/P2-1674.md`, avec son corpus. **Fini quand** : au plus 57 cibles en clair sur 200 ; 0 liste de matériel touchée ; au plus 25 listes de lieux et de logiciels sur 80 et 18 mixtes sur 40 ; les masquages ajoutés ne sont pas appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1710 (décision 392)
+
+Agent B. Tâche de `agent/specs/P2-1675.md`, avec son corpus. **Fini quand** : au plus 236 noms en clair sur 800 ; 0 planning de rubriques ou de lieux touché ; au plus 9 plannings de matériel sur 50 ; rien de neuf appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1711 (décision 392)
+
+Agent B. Tâche de `agent/specs/P2-1676.md`, avec son corpus. **Fini quand** : au plus 124 noms en clair sur 400 ; 0 liste de rubriques ordinaires touchée ; « Objet : », « Date : », « Total : » lisibles même à côté d’un nom (cas à ajouter au corpus) ; rien de neuf appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1712 (décision 392)
+
+Agent B. Tâche de `agent/specs/P2-1684.md`. Fichiers prévus : `prenom_insee_detector.dart`, son test, `LIMITES.md`. **Fini quand** : au plus 4 en clair sur 200 ; 0 phrase de service touchée sur 100 ; témoins de P2-1662 à 65 et prénoms-mots à 19 au plus ; « a refusé », « a chuté » inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1713 (décision 392)
+
+Agent C. Fiche 1 de `agent/specs/P2-1650.md` : 40 témoins sans personne refusés sur 90, et 89 plannings sur 90. Sans rien corriger. **Fini quand** : `agent/specs/P2-1713.md` nomme la cause sur les 40 témoins, cite le passage de `pdf_guard.dart` qui décide, et propose une tâche de code atteignable ou dit pourquoi il n’y en a pas.
+
+### P2-1714 (décision 392)
+
+Agent A. Sans rien corriger. Lire d’abord ce qui est déjà mesuré (le citer). 200 cas inventés et 200 témoins par forme : titre en minuscules, sans point, avec point, en capitales, abrégé de métier (IDE, AS, ASH, Kiné, Psy), devant un nom seul, en capitales, en minuscules. **Fini quand** : `agent/specs/P2-1714.md` donne le compte en clair par forme sur `main` et propose au plus trois tâches de code atteignables.
+
+### P2-1715 (décision 392)
+
+Agent A. Sans rien corriger. Lire d’abord ce qui est déjà mesuré. 200 cas et 200 témoins par forme (trait d’union, deux patronymes sans trait, nom de naissance derrière « née », « ép. », « veuve », « dite »), avec et sans civilité, texte seul et dossier. **Fini quand** : `agent/specs/P2-1715.md` donne le compte de mots de noms en clair par forme et propose au plus trois tâches de code atteignables.
+
+### P2-1716 (décision 392)
+
+Agent A. Sans rien corriger. Lire `agent/specs/P2-1646.md` d’abord. 200 cas et 200 témoins par forme : en-têtes d’un courriel collé (nom seul, « Nom, Prénom », nom et adresse entre chevrons), formule d’appel, ligne de citation d’une réponse, transfert. **Fini quand** : `agent/specs/P2-1716.md` donne le compte par forme et propose au plus trois tâches de code atteignables.
+
+### P2-1717 (décision 392)
+
+Agent A. Sans rien corriger. Lire `agent/specs/P2-1475.md` et `agent/specs/P2-1499.md` d’abord. 200 cas et 200 témoins par forme (un mot ordinaire à capitale à la même place : « Scanner (ch. 12) », « Besançon, 82 ans de jumelage »). **Fini quand** : `agent/specs/P2-1717.md` donne le compte par forme, le coût sur les témoins d’une règle possible, et propose une tâche de code atteignable ou dit pourquoi il n’y en a pas.
+
+### P2-1718 (décision 393)
+
+Agent D. Demande du mainteneur, 31 décembre. Spec : `agent/specs/P2-1718.md`, § 1 et 2. Fichiers prévus : `packages/ecluse_demo/web/index.html`, les tests de la page que le changement touche et un nouveau, `README.md`, `DEROULE.md` et `SCENARIO-10-MIN.md` de `ecluse_demo` pour les seules phrases qui citent l’ancien bouton ou la case. Le serveur ne change pas ; s’il le faut, s’arrêter et le dire. **Fini quand** : « Vérifier ce qui part » remplit « Ce qui reste ici » et « Ce qui part » et n’appelle jamais `/api/process` (test) ; « Ouvrir la porte vers l’IA » n’apparaît qu’après et envoie la version relue ; changer le texte, la demande, la liste de personnes ou une option de masquage ramène à la première étape et vide les cartes ; les étiquettes des cartes à l’étape 1 sont celles du texte envoyé à l’étape 2 ; un mot masqué en plus apparaît dans les deux cartes ; aucun moyen de retirer un masquage ; la case « Vérifier avant d’envoyer » a disparu ; aucune carte ne dit « Rien encore : écrivez ou déposez un texte » quand un texte est là ; après l’envoi, les cartes restent au-dessus de la réponse ; essai à 1280 × 800 et 390 × 844, dit dans la PR.
+
+### P2-1719 (décision 393)
+
+Agent D. Demande du mainteneur, 30 et 31 décembre ; remplace les couleurs, les trois colonnes et les « polices du système » de `agent/specs/P2-1615.md`. Spec : `agent/specs/P2-1718.md`, § 3, et le correctif de l’essai `agent/specs/P2-1719-essai.patch.txt`, à suivre pour le rendu et à réécrire proprement (une seule feuille de style, sans `!important` évitable ni règle remplacée par une autre). Fichiers prévus : `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/web/fonts/` (le fichier latin d’Outfit et sa licence SIL OFL 1.1), `packages/ecluse_demo/lib/src/server.dart` (la seule route de la police), les tests de la page et de la route. La police est prise dans le paquet npm `@fontsource-variable/outfit` 6.0.0, version et empreinte SHA-256 dites dans la PR ; aucune autre dépendance. **Fini quand** : cartes l’une sous l’autre à toutes les largeurs ; la demande et le bouton restent visibles en bas de l’écran sans cacher le champ actif ; l’ordre du document est l’ordre visible (test) ; aucune requête hors du serveur local (test) ; contraste d’au moins 4,5 pour le texte et de 3 pour les grands titres et le contour des champs, calculé et donné dans la PR ; étapes, réponse, refus et réglages dans le même style ; rien ne déborde à 320, 390, 768 et 1280 points ; « Réponse simulée » ne porte pas de point vert.
