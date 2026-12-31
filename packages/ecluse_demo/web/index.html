@@ -2522,6 +2522,10 @@
 
   async function masquerMot(mot, type) {
     if (!apercu) return false;
+    if (apercu.enAttente) {
+      setStatus('Vérification en cours : ajoutez ce mot ensuite.');
+      return false;
+    }
     if (mot.length < 2) {
       setStatus('Choisissez un mot d\'au moins deux caractères.', true);
       return false;

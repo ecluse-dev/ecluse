@@ -102,6 +102,26 @@ masquerMot('Orvasquet', 'adresse').then(() => console.log(JSON.stringify(
     expect(rejoue(false), [<Object>[], 0]);
   });
 
+  // Deux vérifications à la fois pourraient se répondre dans le désordre : ce
+  // qui partirait ne porterait pas le dernier mot (P2-1718).
+  test('pendant une vérification, aucun autre mot ne s\'ajoute', () {
+    final p = node('''
+let apercu = { texte: 'Orvasquet et Tassvaux.', consigne: 'Résume.',
+  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [],
+  enAttente: true };
+let dit = '';
+function renderApercu() {}
+function setStatus(m) { dit = m; }
+function reverifie() {}
+async function avecDuree() { return true; }
+${fonction('passagesDuMot')}
+${fonction('masquerMot')}
+masquerMot('Tassvaux', 'nom').then((ok) => console.log(JSON.stringify(
+  [ok, apercu.ajouts.length, dit])));
+''');
+    expect(p, [false, 0, 'Vérification en cours : ajoutez ce mot ensuite.']);
+  });
+
   // Sonde de P2-1619 : sur « M. Tassvaux absent » masqué comme un lieu, le
   // patronyme repartait en clair dans la consigne.
   test('aucun ajout ne recouvre une détection', () {
