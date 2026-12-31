@@ -376,6 +376,72 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Types que les listes ne lisaient pas devant un nom (P2-1685, mesure
+  /// P2-1663 : 36 noms sur 36 en clair) : « Institut », « Pavillon », « FJT »,
+  /// « Centre hospitalier ». Le nom peut porter un article (« FJT Le Clos
+  /// Joli ») mais jamais « de » : « institut de beauté » et « pavillon de
+  /// chasse » ne sont pas des établissements nommés.
+  static final RegExp _patternTypesSuivisDUnNom = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    r'(?:[Ii]nstitut|[Pp]avillon|FJT|[Cc]entre[ \t\u00A0\u202F]+hospitalier)'
+    r'[ \t\u00A0\u202F]+'
+    r"(?:((?:[Ll]es|[Ll]a|[Ll]e)[ \t\u00A0\u202F]+|[Ll]['’]))?"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Têtes (formes normalisées) qui situent ou décrivent le lieu sans le
+  /// nommer : « Pavillon Nord », « Pavillon Central », « Institut Supérieur ».
+  static const Set<String> _situeSansNommer = {
+    'nord', 'sud', 'est', 'ouest', 'central', 'centrale', 'bas', 'haut', //
+    'neuf', 'ancien', 'nouveau', 'rouge', 'bleu', 'vert', 'jaune', 'blanc',
+    'noir', 'francais', 'superieur', 'thermal', 'mutualiste', 'adulte',
+    'adultes', 'enfant', 'enfants', 'adolescent', 'adolescents', 'femmes',
+    'hommes', 'habitat', 'jeunes',
+  };
+
+  /// Adjectifs d'institution (formes normalisées) : « Chirurgical »,
+  /// « Pédagogique », « Sanitaire », « Régional ».
+  static final RegExp _adjectifDInstitution =
+      RegExp(r'(?:iques?|aires?|icale?s?|ionale?s?|erale?s?)$');
+
+  /// Lectures de [_patternTypesSuivisDUnNom] dont la tête peut nommer un lieu.
+  /// Sans article, mêmes filtres que « Centre hospitalier de »
+  /// ([_nommeUnCentre]) ; un sigle court ou une lettre (« Pavillon B ») ne
+  /// nomme rien. Règle qui AJOUTE du masquage. Ne lit que la forme, jamais
+  /// n'imprime la valeur.
+  static Iterable<DetectedEntity> _typesSuivisDUnNom(String text) sync* {
+    for (final match in _patternTypesSuivisDUnNom.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final tete = match.group(2)!.split(RegExp('[ \\t]+')).first;
+      final cle = _normalise(tete);
+      if (tete.length < 2 ||
+          (tete.length <= 3 && tete == tete.toUpperCase()) ||
+          _civilites.contains(cle) ||
+          _situeSansNommer.contains(cle) ||
+          _adjectifDInstitution.hasMatch(cle) ||
+          _motsDeCategorie.contains(cle) ||
+          _tetesQuiNeNommentPas.contains(cle) ||
+          _jourOuQualificatif.contains(cle) ||
+          _qualificatifsDeType.contains(cle) ||
+          _qualificatifsGeneriques.contains(cle) ||
+          _fonctionsDeCentre.contains(cle)) {
+        continue;
+      }
+      if (match.group(1) != null
+          ? _motDeRole(cle) || _nonNomsApresArticle.contains(cle)
+          : !_motDeNature(cle) && !_nommeUnCentre(tete)) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Blanc entre deux mots d'un « Centre hospitalier » coupé par la mise en
   /// page (P2-923) : une seule fin de ligne, jamais un paragraphe vide.
   static const String _blancOuCoupure =
@@ -1856,6 +1922,7 @@ final class EtablissementDetector implements EntityDetector {
       results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
       _ajouteEnReunissant(text, results, _typesAArticle(text).toList());
+      _ajouteEnReunissant(text, results, _typesSuivisDUnNom(text).toList());
       _ajouteEnReunissant(
           text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());

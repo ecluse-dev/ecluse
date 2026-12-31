@@ -7718,3 +7718,13 @@ Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
 lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
 initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
+
+## « Institut », « Pavillon », « FJT », « Centre hospitalier » suivis d'un nom (P2-1685)
+
+Mesure P2-1663 : le nom partait en clair derrière ces quatre types (36 sur 36, puis 0). Ils sont lus suivis d'un nom
+capitalisé, avec ou sans article (« FJT Le Clos Joli »), jamais avec « de ». **Restent en clair** : « Institut de X » ; un
+nom fait d'un mot courant sans article, d'une direction ou d'une couleur (« Pavillon Nord », « Pavillon Rouge ») ; un nom
+terminé comme un adjectif (« -ique », « -aire ») ; « unité », « aile », « bâtiment », « secteur » + nom. **Masqué à tort
+possible** : « Pavillon Les Lauréats » et tout mot capitalisé derrière un article qui n'est ni un rôle ni un moment. Quand
+le prénom n'est pas reconnu seul, le type et le nom partent sous un seul jeton d'établissement au lieu d'un jeton de
+personne.
