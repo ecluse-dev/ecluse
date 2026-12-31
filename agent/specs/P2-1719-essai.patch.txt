@@ -1,0 +1,258 @@
+--- a/packages/ecluse_demo/web/index.html
++++ b/packages/ecluse_demo/web/index.html
+@@ -811,9 +811,141 @@
+     }
+   }
+ </style>
++<!-- ESSAI de couleurs « Aurore Fluide » : rien d'autre n'est changé. -->
++<style>
++  :root {
++    color-scheme: light;
++    --bg-base:#F7F8FC;
++    --bg-page-gradient: radial-gradient(circle at 12% 14%, #FFE4D6 0%, transparent 45%), radial-gradient(circle at 86% 16%, #E6DFFF 0%, transparent 46%), radial-gradient(circle at 52% 88%, #D6F5EE 0%, transparent 50%), #F7F8FC;
++    --surface-glass:rgba(255,255,255,.72); --surface-input:rgba(255,255,255,.88);
++    --border-glass:rgba(255,255,255,.90); --border-subtle:#E2E6F3; --shadow-glass:0 12px 36px rgba(30,41,82,.07);
++    --sas-gradient:linear-gradient(165deg,#E2FBF5 0%,#D4F3FA 52%,#E4ECFF 100%); --sas-border:#99E2D8;
++    --sas-card-bg:rgba(255,255,255,.84); --sas-card-border:#BCECE5; --sas-badge-bg:#CCF5EE; --sas-badge-text:#0F6D66;
++    --text-primary:#1A2038; --text-secondary:#4E5875; --text-muted:#74809E;
++    --headline-accent-gradient:linear-gradient(90deg,#4F46E5 0%,#0D8A88 100%);
++    --cta-gradient:linear-gradient(135deg,#4F46E5 0%,#0D8A88 100%); --cta-gradient-hover:linear-gradient(135deg,#4338CA 0%,#0F766E 100%);
++    --cta-shadow:0 8px 24px rgba(79,70,229,.24); --cta-text:#FFFFFF; --btn-dark-bg:#1E2547;
++    --btn-secondary-bg:rgba(255,255,255,.85); --btn-secondary-border:#D4DCED;
++    --status-sim-bg:#FEF3C7; --status-sim-border:#FCD34D; --status-sim-text:#92400E;
++    --warning-bg:rgba(255,247,237,.88); --warning-border:#FDBA74; --warning-accent:#F59E0B; --warning-text:#7C2D12;
++    --radius-card:22px; --radius-input:14px; --glass-blur:18px;
++
++    /* Raccord avec les noms de variables de la page. */
++    --bg:var(--bg-base); --panel-bg:var(--surface-glass); --border:var(--border-subtle); --bord-champ:var(--btn-secondary-border);
++    --vif:#4F46E5; --sur-vif:var(--text-primary); --text:var(--text-primary); --secondaire:var(--text-secondary); --muted:var(--text-secondary);
++    --alerte:var(--warning-text); --alerte-bg:var(--warning-bg); --status-border:var(--warning-border);
++    --accent-contrast:var(--cta-text);
++    --tag-nom-bg:#DDFCE7; --tag-nom-fg:#14532D; --tag-etablissement-bg:#E0E7FF; --tag-etablissement-fg:#312E81;
++    --tag-adresse-bg:#FCE7F3; --tag-adresse-fg:#831843; --tag-datenaissance-bg:#FFEDD5; --tag-datenaissance-fg:#9A3412;
++    --tag-nir-bg:#DBEAFE; --tag-nir-fg:#1E3A8A; --tag-ins-bg:#DBEAFE; --tag-ins-fg:#1E3A8A;
++    --tag-rpps-bg:#CCFBF1; --tag-rpps-fg:#115E59; --tag-iban-bg:#CFFAFE; --tag-iban-fg:#155E75;
++    --tag-cartebancaire-bg:#CFFAFE; --tag-cartebancaire-fg:#155E75; --tag-telephone-bg:#EDE9FE; --tag-telephone-fg:#4C1D95;
++    --tag-email-bg:#FFE4E6; --tag-email-fg:#881337; --tag-maladierare-bg:#F3E8FF; --tag-maladierare-fg:#581C87;
++  }
++  html { background:var(--bg-base); }
++  body { background:transparent; }
++  body::before { content:""; position:fixed; inset:0; z-index:-1; background:var(--bg-page-gradient); }
++  .entete { max-width:none; padding-inline:max(1.5rem, calc((100vw - 1200px)/2 + 1.5rem)); background:rgba(247,248,252,.92); backdrop-filter:blur(var(--glass-blur)); }
++  .titre { padding-top:.12em; }
++  .titre span { width:fit-content; padding-bottom:.12em; margin-bottom:-.12em; background:var(--headline-accent-gradient); -webkit-background-clip:text; background-clip:text; color:transparent; }
++  .repetition-banner { background:var(--status-sim-bg); color:var(--status-sim-text); box-shadow:inset 0 0 0 1px var(--status-sim-border); }
++  .ouverture { filter:drop-shadow(0 12px 18px rgba(30,41,82,.07)); }
++  .colonne, .panel, .apercu, .limites, .mesures { border-color:var(--border-glass); }
++  .panel, .apercu, .limites, .mesures, .reponse { border-radius:var(--radius-card); box-shadow:var(--shadow-glass); }
++  .colonne-chez { border-radius:var(--radius-card) 0 0 var(--radius-card); }
++  .colonne-ia { border-radius:0 var(--radius-card) var(--radius-card) 0; }
++  .colonne-sas { position:relative; overflow:hidden; background:var(--sas-gradient); border-color:var(--sas-border); }
++  .colonne-sas > * { position:relative; z-index:1; }
++  .colonne-sas::after { content:""; position:absolute; inset:auto 0 0 0; height:110px; z-index:0; pointer-events:none;
++    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 110' preserveAspectRatio='none'%3E%3Cpath d='M0 45C70 10 130 10 200 42S330 78 400 38V110H0Z' fill='rgb(199,216,254)' fill-opacity='.45'/%3E%3Cpath d='M0 72C60 98 130 98 200 70S330 40 400 72V110H0Z' fill='rgb(184,239,232)' fill-opacity='.55'/%3E%3C/svg%3E") center/100% 100% no-repeat; }
++  .colonne-sas .surtitre, .sas-pied { color:var(--sas-badge-text); }
++  .sas-liste li { background:var(--sas-card-bg); border:1px solid var(--sas-card-border); align-items:center; }
++  .sas-etiquette, .etiq { background:var(--sas-badge-bg); color:var(--sas-badge-text); border-radius:12px; padding:.1rem .55rem; }
++  .etiq { padding:.05rem .45rem; font-weight:700; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
++  textarea, input[type=text], input[type=url], select { background-color:var(--surface-input); }
++  button { background:var(--btn-secondary-bg); }
++  #send-btn, #settings-save, #apercu-envoyer { background:var(--cta-gradient); color:var(--cta-text); border-color:transparent; background-origin:border-box; box-shadow:var(--cta-shadow); font-weight:700; }
++  #send-btn:hover:not(:disabled), #settings-save:hover:not(:disabled), #apercu-envoyer:hover:not(:disabled) { background:var(--cta-gradient-hover); background-origin:border-box; color:var(--cta-text); border-color:transparent; }
++  .reponse { background:var(--surface-input); border:1px solid var(--border-glass); }
++  #copier-reponse, #copier-reponse:hover:not(:disabled) { background:var(--btn-dark-bg); color:#fff; border-color:var(--btn-dark-bg); }
++  .limites { background:var(--warning-bg); border:1px solid var(--warning-border); border-left:4px solid var(--warning-accent); }
++  .limites-phrase { color:var(--warning-text); }
++  .warnings { color:var(--warning-text) !important; }
++  .legend mark { border-color:currentColor; }
++  .menu-mot, dialog#settings { background:#fff; }
++  .barres li.ecluse .piste span { background:var(--cta-gradient); }
++  @media screen and (max-width:900px) {
++    .entete { padding-inline:1rem; }
++    .colonne-chez, .colonne-sas { border-radius:var(--radius-card) var(--radius-card) 0 0; }
++    .demande, .colonne-ia { border-radius:0 0 var(--radius-card) var(--radius-card); }
++    .demande { border-color:var(--border-glass); }
++  }
++  :root {
++    --bord-champ:#8390B0; --cta-gradient:linear-gradient(135deg,#4F46E5 0%,#0B72C4 100%); --cta-gradient-hover:linear-gradient(135deg,#4338CA 0%,#075FA6 100%);
++    --headline-accent-gradient:linear-gradient(90deg,#4F46E5 0%,#0284C7 45%,#0A8F6C 100%); --radius-card:32px;
++    --bg-page-gradient:linear-gradient(115deg,#FFEDE4 0%,#F3EBFB 38%,#E9EBFF 62%,#E3FAF1 100%);
++    --tag-nom-bg:#E0E7FF; --tag-nom-fg:#3730A3; --tag-etablissement-bg:#D1FAE5; --tag-etablissement-fg:#065F46;
++    --tag-adresse-bg:#FCE7F3; --tag-adresse-fg:#9D174D; --tag-datenaissance-bg:#FEF0C3; --tag-datenaissance-fg:#92400E;
++    --tag-nir-bg:#E0F2FE; --tag-nir-fg:#075985; --tag-rpps-bg:#CCFBF1; --tag-rpps-fg:#115E59; --tag-iban-bg:#CFFAFE; --tag-iban-fg:#155E75;
++    --tag-telephone-bg:#EDE9FE; --tag-telephone-fg:#5B21B6; --tag-email-bg:#FFE4E6; --tag-email-fg:#9F1239;
++  }
++  .entete { padding-block:1rem .6rem; background:rgba(250,241,243,.9); }
++  .marque { display:flex; align-items:center; gap:.7rem; font-size:1.6rem; letter-spacing:-.02em; }
++  .marque svg { width:44px; height:44px; border-radius:13px; box-shadow:0 8px 20px rgba(79,70,229,.28); }
++  .repetition-banner { background:#fff; color:#4338CA; box-shadow:inset 0 0 0 1px #C7CCF2; padding:.45rem 1rem; }
++  .repetition-banner::before { content:""; display:inline-block; width:.65rem; height:.65rem; border-radius:50%; background:#F59E0B; margin-right:.5rem; }
++  .titre { font-size:32px; line-height:1.12; padding-top:.3em; margin-bottom:1.2rem; }
++  .titre span { display:inline-block; }
++  @media (min-width:901px) { .titre { font-size:44px; } }
++
++  .ouverture { filter:none; display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:"chez" "sas" "ia" "demande"; gap:1.1rem; margin-bottom:1.1rem; }
++  .colonne, .demande { border-radius:var(--radius-card) !important; border:1px solid var(--border-glass) !important; box-shadow:var(--shadow-glass); padding:1.5rem 1.6rem !important; }
++  .colonne { position:relative; }
++  .colonne-chez { background:rgba(255,255,255,.8); }
++  .colonne-sas { background:linear-gradient(180deg,#D3F7E4 0%,#D2FAF4 48%,#CFF8FF 100%); border-color:#A5E3DE !important; }
++  .colonne-sas::after { height:84px; opacity:.8; }
++  .colonne-ia { background:rgba(240,238,255,.9); }
++  .surtitre { text-transform:uppercase; letter-spacing:.07em; font-size:.82rem; }
++  .colonne h2 { font-size:1.55rem; margin-top:-.3rem; }
++  .jeton-etape { position:absolute !important; top:1.5rem; right:1.6rem; margin:0; border-radius:999px; padding:.35rem .85rem; font-size:.82rem; font-weight:700; background:#E0F2FE; color:#075985; }
++  .colonne-sas .jeton-etape { background:#fff; color:#065F46; }
++  .colonne-ia .jeton-etape { background:#EDE9FE; color:#5B21B6; }
++  #free-text { min-height:15rem; border-radius:22px; padding:1.1rem 1.2rem; background:rgba(255,255,255,.95); line-height:1.6; }
++  .depot-boutons { grid-template-columns:max-content minmax(0,18rem); justify-content:start; }
++  .depot-boutons button, .depot-boutons select { border-radius:999px; padding:.65rem 1.1rem; font-weight:600; font-size:.95rem; }
++  .defile { min-height:0; }
++  .defile-contenu { position:static; max-height:26rem; overflow:auto; }
++  .sas-liste li { padding:.75rem 1.1rem; margin-bottom:.55rem; border-radius:18px; border-color:transparent; font-size:1.02rem; }
++  .sas-valeur::before { content:""; display:inline-block; width:.7rem; height:.7rem; border-radius:50%; background:var(--pt,#64748B); margin-right:.65rem; }
++  .sas-etiquette, .etiq { background:var(--fd,#E2E8F0); color:var(--tx,#1E293B); }
++  .sas-etiquette { border-radius:999px; padding:.22rem .75rem; max-width:60%; }
++  .etiq { border-radius:10px; padding:.18rem .6rem; margin:0 .1rem; box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tx,#1E293B) 28%, transparent); }
++  .ia-texte { background:rgba(255,255,255,.8); border-radius:22px; padding:1.1rem 1.2rem; line-height:1.95; }
++  .sas-pied { display:flex; align-items:center; gap:.5rem; color:var(--text-primary); font-size:.95rem; padding-top:.3rem; }
++  .sas-pied svg { width:1.15rem; height:1.15rem; flex:none; }
++  [data-s=nom]{--fd:var(--tag-nom-bg);--tx:var(--tag-nom-fg);--pt:#6366F1} [data-s=etab]{--fd:var(--tag-etablissement-bg);--tx:var(--tag-etablissement-fg);--pt:#10B981}
++  [data-s=adr]{--fd:var(--tag-adresse-bg);--tx:var(--tag-adresse-fg);--pt:#EC4899} [data-s=ddn]{--fd:var(--tag-datenaissance-bg);--tx:var(--tag-datenaissance-fg);--pt:#F59E0B}
++  [data-s=nir]{--fd:var(--tag-nir-bg);--tx:var(--tag-nir-fg);--pt:#0EA5E9} [data-s=rpps]{--fd:var(--tag-rpps-bg);--tx:var(--tag-rpps-fg);--pt:#14B8A6}
++  [data-s=iban]{--fd:var(--tag-iban-bg);--tx:var(--tag-iban-fg);--pt:#06B6D4} [data-s=tel]{--fd:var(--tag-telephone-bg);--tx:var(--tag-telephone-fg);--pt:#8B5CF6}
++  [data-s=mail]{--fd:var(--tag-email-bg);--tx:var(--tag-email-fg);--pt:#F43F5E}
++  .demande { margin:0; background:#fff; padding:1rem 1.5rem !important; position:sticky; bottom:.75rem; z-index:5; box-shadow:0 14px 40px rgba(30,41,82,.16); }
++  .demande-ligne input[type=text] { border-radius:999px; padding:.75rem 1.1rem; }
++  #send-btn { border-radius:999px; padding:.85rem 1.7rem; }
++  #send-btn { white-space:nowrap; }
++  #send-btn::after { content:"  →"; white-space:pre; }
++  .demande #status { margin:.4rem 0 0; } .demande #status:empty { display:none; }
++  .limites { background:rgba(255,255,255,.8); border:1px solid var(--border-glass); border-left:1px solid var(--border-glass); padding:1.1rem 1.5rem; }
++  .limites-phrase { color:var(--text-primary); }
++  @media screen and (max-width:900px) {
++    .marque svg { width:38px; height:38px; } .colonne { padding:1.1rem !important; } .jeton-etape { top:1.1rem; right:1.1rem; }
++    .demande { padding:.7rem .9rem !important; border-radius:24px !important; } .demande-ligne label { font-size:.85rem; } .sas-liste li { padding:.6rem .85rem; }
++    .defile-contenu { max-height:50vh; }
++    .depot-boutons { grid-template-columns:minmax(0,1fr); justify-content:stretch; }
++  }
++</style>
+ 
+ <header class="entete">
+-  <p class="marque">écluse</p>
++  <p class="marque"><svg viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4F46E5"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient></defs><rect width="44" height="44" fill="url(#lg)"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v16M32 11v16M12 17l10 6 10-6"/><path d="M10 33c3-2.4 5-2.4 8 0s5 2.4 8 0 5-2.4 8 0"/></g></svg>écluse</p>
+   <div class="repetition-banner" id="bandeau-repetition" role="status" hidden>
+     Réponse simulée<span class="hors-ecran"> : ce n'est pas une IA</span>
+   </div>
+@@ -825,7 +957,7 @@
+ 
+   <div class="ouverture">
+     <section class="colonne colonne-chez" id="col-chez">
+-      <p class="surtitre">Chez vous</p>
++      <p class="surtitre">Chez vous</p><p class="jeton-etape">1 • Source</p>
+       <h2><label for="free-text">Votre texte</label></h2>
+       <div id="depot-refus" class="depot-refus" role="alert" hidden>
+         <h3 id="refus-titre"></h3>
+@@ -857,23 +989,8 @@
+       </div>
+     </section>
+ 
+-    <div class="demande" id="demande">
+-      <p id="texte-long" role="status"></p>
+-      <div class="demande-ligne">
+-        <label for="instruction">Votre demande à l'IA</label>
+-        <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
+-        <span class="au-bouton">
+-          <button id="send-btn" type="button">Ouvrir la porte</button>
+-          <span id="attente-envoi" class="attente" aria-hidden="true"></span>
+-        </span>
+-      </div>
+-      <div id="status" role="status"></div>
+-      <div id="duree" role="timer"></div>
+-      <div id="annulation" hidden><button id="annuler-analyse" type="button">Annuler l'analyse</button></div>
+-    </div>
+-
+     <section class="colonne colonne-sas" id="col-sas">
+-      <p class="surtitre">Dans le sas</p>
++      <p class="surtitre">Dans le sas</p><p class="jeton-etape" id="sas-compte">2 • En attente</p>
+       <h2>Ce qui reste ici</h2>
+       <div class="defile">
+         <div class="defile-contenu" id="sas-contenu" role="region" aria-label="Valeurs retenues sur ce poste">
+@@ -881,11 +998,11 @@
+           <ul class="sas-liste" id="sas-liste" hidden></ul>
+         </div>
+       </div>
+-      <p class="sas-pied">Cette liste ne quitte jamais ce poste.</p>
++      <p class="sas-pied"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>Cette liste ne quitte jamais ce poste.</p>
+     </section>
+ 
+     <section class="colonne colonne-ia" id="col-ia">
+-      <p class="surtitre">Vers l'IA</p>
++      <p class="surtitre">Vers l'IA</p><p class="jeton-etape">3 • Masqué</p>
+       <h2>Ce qui part</h2>
+       <div class="defile">
+         <div class="defile-contenu" id="ia-contenu" role="region" aria-label="Texte masqué qui part vers l'IA">
+@@ -894,6 +1011,22 @@
+         </div>
+       </div>
+     </section>
++
++    <div class="demande" id="demande">
++      <p id="texte-long" role="status"></p>
++      <div class="demande-ligne">
++        <label for="instruction">Votre demande à l'IA</label>
++        <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
++        <span class="au-bouton">
++          <button id="send-btn" type="button">Ouvrir la porte vers l'IA</button>
++          <span id="attente-envoi" class="attente" aria-hidden="true"></span>
++        </span>
++      </div>
++      <div id="status" role="status"></div>
++      <div id="duree" role="timer"></div>
++      <div id="annulation" hidden><button id="annuler-analyse" type="button">Annuler l'analyse</button></div>
++    </div>
++
+   </div>
+ 
+   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
+@@ -1287,7 +1420,7 @@
+     let fin = 0;
+     for (const m of jetonsDuTexte(masque)) {
+       html += escapeHtml(masque.slice(fin, m.index)) +
+-        '<strong class="etiq">' + escapeHtml(enMots(m[1], m[2])) + '</strong>';
++        '<strong class="etiq" data-s="' + sorteDe(enMots(m[1], m[2])) + '">' + escapeHtml(enMots(m[1], m[2])) + '</strong>';
+       fin = m.index + m[0].length;
+     }
+     return html + escapeHtml(masque.slice(fin));
+@@ -1295,7 +1428,10 @@
+ 
+   // Les colonnes ne décrivent que le texte du champ : vidées dès qu'il change
+   // et avant toute nouvelle analyse. Vidées dans le DOM, pas seulement cachées.
++  const SORTES = [['Personne','nom'],['Établissement','etab'],['Adresse','adr'],['Date de naissance','ddn'],['N° de sécurité','nir'],['N° de professionnel','rpps'],['IBAN','iban'],['Compte','iban'],['Téléphone','tel'],['Email','mail'],['Courriel','mail'],['E-mail','mail'],['Adresse e','mail'],['Adresse é','mail']];
++  function sorteDe(mot) { let s=''; for (const [d, c] of SORTES) if (mot.startsWith(d)) s = c; return s; }
+   function videColonnes() {
++    document.getElementById('sas-compte').textContent = '2 • En attente';
+     for (const zone of ['sas', 'ia']) {
+       document.getElementById(zone + '-vide').hidden = false;
+       const plein = document.getElementById(zone === 'sas' ? 'sas-liste' : 'ia-texte');
+@@ -1318,9 +1454,12 @@
+       const etiquette = document.createElement('span');
+       etiquette.className = 'sas-etiquette';
+       etiquette.textContent = l.etiquette;
++      li.dataset.s = sorteDe(l.etiquette);
+       li.append(valeur, etiquette);
+       liste.appendChild(li);
+     }
++    const nb = liste.children.length;
++    document.getElementById('sas-compte').textContent = nb + (nb > 1 ? ' protégés' : ' protégé');
+     if (liste.children.length === 0) {
+       const li = document.createElement('li');
+       li.textContent = 'Aucune valeur retenue : relisez ce qui part.';
+@@ -2049,7 +2188,7 @@
+ 
+   function majLibelleEnvoi() {
+     const v = document.getElementById('verif-toggle').checked;
+-    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : 'Ouvrir la porte';
++    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : 'Ouvrir la porte vers l\'IA';
+   }
+ 
+   // Un long traitement ne montrait qu'un message immobile (P2-1076) : on
