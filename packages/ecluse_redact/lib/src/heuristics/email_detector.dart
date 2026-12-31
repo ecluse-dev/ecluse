@@ -81,7 +81,7 @@ final class EmailDetector implements EntityDetector {
   /// Sans « de », « es », « me » ni « ca », qui sont aussi des mots français.
   static const String _extensionsEspacees =
       'fr|com|org|net|eu|info|ch|be|lu|io|uk|it|'
-      'pro|re|mq|gp|gf|yt|nc|pf|bzh|paris|alsace|corsica|health|test';
+      'pro|re|mq|gp|gf|yt|nc|pf|bzh|paris|alsace|corsica|health|test|example|invalid';
   static const String _blanc = r'[ \t\u00A0\u202F]';
   static final RegExp _blancDArobase = RegExp(_blanc);
 
