@@ -88,6 +88,30 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     '$_d(?:$_sepChiffres$_d){2,6}(?![0-9])(?![/.,:][0-9])',
   );
 
+  /// P2-1636 : 3 + 8 à 8 + 3, chaque moitié **au chiffre près**, onze en tout.
+  static final List<RegExp> _candidatsRppsCoupeExacts = [
+    for (var n = 3; n <= 8; n++)
+      RegExp(
+        '$_d(?:$_sepChiffres$_d){${n - 1}}$_h*\\r?\\n$_h*'
+        '$_d(?:$_sepChiffres$_d){${10 - n}}(?![0-9])(?![/.,:][0-9])',
+      ),
+  ];
+
+  /// Le numéro coupé qui commence en [debut], s'il fait onze chiffres.
+  static Match? _rppsCoupe(String text, int debut) {
+    final m = _candidatRppsCoupe.matchAsPrefix(text, debut);
+    if (m != null && m.group(0)!.replaceAll(_separators, '').length == 11) {
+      return m;
+    }
+    // À défaut seulement : une borne simplement élargie avalait le téléphone ou
+    // le compteur écrit après le numéro, qui repartait alors en clair.
+    for (final candidat in _candidatsRppsCoupeExacts) {
+      final exact = candidat.matchAsPrefix(text, debut);
+      if (exact != null) return exact;
+    }
+    return null;
+  }
+
   /// Libellés forts d'un NIR : le sigle, « N° de sécurité sociale », «
   /// numéro de sécurité sociale », « numéro SS », « n° SS ».
   static final RegExp _etiquetteNir = RegExp(
@@ -298,6 +322,16 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   static final RegExp _motEnSuite =
       RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true);
 
+  /// P2-1636 : mots-outils qui ne sont ni une commune ni un nom. Devant eux,
+  /// « cinq chiffres + mot » n'a aucune lecture d'adresse à préserver. La liste
+  /// est fermée et en minuscules : une garde « mot à capitale » aurait rendu
+  /// lisibles « 34560 zelgof » ou « 34560 lyon », que la relecture des
+  /// minuscules masque comme adresse.
+  static final RegExp _motOutilEnSuite = RegExp(
+    r'[ \t\u00A0\u202F]+(?:à|est|a|et)(?![\p{L}\p{N}’\x27\-])',
+    unicode: true,
+  );
+
   static bool _enTete(String text, int libelle) => _ligneDeTableau
       .hasMatch(text.substring(text.lastIndexOf('\n', libelle) + 1, libelle));
 
@@ -325,11 +359,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       }
       var c = candidat.matchAsPrefix(text, sepMatch.end);
       if (rpps && (c == null || !_nonChiffreApres(text, c.end))) {
-        final coupe = _candidatRppsCoupe.matchAsPrefix(text, sepMatch.end);
-        if (coupe != null &&
-            coupe.group(0)!.replaceAll(_separators, '').length == 11) {
-          c = coupe;
-        }
+        c = _rppsCoupe(text, sepMatch.end) ?? c;
       }
       if (c == null) continue;
       final brut = c.group(0)!;
@@ -337,13 +367,15 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       // de référence.
       final colle = rpps && c.start == e.end;
       // Dans les écritures de P2-1518 seulement : un dernier groupe de cinq
-      // chiffres suivi d'un mot se lit aussi « code postal + nom ». Le masquer
+      // chiffres suivi d'un mot (hors [_motOutilEnSuite]) se lit aussi « code
+      // postal + nom ». Le masquer
       // comme RPPS ferait écarter cette lecture, et le nom repartirait en
       // clair (`Ecluse._avecCleInvalide`). On s'abstient.
       if ((colle ||
               (rpps && '${sepMatch.group(0)}${c.group(0)}'.contains('\n'))) &&
           _codePostalEnFin.hasMatch(c.group(0)!) &&
-          _motEnSuite.matchAsPrefix(text, c.end) != null) {
+          _motEnSuite.matchAsPrefix(text, c.end) != null &&
+          _motOutilEnSuite.matchAsPrefix(text, c.end) == null) {
         continue;
       }
       if (!(colle || _nonAlphanumAvant(text, c.start)) ||
