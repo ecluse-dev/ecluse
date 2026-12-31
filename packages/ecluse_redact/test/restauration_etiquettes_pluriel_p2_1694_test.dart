@@ -14,7 +14,7 @@ void main() {
               {'[NOM_$n]': 'Claire Zelgof', '[NOM_$m]': 'Hugo Varnek'}));
 
   final formes = <String, (String, String) Function(String, int, int)>{
-    's après le numéro': (l, n, m) => ('[$l_${n}s]', l),
+    's après le numéro': (l, n, m) => ('[${l}_${n}s]', l),
     'groupe au pluriel': (l, n, m) => ('[${l}S_$n et $m]', '${l}S'),
   };
 
