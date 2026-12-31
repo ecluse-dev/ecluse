@@ -2266,7 +2266,8 @@
     direPersonnes((comptes.retenus
       ? 'Les noms et prénoms de la liste seront masqués.'
       : 'Aucune entrée utilisable : la liste n\'a rien ajouté.')
-      + (comptes.ecartes ? ' Une lettre seule, un sigle ou un mot avec un chiffre ne sont pas pris.' : ''));
+      + (comptes.ecartes ? ' Une lettre seule, un sigle ou une adresse électronique ne sont pas pris.' : '')
+      + (comptes.numeros ? ' Les numéros et les dates ne sont pas des noms : ils sont laissés de côté.' : ''));
   }
 
   function listeModifiee() {

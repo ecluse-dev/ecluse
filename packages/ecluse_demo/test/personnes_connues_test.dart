@@ -57,8 +57,10 @@ void main() {
     expect(corps['maskedText'], isNot(contains('Zorbanec')));
     expect(corps['maskedText'], isNot(contains('Quivoudic')));
     expect(corps['maskedInstruction'], isNot(contains('Kermarzo')));
-    // « 12 » est écarté ; titres de colonne et civilité ne comptent pas.
-    expect((corps['personnes'] as Map)['ecartes'], 1);
+    // « 12 » est un numéro, pas un mot écarté (P2-1614) ; titres de colonne et
+    // civilité ne comptent pas.
+    expect((corps['personnes'] as Map)['ecartes'], 0);
+    expect((corps['personnes'] as Map)['numeros'], 1);
   });
 
   test('une entrée refusée est écartée seule et comptée', () async {
@@ -68,7 +70,38 @@ void main() {
       'personnes': 'K\nEVA\nZorbanec',
     });
     expect(corps['maskedText'], isNot(contains('Zorbanec')));
-    expect(corps['personnes'], {'retenus': 1, 'ecartes': 2});
+    expect(corps['personnes'], {'retenus': 1, 'ecartes': 2, 'numeros': 0});
+  });
+
+  test('la page dit les numéros à part, sans les appeler des mots (P2-1614)',
+      () {
+    final html = File('web/index.html').readAsStringSync();
+    final debut = html.indexOf('function annoncePersonnes(');
+    final fonction = html.substring(debut, html.indexOf('\n  }', debut) + 4);
+    final r = Process.runSync('node', [
+      '-e',
+      '''
+let dit;
+function direPersonnes(m) { dit = m; }
+$fonction
+annoncePersonnes({ retenus: 3, ecartes: 0, numeros: 5 });
+console.log(dit);
+'''
+    ]);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    expect(r.stdout, contains('Les numéros et les dates ne sont pas des noms'));
+    expect(r.stdout, isNot(contains('sigle')));
+  });
+
+  test('numéros et dates sont comptés à part des mots écartés (P2-1614)', () {
+    final p = PersonnesConnues.lit('Chambre\tNom\tNaissance\tRéférent\n'
+        '101\tZorbanec\t03/12/1941\tIDE Jour\n'
+        'K\t102\tEVA\tzorb@exemple.test\n');
+    // « IDE », « K », « EVA » et le courriel ; puis « 101 », les trois morceaux
+    // de la date et « 102 ».
+    expect(p.ecartes, 4);
+    expect(p.numeros, 5);
+    expect(p.toJson().values, everyElement(isA<int>()));
   });
 
   test('particule : « de » seul n\'est pas retenu, le nom l\'est', () {
