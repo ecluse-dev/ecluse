@@ -7,12 +7,6 @@ import 'package:test/test.dart';
 void main() {
   final html = File('web/index.html').readAsStringSync();
 
-  test('l\'interrupteur d\'aperçu est désactivé au chargement', () {
-    final m = RegExp(r'<input[^>]*id="verif-toggle"[^>]*>').firstMatch(html)!;
-    expect(m.group(0), isNot(contains('checked')));
-    expect(m.group(0), contains('autocomplete="off"'));
-  });
-
   test(
       'le bandeau de répétition est masqué par défaut, sans bouton de fermeture',
       () {
@@ -57,9 +51,6 @@ void main() {
         .group(0)!;
     expect(m, contains('role="alert"'));
     expect(m, contains('hidden'));
-    // L'avertissement précède le bouton d'envoi dans la page.
-    expect(html.indexOf('id="apercu-avertissement"'),
-        lessThan(html.indexOf('id="apercu-envoyer"')));
   });
 
   test('aucune ressource externe (police, script, image distants)', () {

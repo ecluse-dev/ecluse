@@ -47,6 +47,9 @@ Handler buildHandler({
     if (request.method == 'GET' && (path.isEmpty || path == 'index.html')) {
       return _serveIndex(webDirectory);
     }
+    if (request.method == 'GET' && path == _police) {
+      return _servePolice(webDirectory);
+    }
     if (request.method == 'GET' && path == 'api/samples') {
       return _handleSamples();
     }
@@ -470,6 +473,20 @@ Future<Response> _serveIndex(Directory webDirectory) async {
   return Response.ok(html, headers: _pageHeaders);
 }
 
+/// La seule police de la page (P2-1719), un chemin fixe : rien d'autre du
+/// dossier web n'est servi.
+const String _police = 'fonts/outfit-latin-wght-normal.woff2';
+
+Future<Response> _servePolice(Directory webDirectory) async {
+  final file = File('${webDirectory.path}/$_police');
+  // Absente, la page prend la police du système.
+  if (!file.existsSync()) return Response.notFound('Police absente.');
+  return Response.ok(await file.readAsBytes(), headers: const {
+    'content-type': 'font/woff2',
+    'x-content-type-options': 'nosniff',
+  });
+}
+
 Response _handleSamples() {
   final payload = [
     for (final sample in [...demoSamples, ...exemplesMedicoSocial])
@@ -858,14 +875,26 @@ Future<Response> _handleApercu(
   if (illisible != null) return illisible;
   final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
   if (refusPersonnes != null) return refusPersonnes;
+  // Mots masqués en plus (P2-1718) : la vérification est refaite en entier.
+  final List<AjoutManuel> ajouts;
+  final List<AjoutManuel> ajoutsConsigne;
+  try {
+    ajouts = _lireDecision(body).ajouts;
+    ajoutsConsigne = _lireAjouts(body['ajoutsConsigne']);
+  } on FormatException catch (e) {
+    return _jsonResponse({'error': e.message});
+  }
   try {
     final r = await redactService.propose(text,
         instruction: instruction,
         datesDeduites: datesDeduites,
         etendu: etendu,
         annulationId: annulationId,
-        connus: personnes?.connus);
+        connus: personnes?.connus,
+        ajouts: ajouts,
+        ajoutsConsigne: ajoutsConsigne);
     final p = r.proposition;
+    final masque = r.pret.masque;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
     return _jsonResponse({
@@ -897,9 +926,20 @@ Future<Response> _handleApercu(
             },
         ],
       },
-      'risque': _encodeRisque(p.risque),
+      // Ce qui partira, gardé ici jusqu'à l'envoi (P2-1718). La table de
+      // correspondance, elle, ne quitte pas le serveur.
+      'maskedText': masque.maskedText,
+      'maskedInstruction': r.pret.masqueConsigne.maskedText,
+      'entities': [
+        for (final entity in masque.entities) _encodeEntity(entity),
+      ],
+      'risque': _encodeRisque(masque.risque),
       if (personnes != null) 'personnes': personnes.toJson(),
     });
+  } on ApercuException catch (e) {
+    return _jsonResponse({'error': 'Aperçu refusé : ${e.message}'});
+  } on DossierFermeException {
+    return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
   } on LlmError catch (error) {
     return _jsonResponse({'error': error.message});
   } on NumerotationEpuiseeException {
