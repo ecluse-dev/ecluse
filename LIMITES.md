@@ -3108,6 +3108,10 @@ non-détection). Tests d'abord (4 rouges) ; banc inchangé octet pour octet ; co
 (« 1 B rue » × 4000 : ~0,2 s). **Restent non traités** : lettre minuscule (« 12 b rue »), lettres
 au-delà de F, « Lieu-dit », boîte postale, adresse sans code postal.
 
+**Boîte postale (P2-1668).** « BP N », « B.P. N », « CS N », « TSA N », « Boîte postale N » partent avec l'adresse quand ils
+précèdent un code postal et sa commune, sur la même ligne ou la ligne d'avant. **Restent en clair** : une boîte postale sans
+adresse derrière, ou séparée d'elle par une ligne vide ou un autre mot.
+
 **Numéro de CEDEX (P2-164, 13 novembre).** Mesure P2-157 : « 70000 VESOUL CEDEX 9 » était masqué jusqu'au mot
 « CEDEX », et le numéro de distribution restait en clair (« [ADRESSE_1] 9 ») ; « cedex » en minuscules et
 « , CEDEX 9 » restaient entiers en clair. Le motif « code postal + commune » accepte maintenant « CEDEX » dans toutes
