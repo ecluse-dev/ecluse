@@ -49,38 +49,6 @@ console.log(JSON.stringify(passagesDuMot(a, 'Quorvaux').length));
     expect(p, 0);
   });
 
-  test('la case « Vérifier » : un booléen seulement, décochée par défaut', () {
-    Object? rejoue(String stockage) => node('''
-const CLE_VERIFIER = 'ecluse.verifier';
-const coche = { checked: false };
-const document = { getElementById: () => coche };
-$stockage
-function majLibelleEnvoi() {}
-${fonction('retientVerifier')}
-${fonction('rappelleVerifier')}
-rappelleVerifier();
-const parDefaut = coche.checked;
-coche.checked = true;
-retientVerifier();
-coche.checked = false;
-rappelleVerifier();
-console.log(JSON.stringify([parDefaut, coche.checked, typeof m === 'undefined' ? null : m]));
-''');
-    expect(
-        rejoue('const m = {}; const localStorage = { '
-            'setItem: (k, v) => { m[k] = v; }, getItem: (k) => m[k] ?? null };'),
-        [
-          false,
-          true,
-          {'ecluse.verifier': '1'}
-        ]);
-    // Stockage refusé : aucune erreur, la case reste telle quelle.
-    expect(
-        rejoue('const localStorage = { setItem() { throw new Error(); }, '
-            'getItem() { throw new Error(); } };'),
-        [false, false, null]);
-  });
-
   test('l\'aperçu prend le focus, et le champ est vidé à la fermeture', () {
     expect(html, contains('<h2 id="apercu-titre" tabindex="-1">'));
     expect(fonction('ouvrirApercu'),

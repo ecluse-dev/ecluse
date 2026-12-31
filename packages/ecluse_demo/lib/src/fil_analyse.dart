@@ -228,8 +228,17 @@ final class OrdreRisque extends Ordre<RiskReport?> {
           riskReference: reference,
           dossier: etat.dossierConsigne);
     }
-    return Apercu.risque(etat.texte!,
-        decision: decision, riskReference: reference, dossier: etat.dossier);
+    // Le dossier du texte est déjà appliqué (P2-1718) : la proposition n'y
+    // vaut plus. Le risque se recalcule sur un dossier neuf, mêmes positions.
+    final neuf = etat.dossierNeuf();
+    final proposition = await Apercu.propose(etat.texte!.texte,
+        dossier: neuf,
+        riskReference: reference,
+        maladiesRares: etat.rares,
+        prenomsInsee: etat.prenoms,
+        etendu: etat.texte!.etendu);
+    return Apercu.risque(proposition,
+        decision: decision, riskReference: reference, dossier: neuf);
   }
 }
 
@@ -309,13 +318,18 @@ final class FilAnalyse {
   /// Exécute [ordre] dans le fil. Les entrées que la bibliothèque a voulu
   /// écrire au journal sont recopiées dans [journal] **avant** que le résultat
   /// (ou le refus) soit rendu : rien ne part vers le LLM sans sa trace.
-  Future<T> demande<T>(Ordre<T> ordre, {JournalAudit? journal}) async {
+  ///
+  /// [retenues] : les entrées sont gardées là au lieu d'être écrites (la
+  /// vérification d'avant envoi, P2-1718) ; [recopie] les écrira à l'envoi.
+  Future<T> demande<T>(Ordre<T> ordre,
+      {JournalAudit? journal, List<AuditEntry>? retenues}) async {
     if (_ferme) throw const DossierFermeException();
     final id = _suivant++;
     final attente = _attentes[id] = Completer<_Reponse>();
     (await _pret.future).send((id, ordre));
     final r = await attente.future;
-    if (journal != null) await _recopie(r.entrees, journal);
+    retenues?.addAll(r.entrees);
+    if (journal != null) await recopie(r.entrees, journal);
     final refus = r.refus;
     if (refus != null) throw refus;
     return r.valeur as T;
@@ -348,7 +362,7 @@ final class FilAnalyse {
     }
   }
 
-  static Future<void> _recopie(
+  static Future<void> recopie(
       List<AuditEntry> entrees, JournalAudit journal) async {
     for (final e in entrees) {
       switch (e.op) {
@@ -379,7 +393,8 @@ final class _Reponse {
 /// État gardé par le fil.
 final class _Etat {
   _Etat(ContexteAnalyse c, this.reference)
-      : dossier = _dossier(c, c.graineTexte),
+      : contexte = c,
+        dossier = _dossier(c, c.graineTexte),
         dossierConsigne = _dossier(c, c.graineConsigne);
 
   static Dossier _dossier(ContexteAnalyse c, int? graine) => Dossier(
@@ -390,6 +405,7 @@ final class _Etat {
       );
 
   final EcluseReference? reference;
+  final ContexteAnalyse contexte;
   final Dossier dossier;
   final Dossier dossierConsigne;
   Proposition? texte;
@@ -407,6 +423,9 @@ final class _Etat {
     _transmises += n.length;
     return n;
   }
+
+  /// Dossier vide, réglé comme celui du texte.
+  Dossier dossierNeuf() => _dossier(contexte, contexte.graineTexte);
 
   RareDiseaseCatalog? get rares {
     final c = reference?.rareDiseases;

@@ -91,10 +91,11 @@ final class EtatDemo {
       };
 }
 
-/// Aperçu proposé : ce qu'Écluse masquerait, avant tout masquage.
+/// Résultat de la vérification : ce qu'Écluse détecte, et ce qui partira.
 final class ApercuPropose {
   const ApercuPropose({
     required this.apercuId,
+    required this.pret,
     required this.proposition,
     required this.consigne,
     required this.expireDansSecondes,
@@ -106,6 +107,9 @@ final class ApercuPropose {
   /// Ce qui serait masqué dans la consigne, qui part elle aussi (P2-1390).
   final VueProposition consigne;
   final int expireDansSecondes;
+
+  /// Texte et consigne masqués : exactement ce qui partira.
+  final EnvoiPret pret;
 }
 
 /// Refus d'une analyse de plus : [RedactService.maxAnalyses] sont en cours.
@@ -552,8 +556,10 @@ final class RedactService {
       analyse.verifie();
       final redacted = await fil.demande(OrdreMasque(text, familles),
           journal: audit?.journal);
-      return await _suite(fil, text, instruction, redacted, llm, familles,
-          finAnalyse: () {
+      final consigne = await fil.demande(
+          OrdreConsigne(instruction, const [], familles),
+          journal: audit?.journal);
+      return await _envoie(fil, text, redacted, consigne, llm, finAnalyse: () {
         _engage(analyse);
         libere();
       });
@@ -569,28 +575,18 @@ final class RedactService {
     }
   }
 
-  /// Masque la consigne dans le même dossier, appelle le LLM et restaure.
+  /// Envoie le texte et la consigne masqués au LLM et restaure la réponse.
   /// [finAnalyse] est appelée avant l'appel au LLM : attendre sa réponse n'est
   /// plus analyser.
-  Future<ProcessResult> _suite(
+  Future<ProcessResult> _envoie(
     FilAnalyse fil,
     String text,
-    String instruction,
     Masque redacted,
-    LlmClient? llm,
-    Set<FamilleEtendue> etendu, {
-    List<AjoutManuel> ajoutsConsigne = const [],
+    Masque consigne,
+    LlmClient? llm, {
     void Function()? finAnalyse,
   }) async {
     final client = llm ?? _llmClient;
-    final consigne = await fil.demande(
-        OrdreConsigne(instruction, ajoutsConsigne, etendu),
-        journal: audit?.journal);
-    // Avec des ajouts, la bibliothèque n'écrit pas d'entrée de masquage.
-    if (ajoutsConsigne.isNotEmpty) {
-      await audit?.journal.enregistrerMasquage(
-          moteur: _moteur(), comptes: AuditChain.countsOf(consigne.entities));
-    }
     finAnalyse?.call();
     final maskedText = redacted.maskedText;
     final maskedInstruction = consigne.maskedText;
@@ -624,8 +620,10 @@ final class RedactService {
     );
   }
 
-  /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans rien
-  /// masquer ni appeler le LLM, et garde le fil pour le second temps.
+  /// Première étape, « Vérifier ce qui part » (P2-1718) : masque pour de bon
+  /// le texte et la consigne, sans appeler le LLM, et garde le résultat pour la
+  /// seconde étape. [ajouts] et [ajoutsConsigne] sont les mots masqués en plus
+  /// par l'utilisateur : en ajouter un refait toute la vérification.
   ///
   /// La consigne part avec le texte : ses détections sont proposées aussi
   /// (P2-1390), dans un dossier à part. Quand elle reprend un mot détecté dans
@@ -639,8 +637,11 @@ final class RedactService {
     Set<FamilleEtendue> etendu = const {},
     String? annulationId,
     PatronymesConnus? connus,
+    List<AjoutManuel> ajouts = const [],
+    List<AjoutManuel> ajoutsConsigne = const [],
   }) async {
     await _refuseNul(text, instruction);
+    final familles = Set<FamilleEtendue>.unmodifiable(etendu);
     final libere = await _place();
     final analyse = _suit(annulationId);
     FilAnalyse? fil;
@@ -648,12 +649,33 @@ final class RedactService {
       fil = analyse.fil =
           await _ouvreFil(datesDeduites: datesDeduites, connus: connus);
       analyse.verifie();
-      final (proposition, consigne) = await fil.demande(OrdrePropose(
-          text, instruction, Set<FamilleEtendue>.unmodifiable(etendu)));
+      final (proposition, consigne) =
+          await fil.demande(OrdrePropose(text, instruction, familles));
       analyse.verifie();
-      final id = apercus.ajoute(proposition, fil, consigne: consigne);
+      // Le texte d'abord, puis la consigne dans le même dossier : masquer la
+      // consigne avant rendrait la proposition périmée.
+      final entrees = <AuditEntry>[];
+      final masque = await fil.demande(
+          OrdreApplique(
+              DecisionApercu(ajouts: ajoutsSansRemplacer(ajouts, proposition)),
+              text),
+          retenues: entrees);
+      // Les comptes sont ceux des entités réellement masquées.
+      final ajoutees = ajoutsSansRemplacer(ajoutsConsigne, consigne);
+      final masqueConsigne = await fil.demande(
+          OrdreConsigne(instruction, ajoutees, familles),
+          retenues: entrees);
+      analyse.verifie();
+      final pret = EnvoiPret(
+          masque: masque,
+          masqueConsigne: masqueConsigne,
+          entrees: entrees,
+          consigneAvecAjouts: ajoutees.isNotEmpty);
+      final id =
+          apercus.ajoute(proposition, fil, consigne: consigne, pret: pret);
       return ApercuPropose(
         apercuId: id,
+        pret: pret,
         proposition: proposition,
         consigne: consigne,
         expireDansSecondes: apercus.duree.inSeconds,
@@ -729,13 +751,13 @@ final class RedactService {
       DecisionApercu(
           refusees: d.refusees, ajouts: ajoutsSansRemplacer(d.ajouts, p));
 
-  /// Second temps : masque selon [decision], appelle le LLM, restaure.
+  /// Seconde étape, « Ouvrir la porte vers l'IA » : envoie ce que la
+  /// vérification a masqué et montré, sans rien remasquer, puis restaure.
   ///
   /// Usage unique : l'aperçu est retiré du magasin dès l'entrée, et son
-  /// dossier fermé à la fin, **y compris en cas de refus** (texte modifié,
-  /// décision invalide) : jamais d'application partielle, on refait l'aperçu.
-  /// Ordre imposé par `Apercu.applique` : texte, puis consigne dans le même
-  /// dossier (masquer la consigne avant rendrait la proposition périmée).
+  /// dossier fermé à la fin, **y compris en cas de refus** (texte ou consigne
+  /// modifiés, [decision] non vide) : on refait la vérification. Un mot à
+  /// masquer en plus se donne à [propose], jamais ici.
   Future<ProcessResult> processApercu(
     String apercuId,
     DecisionApercu decision, {
@@ -755,26 +777,36 @@ final class RedactService {
     try {
       await _refuseNul(text, instruction);
       _verifieDecision(e.proposition, decision);
-      // Les positions des ajouts ne valent que pour la consigne montrée.
-      if (ajoutsConsigne.isNotEmpty && instruction != e.consigne.texte) {
+      // Ni retrait ni ajout ici : le résultat gardé ne se remasque pas, et une
+      // demande ignorée ferait croire qu'elle a été suivie.
+      if (decision.refusees.isNotEmpty) {
         throw const ApercuException(
-            'la consigne diffère de celle de l\'aperçu : refaire l\'aperçu');
+            'un masquage ne se retire pas : refaire l\'aperçu');
       }
-      // Avec `journal:`, un refus laisse une entrée `apercu_refus` (type et
-      // compte, jamais la valeur) écrite avant le masquage (P2-679) : une
-      // valeur laissée en clair par l'utilisateur ne doit pas manquer au
-      // dossier de preuve.
-      final redacted = await fil.demande(
-          OrdreApplique(_completee(decision, e.proposition), text),
-          journal: audit?.journal);
-      // Écrit après le masquage réussi (le journal de `Apercu.applique` ne
-      // porte que les refus) : les comptes sont ceux des entités réellement
-      // masquées.
-      await audit?.journal.enregistrerMasquage(
-          moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
-      return await _suite(
-          fil, text, instruction, redacted, llm, e.proposition.etendu,
-          ajoutsConsigne: ajoutsSansRemplacer(ajoutsConsigne, e.consigne),
+      if (decision.ajouts.isNotEmpty || ajoutsConsigne.isNotEmpty) {
+        throw const ApercuException(
+            'un mot à masquer se vérifie avant l\'envoi : refaire l\'aperçu');
+      }
+      if (text != e.proposition.texte || instruction != e.consigne.texte) {
+        throw const ApercuException(
+            'le texte ou la consigne diffèrent de ceux de l\'aperçu : '
+            'refaire l\'aperçu');
+      }
+      final journal = audit?.journal;
+      if (journal != null) {
+        // Écrit ici : la bibliothèque n'écrit pas d'entrée de masquage pour
+        // une proposition appliquée.
+        await journal.enregistrerMasquage(
+            moteur: _moteur(),
+            comptes: AuditChain.countsOf(e.pret.masque.entities));
+        await FilAnalyse.recopie(e.pret.entrees, journal);
+        if (e.pret.consigneAvecAjouts) {
+          await journal.enregistrerMasquage(
+              moteur: _moteur(),
+              comptes: AuditChain.countsOf(e.pret.masqueConsigne.entities));
+        }
+      }
+      return await _envoie(fil, text, e.pret.masque, e.pret.masqueConsigne, llm,
           finAnalyse: () => _engage(analyse));
     } catch (_) {
       if (analyse.annulee) await _annulee();

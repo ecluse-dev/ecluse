@@ -102,19 +102,21 @@ void main() {
     });
   }
 
-  test('envoi d\'un aperçu annulé : ni appel au LLM ni dossier', () async {
-    final apercu = await lu(
-        await post('api/apercu', {'text': _long, 'instruction': 'Résume.'}));
-    final dossier =
-        service.apercus.consulte(apercu['apercuId']! as String)!.dossier;
-    final reponse =
-        post('api/process', {...demande(), 'apercuId': apercu['apercuId']!});
-    await attendsAnnulable();
-    await post('api/annuler', {'id': _id});
-    expect((await lu(await reponse))['error'], contains('Analyse annulée'));
-    expect(llm.appels, 0);
-    expect(dossier.estFerme, isTrue);
-    expect(operations().last, 'ingest_refused');
+  test('envoi d\'un aperçu : plus rien à analyser, pas annulable', () async {
+    final apercu = await lu(await post('api/apercu',
+        {'text': 'Mme Claire Martin.', 'instruction': 'Résume.'}));
+    llm.retenue = Completer<void>();
+    final reponse = post('api/process', {
+      ...demande('Mme Claire Martin.'),
+      'apercuId': apercu['apercuId']!,
+    });
+    while (llm.appels == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(await annulable(), isFalse);
+    llm.retenue!.complete();
+    expect((await lu(await reponse))['restoredText'], 'Mme Claire Martin.');
+    expect(operations(), isNot(contains('ingest_refused')));
   });
 
   test('envoi commencé : plus annulable, et la réponse arrive', () async {
