@@ -70,4 +70,34 @@ void main() {
       expect(r.maskedText, texte);
     }
   });
+
+  test('sonde de #2389 : étiquette de rôle, verbe, qualificatif, service',
+      () async {
+    for (final texte in [
+      for (final role in const [
+        'Médecin traitant',
+        'Médecin coordonnateur',
+        'Cadre de santé',
+        'Chef de pôle',
+      ]) ...[
+        'Centre hospitalier $role',
+        'Pavillon $role',
+      ],
+      'Le Pavillon Reste ouvert.',
+      'Le Pavillon Sera repeint.',
+      'L’Institut Propose une formation.',
+      'Le pavillon Ouvre à huit heures.',
+      'Le Centre hospitalier Annonce la date.',
+      for (final mot in const [
+        'Gauche', 'Droit', 'Annexe', 'Calme', 'Admissions', //
+        'Maternité', 'Chirurgie', 'Médecine', 'Toussaint',
+      ])
+        'Le Pavillon $mot est fermé.',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(
+          r.entities.where((e) => e.type == EntityType.etablissement), isEmpty,
+          reason: texte);
+    }
+  });
 }

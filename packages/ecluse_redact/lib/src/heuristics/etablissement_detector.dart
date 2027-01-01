@@ -405,6 +405,13 @@ final class EtablissementDetector implements EntityDetector {
     'septembre', 'octobre', 'novembre', 'decembre',
     'temoin', 'ferme', 'intercommunal', 'retour', 'chambre', 'renove',
     'renovee',
+    // Début d'une étiquette de rôle, verbe, qualificatif de place, service ou
+    // fête (sonde de #2389) : « Pavillon Médecin traitant », « Le Pavillon
+    // Reste ouvert ».
+    'medecin', 'cadre', 'chef', //
+    'reste', 'sera', 'propose', 'annonce', 'ouvre', //
+    'gauche', 'droit', 'annexe', 'calme', //
+    'admissions', 'maternite', 'chirurgie', 'medecine', 'toussaint',
   };
 
   /// Têtes (formes normalisées) qui situent ou décrivent le lieu sans le
