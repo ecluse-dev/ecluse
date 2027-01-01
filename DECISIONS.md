@@ -3927,3 +3927,7 @@ restent révisables par le mainteneur.
     3. **Mesures sur les cinq ensemble** : suite entière de `ecluse_redact` verte (15 248 tests, 2 ignorés) ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : seules les étiquettes « DDN » et « RPPS » redeviennent lisibles, aucun nom, 0 restauration fausse ; témoin 0 / 480 ; indicateur : 16 mots masqués à tort sur 6 570, inchangé, et 18 mots de noms en clair sur 467, contre 19 ; garde de couverture, 33 documents moins masqués sur 501 470, lus un par un : seules les trois lettres « DDN » y redeviennent lisibles.
     4. **Mesures** : P2-1730 (RPPS et ADELI, rien d’urgent), P2-1731 (heures : déjà traité en P2-1631, aucune fiche tant que l’option reste éteinte). **P2-1690** : nouveau déroulé de dix minutes ; ce qu’il retire est repris en P2-1760.
     5. **Renvoyées** : P2-1732 (#2410), « A : Douche » d’une transmission masqué ; P2-1417 (#2419), sonde bloquante ; P2-1708 (#2395), peut-être sans objet depuis P2-1692.
+
+403. **1er janvier, 6 h 46 (décision du pilote, révisable par le mainteneur).** Deux mesures de la démo, sept fiches. Sans code.
+    1. **P2-1741** : 55 paires de gestes simultanés sur la page, aucune différence entre ce qui est montré et ce que l’IA reçoit ; trois défauts d’affichage (fiche P2-1761). **P2-1700** : onze textes de la page sur 129 gardent un mot de métier ou une faute (fiche P2-1762).
+    2. **Files** des agents B et D complétées : P2-1763 à P2-1767.
