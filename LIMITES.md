@@ -7853,3 +7853,10 @@ autour d'un nom.
 deux lignes suivantes sont « Objet : » et « Date : » / « Envoyé : ». **Restent en clair** : toute autre disposition, un
 patronyme homonyme d'un mot courant, d'une commune ou d'un mot de la liste fermée, un nom tout en capitales.
 **Masqué à tort** : un mot rare hors de cette liste dans la même disposition.
+
+## Signature en minuscules sous « merci » (P2-1779)
+
+Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au plus une ligne ensuite), sont masqués
+quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
+deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
+(« superbe boulot » : 1 sur 60 suites essayées).

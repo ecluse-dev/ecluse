@@ -1843,7 +1843,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1776 | mesure | Formulaire à deux colonnes « Nom;Zelgof » : ce qui reste en clair | - | fusionnée |
 | P2-1777 | mesure | Numéros RPPS, ADELI et FINESS : variantes d’écriture | - | fusionnée |
 | P2-1778 | code | Adresse : « 12b rue », lettre minuscule derrière le numéro | P2-1752 | fusionnée |
-| P2-1779 | code | Signature en minuscules dans un message qui a une majuscule | - | à faire |
+| P2-1779 | code | Signature en minuscules dans un message qui a une majuscule | - | PR ouverte |
 | P2-1780 | spec | « J. Nom » en tête de ligne ou derrière « envers » | - | fusionnée |
 | P2-1781 | mesure | Huitième corpus à l’aveugle : transmissions de nuit et messages entre collègues | - | fusionnée |
 | P2-1782 | mesure | Dossier : un mot ordinaire appris à tort, combien de temps et où | - | fusionnée |
