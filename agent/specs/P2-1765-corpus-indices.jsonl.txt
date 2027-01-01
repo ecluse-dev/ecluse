@@ -1,0 +1,40 @@
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Brilirc}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Druvarc}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Guevaval}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Britredon}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Quortrezat}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Vaudunec}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Talmoval}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Guetreval}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Quorvaval}}"}
+{"forme": "vve", "texte": "Chambre | Occupant\n4 | Vve {{Quorvaf}}"}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Kermolin}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Quortrenec}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Guetref}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Drulidon}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Zelmorc}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Druneux}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Kernef}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Quorduval}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Kertreux}} avant vendredi."}
+{"forme": "fratrie", "texte": "Point sur la fratrie {{Zeltrezat}} avant vendredi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Faldunec}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Mornelin}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Quorvalin}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Guetrezat}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Guerozat}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Vaurodon}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Britrezat}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Vautrenec}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Faltrezat}} mardi."}
+{"forme": "chez_les", "texte": "Visite prévue chez les {{Falmorc}} mardi."}
+{"forme": "temoin", "texte": "Chez les Aînés, atelier mardi."}
+{"forme": "temoin", "texte": "Chez les Petits, la sieste est à 13h."}
+{"forme": "temoin", "texte": "Fratrie Placée depuis mars."}
+{"forme": "temoin", "texte": "Chez les Moyens : peinture."}
+{"forme": "temoin", "texte": "Chez les Résidents, la toux circule."}
+{"forme": "temoin", "texte": "La fratrie Accueillie hier va bien."}
+{"forme": "temoin", "texte": "Commande chez les Compagnons du devoir."}
+{"forme": "temoin", "texte": "Chez les Bénévoles, réunion."}
+{"forme": "temoin", "texte": "Chez les Grands : sortie."}
+{"forme": "temoin", "texte": "Chez les Familles, le retour est bon."}

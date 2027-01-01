@@ -1892,9 +1892,46 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1755 : derrière une étiquette déjà lue, une valeur groupée par trois
+  /// n'était lue qu'à son premier groupe (« Matricule : [IDENTIFIANT] 241
+  /// 535 ») ou pas du tout (« IPP : 806 337 608 »), et « Numéro de salarié »
+  /// exigeait un deux-points. Le groupe 1 est la valeur entière.
+  static final RegExp _groupeParTrois = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:IPP|IEP|matricule|(?:numéro|num\\.?|n[°º]|no\\.?)'
+    '$_h*(?:(?:de$_h+|d[\'’]$_h*))?(?:allocataire|(salarié(?:e)?)))'
+    '(?![A-Za-zÀ-ÿ])$_h*(?:[:=\\u001F]$_h*)?'
+    '([0-9]{3}(?:[ \\u00A0\\u202F][0-9]{3}){1,3}(?![0-9A-Za-z]|[.,/][0-9])'
+    '|[A-Za-z0-9][A-Za-z0-9/._-]{2,24})',
+    caseSensitive: false,
+  );
+
+  static List<DetectedEntity> _groupesParTrois(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _groupeParTrois.allMatches(text)) {
+      final valeur = match.group(2)!.replaceFirst(RegExp(r'[./_-]+$'), '');
+      // D'un seul tenant, seul « salarié » n'était pas déjà lu sans « : ».
+      if (match.group(1) == null &&
+          !valeur.contains(RegExp('[ \u00A0\u202F]'))) {
+        continue;
+      }
+      if (!_ressembleAUnIdentifiant(valeur) || _formeDeDate.hasMatch(valeur)) {
+        continue;
+      }
+      final debut = match.end - match.group(2)!.length;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        confidence: 0.7,
+      ));
+    }
+    return trouves;
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
-    final trouves = <DetectedEntity>[];
+    final trouves = <DetectedEntity>[..._groupesParTrois(text)];
     for (final match in _etiquette.allMatches(text)) {
       var valeur = match.group(1)!;
       // Ponctuation de fin de phrase : jamais dans l'identifiant.
