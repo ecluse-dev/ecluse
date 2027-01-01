@@ -1792,7 +1792,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1725 | code | « Bonjour Zelgof, » en tête de texte (mesure P2-1716) | - | fusionnée |
 | P2-1726 | code | « Zelgof née Tulvec », « ép. », « veuve » : masquer le mot qui précède (mesure P2-1715) | - | fusionnée |
 | P2-1727 | code | Mot à capitale suivi d’un âge ou d’une chambre : « Zelgof, 82 ans », « Zelgof (ch. 12) » (mesure P2-1717) | - | abandonnée (décision 401) |
-| P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | à faire |
+| P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | fusionnée |
 | P2-1729 | mesure | Longs textes : quelles fonctions prennent le temps (profil) | - | fusionnée |
 | P2-1730 | mesure | RPPS et ADELI : variantes d’écriture | - | fusionnée |
 | P2-1731 | mesure | Heures (masquage étendu) : d’où viennent les faux positifs | - | fusionnée |
@@ -1819,7 +1819,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1752 | code | Adresse et établissement : s’arrêter devant une civilité (mesure P2-1736) | - | à faire |
 | P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | abandonnée (décision 404) |
 | P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | fusionnée |
-| P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | à faire |
+| P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | fusionnée |
 | P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | à faire |
 | P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
@@ -1835,6 +1835,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | à faire |
 | P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | à faire |
+| P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | à faire |
+| P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10288,3 +10290,11 @@ Agent B. Mesure P2-1747 : « mme X » est repris dans le même texte, jamais dan
 ### P2-1770 (décision 404)
 
 Agent F. Profil P2-1729 : `_normalise` de `tableau_csv.dart` prend 18 % du temps sur un tableau. Comparer le code du caractère. **Fini quand** : au moins 10 % de temps processeur en moins sur le tableau de 64 000 caractères, passes alternées ; garde à 0 moins et 0 plus masqué ; aucune sortie changée. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1771 (décision 405)
+
+Agent E. Sonde de #2433. En clair : « IPP n° 806 337 608 », « IPP - 806 337 608 », « IPP⏎806 337 608 », deux espaces entre les groupes, la même valeur dans une colonne « IPP » ; masqué à moitié : « Matricule n° 482 133 771 ». Un montant (« 100 000 euros », « € », « UI ») ou une période (« 2026-2027 ») reste lisible. **Fini quand** : ces sept formes à 0 en clair sur 200 chacune ; 0 montant masqué sur 12 ; rien d’avalé sur la ligne suivante. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1772 (décision 405)
+
+Agent C. Sonde de #2416, tout ce qui suit part en clair derrière : une rangée à case « voir dossier », « aucune », « idem » ou « XX/XX/XXXX » dont la dernière case est vide ; trois intertitres ; un intertitre daté ou de plus de 40 caractères. Et « 04/07/1948 ° » ou « (1) » reste lisible. **Fini quand** : 0 date en clair sur 200 par forme, ou refus avec un motif ; les témoins de P2-1728 pas plus masqués. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
