@@ -1653,6 +1653,12 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
 - **Un zéro de tête perdu, hors d'une colonne reconnue.** « 612345678 » est masqué sous un en-tête de
   téléphone, huit chiffres à clé juste sous un en-tête FINESS (P2-818). Sous un autre en-tête, ou
   sans en-tête, la valeur peut partir en clair.
+- **Colonnes « Occupant » et « Qui »** (P2-1720). Un nom seul ou « J. Nom » y est masqué ; « Qui » n'est lu
+  que dans un tableau qui a une colonne « Chambre » ou « Lit ». La case masquée n'est ni reprise ailleurs dans le
+  texte ni apprise par le dossier. **Masqués à tort** : un mot ordinaire absent des listes (« Plomberie »,
+  « Départ », « Volet ») ou un service (« Oncologie »). Sur 40 mots d'usage non prévus par ces listes, 160 cases
+  sur 320 sont masquées. **Restent en clair**, comme avant : un patronyme homonyme d'une commune, d'un mot courant
+  ou d'un état de chambre, et un patronyme de cinq lettres au plus écrit en capitales.
 - **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
   `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
 - **En-têtes abrégés ou coupés entre guillemets** (P2-1296). « NOM_PAT », « PRE_PAT », « NOMPAT »,
