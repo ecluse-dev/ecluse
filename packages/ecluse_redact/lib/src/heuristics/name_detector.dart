@@ -143,9 +143,20 @@ final class NameDetector implements EntityDetector {
   /// l'appelant a déjà établi par une mention certaine. Un mot courant égal à
   /// un de ces patronymes (« Petit déjeuner » avec un patient nommé Petit) est
   /// masqué : sur-masquage assumé, voir `LIMITES.md` § 5.4.
-  const NameDetector({this.knownSurnames = const {}});
+  const NameDetector({this.knownSurnames = const {}}) : _sansVveFratrie = false;
+
+  const NameDetector._(this.knownSurnames, this._sansVveFratrie);
 
   final Set<String> knownSurnames;
+
+  /// Vrai pour la lecture sans la règle « Vve » et « fratrie » : un champ, pas
+  /// une variable modifiable, pour que la mémoire des lectures ne confonde pas
+  /// les deux (P2-1081).
+  final bool _sansVveFratrie;
+
+  /// Un détecteur de relecture, qui lit avec les mêmes règles que celui-ci.
+  NameDetector _relecteur(Set<String> patronymes) =>
+      NameDetector._(patronymes, _sansVveFratrie);
 
   @override
   EntityType get type => EntityType.nom;
@@ -5239,9 +5250,6 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  /// Vrai le temps de la lecture sans la règle « Vve » et « fratrie ».
-  static bool _sansVveFratrie = false;
-
   /// « Vve » et « fratrie » ne font qu'ajouter (sonde de #2480) : le texte est
   /// lu sans la règle, et ces entités-là sont gardées telles quelles. La
   /// lecture avec la règle n'apporte que ce qu'elles ne couvrent pas : réservés
@@ -5250,13 +5258,7 @@ final class NameDetector implements EntityDetector {
   List<DetectedEntity> _lisNoms(String text) {
     final avec = _lisNomsEntiers(text);
     if (!_cueVveFratrie.hasMatch(text)) return avec;
-    final List<DetectedEntity> sans;
-    _sansVveFratrie = true;
-    try {
-      sans = _lisNomsEntiers(text);
-    } finally {
-      _sansVveFratrie = false;
-    }
+    final sans = NameDetector._(knownSurnames, true)._lisNomsEntiers(text);
     final ajouts = <DetectedEntity>[];
     for (final e in avec) {
       var curseur = e.start;
@@ -5489,8 +5491,7 @@ final class NameDetector implements EntityDetector {
       return lus;
     }
     // Les patronymes connus du dossier doivent être relus sous la même forme.
-    final relu = NameDetector(
-        knownSurnames: {for (final nom in knownSurnames) _sansOe(nom)});
+    final relu = _relecteur({for (final nom in knownSurnames) _sansOe(nom)});
     return _ajouteRelusOe(text, lus, relu._detectSansOe(_sansOe(text)));
   }
 
@@ -7185,8 +7186,8 @@ final class NameDetector implements EntityDetector {
     if (nouveaux.isEmpty) return avec;
     // Un patronyme lu derrière une initiale vaut aussi pour ses autres mentions
     // du même texte : seconde lecture, unie à la première.
-    final relu = NameDetector(knownSurnames: {...knownSurnames, ...nouveaux})
-        ._detectReunion(text);
+    final relu =
+        _relecteur({...knownSurnames, ...nouveaux})._detectReunion(text);
     return _unit(text, avec, relu);
   }
 
@@ -8624,8 +8625,7 @@ final class NameDetector implements EntityDetector {
         return _patronymeDerriereLibelle(
             text, _prolongeParticulesCapitales(text, _detectLecture(text)));
       }
-      final principale =
-          NameDetector(knownSurnames: etats.tete)._detectLecture(text);
+      final principale = _relecteur(etats.tete)._detectLecture(text);
       final avant = Interrupteurs.regleParticule;
       List<DetectedEntity> plancher;
       // Les voisins relisent les noms avec la règle : leurs empans ne valent pas
@@ -8635,8 +8635,7 @@ final class NameDetector implements EntityDetector {
       _empansVoisinsTexte = null;
       try {
         Interrupteurs.regleParticule = false;
-        plancher =
-            NameDetector(knownSurnames: etats.plancher)._detectLecture(text);
+        plancher = _relecteur(etats.plancher)._detectLecture(text);
       } finally {
         Interrupteurs.regleParticule = avant;
       }
