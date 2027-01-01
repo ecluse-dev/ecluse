@@ -1888,7 +1888,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1821 | code | Page de la démo : le numéro d’une personne ne change plus quand on masque un mot | - | à faire |
 | P2-1822 | code | Page de la démo : citer la profession dans les « Indices restés visibles » | - | à faire |
 | P2-1823 | mesure | Page de la démo : chaque refus dit-il quoi faire ? | - | à faire |
-| P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | à faire |
+| P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | PR ouverte |
 | P2-1825 | code | Word et LibreOffice : les encadrés que le refus ne voit pas | - | à faire |
 | P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | à faire |
 | P2-1827 | code | La liste des personnes du service ignore les accents | - | à faire |
