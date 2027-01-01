@@ -233,7 +233,8 @@ final class EmailDetector implements EntityDetector {
   static final RegExp _civiliteAvant = RegExp(
     r'(?<![\p{L}\p{M}])(?:[Mm]{1,2}\.|[Mm][Rr]\.?|[Mm][Mm][Ee][Ss]?\.?|[Mm][Ll][Ll][Ee]\.?|'
     r'[Mm]adame|MADAME|[Mm]onsieur|MONSIEUR|[Mm]ademoiselle|MADEMOISELLE)'
-    r"(?:[ \t\u00A0\u202F]+[\p{L}\p{M}'’-]+){0,3}[ \t\u00A0\u202F]+$",
+    r"(?:[ \t\u00A0\u202F]+[\p{L}\p{M}'’-]+){0,3}[ \t\u00A0\u202F]+"
+    r"(?:\p{L}{1,3}['’])?$",
     unicode: true,
   );
 

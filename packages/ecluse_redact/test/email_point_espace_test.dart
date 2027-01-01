@@ -63,6 +63,7 @@ void main() {
       'Mme Marie Rose',
       'M. Jean',
       'Madame Zyhra',
+      'madame d’Aubrac',
     ]) {
       for (final (blanc, locale) in [
         (' . ', 'contact'),
