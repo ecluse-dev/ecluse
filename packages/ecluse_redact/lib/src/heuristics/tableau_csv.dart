@@ -2245,6 +2245,16 @@ List<CelluleNom> _enTetesRecolles(String text, List<CelluleNom> lignes) {
         break;
       }
       if (ouverte(ligne.start, fin, sep)) continue;
+      // Seulement devant une rangée de même largeur : sur une vue aux lignes
+      // recollées, l'en-tête suivi de la première rangée faisait refuser un
+      // tableau cohérent.
+      int largeur(int debut, int fin) =>
+          _cellules(text, debut, fin, sep, seulsLitteraux: true)?.length ?? 0;
+      if (j + 1 >= lignes.length ||
+          largeur(lignes[j + 1].start, lignes[j + 1].end) !=
+              largeur(ligne.start, fin)) {
+        break;
+      }
       ligne = (start: ligne.start, end: fin);
       suivante = j + 1;
       break;
