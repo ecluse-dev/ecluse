@@ -1860,7 +1860,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
 | P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | à faire |
 | P2-1795 | mesure | Huitième corpus avec la liste des personnes du service | - | PR ouverte |
-| P2-1796 | spec | Transmissions : le nom en tête de phrase suivi d’un état de soin | P2-1795 | à faire |
+| P2-1796 | spec | Transmissions : le nom en tête de phrase suivi d’un état de soin | P2-1795 | PR ouverte |
 | P2-1797 | code | Nom interpellé : « Durand, tu peux venir ? » | - | à faire |
 | P2-1798 | code | « Matricule » et « Nom » derrière « ; » ou « \| », une ligne par étiquette | - | PR ouverte |
 | P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | fusionnée |
