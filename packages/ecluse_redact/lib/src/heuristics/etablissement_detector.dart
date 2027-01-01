@@ -4,6 +4,7 @@ import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'vocabulaire_courant.dart';
 
@@ -388,7 +389,7 @@ final class EtablissementDetector implements EntityDetector {
     r'(?![\wÀ-ÿ])'
     r'(?![ \u00A0\u202F]+[A-ZÀ-ÖØ-ÞŒ])'
     // Une étiquette : « Effectif : 12 », « Capacité 20 », « Tél. ».
-    r'(?![ \u00A0\u202F]*(?::|\t|\d{1,4}(?!\d)))',
+    r'(?![ \u00A0\u202F]*(?::|=|\t|n[°º]|\d{1,4}(?!\d)))',
   );
 
   /// Têtes (formes normalisées) qui ne nomment pas : étiquettes, mois,
@@ -398,6 +399,15 @@ final class EtablissementDetector implements EntityDetector {
     'juin', 'juillet', 'aout', 'nord', 'sud', 'est', 'ouest', 'central',
     'national', 'francais', 'superieur', 'thermal', 'parking', 'accueil',
     'secretariat', 'intercommunal', 'retour',
+    // Sonde de #2469 : étiquettes avalées avec le type.
+    'nom', 'prenom', 'patient', 'agent', 'medecin', 'tuteur', 'occupant',
+    'remarques', 'evaluation', 'compte', 'bilan',
+    // Politesse, adverbes, mots d'usage et services.
+    'merci', 'cordialement', 'bonjour', 'propose', 'attention', 'depuis',
+    'avant', 'pendant', 'selon', 'toutefois', 'voisin', 'demande',
+    'mutualiste', 'maternite', 'radiologie', 'pediatrie', 'admissions',
+    'imagerie', 'reanimation', 'medico-educatif', 'medico-professionnel',
+    'medico',
   };
 
   static final RegExp _adjectifDInstitut =
@@ -410,6 +420,7 @@ final class EtablissementDetector implements EntityDetector {
       final tete = match.group(1)!;
       final cle = _normalise(tete);
       if (_pasUnNomApresInstitut.contains(cle) ||
+          PrenomInseeDetector.etiquettesDeDonnee.contains(tete.toLowerCase()) ||
           _adjectifDInstitut.hasMatch(cle) ||
           _etiquettesDeFormulaire.contains(cle) ||
           _civilites.contains(cle) ||

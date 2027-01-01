@@ -59,4 +59,29 @@ void main() {
           reason: texte);
     }
   });
+
+  test('sonde de #2469 : étiquettes et mots d’usage lisibles', () async {
+    const mots = [
+      'Merci', 'Cordialement', 'Bonjour', 'Propose', 'Attention', 'Depuis', //
+      'Avant', 'Pendant', 'Selon', 'Toutefois', 'Voisin', 'Demandé',
+      'Mutualiste', 'Maternité', 'Radiologie', 'Pédiatrie', 'Admissions',
+      'Imagerie', 'Réanimation', 'Médico-Éducatif', 'Médico-Professionnel',
+    ];
+    const etiquettes = [
+      'Nom⏎Zorvor Nevranz', 'Prénom⏎Julie Morvaux', 'Nom = Zorvor', //
+      'Nom n° 8004512', 'Patient⏎Julie Morvaux', 'Agent⏎Julie Morvaux',
+      'Médecin⏎Julie Morvaux', 'Tuteur⏎Julie Morvaux',
+      'Occupant⏎Julie Morvaux', 'Remarques⏎Julie Morvaux',
+      'Évaluation⏎Julie Morvaux', 'Compte⏎Julie Morvaux',
+      'Bilan⏎Julie Morvaux',
+    ];
+    for (final type in ['Institut', 'FJT', 'Centre hospitalier']) {
+      for (final suite in [...mots, ...etiquettes]) {
+        final texte = '$type $suite'.replaceAll('⏎', '\n');
+        final r = await Ecluse.redact(texte);
+        expect(r.maskedText, startsWith(type), reason: texte);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      }
+    }
+  });
 }
