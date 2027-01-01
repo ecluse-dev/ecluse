@@ -1633,11 +1633,15 @@ final class IdentifiantDetector implements EntityDetector {
   /// séparé d'un blanc part avec le numéro (« CS 2026 1187 »), sauf une date ou
   /// un montant.
   static final RegExp _valeurDeJustice = RegExp(
+    // « CONTRAT DE SÉJOUR DU 12/03/2026 » : « DU » n'est pas un préfixe.
+    '(?!(?:DU|DE|AU|LE|LA|EN|ET|OU)(?![A-Za-z]))'
     '(?:[A-Z]{1,8}$_h?|[A-Za-z]{1,8}[\\-./_]|(?:rc|cs|ei)$_h)?'
     '[0-9]+(?:$_h?/$_h?[0-9]+'
     '|[\\-._](?:[A-Z0-9]{1,12}(?![a-zà-ÿ])|[a-z](?![A-Za-zÀ-ÿ]))'
     '|$_h(?!$_pasUnGroupe)[0-9]{3,6}(?![0-9A-Za-z]|[.,/][0-9]|$_h?€))*',
   );
+
+  static final RegExp _lettresDeTete = RegExp(r'^[A-Za-z]+[^0-9]*');
 
   static final RegExp _dateEntiere = RegExp(
     r'^(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2})$',
@@ -1653,7 +1657,8 @@ final class IdentifiantDetector implements EntityDetector {
       final valeur = lu.group(0)!;
       if (_chiffres.allMatches(valeur).length < 3 ||
           _annee.hasMatch(valeur) ||
-          _dateEntiere.hasMatch(valeur)) {
+          // La date se juge sans ses lettres de tête (« LE12/03/2026 »).
+          _dateEntiere.hasMatch(valeur.replaceFirst(_lettresDeTete, ''))) {
         continue;
       }
       trouves.add(DetectedEntity(

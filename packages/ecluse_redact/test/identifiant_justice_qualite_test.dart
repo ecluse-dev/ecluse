@@ -133,6 +133,8 @@ void main() {
       'contrat de séjour de 24 mois',
       'référence du dossier page 245',
       'contrat de séjour numéro du 12/03/2026',
+      'CONTRAT DE SÉJOUR DU 12/03/2026',
+      'RÉFÉRENCE DU DOSSIER DU 12/03/2026',
     ]) {
       expect((await Ecluse.redact(texte)).maskedText, texte, reason: texte);
     }
