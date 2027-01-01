@@ -604,6 +604,21 @@ final class NameDetector implements EntityDetector {
     'PMI', 'PPE', 'GAP', 'OPP', 'JAF', //
   };
 
+  /// Petits mots et étiquettes suivies de leur valeur (pilote sur #2480),
+  /// sans accent. Les particules n'y sont pas : « Vve Le Gall ».
+  static const Set<String> _motsEtEtiquettesApresVveFratrie = {
+    'rien', 'non', 'a', 'qui', 'dont', 'mais', 'car', 'pour', 'avant',
+    'chacun', 'tous', 'leur', 'selon', 'debut', 'bonne', 'autorite', //
+    'mail', 'mob', 'fax', 'ipp', 'ins', 'ville', 'lieu', 'accueil', 'mesure',
+    'bilan', 'orientation', //
+  };
+
+  /// Seuls, une civilité ou une abréviation ne nomment personne.
+  static const Set<String> _abreviationsApresVveFratrie = {
+    'mr', 'mme', 'mlle', 'dr', 'pr', 'me', 'st', 'ste', 'bd', 'av', 'ref', //
+    'cie',
+  };
+
   static final RegExp _voyelleDeSigle = RegExp('[AEIOUYÀÂÉÈÊËÎÏÔÙÛ]');
 
   /// [mot], derrière « Vve » ou « fratrie », est-il un mot d'usage, une réponse
@@ -620,7 +635,9 @@ final class NameDetector implements EntityDetector {
     }
     final cle = normName(mot).toLowerCase();
     if (_particulesCapitales.contains(cle.toUpperCase())) return false;
-    return _reponsesApresVveFratrie.contains(cle) || estMotCourant(cle);
+    return _reponsesApresVveFratrie.contains(cle) ||
+        _motsEtEtiquettesApresVveFratrie.contains(cle) ||
+        estMotCourant(cle);
   }
 
   /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
@@ -10477,6 +10494,16 @@ final class NameDetector implements EntityDetector {
               _motSansNomApresVveFratrie(mots.last))) {
         name = name.substring(0, name.length - mots.last.length).trimRight();
         mots = mots.sublist(0, mots.length - 1);
+      }
+      // « Fratrie La mère », « Vve M. » : un article, une initiale ou une
+      // abréviation seuls. « Le Gall » compte deux mots et reste lu.
+      if (mots.length == 1) {
+        final seul = normName(mots.first).toLowerCase().replaceAll('.', '');
+        if (seul.length < 2 ||
+            _abreviationsApresVveFratrie.contains(seul) ||
+            _particulesCapitales.contains(seul.toUpperCase())) {
+          continue;
+        }
       }
       final end = start + name.length;
       if (claimed.overlaps(start, end)) continue;

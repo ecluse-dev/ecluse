@@ -170,4 +170,38 @@ void main() {
     expect(await masque('Vve Zorvor N° SS 2 51 03 25 056 123 45'),
         startsWith('Vve [NOM_1] N° SS '));
   });
+
+  // Pilote sur #2480 : petit mot, abréviation seule, étiquette et sa valeur.
+  test('un petit mot, une abréviation ou une étiquette n’est pas un nom',
+      () async {
+    for (final texte in [
+      for (final mot in [
+        'La mère est venue', 'Le père est absent', 'De son côté', //
+        'Rien à signaler', 'NON RENSEIGNE', 'Qui appeler', 'M.', 'M', 'Mr', //
+        'Dr', 'J.', 'St', 'Bd', 'Av', 'N°', 'Réf', 'Mlle', 'Cie', 'Mob',
+      ])
+        for (final indice in ['Vve', 'Fratrie']) '$indice $mot.',
+      'Appeler la Vve. Bonne journée.',
+    ]) {
+      expect(await masque(texte), texte);
+    }
+    for (final (texte, attendu) in [
+      ('Vve Mail : a@exemple.fr', 'Vve Mail : [EMAIL_1]'),
+      ('Vve Mob 0612345678', 'Vve Mob [TELEPHONE_1]'),
+      ('Vve Fax 0384000000', 'Vve Fax [TELEPHONE_1]'),
+    ]) {
+      expect(await masque(texte), attendu);
+    }
+    expect(await masque('Fratrie IPP 12345678'), startsWith('Fratrie IPP '));
+  });
+
+  test('un patronyme à particule reste masqué', () async {
+    for (final (texte, nom) in [
+      ('Vve Le Gall arrive.', 'Gall'),
+      ('Vve De Brinière arrive.', 'Brinière'),
+      ('La fratrie Le Goff arrive.', 'Goff'),
+    ]) {
+      expect(await masque(texte), isNot(contains(nom)), reason: texte);
+    }
+  });
 }
