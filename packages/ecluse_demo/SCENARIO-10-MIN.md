@@ -65,7 +65,7 @@ Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour un
 rejoués par les routes de la page. Les étiquettes remplacent des noms et des établissements, pas le reste.
 
 **Ne pas coller de transmissions en style télégraphique** (« Durand sonne », « Durand : dort ») : elles ne sont pas
-protégées de façon fiable aujourd’hui (P2-1781 : sans liste des personnes du service, 75 mots de noms sur 114 restaient
+protégées de façon fiable aujourd’hui (P2-1781 : sans liste des personnes du service, 70 mots de noms sur 114 restaient
 lisibles).
 
 ### Feuille de présence (ressources humaines)
