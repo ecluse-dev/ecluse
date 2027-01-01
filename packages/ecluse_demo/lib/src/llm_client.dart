@@ -76,13 +76,13 @@ Future<Map<String, dynamic>> _postJson(
     rethrow;
   } on TimeoutException {
     throw const LlmError(
-      "Le fournisseur LLM n'a pas répondu à temps (délai dépassé).",
+      "L'IA en ligne n'a pas répondu à temps (délai dépassé).",
     );
   } catch (_) {
     // Le texte brut de l'erreur n'est jamais repris : il peut contenir
     // l'adresse complète, voire un en-tête (audit run-1, durcissement).
     throw const LlmError(
-      'Impossible de joindre le fournisseur LLM (pas de réseau ou '
+      'Impossible de joindre l\'IA en ligne (pas de réseau ou '
       'service indisponible).',
     );
   }
@@ -94,7 +94,7 @@ Future<Map<String, dynamic>> _postJson(
     // Traité juste en dessous, comme un objet absent.
   }
   throw const LlmError(
-    'Réponse du fournisseur LLM illisible (format inattendu).',
+    'Réponse de l\'IA en ligne illisible (format inattendu).',
   );
 }
 
@@ -110,12 +110,12 @@ Future<List<int>> _sendBounded(
     unawaited(response.stream.listen(null).cancel());
     if (status >= 300 && status < 400) {
       throw LlmError(
-        'Le fournisseur LLM a demandé une redirection, refusée '
+        'L\'IA en ligne a demandé une redirection, refusée '
         '(HTTP $status) : vérifiez l\'adresse de l\'API.',
       );
     }
     throw LlmError(
-      'Le fournisseur LLM a renvoyé une erreur (HTTP $status).',
+      'L\'IA en ligne a renvoyé une erreur (HTTP $status).',
     );
   }
   final declared = response.contentLength;
@@ -135,11 +135,11 @@ Future<List<int>> _sendBounded(
 }
 
 const LlmError _tropVolumineuse = LlmError(
-  'Réponse du fournisseur LLM trop volumineuse (plus de 4 Mio), refusée.',
+  'Réponse de l\'IA en ligne trop volumineuse (plus de 4 Mio), refusée.',
 );
 
 const LlmError _contenuAbsent =
-    LlmError('Réponse du fournisseur LLM illisible (contenu absent).');
+    LlmError('Réponse de l\'IA en ligne illisible (contenu absent).');
 
 /// Client pour l'API Messages d'Anthropic (Claude).
 final class AnthropicClient implements LlmClient {
