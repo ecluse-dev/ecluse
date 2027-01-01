@@ -3235,10 +3235,15 @@ Iterable<String> _autresMotsDuNom(String valeur, String? appris) sync* {
   if (mots.length > 1 && NameDetector.estCiviliteDeGenre(mots.first)) {
     mots = mots.sublist(1);
   }
-  if (mots.length < 2 || mots.length > 3) return;
+  // Tous à capitale initiale : « du Pont » (particule) et « ZELGOF A ÉTÉ »
+  // (capitales) n'apprennent rien de plus.
+  if (mots.length < 2 ||
+      mots.length > 3 ||
+      !mots.every(_motDeNomEcrit.hasMatch)) {
+    return;
+  }
   for (final mot in mots) {
-    if (!_motDeNomEcrit.hasMatch(mot) ||
-        (appris?.split(RegExp(r'[^\p{L}-]', unicode: true)).contains(mot) ??
+    if ((appris?.split(RegExp(r'[^\p{L}-]', unicode: true)).contains(mot) ??
             false) ||
         NameDetector.estPrenomConnu(mot.toLowerCase()) ||
         _motCourantDeCellule(mot) ||
@@ -3262,8 +3267,7 @@ const _particulesJamaisApprises = {
   'ben', 'bin', 'bint', 'ibn', 'ter', 'ten', 'les', 'aux',
 };
 
-final _motDeNomEcrit =
-    RegExp(r'^\p{Lu}[\p{Ll}\p{Lu}]{2,}(?:-\p{L}+)*$', unicode: true);
+final _motDeNomEcrit = RegExp(r'^\p{Lu}\p{Ll}{2,}(?:-\p{L}+)*$', unicode: true);
 
 const _objetsDeCellule = {
   'gants', 'insuline', 'compresses', 'seringues', 'pansements', 'lingettes', //
