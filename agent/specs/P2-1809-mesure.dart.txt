@@ -1,0 +1,270 @@
+// Mesure P2-1809 : ce que coûte la liste des personnes du service quand elle
+// contient des homonymes de mots, quand les noms du texte portent une faute,
+// un diminutif ou perdent leurs accents, et quand tout est tapé en minuscules.
+// Aucune correction. Deux chemins : la bibliothèque (`Ecluse.redact` avec un
+// `Dossier` neuf par texte) et la route de la page (`POST api/process`, champ
+// `personnes`, gestionnaire appelé en mémoire). Aucun tirage : les déformations
+// sont des règles fixes, imprimées par le script.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1809-mesure.dart.txt /tmp/p2-1809.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1809.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt agent/specs/P2-1809-homonymes.jsonl.txt
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:shelf/shelf.dart';
+
+final _mot = RegExp(r'\p{L}+', unicode: true);
+const _outils = {'m', 'mme', 'dr', 'de', 'du', 'la', 'le', 'd', 'l'};
+
+// Les noms du corpus, répartis comme un service les connaîtrait. Les proches
+// des résidents (Lucimène, Orvane, Josse, Ludovan) ne sont dans aucune liste.
+const _residents = [
+  'Vorlinet', 'Kerbazou', 'Trimoullac', 'Hachemin', 'Drevannot', //
+  'Quillerot', 'Mazaudier', 'Feltrin', 'Aubrelle', 'Santerel', 'Valmire', //
+  'Rocheteux', 'Lanvry', 'Bastéo Orfeuil',
+];
+const _collegues = [
+  'Pluvigneau', 'Askelin', 'Saulmier', 'Bastelin', 'Coudrac', 'Bérion', //
+  'Gwenaric Brissonnet', 'Perrine Valdoux', 'Sabrélie', 'Ferdian', //
+  'Jolvane', 'Tiphène', 'Maëlric', 'Nolwer', 'Fanouk', 'Orlane', 'Ysaline', //
+  'Maïwenne', 'Ilario', 'Corvin', 'Zabelle', 'Odalys',
+];
+// Surnoms de résidents puis de collègues.
+const _surnomsListe = [
+  'Pimou', 'Vivou', 'Titouche', 'Bouli', 'Lulu', 'Féfé', 'Nanoul', //
+  'Rilou', 'Zélou', 'Gwen', 'Koko', 'Maë', 'Tiph', 'Zaza', 'Minouche',
+];
+
+typedef _Texte = ({
+  int id,
+  int lot,
+  String texte,
+  List<(int, int)> noms,
+});
+
+_Texte _lit(Map<String, dynamic> d, [String Function(String)? deforme]) {
+  var brut = d['texte'] as String;
+  if (deforme != null) {
+    brut = brut.replaceAllMapped(
+      RegExp(r'\{\{(.*?)\}\}'),
+      (m) => '{{${deforme(m[1]!)}}}',
+    );
+  }
+  final tampon = StringBuffer();
+  final noms = <(int, int)>[];
+  var p = 0;
+  for (final m in RegExp(r'\{\{(.*?)\}\}').allMatches(brut)) {
+    tampon.write(brut.substring(p, m.start));
+    noms.add((tampon.length, tampon.length + m[1]!.length));
+    tampon.write(m[1]);
+    p = m.end;
+  }
+  tampon.write(brut.substring(p));
+  return (
+    id: d['id'] as int,
+    lot: d['lot'] as int,
+    texte: tampon.toString(),
+    noms: noms,
+  );
+}
+
+final class _Repete implements LlmClient {
+  @override
+  Future<String> complete(String maskedText,
+          {required String instruction}) async =>
+      maskedText;
+}
+
+final _page = buildHandler(
+  redactService: RedactService(_Repete()),
+  webDirectory: Directory('packages/ecluse_demo/web'),
+);
+
+Future<(List<(int, int)>, String)> _parLaPage(
+    String texte, List<String> liste) async {
+  final r = await _page(Request('POST', Uri.parse('http://localhost/api/process'),
+      headers: {'content-type': 'application/json', 'host': 'localhost'},
+      body: jsonEncode({
+        'text': texte,
+        'instruction': 'Résume.',
+        if (liste.isNotEmpty) 'personnes': liste.join('\n'),
+      })));
+  final corps = jsonDecode(await r.readAsString()) as Map<String, dynamic>;
+  if (r.statusCode != 200) throw StateError('refus ${r.statusCode}');
+  return (
+    [
+      for (final e in corps['entities'] as List)
+        ((e as Map)['start'] as int, e['end'] as int),
+    ],
+    corps['maskedText'] as String,
+  );
+}
+
+
+// Les quatre déformations. Un nom de moins de quatre lettres n'est pas déformé.
+String _faute(String n) {
+  if (n.length < 4) return n;
+  final i = n.length ~/ 2;
+  // La lettre du milieu est doublée.
+  return n.substring(0, i) + n[i] + n.substring(i);
+}
+
+String _lettreManque(String n) {
+  if (n.length < 4) return n;
+  final i = n.length ~/ 2;
+  return n.substring(0, i) + n.substring(i + 1);
+}
+
+const _accents = {'é': 'e', 'è': 'e', 'ë': 'e', 'ï': 'i', 'É': 'E', 'î': 'i'};
+String _sansAccent(String n) =>
+    n.split('').map((c) => _accents[c] ?? c).join();
+
+// Diminutif forgé : les quatre premières lettres.
+String _diminutif(String n) => n.length <= 5 ? n : n.substring(0, 4);
+
+typedef _Compte = ({
+  int noms,
+  int clair,
+  int partiels,
+  int ordinaires,
+  int tort,
+  Map<String, int> restes,
+  Map<String, int> torts,
+});
+
+Future<_Compte> _compte(
+    List<_Texte> textes, List<String> liste, bool page) async {
+  var noms = 0, clair = 0, partiels = 0, ordinaires = 0, tort = 0;
+  final restes = <String, int>{};
+  final torts = <String, int>{};
+  for (final t in textes) {
+    final List<(int, int)> entites;
+    if (page) {
+      entites = (await _parLaPage(t.texte, liste)).$1;
+    } else {
+      final d = Dossier();
+      if (liste.isNotEmpty) d.ajouterPatronymes(PatronymesConnus(liste));
+      final r = await Ecluse.redact(t.texte, dossier: d);
+      entites = [for (final e in r.entities) (e.start, e.end)];
+      d.fermer();
+    }
+    final couvert = List<bool>.filled(t.texte.length, false);
+    for (final e in entites) {
+      couvert.fillRange(e.$1, e.$2, true);
+    }
+    for (final m in _mot.allMatches(t.texte)) {
+      final lettres = couvert.sublist(m.start, m.end);
+      if (t.noms.any((s) => m.start < s.$2 && m.end > s.$1)) {
+        noms++;
+        if (lettres.contains(false)) {
+          clair++;
+          if (lettres.contains(true)) partiels++;
+          restes[m[0]!] = (restes[m[0]!] ?? 0) + 1;
+        }
+      } else if (!_outils.contains(m[0]!.toLowerCase())) {
+        ordinaires++;
+        if (lettres.contains(true)) {
+          tort++;
+          torts[m[0]!] = (torts[m[0]!] ?? 0) + 1;
+        }
+      }
+    }
+  }
+  return (
+    noms: noms,
+    clair: clair,
+    partiels: partiels,
+    ordinaires: ordinaires,
+    tort: tort,
+    restes: restes,
+    torts: torts,
+  );
+}
+
+Future<void> _ligne(
+    String cas, List<_Texte> textes, List<String> liste) async {
+  for (final page in [false, true]) {
+    final c = await _compte(textes, liste, page);
+    print('| $cas | ${page ? 'page' : 'bibliothèque'} | ${c.clair} / ${c.noms} '
+        '| ${c.partiels} | ${c.tort} / ${c.ordinaires} |');
+    if (!page) {
+      print('    en clair : ${c.restes}');
+      print('    à tort : ${c.torts}');
+    }
+  }
+}
+
+void _entete() {
+  print('| Cas | Chemin | Mots de noms en clair | Partiels '
+      '| Mots ordinaires masqués |');
+  print('|---|---|---|---|---|');
+}
+
+Future<void> main(List<String> args) async {
+  Map<String, dynamic> json(String l) => jsonDecode(l) as Map<String, dynamic>;
+  final corpus = [for (final l in File(args[0]).readAsLinesSync()) json(l)];
+  final homonymes = [for (final l in File(args[1]).readAsLinesSync()) json(l)];
+  final c = [..._residents, ..._collegues, ..._surnomsListe];
+  final cles = [for (final h in homonymes) h['nom'] as String].toSet().toList();
+
+  print('## Homonymes');
+  _entete();
+  final parUsage = <String, List<_Texte>>{};
+  for (final h in homonymes) {
+    parUsage
+        .putIfAbsent('${h['nom']}, employé comme ${h['usage']}', () => [])
+        .add(_lit(h));
+  }
+  final tous = [for (final h in homonymes) _lit(h)];
+  await _ligne('les 5 mots, sans liste', tous, const []);
+  await _ligne('les 5 mots, sur la liste', tous, cles);
+  for (final e in parUsage.entries) {
+    await _ligne('${e.key}, sans liste', e.value, const []);
+    await _ligne('${e.key}, sur la liste', e.value, cles);
+  }
+  // Le coût sur les textes du service, quand les homonymes s'ajoutent.
+  final base = [for (final d in corpus) _lit(d)];
+  await _ligne('corpus P2-1781, liste (c) + les 5 mots', base, [...c, ...cles]);
+
+  print('## Noms du texte déformés (liste (c) inchangée)');
+  _entete();
+  await _ligne('écrits comme la liste', base, c);
+  for (final e in <String, String Function(String)>{
+    'une lettre doublée': _faute,
+    'une lettre manquante': _lettreManque,
+    'accents perdus': _sansAccent,
+    'diminutif (4 lettres)': _diminutif,
+  }.entries) {
+    final textes = [for (final d in corpus) _lit(d, e.value)];
+    final changes = [
+      for (var i = 0; i < textes.length; i++)
+        for (final s in textes[i].noms) textes[i].texte.substring(s.$1, s.$2)
+    ].where((n) => !{for (final x in c) ...x.split(' ')}.contains(n)).length;
+    print('<!-- ${e.key} : $changes mentions hors de la liste -->');
+    await _ligne('${e.key}, liste (c)', textes, c);
+    await _ligne('${e.key}, sans liste', textes, const []);
+  }
+  // Les seules mentions qui portent un accent : ce que coûte sa perte.
+  final accentues = c.where((n) => _sansAccent(n) != n).toList();
+  print('<!-- entrées accentuées de (c) : $accentues -->');
+
+  print('## Service tout en minuscules');
+  _entete();
+  final bas = [
+    for (final d in corpus)
+      _lit({...d, 'texte': (d['texte'] as String).toLowerCase()})
+  ];
+  await _ligne('minuscules, sans liste', bas, const []);
+  await _ligne('minuscules, liste (c) en capitales', bas, c);
+  await _ligne('minuscules, liste (c) en minuscules', bas,
+      [for (final n in c) n.toLowerCase()]);
+  await _ligne('minuscules, résidents seuls', bas, _residents);
+  await _ligne('minuscules, homonymes sur la liste',
+      [for (final h in homonymes) _lit({...h, 'texte': (h['texte'] as String).toLowerCase()})],
+      cles);
+  exit(0);
+}

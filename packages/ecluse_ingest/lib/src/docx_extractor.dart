@@ -132,6 +132,12 @@ IngestResult ingestDocx(List<int> bytes,
   var texteEcarte = false;
   try {
     texte = extractDocxPlainText(xml, surTexteEcarte: () => texteEcarte = true);
+  } on ListeEncadreeADates {
+    return const IngestRefused(
+      'Fichier .docx refusé : une liste à dates de naissance est placée dans un '
+      'autre tableau (encadré), ses dates ne peuvent pas être lues ligne par '
+      'ligne. Sortez la liste de l’encadré, puis déposez à nouveau le fichier.',
+    );
   } on ExtractedTextTooLong {
     return const IngestRefused(
       'Fichier .docx refusé : le texte extrait dépasse la longueur maximale '
