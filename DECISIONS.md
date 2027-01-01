@@ -4022,3 +4022,7 @@ restent révisables par le mainteneur.
     4. **P2-1824** (#2520, mesure) : seize écritures de date de naissance sur vingt-deux à 0 en clair par sept chemins ; quatre écritures complètes partent en clair 200 fois sur 200 (P2-1843). « DDN : janvier 1933 » et « née en 1933 » : au mainteneur (avis : masquer mois et année, pas l’année seule).
     5. **P2-1831** (#2519) : l’agent C s’est arrêté à raison ; `packages/ecluse_redact/lib/src/ecluse.dart` lui est ouvert pour cette fiche.
     6. **Mesures sur l’ensemble** : 15 692 tests ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : aucun nom ni numéro de personne démasqué (seuls des « lot 481 »), 685 textes plus masqués, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; garde de couverture : 0 document moins masqué sur 501 470.
+
+416. **1er janvier, 23 h 46 (décision du pilote, révisable par le mainteneur).** Sans code : files rechargées. Celle de l’agent E n’avait plus de tâche prenable.
+    1. **P2-1830 abandonnée** (#2515 fermée) après deux sondes bloquantes : lever le refus d’un export à ligne de total laissait partir, selon l’écriture du total, des matricules et des numéros de sécurité sociale. Le refus reste : rien ne sort.
+    2. Fiches P2-1844 à P2-1848, tirées des fuites anciennes vues par les sondes et rejouées par le pilote.
