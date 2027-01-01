@@ -45,6 +45,7 @@ let motChoisi = 'VALEUR_TEMOIN';
 ${fonction('fermeMenuMot')}
 ${fonction('fermerApercu')}
 function setStatus() {}
+function montreEtape() {}
 const texte = el('apercu-texte');
 const liste = el('apercu-liste');
 el('menu-mot-titre').textContent = 'VALEUR_TEMOIN';

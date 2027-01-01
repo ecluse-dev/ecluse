@@ -22,7 +22,8 @@ import 'tableau_csv.dart';
 ///
 /// Formats couverts : `JJ/MM/AAAA`, `JJ-MM-AAAA`, `JJ.MM.AAAA` (année sur 2 ou
 /// 4 chiffres, blancs facultatifs autour des séparateurs : `12 / 03 / 1950`),
-/// blancs seuls (`12 03 1950`, contexte obligatoire), ISO `AAAA-MM-JJ`, et la
+/// blancs seuls (`12 03 1950`, contexte obligatoire), `JJMMAA` collé derrière
+/// « DDN » ou « né(e) le » seulement, ISO `AAAA-MM-JJ`, et la
 /// forme textuelle française
 /// `12 mars 1985` (dont l'ordinal `1er mars 1985`). La date peut suivre son
 /// étiquette après un `|` ou un `;`, ou sur la ligne suivante, ou derrière une
@@ -341,6 +342,18 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Six chiffres collés JJMMAA (« DDN 280872 », « né(e) le 191082 »,
+  /// P2-1665). Sans siècle ni séparateur, c'est aussi la forme d'un numéro de
+  /// lot ou d'une référence : seuls ces deux libellés l'ouvrent, et le jour
+  /// et le mois doivent être plausibles.
+  static final RegExp _sixChiffres = RegExp(
+    '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu${_bl}le|n\\.$_b+le'
+    '|DDN|D\\.D\\.N\\.?)'
+    '$_sepContexte(?:$_jours)?'
+    '((?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])\\d{2})(?!\\d)',
+    caseSensitive: false,
+  );
+
   /// Cellule entière qui est une date (colonne « Date de naissance », P2-78).
   static final RegExp _celluleDate = RegExp(
     '^(?:$_formesDeDate)\$',
@@ -365,7 +378,12 @@ final class DateNaissanceDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
-    for (final match in _pattern.allMatches(text)) {
+    for (final match in [
+      ..._pattern.allMatches(text),
+      // Aucun recouvrement : les formes de [_pattern] exigent un séparateur,
+      // un mois écrit ou huit chiffres.
+      ..._sixChiffres.allMatches(text),
+    ]) {
       final group = match.group(1)!;
       final start = match.end - group.length;
       results.add(
@@ -382,10 +400,11 @@ final class DateNaissanceDetector implements EntityDetector {
     // est le contexte, la cellule doit être une date entière.
     final deja = [...results];
     final prises = <int>{};
-    for (final c in [
+    final colonnes = [
       ...cellulesDeNaissance(text),
       ...cellulesDeNaissanceAEnteteCoupe(text),
-    ]) {
+    ];
+    for (final c in [...colonnes, ..._suiteApresLignesVides(text, colonnes)]) {
       final valeur = text.substring(c.start, c.end);
       if (!_celluleDate.hasMatch(valeur)) continue;
       if (_chevauche(deja, c.start, c.end)) continue;
@@ -408,6 +427,81 @@ final class DateNaissanceDetector implements EntityDetector {
       _ajouteAnniversaires(text, results);
     }
     return results;
+  }
+
+  /// Suite d'une colonne de naissance après des lignes vides (P2-1692).
+  ///
+  /// La lecture d'un tableau s'arrête à la ligne vide : dans un tableur ou un
+  /// `.odt`, la moitié d'une liste restait alors en clair, les noms masqués
+  /// laissant croire le texte protégé. La colonne continue tant que la ligne
+  /// porte autant de cellules et, à la même place, une date ou rien. Un second
+  /// tableau qui a son en-tête s'arrête là : son intitulé n'est pas une date.
+  ///
+  /// Seules les rangées situées après une ligne vide sont rendues. Une ligne
+  /// déjà parcourue pour la même colonne n'est pas relue : coût linéaire.
+  static List<CelluleNom> _suiteApresLignesVides(
+      String text, List<CelluleNom> cellules) {
+    final sortie = <CelluleNom>[];
+    final triees = [...cellules]..sort((a, b) => a.start.compareTo(b.start));
+    // Par colonne (séparateur, rang, largeur) : fin de ce qui est parcouru.
+    final parcouru = <(String, int, int), int>{};
+    for (final c in triees) {
+      final debut = c.start == 0 ? 0 : text.lastIndexOf('\n', c.start - 1) + 1;
+      var fin = text.indexOf('\n', c.end);
+      if (fin < 0) continue;
+      final sep = _separateurDe(text, c, debut, fin);
+      if (sep == null) continue;
+      final rang = sep.allMatches(text.substring(debut, c.start)).length;
+      final largeur = sep.allMatches(text.substring(debut, fin)).length + 1;
+      final colonne = (sep, rang, largeur);
+      if (debut < (parcouru[colonne] ?? 0)) continue;
+      var apresVide = false;
+      while (fin + 1 < text.length) {
+        final ici = fin + 1;
+        var suivant = text.indexOf('\n', ici);
+        if (suivant < 0) suivant = text.length;
+        final ligne = text.substring(ici, suivant);
+        if (ligne.isEmpty || ligne == '\r') {
+          apresVide = true;
+          fin = suivant;
+          continue;
+        }
+        final champs = ligne.split(sep);
+        if (champs.length != largeur) break;
+        final champ = champs[rang];
+        final valeur = champ.trim();
+        if (valeur.isNotEmpty) {
+          if (!_celluleDate.hasMatch(valeur)) break;
+          if (apresVide) {
+            var d = ici + champ.indexOf(valeur);
+            for (var k = 0; k < rang; k++) {
+              d += champs[k].length + 1;
+            }
+            sortie.add((start: d, end: d + valeur.length));
+          }
+        }
+        fin = suivant;
+      }
+      parcouru[colonne] = fin;
+    }
+    return sortie;
+  }
+
+  /// Séparateur de colonnes accolé à la cellule [c] de la ligne
+  /// `[debut, fin)`, blancs et guillemets ignorés ; `null` s'il n'y en a pas.
+  static String? _separateurDe(String text, CelluleNom c, int debut, int fin) {
+    const ignores = ' \u00A0\u202F"\r';
+    var i = c.start - 1;
+    while (i >= debut && ignores.contains(text[i])) {
+      i--;
+    }
+    if (i >= debut && '\t;|,'.contains(text[i])) return text[i];
+    var j = c.end;
+    while (j < fin && ignores.contains(text[j])) {
+      j++;
+    }
+    if (j < fin && '\t;|,'.contains(text[j])) return text[j];
+    return null;
   }
 
   /// Adresse électronique, pour reconnaître une ligne de coordonnées. Lue du
