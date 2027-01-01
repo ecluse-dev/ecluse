@@ -31,6 +31,12 @@ String entityTypeLabel(EntityType type) => switch (type) {
       EntityType.organisation => 'ORGANISATION',
     };
 
+/// Ce qui tient lieu de soulignement dans un jeton. Un modèle qui écrit en
+/// français peut poser une espace insécable (U+00A0, U+202F) ou fine (U+2009)
+/// là où l'espace est tolérée (P2-1458). Une seule définition : la
+/// restauration et la protection des littéraux doivent lire les mêmes formes.
+const String _separateurDeJeton = r'(?:\\?[ _\u00a0\u202f\u2009])*';
+
 /// Construit une regex tolérante pour retrouver un jeton comme `[NOM_1]`
 /// même si le LLM en a légèrement déformé la présentation (espaces
 /// superflus autour des crochets ou du tiret bas, casse différente).
@@ -43,7 +49,7 @@ RegExp tolerantTokenPattern(String token) {
   final inner = token.substring(1, token.length - 1);
   // Un échappement Markdown (barre oblique inversée devant un crochet ou un
   // soulignement) est toléré : il est exact et sans perte (P2-31).
-  final escaped = RegExp.escape(inner).replaceAll('_', r'(?:\\?[ _])*');
+  final escaped = RegExp.escape(inner).replaceAll('_', _separateurDeJeton);
   // Les deux crochets échappés (Markdown), ou aucun : une barre oblique devant le
   // seul crochet ouvrant est un séparateur de chemin Windows (`C:\\Users\\[NOM_1]`)
   // et reste (P2-72). La fermante échappée seule reste tolérée.

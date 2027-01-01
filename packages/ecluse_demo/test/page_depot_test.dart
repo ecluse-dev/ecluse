@@ -22,7 +22,7 @@ void main() {
     expect(corps('function loadSample(index)'),
         contains('invalideApercuTexteRemplace()'));
     expect(corps('function invalideApercuTexteRemplace()', 200),
-        contains('fermerApercu()'));
+        contains('revientAuDebut('));
   });
 
   test('un fichier déposé ferme l\'aperçu ouvert, après avoir écrit le texte',
@@ -35,7 +35,7 @@ void main() {
   });
 
   test('un dépôt refusé dit que le texte affiché est celui d\'avant', () {
-    final f = corps('async function ingestFile(file)');
+    final f = corps('async function ingestFile(file)', 2200);
     expect(f, contains('setStatus(data.error + texteInchange(), true)'));
     expect(
         f,

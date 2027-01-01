@@ -33,11 +33,13 @@ final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
 /// clair.
 ///
 /// La détection passe aussi par un [Dossier] gardé avec la session (P2-1313),
-/// qui apprend un nom seul lu par son contexte (« que Zebesque a chuté »). Il
-/// sert de **mémoire de détection seulement** : ses numéros ne sortent pas, la
-/// session numérote par valeur écrite. Avec ses numéros, une mention ambiguë
-/// (deux « Quorvaux ») en recevrait un nouveau à chaque message. Limite
-/// assumée : « Kowalski » seul reçoit un jeton distinct du nom complet.
+/// qui apprend un nom seul lu par son contexte (« que Zebesque a chuté »). La
+/// session numérote d'abord par valeur écrite : avec les seuls numéros du
+/// dossier, une mention ambiguë (deux « Quorvaux ») en recevrait un nouveau à
+/// chaque message. Une écriture nouvelle que le dossier reconnaît comme la
+/// même personne (« Julie Zorbel » après « Mme Julie Zorbel ») devient la
+/// variante suivante de son numéro de session (P2-1564). Limite assumée :
+/// « Kowalski » seul reçoit un jeton distinct du nom complet.
 final class SasSession {
   SasSession({
     bool datesDeduites = false,
@@ -87,6 +89,10 @@ final class SasSession {
   /// Dernier numéro de variante attribué par jeton de base de session.
   final Map<String, int> _variantesParBase = {};
 
+  /// Jeton de base `NOM` du dossier de la session → jeton de base de la
+  /// session (P2-1564). Des numéros seulement, aucune valeur.
+  final Map<String, String> _baseParDossier = {};
+
   /// Dernière utilisation (masquage ou restauration) : sert à l'expiration
   /// par inactivité de [SasStore].
   late DateTime lastUse;
@@ -108,6 +114,7 @@ final class SasSession {
     _valueByToken.clear();
     _tokenByIdentity.clear();
     _variantesParBase.clear();
+    _baseParDossier.clear();
     _patronymes.clear();
     _dossier?.fermer();
   }
@@ -120,7 +127,7 @@ final class SasSession {
     final result = await _masque(
         text, datesDeduites ? _horloge() : null, _patronymesConnus(), dossier);
     _garde(dossier);
-    return _attribue(result, text);
+    return _attribue(result, text, duDossier: identical(_dossier, dossier));
   }
 
   /// Attache [dossier] à la session après un masquage réussi : un texte refusé
@@ -178,15 +185,22 @@ final class SasSession {
     }
   }
 
-  /// Un nom tout en minuscules, ou que [PatronymesConnus] refuse (sigle
-  /// clinique, mot d'une lettre) : la mémoire du dossier ne suffit pas à le
-  /// masquer. Elle reprendrait « un petit pain » après « Mme Petit »
-  /// (P2-1279) ou « EVA ».
+  /// Un nom que [PatronymesConnus] refuse (sigle clinique « EVA », mot d'une
+  /// lettre) : la mémoire du dossier ne suffit pas à le masquer.
+  ///
+  /// Un nom écrit tout en minuscules n'est pas vérifié (P2-1605, choix C du
+  /// mainteneur) : il reste masqué comme dans la bibliothèque, au prix du mot
+  /// ordinaire homonyme (« un petit pain » après « Mme Petit »), qui se
+  /// restaure. Une fuite ne se rattrape pas.
+  ///
+  /// Un sigle tapé en minuscules (« eva », « ide », « gir ») reste un sigle :
+  /// il est jugé sur ses capitales, seule forme que [PatronymesConnus] refuse.
   static bool _aVerifier(DetectedEntity e) {
     if (e.type != EntityType.nom) return false;
-    if (e.value == e.value.toLowerCase()) return true;
+    final enMinuscules = e.value == e.value.toLowerCase();
     try {
-      PatronymesConnus([e.value]).vider();
+      PatronymesConnus([enMinuscules ? e.value.toUpperCase() : e.value])
+          .vider();
       return false;
     } on PatronymesRefusesException {
       return true;
@@ -310,9 +324,25 @@ final class SasSession {
     }
   }
 
+  /// Note à quel numéro de session correspond chaque numéro `NOM` du dossier.
+  /// Le premier lien reste : un numéro déjà montré ne change pas de personne.
+  void _retiensBases(Map<String, String> sessionTokenByLocal) {
+    final nom = entityTypeLabel(EntityType.nom);
+    for (final MapEntry(key: local, value: session)
+        in sessionTokenByLocal.entries) {
+      final duDossier = _tokenPattern.matchAsPrefix(local)!;
+      if (duDossier[1] != nom) continue;
+      _baseParDossier.putIfAbsent('[${nom}_${duDossier[2]}]',
+          () => '[${nom}_${_tokenPattern.matchAsPrefix(session)![2]}]');
+    }
+  }
+
   /// Remplace les jetons du moteur par ceux de la session. Synchrone : deux
-  /// prompts simultanés ne se mélangent pas.
-  ({String text, int entities}) _attribue(RedactResult result, String texte) {
+  /// prompts simultanés ne se mélangent pas. [duDossier] : [result] numérote
+  /// avec le dossier gardé par la session. De deux premiers messages simultanés,
+  /// un seul dossier est gardé ; les numéros de l'autre ne rattachent rien.
+  ({String text, int entities}) _attribue(RedactResult result, String texte,
+      {required bool duDossier}) {
     lastUse = _maintenant();
     for (final e in result.entities) {
       if (e.type != EntityType.nom) continue;
@@ -343,12 +373,12 @@ final class SasSession {
         });
         continue;
       }
-      // Variante : rattachée au numéro de sa base quand celle-ci est dans le
-      // même texte. Sinon (base lue dans un message précédent du dossier,
-      // P2-1313), numéro neuf : une écriture nouvelle d'une personne, comme
-      // entre deux messages avant le dossier.
+      // Variante : rattachée au numéro de sa base, lue dans le même texte ou
+      // dans un message précédent du dossier (P2-1564). Base inconnue de la
+      // session : numéro neuf.
       final baseLocale = '[${label}_${match.group(2)}]';
-      final jetonDeBase = sessionTokenByLocal[baseLocale];
+      final jetonDeBase = sessionTokenByLocal[baseLocale] ??
+          (duDossier ? _baseParDossier[baseLocale] : null);
       if (jetonDeBase == null) {
         sessionTokenByLocal[jeton] = _tokenByIdentity.putIfAbsent(identity, () {
           final token = '[${label}_${_numeros.suivant(label)}]';
@@ -370,6 +400,8 @@ final class SasSession {
         return token;
       });
     }
+
+    if (duDossier) _retiensBases(sessionTokenByLocal);
 
     // Une seule passe : pas d'enchaînement de remplacements
     // ([NOM_1] -> [NOM_2] -> [NOM_3]).
@@ -410,8 +442,11 @@ final class SasSession {
     restaure,
     [
       for (final j in rapport)
-        JetonNonRestaure(_libelleEmis(j.type) ?? j.type, j.numero,
-            parRepli: j.parRepli),
+        if (j == JetonNonRestaure.reponseJsonInvalide)
+          j
+        else
+          JetonNonRestaure(_libelleEmis(j.type) ?? j.type, j.numero,
+              parRepli: j.parRepli),
       for (final motif in [_jetonDeforme, _jetonEchappeSansCrochets])
         for (final m in motif.allMatches(squelette))
           if (Ecluse.restoreAvecRapport(m[0]!, vide).$2.isEmpty)
@@ -639,7 +674,8 @@ final class SasStore {
         ouverte?._patronymesConnus(),
         dossier);
     final session = sessionFor(id).._garde(dossier);
-    return session._attribue(result, text);
+    return session._attribue(result, text,
+        duDossier: identical(session._dossier, dossier));
   }
 
   /// Session existante, ou `null` : une restauration ne crée jamais de
@@ -685,7 +721,9 @@ const int maxSasBodyBytes = 8 << 20;
 /// - `POST /v1/restore` `{session, text}` → `{text, nonRestaures}`, où
 ///   `nonRestaures` liste `{type, numero}` des jetons de forme connue ou
 ///   déformés restés dans le texte (P2-192) ; le champ `text` est inchangé
-///   pour les clients existants.
+///   pour les clients existants. `reponseJsonInvalide: true` s'ajoute quand la
+///   réponse était un JSON valide que la restauration a rendu invalide
+///   (P2-1516).
 ///
 /// Toute anomalie renvoie un code d'erreur HTTP : le mod bloque alors
 /// l'envoi du prompt. La table de correspondance ne sort jamais du
@@ -767,8 +805,13 @@ Handler buildSasHandler({SasStore? store}) {
     final known = sessions.existing(session);
     // Session inconnue : rien n'est restauré, et tout jeton de forme connue
     // du texte est signalé comme tel.
-    final (restaure, nonRestaures) =
+    final (restaure, rapport) =
         known == null ? _restaure(text, const {}) : known.restore(text);
+    // Le JSON rendu invalide (P2-1516) n'est pas un jeton resté : champ à part.
+    final nonRestaures = [
+      for (final j in rapport)
+        if (j != JetonNonRestaure.reponseJsonInvalide) j,
+    ];
     // Compteurs seulement : ni texte, ni type, ni numéro dans la sortie.
     stdout.writeln('Écluse sas : réponse restaurée '
         '(${nonRestaures.length} jeton(s) non restauré(s)).');
@@ -777,6 +820,7 @@ Handler buildSasHandler({SasStore? store}) {
       'nonRestaures': [
         for (final j in nonRestaures) {'type': j.type, 'numero': j.numero},
       ],
+      if (nonRestaures.length < rapport.length) 'reponseJsonInvalide': true,
     });
   };
 }

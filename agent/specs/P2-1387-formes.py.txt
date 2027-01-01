@@ -1,0 +1,34 @@
+import json,collections,sys,re
+tot=collections.Counter(); ex={}; par=collections.defaultdict(collections.Counter)
+for base in ['s_courants_42','s_courants_7','s_rares_42','s_rares_7','b_42','b_7']:
+    docs=[json.loads(l) for l in open(base+'.jsonl')]
+    out={d['id']:d for d in map(json.loads,open(base+'.wmain.out'))}
+    for d in docs:
+        t=d['text']; u=[]
+        for i,c in enumerate(t): u.extend([i]*(2 if ord(c)>0xFFFF else 1))
+        u.append(len(t))
+        cv={i for s,e,_ in out[d['id']]['e'] for i in range(u[s],u[e])}
+        miss=[(a,b,k) for a,b,k in d['spans'] if k in('NOM','NOM_MAJ','PRENOM','PRENOM_MAJ') and any(i not in cv for i in range(a,b))]
+        lignes=set()
+        for a,b,k in miss:
+            st=t.rfind('\n',0,a)+1; fi=t.find('\n',b); fi=len(t) if fi<0 else fi
+            lignes.add((st,fi))
+        for st,fi in lignes:
+            def forme(x,y):
+                s=t[x:y]
+                for a,b,k in sorted(d['spans'],reverse=True):
+                    if x<=a and b<=y: s=s[:a-x]+'{'+k+'}'+s[b-x:]
+                return s
+            f=forme(st,fi)
+            f=re.sub(r'\{(TEL2?|EMAIL|ADRESSE|CP|VILLE)\}',lambda m:'{'+m.group(1)+'}',f)
+            suiv=fi+1; fs=t.find('\n',suiv); fs=len(t) if fs<0 else fs
+            prec=t.rfind('\n',0,st-1)+1 if st>0 else 0
+            # nom sur sa ligne et prénom sur la voisine
+            if f in('{NOM_MAJ}','{NOM}'):
+                v=forme(suiv,fs) if suiv<len(t) else ''
+                if '{PRENOM' in v: f=f+' ⏎ '+v
+                elif st>0 and '{PRENOM' in forme(prec,st-1): f=forme(prec,st-1)+' ⏎ '+f
+            tot[f]+=1; par[f][base.rsplit('_',1)[0]]+=1
+            ex.setdefault(f,t[st:fi] if '⏎' not in f else f)
+for f,n in tot.most_common(14): print(n,repr(f),dict(par[f]),'|',ex[f])
+print(sum(tot.values()),'lignes,',len(tot),'formes')

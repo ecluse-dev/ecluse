@@ -1,0 +1,122 @@
+// Mesure P2-1705 : derrière « Rôle : J. Mot NOM », le patronyme repris plus
+// loin. Aucune correction. Chemin mesuré : `Ecluse.redact` (ce que reçoit le
+// LLM), texte seul puis deux pièces d'un même `Dossier`. Graine 1705, personnes
+// inventées.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1705-mesure.dart.txt /tmp/p2-1705.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1705.dart
+//   dart -Dinitiale=false --packages=.dart_tool/package_config.json \
+//     /tmp/p2-1705.dart
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const roles = [
+  'Patient', 'Patiente', 'Résident', 'Résidente', 'Usager', 'Salarié',
+  'Assuré', 'Allocataire', 'Bénéficiaire', 'Demandeur', 'Défendeur',
+  'Intimé', 'Requérant', 'Appelant', 'Prévenu', 'Plaignant', 'Victime',
+  'Témoin', 'Bailleur', 'Locataire', 'Héritier', 'Créancier', 'Débiteur',
+  'Tuteur', 'Curateur', 'Mandataire', 'Personne de confiance',
+  'Personne à prévenir', 'Médecin traitant', 'Médecin coordonnateur',
+  'Représentant légal', 'Aidant', 'Proche aidant', 'Conjoint', 'Enfant',
+  'Père', 'Mère', 'Candidat', 'Agent', 'Stagiaire', 'Intérimaire',
+  'Employeur', 'Élève', 'Bénévole', 'Adhérent', 'Client', 'Avocat', 'Notaire',
+  'Infirmière référente', 'Aide-soignante', 'Assistante sociale',
+  'Chef de service', 'Accompagnant', 'Défunt',
+];
+
+/// `false` : la même mesure sans l'initiale (« Rôle : Mot NOM »).
+const avecInitiale = bool.fromEnvironment('initiale', defaultValue: true);
+
+const seconds = {
+  'prénom': [
+    'France', 'Marie', 'Paul', 'Claude', 'Dominique', 'Rose', 'Pierre', //
+    'Camille', 'Jean', 'Florence',
+  ],
+  'commune': [
+    'Lyon', 'Dole', 'Belfort', 'Vesoul', 'Pontarlier', 'Morteau', 'Gray', //
+    'Besançon', 'Audincourt', 'Valentigney',
+  ],
+  'mot ordinaire': [
+    'Petit', 'Grand', 'Blanc', 'Roux', 'Neuf', 'Vieux', 'Fort', 'Doux', //
+    'Haut', 'Saint',
+  ],
+};
+
+String nomInvente(Random r) {
+  const debuts = ['Z', 'Qu', 'Br', 'V', 'K', 'Tr', 'Gr', 'D', 'Fl', 'M'];
+  const milieux = ['elg', 'orv', 'ald', 'ist', 'omb', 'arq', 'ub', 'env'];
+  const fins = ['of', 'aux', 'in', 'ec', 'ard', 'ier', 'ot', 'an'];
+  String t(List<String> l) => l[r.nextInt(l.length)];
+  return '${t(debuts)}${t(milieux)}${t(fins)}';
+}
+
+const suites = [
+  '{} dort.',
+  'Nous revoyons {} demain.',
+  'La famille de {} a appelé.',
+  '{} a mal dormi.',
+];
+
+bool contient(String texte, String nom) =>
+    texte.toLowerCase().contains(nom.toLowerCase());
+
+Future<void> main(List<String> args) async {
+  final n = args.isEmpty ? 200 : int.parse(args.first);
+  final detail = <String>[];
+  final totaux = <String, List<int>>{};
+  final parRole = <String, int>{};
+  for (final role in roles) {
+    for (final MapEntry(key: genre, value: mots) in seconds.entries) {
+      final r = Random(1705);
+      final t = totaux.putIfAbsent(genre, () => List.filled(6, 0));
+      for (var i = 0; i < n; i++) {
+        final nom = nomInvente(r);
+        final mot = mots[i % mots.length];
+        final initiale = 'JMSCAL'[i % 6];
+        final prefixe = avecInitiale ? '$initiale. ' : '';
+        final champ = '$role : $prefixe$mot ${nom.toUpperCase()}, '
+            'chambre 12.';
+        final suite = suites[i % suites.length].replaceFirst('{}', nom);
+
+        final seul = (await Ecluse.redact('$champ $suite')).maskedText;
+        final dossier = Dossier();
+        final un =
+            (await Ecluse.redact(champ, dossier: dossier)).maskedText;
+        final deux =
+            (await Ecluse.redact(suite, dossier: dossier)).maskedText;
+        dossier.fermer();
+
+        // La sortie est coupée après « chambre 12. » : avant, le champ ; après,
+        // la reprise. Si le repère disparaît, l'exécution s'arrête.
+        final coupe = seul.indexOf('chambre 12. ');
+        if (coupe < 0) throw StateError('repère perdu, cas $i');
+        final a = contient(seul.substring(0, coupe), nom); // au champ, seul
+        final b = contient(seul.substring(coupe), nom); // repris, seul
+        final c = contient(un, nom); // au champ, dossier
+        final d = contient(deux, nom); // repris, pièce 2
+        final e = contient(seul.substring(0, coupe), mot); // second mot
+        t[0]++;
+        if (a) t[1]++;
+        if (b) t[2]++;
+        if (c) t[3]++;
+        if (d) t[4]++;
+        if (e) t[5]++;
+        if (b || d) {
+          parRole[role] = (parRole[role] ?? 0) + 1;
+          detail.add('$genre\t$champ $suite\t=> $seul\t|| $un // $deux');
+        }
+      }
+    }
+  }
+  print('| Second mot | Cas | Nom au champ, seul | Nom repris, seul | '
+      'Nom au champ, dossier | Nom repris, dossier | Second mot lisible |');
+  print('|---|---:|---:|---:|---:|---:|---:|');
+  for (final MapEntry(:key, value: t) in totaux.entries) {
+    print('| $key | ${t.join(' | ')} |');
+  }
+  print('\nCas avec reprise en clair, par rôle : $parRole');
+  if (args.length > 1) File(args[1]).writeAsStringSync(detail.join('\n'));
+}

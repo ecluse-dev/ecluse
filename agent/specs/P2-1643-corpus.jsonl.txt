@@ -1,0 +1,400 @@
+{"id":"soin-001","type":"soin","forme":"nom_seul","texte":"{{Brisorgueil}} a encore refusé la toilette ce matin, à revoir avec l'équipe d'après-midi."}
+{"id":"soin-002","type":"soin","forme":"nom_seul","texte":"Penser à rappeler la fille de {{Vasseline}} pour le linge."}
+{"id":"soin-003","type":"soin","forme":"nom_seul","texte":"Chambre 12 : {{Boulanger}} chute sans gravité à 3h, constantes ok, pas de douleur."}
+{"id":"soin-004","type":"soin","forme":"nom_seul","texte":"glycémie de {{Quenardel}} à 2,8 g avant le repas, médecin prévenu"}
+{"id":"soin-005","type":"soin","forme":"nom_seul","texte":"Pour info, {{Printemps}} sort jeudi, transport sanitaire pas encore commandé !"}
+{"id":"soin-006","type":"soin","forme":"nom_seul","texte":"Pansement {{Oberlé}} refait, berges propres, prochain passage dans 48h."}
+{"id":"soin-007","type":"soin","forme":"nom_seul","texte":"RDV ophtalmo de {{Szczepanski}} reporté au 14, prévenir l'ambulance."}
+{"id":"soin-008","type":"soin","forme":"nom_seul","texte":"Nuit agitée pour {{Lamour}}, déambulation jusqu'à 2h puis endormissement au fauteuil."}
+{"id":"soin-009","type":"soin","forme":"nom_seul","texte":"Objet : traitement\nLe pilulier de {{Terrasson}} n'a pas été préparé pour le week-end."}
+{"id":"soin-010","type":"soin","forme":"nom_seul","texte":"SAD : {{Peyrichou}} absent au passage de 8h, volets fermés, on repasse à midi."}
+{"id":"soin-011","type":"soin","forme":"nom_seul","texte":"Synthèse reportée, on manque d'éléments sur {{Kerbrat}} côté kiné."}
+{"id":"soin-012","type":"soin","forme":"nom_seul","texte":"attention fausse route au petit déj pour {{Merle}}, passer en texture mixée"}
+{"id":"soin-013","type":"soin","forme":"initiale","texte":"Vu {{J. Vorelin}} ce matin, moral en baisse, parle peu."}
+{"id":"soin-014","type":"soin","forme":"initiale","texte":"{{A. Fontanille}} : TA 17/9 au lever, à recontrôler à 11h."}
+{"id":"soin-015","type":"soin","forme":"initiale","texte":"Appel du Dr {{P. Hennequart}}, arrêt de l'anticoagulant ce soir."}
+{"id":"soin-016","type":"soin","forme":"initiale","texte":"Entretien avec le fils de Mme {{R.}} : demande un retour à domicile, à discuter en staff."}
+{"id":"soin-017","type":"soin","forme":"initiale","texte":"Relève IDE faite avec {{S. Amblard}}, rien à signaler côté secteur B."}
+{"id":"soin-018","type":"soin","forme":"initiale","texte":"M. {{T.}} se plaint du genou gauche, antalgique donné à 14h30, efficace."}
+{"id":"soin-019","type":"soin","forme":"initiale","texte":"à faire : bilan sanguin {{G. Roux}} à jeun demain"}
+{"id":"soin-020","type":"soin","forme":"initiale","texte":"Courrier de sortie transmis à {{M.-C. Delpuech}} (médecin traitant)."}
+{"id":"soin-021","type":"soin","forme":"initiale","texte":"Escarre talon droit chez {{L. Zimmermann}}, stade 2, décharge en place."}
+{"id":"soin-022","type":"soin","forme":"initiale","texte":"La psychologue {{E. Saurel}} propose de revoir la patiente vendredi."}
+{"id":"soin-023","type":"soin","forme":"initiale","texte":"Selon {{H. Nguyen-Brac}}, la perfusion a été posée à 6h et changée de bras vers 10h."}
+{"id":"soin-024","type":"soin","forme":"initiale","texte":"Chute de Mme {{Y. Castagnet}} dans le couloir, hématome arcade, surveillance neuro 24h."}
+{"id":"soin-025","type":"soin","forme":"minuscules","texte":"mme {{duvernois}} a mal dormi, demande un somnifère"}
+{"id":"soin-026","type":"soin","forme":"minuscules","texte":"rappeler {{patrick lemoine}} pour la carte vitale de sa mère"}
+{"id":"soin-027","type":"soin","forme":"minuscules","texte":"{{fabre}} : sonde urinaire changée, urines claires, ok"}
+{"id":"soin-028","type":"soin","forme":"minuscules","texte":"vu avec {{nadège}} : on décale la douche de m. {{petitjean}} à demain"}
+{"id":"soin-029","type":"soin","forme":"minuscules","texte":"tournée soir : insuline {{germaine collot}} faite, 8 UI, repas pris"}
+{"id":"soin-030","type":"soin","forme":"minuscules","texte":"le neveu de m {{haddad}} passe samedi récupérer les affaires"}
+{"id":"soin-031","type":"soin","forme":"minuscules","texte":"pas de selles depuis 4j pour {{rousselot}} voir protocole"}
+{"id":"soin-032","type":"soin","forme":"minuscules","texte":"slt, tu peux prendre mamie {{jo}} en premier demain ? elle a le labo à 7h"}
+{"id":"soin-033","type":"soin","forme":"minuscules","texte":"entretien {{sofiane belkacem}} : anxieux à l'idée de la sortie, accepte le suivi CMP"}
+{"id":"soin-034","type":"soin","forme":"minuscules","texte":"prothèse auditive de mme {{charbonnier}} introuvable, chercher dans le linge"}
+{"id":"soin-035","type":"soin","forme":"minuscules","texte":"{{lucien}} a encore sonné 6 fois cette nuit, demande sa femme"}
+{"id":"soin-036","type":"soin","forme":"minuscules","texte":"dr {{vasquez}} passe vers 16h pour renouveler les contentions"}
+{"id":"soin-037","type":"soin","forme":"particule","texte":"Mme {{de Kermadec}} a participé à l'atelier mémoire, souriante."}
+{"id":"soin-038","type":"soin","forme":"particule","texte":"Sortie de M. {{Le Guennec}} prévue lundi, ordonnances prêtes."}
+{"id":"soin-039","type":"soin","forme":"particule","texte":"Transmission : {{Van Den Broucke}} douleur thoracique à 5h, ECG fait, SAMU non sollicité."}
+{"id":"soin-040","type":"soin","forme":"particule","texte":"La famille {{du Plessis}} souhaite un point avec le médecin coordonnateur."}
+{"id":"soin-041","type":"soin","forme":"particule","texte":"{{Aurélie de la Roche}} (ergothérapeute) viendra évaluer le fauteuil."}
+{"id":"soin-042","type":"soin","forme":"particule","texte":"Bilan orthophonique de {{Di Malta}} à joindre au dossier avant la synthèse."}
+{"id":"soin-043","type":"soin","forme":"particule","texte":"Appel de Mme {{El Mansouri}} : son père ne prend plus ses gouttes."}
+{"id":"soin-044","type":"soin","forme":"particule","texte":"Chambre 7, M. {{Da Silveira}} : refus du CPAP, réexpliqué l'intérêt."}
+{"id":"soin-045","type":"soin","forme":"particule","texte":"Courriel reçu de {{Jean-Baptiste d'Aubremont}} au sujet de la mesure de tutelle de sa tante."}
+{"id":"soin-046","type":"soin","forme":"particule","texte":"Kiné {{Mac Allister}} absent cette semaine, séances de marche à assurer par les AS."}
+{"id":"soin-047","type":"soin","forme":"liste","texte":"Pesée à faire ce jour : {{Armand}}, {{Bellec}}, {{Cordier}}, {{Delmotte}}."}
+{"id":"soin-048","type":"soin","forme":"liste","texte":"Présents à la synthèse : Dr {{Ourabah}}, {{Céline Marty}} (IDE), {{Kévin Loiseau}} (AS), Mme {{Fayolle}} (psychologue)."}
+{"id":"soin-049","type":"soin","forme":"liste","texte":"Vaccin grippe :\n- {{Simone Vidalenc}}\n- {{Raymond Picot}}\n- {{Odette Sarrazin}}"}
+{"id":"soin-050","type":"soin","forme":"liste","texte":"Sortie au marché jeudi avec {{Huguette}}, {{Marcel}}, {{Yvette}} et {{Fernand}}, 2 accompagnants."}
+{"id":"soin-051","type":"soin","forme":"liste","texte":"Régime sans sel : {{Chopin}} / {{Lefranc}} / {{Mbarek-Ndiaye}} / {{Toussaint}}"}
+{"id":"soin-052","type":"soin","forme":"liste","texte":"Bas de contention à poser avant lever : M. {{Ferrand}}, Mme {{Gauthier}}, Mme {{Ibanez}}."}
+{"id":"soin-053","type":"soin","forme":"liste","texte":"tournée matin {{albert}}, {{josette}}, mme {{rivoal}} puis retour cabinet"}
+{"id":"soin-054","type":"soin","forme":"liste","texte":"Remplacements : {{Manon}} couvre {{Thibault}} lundi, {{Fatou}} couvre {{Manon}} mardi."}
+{"id":"soin-055","type":"soin","forme":"liste","texte":"Bilans reçus ce jour :\n1. {{Leclerc H.}}\n2. {{Pons A.}}\n3. {{Weber C.}}"}
+{"id":"soin-056","type":"soin","forme":"liste","texte":"Ordonnances à faire signer : {{Bastide}} ; {{Coquelin}} ; {{Sauvage}} ; {{Riou}}."}
+{"id":"soin-057","type":"soin","forme":"liste","texte":"Table du fond au déjeuner : {{Paulette Grange}}, {{Henri Vacher}}, {{Lucienne Aubry}}."}
+{"id":"soin-058","type":"soin","forme":"liste","texte":"Cc : {{N. Ferreira}}, {{O. Blanchet}}, {{I. Kowalczyk}} — merci de confirmer votre présence à la réunion douleur."}
+{"id":"soin-059","type":"soin","forme":"signature","texte":"Merci de me renvoyer le bilan dès réception.\nBien cordialement,\n{{Solène Marchadier}}\nIDE libérale"}
+{"id":"soin-060","type":"soin","forme":"signature","texte":"Le planning des soins est à jour sur le classeur.\n{{Cyril}}, cadre de nuit"}
+{"id":"soin-061","type":"soin","forme":"signature","texte":"Cher confrère, je vous adresse ce patient pour avis gériatrique.\nConfraternellement,\nDr {{Amélie Rostaing}}"}
+{"id":"soin-062","type":"soin","forme":"signature","texte":"Pas de changement de traitement cette semaine. {{B. Lacombe}}"}
+{"id":"soin-063","type":"soin","forme":"signature","texte":"Le matelas à air est arrivé, installé chambre 4.\n-- {{Mylène}} (AS)"}
+{"id":"soin-064","type":"soin","forme":"signature","texte":"Je reste joignable au cabinet le mardi.\n{{G. Tisserand}}\nmasseur-kinésithérapeute"}
+{"id":"soin-065","type":"soin","forme":"signature","texte":"Bonne réception,\n{{Ludivine Pasquier-Morel}}\nAssistante sociale"}
+{"id":"soin-066","type":"soin","forme":"signature","texte":"dsl pour le retard des transmissions, grosse journée\n{{seb}}"}
+{"id":"soin-067","type":"soin","forme":"signature","texte":"Observation rédigée après entretien avec la famille.\nPour l'équipe, {{Nathalie Chevrier}}, psychologue."}
+{"id":"soin-068","type":"soin","forme":"signature","texte":"Merci d'avancer la visite si possible.\nSignature : {{Destouches}}"}
+{"id":"soin-069","type":"soin","forme":"tableau","texte":"Ch. | Résident | Régime\n3 | {{Marthe Lavigne}} | mixé\n5 | {{Gaston Poirier}} | diabétique"}
+{"id":"soin-070","type":"soin","forme":"tableau","texte":"Nom\tTA\tPouls\n{{Hamelin}}\t13/7\t72\n{{Brunet}}\t15/8\t88"}
+{"id":"soin-071","type":"soin","forme":"tableau","texte":"08:00 | Mme {{Orsini}} | prise de sang | {{Julie}}"}
+{"id":"soin-072","type":"soin","forme":"tableau","texte":"Matin\t{{Chloé}}\t{{Rachid}}\nSoir\t{{Béatrice}}\t{{Yann}}"}
+{"id":"soin-073","type":"soin","forme":"tableau","texte":"Patient | Soin | Fréquence\n{{LAGARDE Pierre}} | pansement ulcère | 1j/2\n{{MOREAU Jeanne}} | injection HBPM | quotidien"}
+{"id":"soin-074","type":"soin","forme":"tableau","texte":"{{fleury}} | 62 kg | -3 kg en un mois | diététicienne à prévenir"}
+{"id":"soin-075","type":"soin","forme":"tableau","texte":"Référent\tRésidents\n{{I. Morvan}}\t{{Bonnet}}, {{Carpentier}}"}
+{"id":"soin-076","type":"soin","forme":"tableau","texte":"Date | Intervenant | Objet\n12/11 | Dr {{Sabatier}} | renouvellement\n19/11 | {{Léa Fontvieille}} | bilan diététique"}
+{"id":"soin-077","type":"soin","forme":"tableau","texte":"Lit 21 | {{Aumont}} | isolement contact\nLit 22 | libre | désinfection faite"}
+{"id":"soin-078","type":"soin","forme":"tableau","texte":"Famille à rappeler\tLien\n{{Sylvie Carton}}\tfille\n{{Bruno Carton}}\tgendre"}
+{"id":"soin-079","type":"soin","forme":"courant","texte":"M. {{André Courtois}} a été transféré aux urgences à 22h pour dyspnée."}
+{"id":"soin-080","type":"soin","forme":"courant","texte":"J'ai reçu Mme {{Berthelot}} en entretien, elle évoque une grande fatigue depuis le décès de son mari."}
+{"id":"soin-081","type":"soin","forme":"courant","texte":"Bonjour, pouvez-vous confirmer l'heure d'admission de Madame {{Rose Lemaître}} ?"}
+{"id":"soin-082","type":"soin","forme":"courant","texte":"Selon sa sœur {{Martine Jolivet}}, il mangeait déjà très peu à la maison."}
+{"id":"soin-083","type":"soin","forme":"courant","texte":"Le Dr {{Benali}} souhaite une surveillance de la diurèse sur 24 heures."}
+{"id":"soin-084","type":"soin","forme":"courant","texte":"{{Clément Vautrin}}, étudiant infirmier, commencera son stage lundi dans le service."}
+{"id":"soin-085","type":"soin","forme":"courant","texte":"Nous avons convenu avec M. {{Noël}} d'un essai de retour chez lui avec aide quotidienne."}
+{"id":"soin-086","type":"soin","forme":"sans_personne","texte":"Rappel : traçabilité des contentions à noter dans le DPI à chaque poste."}
+{"id":"soin-087","type":"soin","forme":"sans_personne","texte":"Stock de SHA et de gants M presque vide, commande à passer avant vendredi."}
+{"id":"soin-088","type":"soin","forme":"sans_personne","texte":"Réunion CVS mardi 14h, salle Les Tilleuls. Ordre du jour : restauration, animation, PVI."}
+{"id":"soin-089","type":"soin","forme":"sans_personne","texte":"Score de Braden à 12 à l'entrée : risque élevé, matelas adapté demandé."}
+{"id":"soin-090","type":"soin","forme":"sans_personne","texte":"GIR 2, MMS 14/30, profil compatible avec une maladie d'Alzheimer au stade modéré."}
+{"id":"soin-091","type":"soin","forme":"sans_personne","texte":"Protocole AES affiché en salle de soins, à relire par les nouveaux arrivants."}
+{"id":"soin-092","type":"soin","forme":"sans_personne","texte":"EVA 6/10 au mouvement, Doloplus non fait, à réaliser demain matin."}
+{"id":"soin-093","type":"soin","forme":"sans_personne","texte":"Le chariot d'urgence a été vérifié, scellé n° noté sur la fiche, DSA fonctionnel."}
+{"id":"soin-094","type":"soin","forme":"sans_personne","texte":"Bonjour à tous, l'ascenseur B sera en maintenance jeudi de 9h à 12h, prévoir les transferts avant."}
+{"id":"soin-095","type":"soin","forme":"sans_personne","texte":"Epidémie de GEA au 2e étage : repas en chambre, précautions complémentaires, ARS informée."}
+{"id":"soin-096","type":"soin","forme":"sans_personne","texte":"Pose de PICC line prévue en HDJ, patient à jeun non requis."}
+{"id":"soin-097","type":"soin","forme":"sans_personne","texte":"Nouvelle procédure circuit du médicament : double contrôle pour l'Insuline, la Morphine et les AVK."}
+{"id":"soin-098","type":"soin","forme":"sans_personne","texte":"Frigo pharmacie à 9°C ce matin, produits isolés, Cadre et Pharmacien avertis."}
+{"id":"soin-099","type":"soin","forme":"sans_personne","texte":"Formation AFGSU niveau 2 : 3 places restantes, s'inscrire auprès du secrétariat de Direction."}
+{"id":"soin-100","type":"soin","forme":"sans_personne","texte":"Penser à vider le Redon, noter le volume, et refaire le point sur la Scopolamine avec la HAD."}
+{"id":"social-001","type":"social","forme":"nom_seul","texte":"{{Vorelin}} a encore refusé la douche ce matin, à retenter après le goûter."}
+{"id":"social-002","type":"social","forme":"nom_seul","texte":"Appel de la mère de {{Kerbrat}} à 18h10, elle ne viendra pas samedi."}
+{"id":"social-003","type":"social","forme":"nom_seul","texte":"ESAT : {{Poirier}} absent à l'atelier conditionnement, pas de certificat pour l'instant."}
+{"id":"social-004","type":"social","forme":"nom_seul","texte":"transmission nuit\n{{Delmasure}} levé 3 fois, angoisse, s'est rendormi vers 4h avec la veilleuse."}
+{"id":"social-005","type":"social","forme":"nom_seul","texte":"Pour la synthèse de jeudi il manque encore le bilan psy de {{Aubépin}}."}
+{"id":"social-006","type":"social","forme":"nom_seul","texte":"Argent de poche remis à {{Rocher}} (15 euros), reçu signé dans le classeur bleu."}
+{"id":"social-007","type":"social","forme":"nom_seul","texte":"Penser à rappeler le juge au sujet de {{Zielinski}}, audience avancée !"}
+{"id":"social-008","type":"social","forme":"nom_seul","texte":"Retour de week-end difficile pour {{Marchal}} : ne parle pas, s'isole dans sa chambre."}
+{"id":"social-009","type":"social","forme":"nom_seul","texte":"URGENT {{Fontaine}} n'est pas rentré du collège, prévenir le cadre d'astreinte."}
+{"id":"social-010","type":"social","forme":"nom_seul","texte":"Facture cantine impayée depuis deux mois, voir avec la tutrice de {{Quillivic}}."}
+{"id":"social-011","type":"social","forme":"nom_seul","texte":"{{Sorbier}} : RDV dentiste reporté, transport à réorganiser."}
+{"id":"social-012","type":"social","forme":"nom_seul","texte":"Bonne séance cuisine, {{Haddouche}} a mené la recette quasiment sans aide."}
+{"id":"social-013","type":"social","forme":"initiale","texte":"Vu {{M. Tardivel}} en entretien, dit vouloir arrêter l'atelier espaces verts."}
+{"id":"social-014","type":"social","forme":"initiale","texte":"{{L.}} a mordu un camarade au temps calme, parents à informer ce soir."}
+{"id":"social-015","type":"social","forme":"initiale","texte":"Accompagnement CAF avec {{S. Benyahia}} : dossier APL complété, reste le RIB."}
+{"id":"social-016","type":"social","forme":"initiale","texte":"Conflit entre {{K.}} et {{R.}} dans la salle télé, séparés sans violence."}
+{"id":"social-017","type":"social","forme":"initiale","texte":"note entretien : {{A. Morel}} évoque des dettes, honte d'en parler à sa sœur."}
+{"id":"social-018","type":"social","forme":"initiale","texte":"Visite médiatisée annulée, {{J. Pasquier}} hospitalisé depuis hier."}
+{"id":"social-019","type":"social","forme":"initiale","texte":"Qui accompagne {{T.}} à la MDPH vendredi ? Moi je ne peux pas."}
+{"id":"social-020","type":"social","forme":"initiale","texte":"Traitement du soir de {{N. Brisebois}} non pris, signalé à l'infirmière."}
+{"id":"social-021","type":"social","forme":"initiale","texte":"Le père de {{E.}} demande à décaler la visite au domicile à 17h30."}
+{"id":"social-022","type":"social","forme":"initiale","texte":"Courrier de la banque reçu pour {{G. Lenoir}}, découvert de 212 euros, à traiter avec la mandataire."}
+{"id":"social-023","type":"social","forme":"initiale","texte":"{{F. Oudraogo}} très fier : premier trajet en bus seul, aller ET retour."}
+{"id":"social-024","type":"social","forme":"initiale","texte":"Fiche incident remplie pour {{Y.}} (vitre fêlée, bâtiment B)."}
+{"id":"social-025","type":"social","forme":"minuscules","texte":"{{kevin}} pas levé pour l'atelier, je repasse dans 10 min"}
+{"id":"social-026","type":"social","forme":"minuscules","texte":"appelé mme {{vasseur}} pour l'autorisation de sortie, pas de réponse, laissé msg"}
+{"id":"social-027","type":"social","forme":"minuscules","texte":"soirée ok. {{lina}} et {{maëlys}} ont fait un jeu ensemble, rare à souligner"}
+{"id":"social-028","type":"social","forme":"minuscules","texte":"{{dubosc}} demande encore son argent, lui ai expliqué que la tutelle vire le lundi"}
+{"id":"social-029","type":"social","forme":"minuscules","texte":"penser doliprane pour {{yanis}} si fièvre remonte (voir ordo)"}
+{"id":"social-030","type":"social","forme":"minuscules","texte":"rdv employeur avec {{sandrine le goff}} decalé à mardi 9h"}
+{"id":"social-031","type":"social","forme":"minuscules","texte":"le frère de {{mamadou}} a sonné sans prévenir, pas laissé entrer, à voir avec la chef de service"}
+{"id":"social-032","type":"social","forme":"minuscules","texte":"{{titi}} a perdu ses lunettes (encore), regardé dans le minibus, rien"}
+{"id":"social-033","type":"social","forme":"minuscules","texte":"entretien avec {{p. renard}} court, fermé, dit que tout va bien mais mange plus le midi"}
+{"id":"social-034","type":"social","forme":"minuscules","texte":"{{océane}} rentrée à 23h passées, odeur de tabac, discussion reportée à demain"}
+{"id":"social-035","type":"social","forme":"minuscules","texte":"merci de prevenir {{jeanne}} que la synthese de {{clovis}} est deplacée salle 2"}
+{"id":"social-036","type":"social","forme":"minuscules","texte":"linge de {{bertille}} pas revenu de la buanderie, 2 pulls manquants"}
+{"id":"social-037","type":"social","forme":"particule","texte":"Entretien d'admission avec M. {{de Kervadec}}, accompagné de son curateur."}
+{"id":"social-038","type":"social","forme":"particule","texte":"{{Van Hoorebeke}} en arrêt jusqu'au 15, poste en blanchisserie à couvrir."}
+{"id":"social-039","type":"social","forme":"particule","texte":"La petite {{Inès Da Fonseca}} a bien dormi, pas de cauchemar signalé."}
+{"id":"social-040","type":"social","forme":"particule","texte":"Courrier à adresser à Mme {{d'Aubricourt}}, représentante légale, avant vendredi."}
+{"id":"social-041","type":"social","forme":"particule","texte":"{{Le Bihan}} signale que sa chambre est froide, ouvrir une demande technique."}
+{"id":"social-042","type":"social","forme":"particule","texte":"Point avec l'AEMO : la famille {{El Amrani}} accepte l'intervention d'une TISF."}
+{"id":"social-043","type":"social","forme":"particule","texte":"{{Des Essarts}}, 17 ans, souhaite préparer son contrat jeune majeur."}
+{"id":"social-044","type":"social","forme":"particule","texte":"sortie piscine : {{Dos Santos}} sans maillot, prêté celui du stock"}
+{"id":"social-045","type":"social","forme":"particule","texte":"Le médecin a revu {{Théo de la Roncière}} : reprise progressive du sport."}
+{"id":"social-046","type":"social","forme":"particule","texte":"Signalement transmis concernant {{Von Allmen}}, copie au dossier papier uniquement."}
+{"id":"social-047","type":"social","forme":"liste","texte":"Présents synthèse : {{Claire Jourdain}}, {{Hugo Lemaître}}, {{Fatou Sène}}, excusé : Dr {{Amiel}}."}
+{"id":"social-048","type":"social","forme":"liste","texte":"Sortie ciné mercredi :\n- {{Enzo}}\n- {{Salomé}}\n- {{Rayan}}\n- {{Noa}} (sous réserve)"}
+{"id":"social-049","type":"social","forme":"liste","texte":"Groupe cuisine cette semaine = {{Bouvier}}, {{Cerise}}, {{Langlois}} et {{Mbarga}}."}
+{"id":"social-050","type":"social","forme":"liste","texte":"Vaccin grippe à faire pour : {{R. Pichon}} / {{D. Kowalczyk}} / {{M. Sauvage}}"}
+{"id":"social-051","type":"social","forme":"liste","texte":"Répartition référents\n1. {{Aurore}} -> {{Kylian}}\n2. {{Bastien}} -> {{Mélina}}\n3. {{Sofiane}} -> {{Jordan}}"}
+{"id":"social-052","type":"social","forme":"liste","texte":"Restent au foyer pour les vacances : {{Petit}}, {{Grand}}, {{Lebrun}}. Les autres en famille."}
+{"id":"social-053","type":"social","forme":"liste","texte":"cc: {{Nathalie Ferrec}}; {{Olivier Masson}}; {{Priya Raman}}"}
+{"id":"social-054","type":"social","forme":"liste","texte":"Covoiturage formation bientraitance : {{Gwen}}, {{Loïc}}, {{Mme Ribes}}, départ 8h du parking."}
+{"id":"social-055","type":"social","forme":"liste","texte":"Table 4 à midi : {{jojo}}, {{annie}}, {{momo}} — pas {{fred}} à côté de {{annie}} svp."}
+{"id":"social-056","type":"social","forme":"liste","texte":"Dossiers de tutelle à réviser ce trimestre : {{Chauvin Armelle}}, {{Iturbide Peio}}, {{Ngo Thi Lan}}."}
+{"id":"social-057","type":"social","forme":"liste","texte":"Absents à l'ESAT ce jour : {{Corbeau}} (maladie), {{Lacroix}} (congé), {{Ysard}} (sans nouvelle)."}
+{"id":"social-058","type":"social","forme":"liste","texte":"Invitations kermesse envoyées aux familles {{Briand}}, {{Ouali}}, {{Tessier}} et {{Mazurier}}."}
+{"id":"social-059","type":"social","forme":"signature","texte":"Je reste disponible pour en reparler.\nBien à vous,\n{{Élodie Vannier}}\nÉducatrice spécialisée"}
+{"id":"social-060","type":"social","forme":"signature","texte":"Merci pour votre retour rapide.\n-- \n{{Marc-Antoine Guilbaud}}\nChef de service SAVS"}
+{"id":"social-061","type":"social","forme":"signature","texte":"Bonne fin de journée à tous !\n{{Soso}}"}
+{"id":"social-062","type":"social","forme":"signature","texte":"Dans l'attente de la décision, je vous prie d'agréer mes salutations distinguées.\n{{H. Berthelot}}, mandataire judiciaire"}
+{"id":"social-063","type":"social","forme":"signature","texte":"Transmis le 12/03 à 21h45 par {{Ludo}} (veilleur)"}
+{"id":"social-064","type":"social","forme":"signature","texte":"Cordialement,\n{{Aïssatou Diallo}}\nAssistante sociale – pôle protection de l'enfance"}
+{"id":"social-065","type":"social","forme":"signature","texte":"RAS sur le groupe des grands.\nsigné : {{Prunier}}"}
+{"id":"social-066","type":"social","forme":"signature","texte":"Pièces jointes : attestation et avis d'imposition.\nVeuillez recevoir, Madame, mes respectueuses salutations.\n{{Yvette Sarrazin}}"}
+{"id":"social-067","type":"social","forme":"signature","texte":"A+ \n{{nico}}"}
+{"id":"social-068","type":"social","forme":"signature","texte":"Rédigé à l'issue de la réunion d'équipe.\nPour la direction, par délégation : {{Catherine Oberlé}}"}
+{"id":"social-069","type":"social","forme":"tableau","texte":"Résident | Lever | Petit-déj\n{{Armand}} | 7h15 | complet\n{{Josette}} | 8h40 | café seul"}
+{"id":"social-070","type":"social","forme":"tableau","texte":"Nom\tAtelier\tHoraire\n{{Lefèvre}}\tbois\t9h-12h\n{{Amrouche}}\tespaces verts\t13h-16h"}
+{"id":"social-071","type":"social","forme":"tableau","texte":"{{Sacha Morvan}} | visite père | sam 14h-17h | lieu neutre"}
+{"id":"social-072","type":"social","forme":"tableau","texte":"Date | Usager | Démarche | Fait par\n04/02 | {{B. Carpentier}} | CNI | {{Julie}}\n05/02 | {{W. Nowak}} | impôts | {{Karim}}"}
+{"id":"social-073","type":"social","forme":"tableau","texte":"astreinte\tsemaine 7\t{{Delorme}}\nastreinte\tsemaine 8\t{{Vidalenc}}"}
+{"id":"social-074","type":"social","forme":"tableau","texte":"chambre 3 | {{paulin}} | clé rendue\nchambre 5 | {{rose}} | clé manquante"}
+{"id":"social-075","type":"social","forme":"tableau","texte":"BÉNÉFICIAIRE | SOLDE | OBSERVATION\n{{MEUNIER Gilbert}} | 46,20 | prévoir retrait\n{{SALMON Huguette}} | 130,00 | ok"}
+{"id":"social-076","type":"social","forme":"tableau","texte":"{{Ilyes}}\tdevoirs faits\t{{Tom}}\tdevoirs non faits"}
+{"id":"social-077","type":"social","forme":"tableau","texte":"Jeune | Référent | Échéance PPE\n{{Maïwenn Riou}} | {{C. Fabre}} | juin"}
+{"id":"social-078","type":"social","forme":"tableau","texte":"Traitement | Matin | Soir\n{{Onfray}} | pris | refusé\n{{Belkacem}} | pris | pris"}
+{"id":"social-079","type":"social","forme":"courant","texte":"Mme {{Tessandier}} souhaite que sa fille soit inscrite au soutien scolaire dès janvier."}
+{"id":"social-080","type":"social","forme":"courant","texte":"Ce matin, {{Damien Roussel}} s'est présenté au service sans rendez-vous, très agité."}
+{"id":"social-081","type":"social","forme":"courant","texte":"Bonjour, pouvez-vous confirmer que M. {{Lagarde}} sera bien présent à l'audience du 8 ?"}
+{"id":"social-082","type":"social","forme":"courant","texte":"Le stage de {{Lucie Charpentier}} en restauration est prolongé de deux semaines, elle est ravie."}
+{"id":"social-083","type":"social","forme":"courant","texte":"J'ai accompagné {{Bernard Hocquet}} chez le notaire pour la succession de son frère."}
+{"id":"social-084","type":"social","forme":"courant","texte":"D'après le Dr {{Sabatier}}, pas de contre-indication au séjour adapté."}
+{"id":"social-085","type":"social","forme":"courant","texte":"Objet : situation de {{Nolwenn Guégan}} — demande de réorientation en foyer de vie."}
+{"id":"social-086","type":"social","forme":"sans_personne","texte":"Rappel : les PPA doivent être actualisés avant la visite d'évaluation HAS."}
+{"id":"social-087","type":"social","forme":"sans_personne","texte":"Réunion CVS lundi à 14h, ordre du jour : menus, sorties, travaux du Pavillon Nord."}
+{"id":"social-088","type":"social","forme":"sans_personne","texte":"La MDPH demande le Cerfa complet et un certificat médical de moins d'un an."}
+{"id":"social-089","type":"social","forme":"sans_personne","texte":"Nuit calme. Ronde à 23h, 2h et 5h, RAS."}
+{"id":"social-090","type":"social","forme":"sans_personne","texte":"Le minibus part au CT jeudi, réserver la Clio pour les RDV."}
+{"id":"social-091","type":"social","forme":"sans_personne","texte":"Nouvelle procédure IP / CRIP : passer par la Cheffe de Service avant tout envoi."}
+{"id":"social-092","type":"social","forme":"sans_personne","texte":"ESAT : commande urgente Espaces Verts, les moniteurs d'atelier sont prévenus."}
+{"id":"social-093","type":"social","forme":"sans_personne","texte":"Budget animation Noël validé par le Conseil Départemental ? À vérifier auprès de la compta."}
+{"id":"social-094","type":"social","forme":"sans_personne","texte":"OPP renouvelée pour six mois, DIPC à signer lors du prochain entretien."}
+{"id":"social-095","type":"social","forme":"sans_personne","texte":"Merci de noter les incidents dans le Cahier de Liaison, pas sur des post-it."}
+{"id":"social-096","type":"social","forme":"sans_personne","texte":"Canicule : Plan Bleu activé, hydratation toutes les heures, stores baissés."}
+{"id":"social-097","type":"social","forme":"sans_personne","texte":"Formation SST et PSSM ouvertes aux AES, ME et ES ; inscriptions avant le 30."}
+{"id":"social-098","type":"social","forme":"sans_personne","texte":"Lave-linge du 2e étage en panne, Maintenance avertie par mail."}
+{"id":"social-099","type":"social","forme":"sans_personne","texte":"Le Juge des Tutelles exige le CRG avec les relevés de tous les comptes."}
+{"id":"social-100","type":"social","forme":"sans_personne","texte":"Juin : portes ouvertes du SESSAD, Mairie et Sécurité Sociale invitées, buffet à prévoir."}
+{"id":"rh-001","type":"rh","forme":"nom_seul","texte":"{{Vaubourg}} ne reprend pas lundi, arrêt prolongé jusqu'au 18. Prévenir la paie."}
+{"id":"rh-002","type":"rh","forme":"nom_seul","texte":"relancer {{Kermarrec}} pour le RIB, toujours rien reçu"}
+{"id":"rh-003","type":"rh","forme":"nom_seul","texte":"Solde CP de {{Boulanger}} : 11,5 j. A poser avant le 31/05 sinon perdus."}
+{"id":"rh-004","type":"rh","forme":"nom_seul","texte":"Entretien disciplinaire {{Ostrowski}} décalé à jeudi 14h, salle 2."}
+{"id":"rh-005","type":"rh","forme":"nom_seul","texte":"Pour info, {{Fontaine}} demande à passer à 80% à partir de septembre."}
+{"id":"rh-006","type":"rh","forme":"nom_seul","texte":"Objet : prime d'ancienneté\n{{Quillivic}} atteint les 10 ans en mars, penser à revaloriser."}
+{"id":"rh-007","type":"rh","forme":"nom_seul","texte":"3e retard de la semaine pour {{Zabel}}. On fait un rappel écrit ?"}
+{"id":"rh-008","type":"rh","forme":"nom_seul","texte":"candidature {{Amsellem}} : bon profil mais prétentions trop hautes, à garder en vivier"}
+{"id":"rh-009","type":"rh","forme":"nom_seul","texte":"Le bulletin de {{Petitjean}} est faux (heures sup oubliées), rappel sur le mois prochain."}
+{"id":"rh-010","type":"rh","forme":"nom_seul","texte":"Visite médicale de reprise à caler pour {{Hauguel}} sous 8 jours."}
+{"id":"rh-011","type":"rh","forme":"nom_seul","texte":"Avertissement notifié à {{Sergent}} en main propre, refus de signer."}
+{"id":"rh-012","type":"rh","forme":"nom_seul","texte":"fin de période d'essai {{Nguyen}} le 12 : on valide ou on renouvelle ??"}
+{"id":"rh-013","type":"rh","forme":"initiale","texte":"Vu {{C. Darmaillac}} ce matin : souhaite une rupture conventionnelle."}
+{"id":"rh-014","type":"rh","forme":"initiale","texte":"CR entretien annuel – {{A. Pierre}}\nObjectifs atteints, demande une formation Excel."}
+{"id":"rh-015","type":"rh","forme":"initiale","texte":"mail de {{S. Wrobel}} : conteste le décompte des RTT de février"}
+{"id":"rh-016","type":"rh","forme":"initiale","texte":"Recrutement poste compta : {{L. Ferrandi}} retenu(e) pour le 2e tour, {{M.}} à rappeler."}
+{"id":"rh-017","type":"rh","forme":"initiale","texte":"Attestation employeur envoyée à {{T. Oudin}} hier en recommandé."}
+{"id":"rh-018","type":"rh","forme":"initiale","texte":"{{Y. Benhamou}} en télétravail ven., badge à désactiver ? non, garder."}
+{"id":"rh-019","type":"rh","forme":"initiale","texte":"Incident à l'atelier entre {{R. Castaing}} et un intérimaire, témoignages à recueillir."}
+{"id":"rh-020","type":"rh","forme":"initiale","texte":"Congé paternité {{G. Lemaire}} : du 3 au 28, remplacement non prévu."}
+{"id":"rh-021","type":"rh","forme":"initiale","texte":"tuteur désigné pour l'alternant = {{F.-X. Aubriot}}"}
+{"id":"rh-022","type":"rh","forme":"initiale","texte":"Note : {{H. Roche}} a signalé des propos déplacés en réunion. Référent harcèlement saisi."}
+{"id":"rh-023","type":"rh","forme":"initiale","texte":"STC de {{E. Vanacker}} à préparer, dernier jour le 30, ICCP incluse."}
+{"id":"rh-024","type":"rh","forme":"initiale","texte":"{{N. Sow}} demande un acompte de 300 € sur le salaire de juin."}
+{"id":"rh-025","type":"rh","forme":"minuscules","texte":"rdv avec {{julie morvan}} mardi pour son retour de congé mat"}
+{"id":"rh-026","type":"rh","forme":"minuscules","texte":"{{delmas}} a pas rendu sa feuille d'heures, je bloque la paie ou pas"}
+{"id":"rh-027","type":"rh","forme":"minuscules","texte":"ok pour les congés de {{karim haddad}} du 4 au 15 aout"}
+{"id":"rh-028","type":"rh","forme":"minuscules","texte":"cv recu : {{pauline brisset}}, dispo immédiatement, permis B"}
+{"id":"rh-029","type":"rh","forme":"minuscules","texte":"note vite fait : {{marchand}} veut changer d'équipe, motif = horaires"}
+{"id":"rh-030","type":"rh","forme":"minuscules","texte":"tel de mme {{leclercq}} -> son fils est malade, absente ajd et demain"}
+{"id":"rh-031","type":"rh","forme":"minuscules","texte":"penser mutuelle {{thibault}} {{rousselot}} (dispense à justifier)"}
+{"id":"rh-032","type":"rh","forme":"minuscules","texte":"la sanction de {{petit}} doit partir avant le 20 sinon hors délai"}
+{"id":"rh-033","type":"rh","forme":"minuscules","texte":"entretien pro {{sandrine kowalczyk}} fait, souhaite une VAE"}
+{"id":"rh-034","type":"rh","forme":"minuscules","texte":"{{yoann}} passe en CDI au 1er, faire l'avenant stp"}
+{"id":"rh-035","type":"rh","forme":"minuscules","texte":"vu avec {{berger}} : ok pour solder ses heures en récup"}
+{"id":"rh-036","type":"rh","forme":"minuscules","texte":"{{amandine lerouxel}} signale une erreur sur son taux PAS"}
+{"id":"rh-037","type":"rh","forme":"particule","texte":"Mme {{de Kerangal}} souhaite reporter son entretien annuel après les congés."}
+{"id":"rh-038","type":"rh","forme":"particule","texte":"Promesse d'embauche à envoyer à {{Baptiste Le Goff}}, début au 2 mars."}
+{"id":"rh-039","type":"rh","forme":"particule","texte":"{{Van Hoecke}} : mutation validée, prime de mobilité à verser en paie de mai."}
+{"id":"rh-040","type":"rh","forme":"particule","texte":"Convocation à entretien préalable remise à M. {{Mathieu du Plessis}} contre décharge."}
+{"id":"rh-041","type":"rh","forme":"particule","texte":"retour de {{Inès El Amrani}} lundi, mi-temps thérapeutique 3 mois"}
+{"id":"rh-042","type":"rh","forme":"particule","texte":"Candidat {{de la Rivière}} : références vérifiées, avis favorable."}
+{"id":"rh-043","type":"rh","forme":"particule","texte":"{{D'Angelo}} réclame le paiement de ses astreintes de novembre."}
+{"id":"rh-044","type":"rh","forme":"particule","texte":"Bonjour, merci d'ajouter {{Clémence Des Roseaux}} à la session sécurité du 7."}
+{"id":"rh-045","type":"rh","forme":"particule","texte":"Démission de {{Lucas Da Silva}} reçue ce jour, préavis 1 mois."}
+{"id":"rh-046","type":"rh","forme":"particule","texte":"{{von Allmen}} : contrat expat à relire avec le juriste avant signature."}
+{"id":"rh-047","type":"rh","forme":"liste","texte":"Formation SST jeudi : {{Morel}}, {{Aït Ouali}}, {{Ganivet}}, {{Sophie Lambre}}."}
+{"id":"rh-048","type":"rh","forme":"liste","texte":"Absents ce matin :\n- {{Rémi}}\n- {{Fatou}}\n- {{Jean-Noël}}"}
+{"id":"rh-049","type":"rh","forme":"liste","texte":"Candidats reçus : 1) {{Elsa Poirier}} 2) {{Hugo Tanguy}} 3) {{Mariam Cissé}}"}
+{"id":"rh-050","type":"rh","forme":"liste","texte":"Membres CSE présents : {{P. Grosjean}}, {{V. Ribeiro}}, {{O. Schmitt}}. Excusé : {{D. Lenoir}}."}
+{"id":"rh-051","type":"rh","forme":"liste","texte":"Tickets resto à commander en plus pour {{Nadia}}, {{Kévin}} et {{Maëlys}}."}
+{"id":"rh-052","type":"rh","forme":"liste","texte":"Heures sup à valider : {{Carpentier}} 6h / {{Olivier}} 4h / {{Szabo}} 9h"}
+{"id":"rh-053","type":"rh","forme":"liste","texte":"Entretiens annuels restants : {{Girard}}, {{Lacombe}}, {{Blanc}}, {{Mercier}}, {{Ahmadi}}"}
+{"id":"rh-054","type":"rh","forme":"liste","texte":"planning été – juillet : {{bastien}}, {{chloé}} ; août : {{moussa}}, {{lina}}"}
+{"id":"rh-055","type":"rh","forme":"liste","texte":"Pot de départ de {{Gérard Vasseur}}, cagnotte gérée par {{Aurélie}} et {{Titi}}."}
+{"id":"rh-056","type":"rh","forme":"liste","texte":"Jury : Mme {{Delaunay}} (DRH), M. {{Ferhat}} (chef de service), {{Claire Masson}}."}
+{"id":"rh-057","type":"rh","forme":"liste","texte":"Nouveaux arrivants lundi\n• {{Océane Prigent}}\n• {{Tom Weber}}\n• {{Salomé Rey}}\nprévoir badges + PC"}
+{"id":"rh-058","type":"rh","forme":"liste","texte":"Visites médicales en retard = {{Fabre}}, {{Lopes}}, {{Chevalier}} (>2 ans)"}
+{"id":"rh-059","type":"rh","forme":"signature","texte":"Je vous transmets mon arrêt de travail ci-joint.\nCordialement,\n{{Mélanie Courtois}}"}
+{"id":"rh-060","type":"rh","forme":"signature","texte":"Merci de me confirmer la date de versement du 13e mois.\n{{Didier}}"}
+{"id":"rh-061","type":"rh","forme":"signature","texte":"Veuillez agréer mes salutations distinguées.\n\n{{Hélène Marsaud}}\nResponsable des ressources humaines"}
+{"id":"rh-062","type":"rh","forme":"signature","texte":"dispo pour l'entretien mercredi après 16h. bien à vous, {{r. pelletier}}"}
+{"id":"rh-063","type":"rh","forme":"signature","texte":"Je sollicite un congé sans solde de 3 semaines.\nSignature : {{Abdel Mansouri}}"}
+{"id":"rh-064","type":"rh","forme":"signature","texte":"Contrat retourné signé, à bientôt !\n-- \n{{Zoé}}"}
+{"id":"rh-065","type":"rh","forme":"signature","texte":"Bonne réception.\n{{S. Hamelin}}\nGestionnaire paie – poste 214"}
+{"id":"rh-066","type":"rh","forme":"signature","texte":"Fait pour servir et valoir ce que de droit.\nLe directeur, {{Antoine Berthelot}}"}
+{"id":"rh-067","type":"rh","forme":"signature","texte":"Désolée pour la réponse tardive, je vous envoie le justificatif ce soir.\n{{Priscilla N.}}"}
+{"id":"rh-068","type":"rh","forme":"signature","texte":"Je conteste les termes de cet avertissement et demande un rendez-vous.\n{{LEBRUN Frédéric}}"}
+{"id":"rh-069","type":"rh","forme":"tableau","texte":"Nom | Type | Du | Au\n{{Renard}} | CP | 05/07 | 19/07"}
+{"id":"rh-070","type":"rh","forme":"tableau","texte":"matricule à créer\t{{Julien Castex}}\tmagasinier\tCDD 6 mois"}
+{"id":"rh-071","type":"rh","forme":"tableau","texte":"{{Prunier Agathe}} | entretien RH | 09h30 | à confirmer"}
+{"id":"rh-072","type":"rh","forme":"tableau","texte":"Salarié\tPrime\tMotif\n{{M. Diallo}}\t150\tremplacement\n{{C. Voisin}}\t80\tastreinte"}
+{"id":"rh-073","type":"rh","forme":"tableau","texte":"poste | candidat | statut\nassistant paie | {{Noémie Jacquet}} | refus\nassistant paie | {{Loïc Bonnet}} | offre envoyée"}
+{"id":"rh-074","type":"rh","forme":"tableau","texte":"{{TESSIER}}\t{{Marion}}\t35h\tsolde RTT 4"}
+{"id":"rh-075","type":"rh","forme":"tableau","texte":"Date | Salarié | Sanction\n14/03 | {{Olivier Gauthier}} | mise à pied 1 j"}
+{"id":"rh-076","type":"rh","forme":"tableau","texte":"{{benoit}} | badge perdu | 12/04 | refait"}
+{"id":"rh-077","type":"rh","forme":"tableau","texte":"Équipe\tRéférent\tSuppléant\nNuit\t{{Sylvain Oberlé}}\t{{Rose}}"}
+{"id":"rh-078","type":"rh","forme":"tableau","texte":"| {{Hamon}} | maladie | 3 j | justificatif manquant |\n| {{Laval}} | enfant malade | 1 j | ok |"}
+{"id":"rh-079","type":"rh","forme":"courant","texte":"Suite à notre échange, M. {{Perrin}} accepte le passage en horaires décalés à l'essai."}
+{"id":"rh-080","type":"rh","forme":"courant","texte":"J'ai reçu {{Camille Verdier}} en entretien hier, très bonne impression malgré peu d'expérience."}
+{"id":"rh-081","type":"rh","forme":"courant","texte":"Madame {{Toussaint}} a été informée de son droit à se faire assister par un représentant du personnel."}
+{"id":"rh-082","type":"rh","forme":"courant","texte":"Peux-tu voir avec {{Mickaël}} pourquoi ses indemnités kilométriques ne sont pas passées ?"}
+{"id":"rh-083","type":"rh","forme":"courant","texte":"Le contrat de {{Yasmine Belkacem}} arrive à terme fin avril, le service souhaite la garder."}
+{"id":"rh-084","type":"rh","forme":"courant","texte":"Dr {{Valette}}, médecin du travail, préconise pas de port de charges pendant 2 mois."}
+{"id":"rh-085","type":"rh","forme":"courant","texte":"D'après la cheffe d'équipe, {{Gaëtan Roussel}} a quitté son poste à 15h sans prévenir."}
+{"id":"rh-086","type":"rh","forme":"sans_personne","texte":"Clôture paie le 22, merci d'envoyer les variables avant vendredi midi."}
+{"id":"rh-087","type":"rh","forme":"sans_personne","texte":"DSN de mars rejetée : anomalie sur le bloc Contrat, à corriger avant le 15."}
+{"id":"rh-088","type":"rh","forme":"sans_personne","texte":"Rappel : les RTT non posés au 31 décembre peuvent être placés sur le CET."}
+{"id":"rh-089","type":"rh","forme":"sans_personne","texte":"CSE extraordinaire mardi. Ordre du jour : BDESE, DUERP, télétravail."}
+{"id":"rh-090","type":"rh","forme":"sans_personne","texte":"Offre à publier : Technicien de Maintenance H/F, CDI, Pôle Nord."}
+{"id":"rh-091","type":"rh","forme":"sans_personne","texte":"Le Règlement Intérieur mis à jour est affiché en salle de pause depuis Lundi."}
+{"id":"rh-092","type":"rh","forme":"sans_personne","texte":"NAO : la Direction propose +2,1 % et une PPV, réponse des OS attendue."}
+{"id":"rh-093","type":"rh","forme":"sans_personne","texte":"penser à renouveler le contrat de prévoyance + mettre à jour la DUE mutuelle"}
+{"id":"rh-094","type":"rh","forme":"sans_personne","texte":"Tableau de bord T2\nturnover 8 % | absentéisme 5,4 % | 12 embauches"}
+{"id":"rh-095","type":"rh","forme":"sans_personne","texte":"Pont du 8 Mai accordé à tout le Service Comptabilité, standard fermé."}
+{"id":"rh-096","type":"rh","forme":"sans_personne","texte":"SIRH indisponible ce soir à partir de 19h (maintenance)."}
+{"id":"rh-097","type":"rh","forme":"sans_personne","texte":"URSSAF : contrôle annoncé en Juin, préparer les bulletins N-3 et les DPAE."}
+{"id":"rh-098","type":"rh","forme":"sans_personne","texte":"Grille SMIC revalorisée au 1er janvier, vérifier les coefficients 140 à 155."}
+{"id":"rh-099","type":"rh","forme":"sans_personne","texte":"plan de développement des compétences : budget OPCO presque consommé, geler les CACES"}
+{"id":"rh-100","type":"rh","forme":"sans_personne","texte":"Index Égalité F/H à déclarer avant le 1er Mars, note obtenue l'an dernier : 87/100."}
+{"id":"droit-001","type":"droit","forme":"nom_seul","texte":"Relancer {{Vaucresson}} avant vendredi, toujours pas renvoyé le mandat signé."}
+{"id":"droit-002","type":"droit","forme":"nom_seul","texte":"Audience renvoyée. {{Pelletan}} ne s'est pas présenté, son conseil demande un délai."}
+{"id":"droit-003","type":"droit","forme":"nom_seul","texte":"Dossier {{Berger}} : il manque encore l'état hypothécaire et le diagnostic termites."}
+{"id":"droit-004","type":"droit","forme":"nom_seul","texte":"note tél 14h : {{Oudinot}} conteste le montant de la soulte, veut un rdv rapide"}
+{"id":"droit-005","type":"droit","forme":"nom_seul","texte":"Peux-tu préparer le bordereau de pièces pour {{Kerbrat}} ? On dépose demain matin."}
+{"id":"droit-006","type":"droit","forme":"nom_seul","texte":"Succession {{Charpentier}} — attente du certificat de décès original, copie insuffisante."}
+{"id":"droit-007","type":"droit","forme":"nom_seul","texte":"Conclusions adverses reçues ce soir. {{Szymczak}} maintient sa demande de 18 000 € de dommages et intérêts."}
+{"id":"droit-008","type":"droit","forme":"nom_seul","texte":"Objet : bail commercial\n{{Lamour}} refuse l'indexation, on prépare un courrier recommandé."}
+{"id":"droit-009","type":"droit","forme":"nom_seul","texte":"Greffe appelé : l'expédition du jugement {{Autissier}} sera disponible sous quinzaine."}
+{"id":"droit-010","type":"droit","forme":"nom_seul","texte":"Honoraires {{Roux}} impayés depuis mars, 2e relance à envoyer."}
+{"id":"droit-011","type":"droit","forme":"nom_seul","texte":"Attention, {{Hautcoeur}} a changé d'adresse, ne rien envoyer à l'ancienne."}
+{"id":"droit-012","type":"droit","forme":"nom_seul","texte":"Entretien préalable fixé au 12. {{Ndiaye}} viendra avec un conseiller du salarié."}
+{"id":"droit-013","type":"droit","forme":"initiale","texte":"Vu {{J. Vorelin}} ce matin, confirme vouloir se désister."}
+{"id":"droit-014","type":"droit","forme":"initiale","texte":"CR réunion : {{M. A.}} souhaite renégocier la clause de non-concurrence avant toute signature."}
+{"id":"droit-015","type":"droit","forme":"initiale","texte":"Merci de transmettre le projet d'acte à {{C. Delorme}} pour relecture."}
+{"id":"droit-016","type":"droit","forme":"initiale","texte":"Appel de {{S.}} à 17h : toujours pas reçu la convocation."}
+{"id":"droit-017","type":"droit","forme":"initiale","texte":"Partage amiable : {{F. Quillévéré}} prend le terrain, {{B. Quillévéré}} la maison."}
+{"id":"droit-018","type":"droit","forme":"initiale","texte":"Témoignage de {{L. P.}} à recueillir par écrit, avec copie de la pièce d'identité."}
+{"id":"droit-019","type":"droit","forme":"initiale","texte":"Pour info, {{T. Bellanger}} reprend le contentieux social à partir de lundi."}
+{"id":"droit-020","type":"droit","forme":"initiale","texte":"Le gérant ({{R. Moinard}}) n'a pas approuvé les comptes, AG à reconvoquer."}
+{"id":"droit-021","type":"droit","forme":"initiale","texte":"à signer par {{H. D.}} avant envoi au service de la publicité foncière"}
+{"id":"droit-022","type":"droit","forme":"initiale","texte":"Expertise : {{A.-M. Fournel}} demande un report, problème de santé."}
+{"id":"droit-023","type":"droit","forme":"initiale","texte":"Selon {{G. Tiberghien}}, le voisin aurait déplacé la borne en 2021. Aucun constat à ce jour."}
+{"id":"droit-024","type":"droit","forme":"initiale","texte":"Parapheur chez Me {{E.}}, à récupérer avant 16h."}
+{"id":"droit-025","type":"droit","forme":"minuscules","texte":"rappeler mme {{brossard}} pour le compromis, elle stresse"}
+{"id":"droit-026","type":"droit","forme":"minuscules","texte":"{{julien marchetti}} a envoyé les fiches de paie, il manque juin et juillet"}
+{"id":"droit-027","type":"droit","forme":"minuscules","texte":"urgent : délai d'appel dossier {{lecoq}} expire jeudi !!"}
+{"id":"droit-028","type":"droit","forme":"minuscules","texte":"rdv annulé, {{nadia}} reporte à la semaine pro"}
+{"id":"droit-029","type":"droit","forme":"minuscules","texte":"vu avec {{fabrice}} : on part sur une transaction, pas de contentieux"}
+{"id":"droit-030","type":"droit","forme":"minuscules","texte":"la banque de m. {{petitjean}} n'a toujours pas viré les fonds, signature compromise"}
+{"id":"droit-031","type":"droit","forme":"minuscules","texte":"pv de constat reçu pour {{ferrand}}, je le classe en pièce 14"}
+{"id":"droit-032","type":"droit","forme":"minuscules","texte":"{{sandrine vasseur}} demande si la pension est révisable depuis son licenciement"}
+{"id":"droit-033","type":"droit","forme":"minuscules","texte":"note pour moi : vérifier la capacité de m. {{dumoulin}} avant la donation, sa fille s'inquiète"}
+{"id":"droit-034","type":"droit","forme":"minuscules","texte":"{{toto}} (surnom donné par la famille) = l'héritier qu'on n'arrive pas à joindre"}
+{"id":"droit-035","type":"droit","forme":"minuscules","texte":"mail de {{olivier grandclément}} : ok pour le protocole sauf article 4"}
+{"id":"droit-036","type":"droit","forme":"minuscules","texte":"relance huissier pour signification à {{yasmina belkacem}}, adresse confirmée par le voisin"}
+{"id":"droit-037","type":"droit","forme":"particule","texte":"M. {{de Vaulchier}} souhaite modifier son testament, prévoir deux témoins."}
+{"id":"droit-038","type":"droit","forme":"particule","texte":"Courrier de {{Hélène du Plessis-Varenne}} : elle renonce à la succession."}
+{"id":"droit-039","type":"droit","forme":"particule","texte":"Dossier {{Le Guennec}} contre son ancien employeur, saisine prud'homale à finaliser."}
+{"id":"droit-040","type":"droit","forme":"particule","texte":"Le cédant, {{Pieter van der Holst}}, ne parle pas français : prévoir un interprète à la signature."}
+{"id":"droit-041","type":"droit","forme":"particule","texte":"Appel de Mme {{de la Roncière}} au sujet de la servitude de passage."}
+{"id":"droit-042","type":"droit","forme":"particule","texte":"{{d'Aubigny}} n'a pas réglé la provision, on suspend les diligences ?"}
+{"id":"droit-043","type":"droit","forme":"particule","texte":"Attestation reçue de {{Marco Di Stefano}}, écriture peu lisible, à faire retaper et resigner."}
+{"id":"droit-044","type":"droit","forme":"particule","texte":"vente lot 7 : acquéreurs M. et Mme {{Da Silva}}, prêt accordé"}
+{"id":"droit-045","type":"droit","forme":"particule","texte":"Entretien avec {{Gaëtan de Kermadec}} : il reconnaît la dette mais demande un échéancier sur 10 mois."}
+{"id":"droit-046","type":"droit","forme":"particule","texte":"La tutrice de Mlle {{El Amrani}} demande l'autorisation du juge avant de vendre."}
+{"id":"droit-047","type":"droit","forme":"liste","texte":"Présents à la réunion : {{Claire Jeandel}}, {{Hugo Ravier}}, {{Samira Haddad}}. Excusé : {{Paul Mercier}}."}
+{"id":"droit-048","type":"droit","forme":"liste","texte":"Héritiers connus :\n- {{Lucie Fabre}}\n- {{Antoine Fabre}}\n- {{Inès Fabre-Colin}}"}
+{"id":"droit-049","type":"droit","forme":"liste","texte":"Convoquer {{Barbier}}, {{Loiseau}}, {{Tanguy}} et {{Prévost}} à l'AG extraordinaire."}
+{"id":"droit-050","type":"droit","forme":"liste","texte":"Cc : {{Maëlle}}, {{Kevin}}, Me {{Ostrowski}}"}
+{"id":"droit-051","type":"droit","forme":"liste","texte":"Témoins à citer : {{R. Caillou}} ; {{Fatou Sow}} ; M. {{Lenfant}}."}
+{"id":"droit-052","type":"droit","forme":"liste","texte":"Permanences d'août\n1re quinzaine : {{Aurélie}}\n2e quinzaine : {{Benoît}} puis {{Zoé}}"}
+{"id":"droit-053","type":"droit","forme":"liste","texte":"Indivisaires : Mme {{Sorel}} (1/2), {{Damien Sorel}} (1/4), {{Élodie Sorel}} (1/4)."}
+{"id":"droit-054","type":"droit","forme":"liste","texte":"Ont signé la feuille d'émargement : {{Garnier}}, {{Weiss}}, {{Lopes}}, {{Chevalier}}, {{Ba}}."}
+{"id":"droit-055","type":"droit","forme":"liste","texte":"Parties au protocole : {{Yvon Castaing}}, {{Mireille Castaing}} née {{Aubert}}, et leur fils {{Loïc}}."}
+{"id":"droit-056","type":"droit","forme":"liste","texte":"a rappeler cet aprèm : {{Morel}} / Mme {{Pichon}} / {{Ahmed}} / le fils {{Vidal}}"}
+{"id":"droit-057","type":"droit","forme":"liste","texte":"Comité de pilotage contrats : {{Nathalie Bonnefoy}} (achats), {{Cyril Hamon}} (DSI), {{Priya Raman}} (DPO)."}
+{"id":"droit-058","type":"droit","forme":"liste","texte":"Copie de l'acte à adresser à {{Josiane}}, {{Gérard}} et {{Marie-Thérèse Blanc}}."}
+{"id":"droit-059","type":"droit","forme":"signature","texte":"Je reste à votre disposition pour tout complément.\nBien cordialement,\n{{Camille Ferrier}}\nClerc de notaire"}
+{"id":"droit-060","type":"droit","forme":"signature","texte":"PJ : projet de conclusions. Bonne lecture,\n{{Ysaline}}"}
+{"id":"droit-061","type":"droit","forme":"signature","texte":"Merci d'avance.\n--\nMe {{Thibault Rocher}}\nAvocat au barreau"}
+{"id":"droit-062","type":"droit","forme":"signature","texte":"Dans l'attente de votre retour sur la clause de garantie.\n{{S. Lambert}} — Direction juridique"}
+{"id":"droit-063","type":"droit","forme":"signature","texte":"ok pour moi on envoie\n{{marc}}"}
+{"id":"droit-064","type":"droit","forme":"signature","texte":"Veuillez agréer, Madame, Monsieur, l'expression de mes salutations distinguées.\n{{Bernadette Croisier}}"}
+{"id":"droit-065","type":"droit","forme":"signature","texte":"Le greffier,\n{{F. Ancelin}}\nPour copie certifiée conforme."}
+{"id":"droit-066","type":"droit","forme":"signature","texte":"Bon week-end à tous !\n{{Titi}}"}
+{"id":"droit-067","type":"droit","forme":"signature","texte":"Envoyé depuis mon téléphone, désolée pour les fautes.\n{{Amandine Leroy-Vasquez}}"}
+{"id":"droit-068","type":"droit","forme":"signature","texte":"Cordialement,\n{{O. N.}}\nService recouvrement — poste 214"}
+{"id":"droit-069","type":"droit","forme":"tableau","texte":"N° | Client | Objet | Échéance\n24-112 | {{Masson}} | bail | 15/01\n24-118 | {{Claire Dubreuil}} | divorce | 22/01"}
+{"id":"droit-070","type":"droit","forme":"tableau","texte":"Dossier\tResponsable\tStatut\nSCI parking\t{{Julie}}\ten attente Kbis\nLicenciement\t{{Romain}}\taudience fixée"}
+{"id":"droit-071","type":"droit","forme":"tableau","texte":"{{Pasquier}} | succession | DMTG à déposer | retard\n{{Lemaire}} | PACS | convention prête | OK"}
+{"id":"droit-072","type":"droit","forme":"tableau","texte":"date\tappelant\tmessage\n03/11\tmme {{gautier}}\tdemande copie jugement\n04/11\tm. {{rey}}\tannule rdv"}
+{"id":"droit-073","type":"droit","forme":"tableau","texte":"Créancier | Débiteur | Montant\nSARL (cliente) | {{Jérôme Picard}} | 4 250 €\nSARL (cliente) | {{N. Seck}} | 1 130 €"}
+{"id":"droit-074","type":"droit","forme":"tableau","texte":"Acte | Parties | Signature\nDonation | {{Fontaine}} père et fille | 9 h 30\nVente | {{Olga Petrova}} / {{Brun}} | 14 h"}
+{"id":"droit-075","type":"droit","forme":"tableau","texte":"Contrat\tSignataire\tFin\nMaintenance\t{{D. Huet}}\t31/12\nNettoyage\t{{Carole Meunier}}\t30/06"}
+{"id":"droit-076","type":"droit","forme":"tableau","texte":"Avocat adverse | Dossier | Dernière pièce\nMe {{Vogel}} | {{Sanchez}} | conclusions n°3\nMe {{Aymard}} | {{Robin}} | sommation"}
+{"id":"droit-077","type":"droit","forme":"tableau","texte":"Salarié\tMotif\tSuite\n{{Kylian Mabire}}\tavertissement contesté\tcourrier\n{{Sophie Lair}}\trupture conventionnelle\tentretien 2"}
+{"id":"droit-078","type":"droit","forme":"tableau","texte":"Réf | Nom | Pièces manquantes\nT-07 | {{Guillaume Pommier}} | RIB, livret de famille\nT-08 | {{Hervé Plume}} | aucune"}
+{"id":"droit-079","type":"droit","forme":"courant","texte":"Madame {{Tessandier}} nous a transmis hier les statuts mis à jour de sa société."}
+{"id":"droit-080","type":"droit","forme":"courant","texte":"Lors de l'entretien, Monsieur {{Abel Fournier}} indique n'avoir jamais reçu la mise en demeure."}
+{"id":"droit-081","type":"droit","forme":"courant","texte":"Pouvez-vous confirmer à Maître {{Delacourt}} que la consignation a bien été effectuée ?"}
+{"id":"droit-082","type":"droit","forme":"courant","texte":"Suite à notre échange, {{Martine Vigneron}} accepte la garde alternée à compter de septembre."}
+{"id":"droit-083","type":"droit","forme":"courant","texte":"Le bien appartenait à feu M. {{Lucien Marais}}, décédé sans enfant."}
+{"id":"droit-084","type":"droit","forme":"courant","texte":"J'ai prévenu Mme {{Rose Printemps}} que le délibéré était prorogé au mois prochain."}
+{"id":"droit-085","type":"droit","forme":"courant","texte":"Hier soir, {{Sébastien Hoarau}} est passé déposer un carton de factures à l'accueil."}
+{"id":"droit-086","type":"droit","forme":"sans_personne","texte":"RG à reporter sur toutes les écritures, sinon rejet par le greffe."}
+{"id":"droit-087","type":"droit","forme":"sans_personne","texte":"La SCI doit déposer ses comptes avant le 30 juin, penser au PV d'AG."}
+{"id":"droit-088","type":"droit","forme":"sans_personne","texte":"Rappel : le RPVA sera indisponible samedi de 8h à 12h."}
+{"id":"droit-089","type":"droit","forme":"sans_personne","texte":"Vérifier le DPE, l'état des risques et la purge du droit de préemption urbain (DPU)."}
+{"id":"droit-090","type":"droit","forme":"sans_personne","texte":"Code Civil art. 1240 et Code de Procédure Civile art. 700 à viser dans le dispositif."}
+{"id":"droit-091","type":"droit","forme":"sans_personne","texte":"Le Tribunal a mis l'affaire en délibéré. Aucune note en délibéré autorisée."}
+{"id":"droit-092","type":"droit","forme":"sans_personne","texte":"Mise à jour RGPD : registre des traitements, AIPD à prévoir pour la vidéosurveillance."}
+{"id":"droit-093","type":"droit","forme":"sans_personne","texte":"objet : TVA sur honoraires\nLa Compta demande les factures du T3 avant lundi."}
+{"id":"droit-094","type":"droit","forme":"sans_personne","texte":"CDD requalifié en CDI : chiffrer l'indemnité, le préavis et les congés payés afférents."}
+{"id":"droit-095","type":"droit","forme":"sans_personne","texte":"Étude fermée le Lundi de Pentecôte, les signatures sont reportées au Mardi."}
+{"id":"droit-096","type":"droit","forme":"sans_personne","texte":"Dossier\tStatut\nVEFA Les Tilleuls\tréservation signée\nLot 12\tappel de fonds n°3"}
+{"id":"droit-097","type":"droit","forme":"sans_personne","texte":"Ordonnance de Non-Conciliation introuvable dans la GED, à redemander au Greffe."}
+{"id":"droit-098","type":"droit","forme":"sans_personne","texte":"Le Client souhaite une clause de Confidentialité réciproque, durée 5 ans, Droit français."}
+{"id":"droit-099","type":"droit","forme":"sans_personne","texte":"LRAR envoyée ce jour, AR attendu sous huitaine. Conserver la preuve de dépôt."}
+{"id":"droit-100","type":"droit","forme":"sans_personne","texte":"Comité juridique : points Conformité, Marque, Litiges en cours et Provisions à la clôture."}

@@ -586,6 +586,8 @@ final class IdentifiantDetector implements EntityDetector {
       '(?:passeport|permis$_h+de$_h+conduire|sécurité$_h+sociale|'
       'assurance$_h+(?:sociale|nationale|maladie)|titre$_h+de$_h+séjour|'
       '(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
+      // P2-1576 : « numéro étranger », « n° d’étranger », clé comprise.
+      '|$_libelleEtranger'
       '|passeport|permis$_h+de$_h+conduire|(?:carte|pièce)$_h+d[\'’]identité'
       // P2-1409 : « titre de séjour », « carte de séjour » sans « numéro ».
       '|(?:titre|carte)$_h+de$_h+s[ée]jour'
@@ -600,9 +602,23 @@ final class IdentifiantDetector implements EntityDetector {
 
   static const String _joint = '(?:$_h|[_-])*';
 
+  static const String _libelleEtranger =
+      '(?:num[ée]ro|num\\.?|n[°º]|no\\.?)$_joint(?:d[\'’]$_h*)?[ée]tranger';
+  static final RegExp _numeroEtranger =
+      RegExp(_libelleEtranger, caseSensitive: false);
+
   static const String
       _valeurPiece = // Assurance nationale britannique, lettre finale comprise.
       '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
+      // P2-1408 : passeport écrit par groupes, « 24 RT 58317 ». Aucune paire
+      // de lettres n'est écartée : « LA » ou « DE » sont aussi des séries. Les
+      // deux séparateurs sont exigés, et de même nature : collée d'un côté
+      // (« 12 AB34567 8901 »), la forme générale plus bas masque plus loin, et
+      // elle doit passer ; mêlée (« 38_NY-46092 », lue « 38 NY-46092 » par une
+      // vue sans « _ »), elle retirerait au nom un fragment sans le masquer.
+      // Le complément collé au numéro (« -8901 », « /12 ») part avec lui.
+      '|[0-9]{2}(?:$_h[A-Za-z]{2}$_h|-[A-Za-z]{2}-)[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
+      '(?:[.\\-/](?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
       // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
       '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
       // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un
@@ -624,7 +640,8 @@ final class IdentifiantDetector implements EntityDetector {
     '(?:$_h+(?:est|is)(?![A-Za-zÀ-ÿ]))?'
     '["\']?$_h*(?:(?:[:=>#,\\u001F]|[–—-](?=$_h))$_h*)?'
     '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
-    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Deux fois au plus : « passeport n° n° 46 AB 27335 » (P2-1408).
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*){0,2}'
     '($_valeurPiece)',
     caseSensitive: false,
   );
@@ -728,6 +745,62 @@ final class IdentifiantDetector implements EntityDetector {
     '([A-Za-z0-9]{9})(?![A-Za-zÀ-ÿ0-9])',
     caseSensitive: false,
   );
+
+  /// P2-1433 : « Permis » sans « de conduire » ni « n° », « CNI » et « carte
+  /// nationale d'identité » devant douze chiffres ou « est le » restaient en
+  /// clair. Le groupe 1 est le mot « permis », le 2 ce qui lie le libellé à la
+  /// valeur (vide : « sans rien »), le 3 la valeur, complément compris.
+  static final RegExp _pieceNue = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:(permis(?:$_h+de$_h+conduire)?)|CNI'
+    '|(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
+    '(?![A-Za-zÀ-ÿ])'
+    '((?:$_h+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:(?:[:=#\\u001F]|[–—-](?=$_h))$_h*)?'
+    '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*){0,2})'
+    '($_valeurPiece)',
+    caseSensitive: false,
+  );
+
+  /// « La réforme a permis 150000 visites » : le verbe, pas la pièce.
+  static final RegExp _verbePermettre = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:ai|as|a|avons|avez|ont|avais|avait|avaient|aura|'
+    'auront|aurait|auraient|été)$_h+\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _lienEcrit = RegExp('[A-Za-z:=#°º\\u001F–—-]');
+
+  static List<DetectedEntity> _piecesNues(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _pieceNue.allMatches(text)) {
+      final valeur = match.group(3)!;
+      final debut = match.end - valeur.length;
+      if (!_estUnePiece(text, debut, valeur)) continue;
+      // Sans rien entre le libellé et le nombre, neuf signes au moins, la
+      // longueur la plus courte d'une pièce : « permis 150000 » reste.
+      if (!_lienEcrit.hasMatch(match.group(2)!) &&
+          _alnum.allMatches(valeur).length < 9) {
+        continue;
+      }
+      if (match.group(1) != null &&
+          _verbePermettre.hasMatch(
+            text.substring(
+                match.start > 12 ? match.start - 12 : 0, match.start),
+          )) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.pieceIdentite,
+        start: debut,
+        end: match.end,
+        value: valeur,
+        // Comme les pièces : tout détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
 
   static final RegExp _minuscule = RegExp('[a-z]');
 
@@ -843,7 +916,14 @@ final class IdentifiantDetector implements EntityDetector {
       final brut = match.group(1)!;
       final valeur = brut.replaceFirst(_motEnTete, '');
       final debut = match.end - brut.length + (brut.length - valeur.length);
-      if (!_estUnePiece(text, debut, valeur)) continue;
+      // P2-1576 : dix chiffres derrière « numéro étranger » ne sont pas un
+      // montant suivi d'une année, même écrits « 566 506 1976 ».
+      final dixChiffres = _chiffres.allMatches(valeur).length == 10 &&
+          _numeroEtranger
+              .hasMatch(text.substring(match.start, match.end - brut.length));
+      if (!_estUnePiece(text, debut, valeur, montantPossible: !dixChiffres)) {
+        continue;
+      }
       trouves.add(DetectedEntity(
         type: EntityType.pieceIdentite,
         start: debut,
@@ -857,7 +937,8 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
-  static bool _estUnePiece(String text, int debut, String valeur) {
+  static bool _estUnePiece(String text, int debut, String valeur,
+      {bool montantPossible = true}) {
     final longueur = _alnum.allMatches(valeur).length;
     return longueur >= 6 &&
         longueur <= 24 &&
@@ -865,7 +946,7 @@ final class IdentifiantDetector implements EntityDetector {
         _ressembleAUnIdentifiant(valeur) &&
         !_formeDeDate.hasMatch(valeur) &&
         !_desAnnees.hasMatch(valeur) &&
-        !_estUnMontant(text, debut, valeur);
+        !(montantPossible && _estUnMontant(text, debut, valeur));
   }
 
   /// Numéro de compte lu à partir de [brut], qui finit à [fin] ; null s'il n'en
@@ -1700,6 +1781,117 @@ final class IdentifiantDetector implements EntityDetector {
         (chiffres >= 3 && lettres >= 1 && valeur.length >= 6);
   }
 
+  /// P2-1542 : sigles des numéros professionnels et d'établissement, avec la
+  /// longueur et le type de chacun.
+  static const Map<String, (int, EntityType)> _numerosNommes = {
+    'finess': (9, EntityType.finess),
+    'adeli': (9, EntityType.adeli),
+    'siren': (9, EntityType.siren),
+    'siret': (14, EntityType.siren),
+  };
+
+  static final RegExp _sigle = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(FINESS|ADELI|SIREN|SIRET)(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Entre le sigle et son numéro : collé, deux points, « n° », ou le sigle
+  /// seul à la ligne précédente, parenthèse ouvrante permise.
+  static final RegExp _apresSigle = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_h*:$_h*|$_h+(?:(?:n[°º]|numéro)$_h*:?$_h*)?'
+    '|(?=[0-9(]))(?:\\($_h*)?',
+  );
+
+  /// Des chiffres séparés par des blancs, des points, des traits d'union ou des
+  /// barres ; jamais une fin de ligne, rien qui les prolonge.
+  static final RegExp _chiffresSepares = RegExp(
+    '[0-9](?:(?:$_h*[.\\-\\u2011/]$_h*|$_h+)?[0-9])*'
+    '(?![0-9A-Za-z])',
+  );
+
+  static final RegExp _ponctuationDeNumero = RegExp('[.\\-\\u2011/]');
+  static final RegExp _nonChiffre = RegExp('[^0-9]');
+  static final RegExp _separateurDeColonne = RegExp('[;|\\t]');
+
+  /// Le numéro qui commence en [debut], s'il porte une ponctuation (les autres
+  /// écritures sont l'affaire des détecteurs de `ecluse_core`), a la longueur
+  /// de son [sigle] et une clé de Luhn juste.
+  static DetectedEntity? _numeroNomme(String text, int debut, String sigle) {
+    final m = _chiffresSepares.matchAsPrefix(text, debut);
+    if (m == null || !_ponctuationDeNumero.hasMatch(m[0]!)) return null;
+    final (longueur, type) = _numerosNommes[sigle]!;
+    final chiffres = m[0]!.replaceAll(_nonChiffre, '');
+    if (chiffres.length != longueur || !isLuhnValid(chiffres)) return null;
+    return DetectedEntity(
+      type: type,
+      start: debut,
+      end: m.end,
+      value: m[0]!,
+      confidence: 0.9,
+    );
+  }
+
+  /// P2-1542 : « FINESS : 39.000.000.1 » ou « 390-000-001 » partait en clair
+  /// (mesure P2-1521). Derrière son sigle, ou sous une colonne qui le porte
+  /// (tableau à points-virgules, barres ou tabulations).
+  static List<DetectedEntity> _numerosASeparateurs(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final e in _sigle.allMatches(text)) {
+      final sep = _apresSigle.matchAsPrefix(text, e.end);
+      if (sep == null) continue;
+      final n = _numeroNomme(text, sep.end, e[1]!.toLowerCase());
+      if (n != null) trouves.add(n);
+    }
+    if (!_sigle.hasMatch(text) || !_separateurDeColonne.hasMatch(text)) {
+      return trouves;
+    }
+    var colonnes = const <int, String>{};
+    String? separateur;
+    var debut = 0;
+    for (final ligne in text.split('\n')) {
+      final sep = separateur;
+      if (sep == null || !ligne.contains(sep)) {
+        separateur = _separateurDeColonne.firstMatch(ligne)?[0];
+        colonnes = const {};
+        if (separateur != null) {
+          final titres = ligne.split(separateur);
+          colonnes = {
+            for (var i = 0; i < titres.length; i++)
+              if (_enteteDeNumero.firstMatch(titres[i].trim()) case final t?)
+                i: t[1]!.toLowerCase(),
+          };
+          if (colonnes.isEmpty) separateur = null;
+        }
+      } else {
+        var position = debut;
+        final cellules = ligne.split(sep);
+        for (var i = 0; i < cellules.length; i++) {
+          final sigle = colonnes[i];
+          if (sigle != null) {
+            // La cellule entière est le numéro, entre parenthèses au plus.
+            var marge = cellules[i].length - cellules[i].trimLeft().length;
+            var fin = position + cellules[i].trimRight().length;
+            if (cellules[i].startsWith('(', marge)) {
+              marge++;
+              if (text.startsWith(')', fin - 1)) fin--;
+            }
+            final n = _numeroNomme(text, position + marge, sigle);
+            if (n != null && n.end >= fin) trouves.add(n);
+          }
+          position += cellules[i].length + 1;
+        }
+      }
+      debut += ligne.length + 1;
+    }
+    return trouves;
+  }
+
+  /// En-tête de colonne « FINESS », « N° SIRET », « Numéro ADELI ».
+  static final RegExp _enteteDeNumero = RegExp(
+    r'^(?:(?:n[°º]?|no|num\.?|numéro)[ \u00A0]*)?(finess|adeli|siren|siret)$',
+    caseSensitive: false,
+  );
+
   @override
   List<DetectedEntity> detect(String text) {
     final trouves = <DetectedEntity>[];
@@ -1858,6 +2050,7 @@ final class IdentifiantDetector implements EntityDetector {
     }
     trouves.addAll(_pieces(text));
     trouves.addAll(_droits(text));
+    trouves.addAll(_piecesNues(text));
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
@@ -1910,6 +2103,6 @@ final class IdentifiantDetector implements EntityDetector {
       }
       sortie.add(e);
     }
-    return _jointes(text, sortie);
+    return [..._jointes(text, sortie), ..._numerosASeparateurs(text)];
   }
 }

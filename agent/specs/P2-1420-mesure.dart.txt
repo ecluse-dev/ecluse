@@ -1,0 +1,232 @@
+// Mesure P2-1420 : formes 2, 3 et 4 de P2-1358 sur des textes neufs. Aucune
+// correction. Chemin mesuré : `Ecluse.redact` (ce que reçoit le LLM).
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1420-mesure.dart.txt /tmp/p2-1420.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1420.dart [--detail]
+// Graine 1420. Tout est inventé.
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
+
+final _prenomsInsee = FirstNameFrequencies.integre();
+
+// Patronymes : deux syllabes et une finale, combinaisons tirées au sort.
+const _debuts = ['Vau', 'Gri', 'Pel', 'Mor', 'Tha', 'Bel', 'Cor', 'Dan',
+  'Fre', 'Hul', 'Jol', 'Lam', 'Nor', 'Ros', 'Sab', 'Ver']; //
+const _milieux = ['bre', 'li', 'mo', 'ne', 'ra', 'ti', 'vo', 'cha', 'du', 'ger'];
+const _fins = ['nt', 'au', 'ix', 'ard', 'ot', 'ey', 'in', 'uc'];
+
+// Prénoms et diminutifs : courants puis plus rares.
+const _prenoms = [
+  'Lucie', 'Hugo', 'Inès', 'Théo', 'Camille', 'Nathan', 'Manon', 'Louis', //
+  'Sarah', 'Adam', 'Léa', 'Gabin', 'Chloé', 'Noah', 'Jade', 'Maël', //
+  'Kev', 'Nono', 'Titi', 'Lolo', 'Mimi', 'Zouzou', 'Dédé', 'Jojo', //
+  'Maëlys', 'Ilhan', 'Soraya', 'Yaël', 'Timéo', 'Lilou', 'Naïm', 'Swan', //
+  'Océane', 'Kylian', 'Amandine', 'Florian', 'Solène', 'Tristan', 'Élodie', 'Rayane',
+];
+
+// Mots ordinaires à majuscule, aux mêmes places que les noms.
+const _ordinaires = [
+  'Pansement', 'Fenêtre', 'Perfusion', 'Glycémie', 'Toilette', 'Lever', //
+  'Coucher', 'Repas', 'Sonde', 'Douche', 'Chute', 'Matelas', 'Brancard', //
+  'Ordonnance', 'Fauteuil', 'Sortie', 'Entrée', 'Bilan', 'Courrier', //
+  'Inventaire', 'Ménage', 'Lingerie', 'Kinésithérapie', 'Ergothérapie', //
+  'Coiffeur', 'Podologue', 'Vaccin', 'Pesée', 'Tension', 'Température', //
+  'Surveillance', 'Isolement', 'Hydratation', 'Collation', 'Goûter', //
+  'Animation', 'Promenade', 'Visite', 'Transfert', 'Admission',
+];
+const _ordinairesFin = [
+  'Cordialement', 'Bisous', 'Bises', 'Courage', 'Demain', 'Lundi', 'Merci', //
+  'Bientôt', 'Salutations', 'Respectueusement', 'Amicalement', 'Bonsoir', //
+  'Noël', 'Pâques', 'Vacances', 'Bravo', 'Enfin', 'Voilà', 'Oui', 'Parfait',
+];
+const _ordinairesSemaine = [
+  'Congés', 'Inventaire', 'Formation', 'Travaux', 'Fermeture', 'Audit', //
+  'Réunion', 'Relâche', 'Vaccination', 'Évaluation', 'Peinture', 'Livraison', //
+  'Recrutement', 'Kermesse', 'Sortie', 'Bilan', 'Désinfection', 'Déménagement',
+  'Vacances', 'Astreinte',
+];
+
+typedef Cas = (String, List<String>);
+
+/// Règles envisagées, lues sur la sortie de `redact` : le mot capturé serait
+/// masqué. Les mots du vocabulaire courant sont écartés quand la règle le dit.
+const _cap = r"([A-ZÀ-Þ][a-zà-öø-ÿ]+(?:-[A-ZÀ-Þ][a-zà-öø-ÿ]+)?)";
+
+bool _courant(String m) => vocabulaireCourant.contains(normName(m));
+bool _prenomInsee(String m) => _prenomsInsee.effectif(m) > 0;
+
+final _regles = <String, Map<String, (RegExp, bool Function(String))>>{
+  'F2': {
+    'A : mot à majuscule après un numéro de chambre, hors vocabulaire courant':
+        (
+      RegExp('(?:Ch\\.?|Chambre|ch\\.?)[ \\u00A0]*\\d{1,3}[ \\u00A0]*[–—:-]?'
+          '[ \\u00A0]*$_cap'),
+      (m) => !_courant(m),
+    ),
+    'B : A, plus après « relève … : » et « Transmission : »': (
+      RegExp('(?:(?:Ch\\.?|Chambre|ch\\.?)[ \\u00A0]*\\d{1,3}[ \\u00A0]*[–—:-]?'
+          '|(?:[Rr]elève[^:\\n]{0,12}|Transmission)[ \\u00A0]*:)[ \\u00A0]*$_cap'),
+      (m) => !_courant(m),
+    ),
+    'C : B, et seulement devant un mot en minuscules, « : » ou « , »': (
+      RegExp('(?:(?:Ch\\.?|Chambre|ch\\.?)[ \\u00A0]*\\d{1,3}[ \\u00A0]*[–—:-]?'
+          '|(?:[Rr]elève[^:\\n]{0,12}|Transmission)[ \\u00A0]*:)[ \\u00A0]*$_cap'
+          '(?=[ \\u00A0]*[,:]|[ \\u00A0]+[a-zà-ÿ])'),
+      (m) => !_courant(m),
+    ),
+  },
+  'F3': {
+    'A : mot seul sur la dernière ligne, prénom Insee intégré': (
+      RegExp('\\n[ \\t]*$_cap[ \\t]*\$'),
+      _prenomInsee,
+    ),
+    'B : mot seul sur la dernière ligne, hors vocabulaire courant': (
+      RegExp('\\n[ \\t]*$_cap[ \\t]*\$'),
+      (m) => !_courant(m),
+    ),
+    'C : mot en tête de texte devant un verbe au futur, hors vocabulaire': (
+      RegExp('^$_cap(?=[ \\u00A0]+[a-zà-ÿ]+(?:era|ira|ra)(?![a-zà-ÿ]))'),
+      (m) => !_courant(m),
+    ),
+  },
+  'F4': {
+    'A : deux lignes « S49 Mot » au moins, mot hors vocabulaire courant': (
+      RegExp('(?:^|\\n)(?:S|Sem\\.?|Semaine)[ \\u00A0]?\\d{1,2}[ \\u00A0]*[–—:-]?'
+          '[ \\u00A0]*$_cap(?=[ \\t]*(?:\\n|\$))'),
+      (m) => !_courant(m),
+    ),
+    'B : A, sans le filtre de vocabulaire': (
+      RegExp('(?:^|\\n)(?:S|Sem\\.?|Semaine)[ \\u00A0]?\\d{1,2}[ \\u00A0]*[–—:-]?'
+          '[ \\u00A0]*$_cap(?=[ \\t]*(?:\\n|\$))'),
+      (m) => true,
+    ),
+  },
+};
+
+(List<Cas>, List<Cas>) _corpus(String forme, Random r) {
+  final vus = <String>{};
+  String nom() {
+    while (true) {
+      final n = '${_debuts[r.nextInt(_debuts.length)]}'
+          '${_milieux[r.nextInt(_milieux.length)]}'
+          '${_fins[r.nextInt(_fins.length)]}';
+      if (vus.add(n)) return n;
+    }
+  }
+
+  String de(List<String> l) => l[r.nextInt(l.length)];
+  String ch() => '${1 + r.nextInt(60)}';
+  String sem(int i) => 'S${10 + i}';
+
+  List<String> modeles(int i, String a, String b, String c) => switch (forme) {
+        'F2' => [
+            'relève 21h : $a fébrile 38.4',
+            'Ch ${ch()} $a : chute dans la nuit',
+            'Chambre ${ch()} – $a, refus de traitement',
+            'Transmission : $a a mal dormi',
+            '${ch()} $a à jeun depuis minuit',
+          ],
+        'F3' => [
+            'Merci pour tout.\n$a',
+            'À bientôt, on s’appelle.\n$a',
+            'Présents ce matin : $a, $b',
+            '$a passera demain chercher le linge.',
+            'Bonne soirée à tous\n$a',
+          ],
+        _ => [
+            'Astreinte\n${sem(1)} $a\n${sem(2)} $b\n${sem(3)} $c',
+            'Planning week-end\nSemaine 49 : $a\nSemaine 50 : $b',
+            'Astreintes\n${sem(4)} - $a\n${sem(5)} - $b',
+          ],
+      };
+
+  final avec = <Cas>[], sans = <Cas>[];
+  for (var i = 0; i < 200; i++) {
+    final noms = forme == 'F3'
+        ? [de(_prenoms), de(_prenoms), de(_prenoms)]
+        : [nom(), nom(), nom()];
+    final m = modeles(i, noms[0], noms[1], noms[2]);
+    final t = m[i % m.length];
+    avec.add((t, [for (final n in noms) if (t.contains(n)) n]));
+    final liste = switch (forme) {
+      'F2' => _ordinaires,
+      'F3' => i % 5 == 3 ? _ordinaires : _ordinairesFin,
+      _ => _ordinairesSemaine,
+    };
+    final o = [de(liste), de(liste), de(liste)];
+    final mo = modeles(i, o[0], o[1], o[2]);
+    final to = mo[i % mo.length];
+    sans.add((to, [for (final n in o) if (to.contains(n)) n]));
+  }
+  return (avec, sans);
+}
+
+bool _visible(String sortie, String mot) =>
+    RegExp('(?<![A-Za-zÀ-ÿ])${RegExp.escape(mot)}(?![A-Za-zÀ-ÿ])')
+        .hasMatch(sortie);
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  for (final forme in ['F2', 'F3', 'F4']) {
+    final (avec, sans) = _corpus(forme, Random(1420));
+    for (final mode in ['texte seul', 'dossier', 'dossier, nom déjà vu']) {
+      for (final (libelle, cas) in [
+        ('noms', avec),
+        // « Nom déjà vu » n'a pas de sens pour un mot ordinaire.
+        if (mode != 'dossier, nom déjà vu') ('témoins', sans),
+      ]) {
+        var total = 0, clair = 0, textes = 0;
+        final gains = {for (final k in _regles[forme]!.keys) k: 0};
+        final exemples = <String>[];
+        for (final (t, mots) in cas) {
+          String sortie;
+          if (mode == 'texte seul') {
+            sortie = (await Ecluse.redact(t)).maskedText;
+          } else {
+            final d = Dossier();
+            if (mode == 'dossier, nom déjà vu') {
+              // Pièce 1 : chaque mot précédé d'un prénom (ou d'un patronyme,
+              // quand le mot est un prénom).
+              for (final m in mots) {
+                await Ecluse.redact(
+                    forme == 'F3'
+                        ? '$m Quorvaux est arrivé ce matin.'
+                        : 'Mme Julie $m est arrivée ce matin.',
+                    dossier: d);
+              }
+            }
+            sortie = (await Ecluse.redact(t, dossier: d)).maskedText;
+            d.fermer();
+          }
+          final reste = [for (final m in mots) if (_visible(sortie, m)) m];
+          total += mots.length;
+          clair += reste.length;
+          if (reste.isNotEmpty) textes++;
+          if (exemples.length < 8 && reste.isNotEmpty) {
+            exemples.add('${t.replaceAll('\n', '⏎')}  →  '
+                '${sortie.replaceAll('\n', '⏎')}');
+          }
+          for (final e in _regles[forme]!.entries) {
+            final (re, filtre) = e.value;
+            final pris = {
+              for (final m in re.allMatches(sortie))
+                if (filtre(m.group(1)!)) m.group(1)!
+            };
+            gains[e.key] =
+                gains[e.key]! + reste.where(pris.contains).length;
+          }
+        }
+        print('$forme | $mode | $libelle : $clair / $total mots en clair, '
+            '$textes / ${cas.length} textes');
+        for (final e in gains.entries) {
+          print('    règle ${e.key} : ${e.value}');
+        }
+        if (detail) exemples.forEach(print);
+      }
+    }
+  }
+}

@@ -93,15 +93,12 @@ void main() {
           await poste('api/process', {'text': _leger, 'instruction': _lourd}));
     });
 
-    test('consigne trop lourde après un aperçu : même refus, dossier fermé',
+    // La consigne est masquée dès la vérification (P2-1718).
+    test('consigne trop lourde à la vérification : même refus, rien gardé',
         () async {
-      final (_, a) =
-          await poste('api/apercu', {'text': _leger, 'instruction': 'Résume.'});
-      final id = a['apercuId'] as String;
-      verifieRefus(await poste('api/process',
-          {'text': _leger, 'instruction': _lourd, 'apercuId': id}));
-      // Usage unique, comme après tout refus : on refait l'aperçu.
-      expect(service.apercus.consulte(id), isNull);
+      verifieRefus(
+          await poste('api/apercu', {'text': _leger, 'instruction': _lourd}));
+      expect(service.apercus.taille, 0);
     });
   });
 

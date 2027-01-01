@@ -3522,3 +3522,387 @@ restent révisables par le mainteneur.
     3. **P2-1390** : l’aperçu de la démo montre la consigne et permet d’y ajouter un masque. **P2-1396** : les refus courants disent quoi faire.
     4. **P2-1403** : un nom seul derrière « Dossier suivi par : » ou « Contact : » est signalé « à vérifier », sans être masqué.
     5. **P2-1338 est mise de côté** après sa sonde (19 listes sans en-tête parties avec leurs noms) ; reprise étroite en P2-1423.
+
+345. **27 décembre, 12 h 20 (décision du pilote, révisable par le mainteneur).** Sans code : six mesures, seize fiches.
+    1. **Démo** : aucun des soixante documents ne fait attendre plus de 0,4 seconde (P2-1422) ; rien ne déborde sur un téléphone, mais beaucoup de contrôles sont trop petits pour le doigt (P2-1430), P2-1438 les agrandit.
+    2. **Fichiers hostiles** (P2-1424) : rien au-dessus de 5,3 secondes, 407 Mo de mémoire au plus.
+    3. **Pièces d’identité et comptes** (P2-1425) : ce qui reste en clair derrière une étiquette fait l’objet de P2-1433 et P2-1434.
+    4. **Deux PR fermées après leur sonde** : #1973 (P2-1336, reprise en P2-1431) et #2035 (P2-1410, reprise en P2-1432).
+    5. Le plafond de 22 PR a été dépassé (25) : plusieurs agents l’ont vérifié au même moment. Rien à corriger dans le dépôt.
+
+346. **27 décembre, 12 h 30 (décision du pilote, révisable par le mainteneur).** Une fuite fermée, l’aperçu de la démo complété.
+    1. **P2-1400** : « J. Nom, IDE » en signature et « Appelant : J. Nom » sont masqués ; un germe (« E. Coli ») reste lisible.
+    2. **P2-1392** : dans un tableau, le téléphone ne prend plus la date de la colonne voisine sous son jeton ; aucun chiffre n’est démasqué.
+    3. **P2-1397** : après un ajout ou un refus dans l’aperçu, la page propose les autres occurrences du même nom, sans rien changer d’office. **P2-1398** : un mot se masque au clavier seul, et la case « Vérifier » est retenue.
+
+347. **27 décembre, 13 h 55 (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures, deux specs, onze fiches.
+    1. **Score de ré-identification** (P2-1418) : il annonce « faible » quand un code postal, une année de naissance ou une maladie rare restent en clair sans être comptés. P2-1452 retire cette promesse trop forte, avant d’améliorer le compte (P2-1453, P2-1454). Choix du pilote : « au mieux moyen », avec le motif.
+    2. **« fêtera ses 83 ans le 14/03/2027 »** (P2-1419) donne la date de naissance entière, même avec l’option : P2-1455.
+    3. **Patronyme sans titre** (P2-1420, P2-1428) : en clair 120 fois sur 200 après « relève », 180 sur 200 derrière un mot de dossier. Le vocabulaire courant d’abord (P2-1449), les règles ensuite.
+    4. **P2-1344** (P2-1426) : 98 personnes sur 100 masquées en entier avec la règle, 12 sans elle ; elle masque à tort un mot ordinaire dans 16 phrases sur 100, 7 après P2-1404. Elle est gardée.
+    5. **#1998 fermée après sa sonde** (P2-1385) : reprise en P2-1447, sur la cellule brute.
+    6. **#2048 fermée après sa sonde, P2-1423 abandonnée** : le refus de la prose à virgules protège des listes de personnes que rien d’autre ne masque. Un refus de trop vaut mieux que ces 45 fuites.
+
+348. **27 décembre, 14 h 10 (décision du pilote, révisable par le mainteneur).** Deux fuites fermées, un sur-masquage retiré.
+    1. **P2-1429** : « Élus présents : F. Nom, S. Nom » est masqué ; il fallait que « Présents » ouvre la ligne. Ajout du pilote : « Germes présents : E. Coli » reste lisible.
+    2. **P2-1380** : un numéro RPPS à clé fausse sous une colonne « RPPS » est masqué.
+    3. **P2-1322** : « M. Nom⇥Infirmière » laisse la fonction lisible, pour 51 fonctions absentes des trois fichiers de l’Insee ; « Cadre », « Médecin » et sept autres restent masqués, à la demande du mainteneur. Sa sonde (5 091 cas) ne trouve aucun nom redevenu lisible.
+
+349. **27 décembre, 13 h 56 (décision du pilote, révisable par le mainteneur).** Sans code : quatre mesures, huit fiches.
+    1. **Restauration** (P2-1441) : sur 300 réponses déformées, une seule a rendu la valeur d’une autre personne du même dossier. Mais avec la numérotation par défaut de la bibliothèque, une réponse venue d’un autre dossier est restaurée à tort 30 fois sur 30, sans signal ; la démo n’est pas touchée. P2-1465 dit que faire.
+    2. **Secrets** (P2-1445) : 149 sur 200 masqués ; P2-1460 et P2-1461 couvrent les 50 qui passent par forme.
+    3. **Mémoire de la démo** (P2-1440) : moins de 500 Mo dans tous les cas ; la page doit dire la taille acceptée (P2-1463).
+    4. **Mots de tête** (P2-1427) : la place ne change rien, la casse décide ; P2-1432 est complétée.
+
+350. **27 décembre, 14 h 20 (décision du pilote, révisable par le mainteneur).** Une fuite fermée, un avertissement ajouté.
+    1. **P2-1408** : un passeport écrit « 24 RT 58317 » et une carte bancaire écrite avec des points sont masqués derrière leur étiquette. La première sonde trouvait 64 compléments de numéro repartis en clair ; l’agent les a corrigés et le pilote les a rejoués : 64 sur 64 comme sur `main`.
+    2. **P2-1442** : un `.docx` dont du texte a été supprimé ou déplacé en suivi des modifications le signale. Ce texte n’est toujours pas envoyé.
+
+351. **27 décembre, 14 h 45 (décision du pilote, révisable par le mainteneur).** Un mot rendu lisible avec l’accord du mainteneur, une fuite refermée.
+    1. **P2-1375** : « Réf. 24/0153 » sous « c/ Nom » garde son étiquette, aux trois conditions du mainteneur (accent et point, début de la ligne suivante, numéro juste après). Sonde : 716 cas, rien de bloquant.
+    2. **Suite de P2-1429**, après sa sonde : une espace insécable devant « ; » laissait en clair les noms suivants d’une liste de présents ; ils sont masqués. « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne n’annoncent pas des personnes.
+    3. **P2-1374** (prénoms d’autres langues) est débloquée : le mainteneur a ouvert l’accès à Wikidata. Mesure d’abord.
+
+352. **27 décembre, 15 h 40 (décision du pilote, révisable par le mainteneur).** Sans code : deux mesures, huit fiches, quatre PR mises de côté.
+    1. **P2-1344 est gardée telle quelle** (P2-1457) : elle gagne 101 noms sur 120 et masque à tort 73 mots sur 120. La restreindre au milieu d’une phrase perdrait 82 noms : piste écartée.
+    2. **Prénoms rares** (P2-1446) : la fuite en casse de titre est sous 20 porteurs ; P2-1466 compile ces prénoms au lieu de deviner. #2071 est fermée : 59 enseignes masquées sur 200, c’est trop.
+    3. **P2-1447 et P2-1444** étaient mal écrites par le pilote (fichiers prévus incomplets, dossier ignoré par git). Reprises en P2-1469 et P2-1473.
+    4. **Troisième sonde**, à la demande du mainteneur : toutes les heures à la minute 33, sur la PR du milieu de la file.
+
+353. **27 décembre, 16 h 25 (décision du pilote, révisable par le mainteneur).** Deux fuites de signature fermées, seize mots rendus lisibles, la démo au doigt.
+    1. **P2-1437** : « NOM⏎Prénom » et « Prénom⏎NOM » au-dessus d’un téléphone, prénom rare compris, sont masqués. Ajout du pilote : « MENU⏎Réservations » et douze mots de vitrine restent lisibles.
+    2. **P2-1436** : « SZorbel », initiale collée au nom, est masqué quand le nom ou l’adresse le prouve.
+    3. **P2-1381** : « RPPS » n’est plus pris pour un nom devant son numéro. Correction du pilote après la sonde : « Ben RPPS » reste masqué.
+    4. **P2-1421** : quinze mots de transmission (« SOIF », « ERRANCE ») lisibles en troisième place ; aucun n’est une clé ni une partie d’une clé des fichiers de l’Insee. « REFUS » et « DECES », qui y sont, restent masqués.
+    5. **P2-1438** : au téléphone, chaque contrôle de la démo fait 44 points au moins.
+    6. **Mesures** : l’option des dates (P2-1456) masque de 50 à 100 % des dates ordinaires de huit familles, elle ne sera pas activée par défaut ; un nom seul, sans civilité ni prénom, part en clair (P2-1464), P2-1475 dit combien.
+
+354. **27 décembre, 17 h 05 (décision du pilote, révisable par le mainteneur).** Sans code : quatre mesures, douze fiches, deux PR mises de côté.
+    1. **Démo** (P2-1443) : chaque contrôle a un nom, mais trois textes sont presque illisibles en thème sombre et un refus à l’envoi n’est pas annoncé. P2-1484 à P2-1486.
+    2. **Fins de message** (P2-1467) : « Bonne Journée » est masqué 197 fois sur 200 après une formule. Ces mots sont aux fichiers de l’Insee : la liste de paires attend l’accord du mainteneur.
+    3. **Signatures** (P2-1471) : rien en clair à prénom connu ; à prénom rare, quatre formes fuient presque toujours. P2-1480 à P2-1482.
+    4. **P2-1458** : l’agent s’est arrêté à raison, un jeton écrit par l’utilisateur aurait été remplacé par une vraie valeur. Reprise en P2-1478.
+    5. **#2022 fermée après sa sonde** (« Merci. Cdlt DURAND ») : reprise en P2-1479.
+
+355. **27 décembre, 17 h 40 (décision du pilote, révisable par le mainteneur).** Cinq fuites fermées, une promesse trop forte retirée.
+    1. **Secrets** (P2-1460, P2-1461) : clés `glpat-` et `SG.`, jeton à trois parties, `DB_PASS=` et `Authorization: Basic` sont masqués. Le jeton n’est reconnu que si ses deux premières parties se décodent en JSON.
+    2. **Permis et carte d’identité** (P2-1433) : 58 numéros étiquetés sur 202 partaient en clair, plus aucun. « La réforme a permis 150000 visites » reste lisible.
+    3. **Prénoms rares** (P2-1466) : une signature dont le prénom compte 5 à 19 naissances est masquée au-dessus d’un téléphone, derrière un tiret ou en fin de texte (76 en clair sur 200, plus aucune). La table des prénoms grossit de 147 Ko.
+    4. **Score** (P2-1452) : il ne dit plus « faible » quand un code postal, un lieu-dit, une année de naissance, un métier ou une maladie visible n’est pas compté.
+    5. **Option des dates** (P2-1455) : « fêtera ses 83 ans le 14/03/2027 » est masqué. L’option reste éteinte par défaut.
+    6. **Restauration** (P2-1459) : un jeton déformé resté dans la réponse est signalé, jamais restauré.
+    7. **P2-1413 est abandonnée** : deux reprises, deux sondes bloquantes, pour une option que personne n’a demandée. #2047 est fermée.
+
+356. **27 décembre, 17 h 50 (décision du pilote, révisable par le mainteneur).** La démo sans surprise, et deux défauts trouvés sur les longs documents.
+    1. **Longs documents** (P2-1439) : l’aperçu d’une prose de 48 000 caractères prend quatre minutes (P2-1490), et un tableau PDF de plusieurs pages laisse 67 dates de naissance en clair sur 357 (P2-1491). Les deux passent devant tout.
+    2. **Démo** : un seul déroulé de dix minutes, `SCENARIO-10-MIN.md` (P2-1473) ; un fichier de plus de 15 Mio est refusé sans être lu (P2-1463) ; l’aperçu et l’envoi comptent la même chose (P2-1472).
+    3. **Réponse venue d’un autre dossier** (P2-1465) : les exemples activent la numérotation décalée tout de suite (P2-1492). La basculer par défaut casserait 83 tests et attend l’essai avec un vrai modèle (P2-636) et l’accord du mainteneur.
+
+357. **27 décembre, 18 h 50 (décision du pilote, révisable par le mainteneur).** Sans code : huit mesures, une spec, seize fiches, quatre PR mises de côté.
+    1. **La plus grande fuite connue des textes** (P2-1475) : un patronyme seul, sans civilité ni prénom, n’est jamais masqué. P2-1499 dit ce que coûterait de le masquer ; rien n’est codé avant.
+    2. **Voies de fuite** (P2-1489) : aucune nouvelle trouvée depuis P2-1278 sur les chemins exécutés.
+    3. **Restauration dans un format** (P2-1488) : une valeur à guillemet casse un JSON sans le dire (P2-1504) ; un mot de passe à guillemet échappé part en partie en clair (P2-1503).
+    4. **« Mme appelle Zorbavel »** (P2-1476) : le nom part en clair pour 95 mots sur 100, P2-1497.
+    5. **P2-1412 et P2-1386 sont abandonnées** : une seconde sonde les bloque, et leur gain est petit. P2-1404 et P2-1434 sont reprises plus étroites (P2-1495, P2-1496).
+    6. **Pistes écartées** : restreindre la règle de P2-1344 par les fichiers de l’Insee (P2-1487) et exiger un mot de ces fichiers dans une signature (P2-1483, 27 signataires étrangers perdus sur 100).
+
+358. **27 décembre, 19 h (décision du pilote, révisable par le mainteneur).** La fuite des tableaux PDF fermée, l’aperçu accéléré, la démo lisible en sombre.
+    1. **P2-1491** : un tableau PDF de plusieurs pages garde son en-tête ; 61 dates de naissance sur 357 en clair avant, 0 après. Un tableau sans date ni long numéro perd encore son en-tête (`LIMITES.md`).
+    2. **P2-1490** : l’aperçu d’une longue prose lit avec la même mémoire que l’envoi, 28 secondes avant, 6 après sur le même texte ; 9 373 entités identiques.
+    3. **P2-1478** : un jeton écrit avec une espace insécable est restauré ; un « [NOM 1] » écrit par l’utilisateur revient tel quel dans les quatre écritures.
+    4. **Démo** : thème sombre lisible (P2-1484), refus et résultat annoncés à un lecteur d’écran (P2-1485), page déclarée en français (P2-1486).
+    5. **P2-1492** : les exemples activent la numérotation décalée.
+
+359. **27 décembre, 20 h (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures, quinze fiches, quatre tâches mises de côté.
+    1. **Une fuite nouvelle, sur la cible même du projet** (P2-1493) : une liste « Nom, tabulation, Heures » exportée en PDF laisse 224 noms sur 240 en clair ; 0 depuis le Word, 0 pour un tableau à cellules. P2-1511 passe devant tout ; la limite est écrite dès maintenant dans `LIMITES.md`.
+    2. **Prénoms d’autres langues** (P2-1374) : la liste entière de Wikidata masque à tort 195 témoins sur 480 ; filtrée, elle fait moins bien que la courte liste écrite. **Wikidata n’est pas livrée**, la liste écrite l’est (P2-1513).
+    3. **RPPS** (P2-1509) : à clé juste, seule l’écriture à barres fuit ; à clé fausse, le libellé à la ligne précédente ou collé ne protège pas (P2-1518, P2-1519).
+    4. **P2-1401 est abandonnée** : sa sonde trouve trente régressions, et c’est la seconde tentative après P2-1324. L’accord du mainteneur sur « Voyez », « Voir », « Bilan », « Dossier » et « Copie » reste valable si une autre voie apparaît.
+    5. **Trois tâches bloquées par des fichiers prévus incomplets** (P2-1449, P2-1453, P2-1504), erreur du pilote : reprises en P2-1515, P2-1514 et P2-1516. Le vocabulaire courant n’est **pas** régénéré : cela rendrait lisibles des mots sans rapport.
+
+360. **27 décembre, 21 h (décision du pilote, révisable par le mainteneur ; points 1 à 3 : réponses du mainteneur de 19 h 59).** Signatures à prénom rare, « Mme appelle Nom », mots de passe à guillemet échappé.
+    1. **Souhaits lisibles** : « Bonne journée », « Bonne soirée », « Belle soirée », « Bonne année » et « Bon courage » peuvent redevenir lisibles, seulement quand les deux mots se suivent (P2-1526, sonde exigée). « Dossier suivi par », « Affaire suivie par » et « Suivi par » : non pour l’instant.
+    2. **Numérotation décalée par défaut** : oui sur le principe, avant la première version publiée, après P2-636 seulement (P2-1527).
+    3. **Sondes au tableau de bord** : chacune y écrit son départ, son arrêt et son verdict.
+    4. **Signatures** (P2-1480, P2-1481, P2-1482, P2-1508) : prénom rare suivi d’un métier, deux personnes sur une ligne, courriel seul dessous, nom en minuscules après « Cordialement, » ; chacune de 100 % à moins de 10 % en clair sur ses 200 cas. « bon courage » et « bon weekend » restent lisibles, le métier peut être au pluriel (ajouts du pilote).
+    5. **P2-1497** : « Mme appelle Zorbavel », le nom est masqué. **P2-1503** : un mot de passe cité avec un guillemet échappé est masqué en entier ; entre accents inverses, P2-1517.
+    6. **P2-1477** : « gauthier veux sortir » rend « veux » et « peux » lisibles derrière un prénom qui ouvre sa ligne, accord du mainteneur du 27 décembre, sonde sans défaut bloquant.
+    7. **P2-1451 est retirée avant fusion** : la sonde montre qu’elle démasquait un troisième nom devant « c/ ». La garde de couverture ne le voyait pas. Reprise en P2-1528.
+    8. **Patronyme seul** (P2-1499, P2-1500) : le masquer d’office toucherait 35 % des témoins à capitale initiale au seuil le plus haut ; dans un dossier où il a été présenté une fois, il est déjà masqué (5 essais en clair sur 9 000). Voie retenue : le **signaler** (P2-1529). P2-1470 est abandonnée, ses mots sûrs sont dans P2-1495.
+
+361. **27 décembre, 21 h 30 (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures sur la démo, huit fiches, trois sondes bloquantes tranchées.
+    1. **La démo rejouée** (P2-1507) : 0 nom en clair sur 591, puis 0 sur 832 dans dix documents neufs ; 11 refus sur 70.
+    2. **Le même planning en quatre formats** (P2-1523) : 0 nom, matricule ou date de naissance en clair en Word, Excel et CSV. **En PDF, à ne pas montrer** : 9 refus sur 30, 75 dates de naissance sur 75 en clair, 23 noms sur 895. P2-1511 puis P2-1533.
+    3. **Codes horaires avalés** : le premier jour disparaît quand le nom ou le matricule le précède en Word ou Excel (P2-1531, P2-1532).
+    4. **Dossier** (P2-1524) : la même personne change de numéro d’une pièce à l’autre, la civilité suffit (P2-1537).
+    5. **P2-1495 est abandonnée** (seconde sonde bloquante sur l’idée de P2-1404) : un nom d’objet devant un patronyme déjà désigné le démasque. « Imprimante LEXMARK » reste masqué, c’est un choix.
+    6. **P2-1501 est abandonnée** : elle démasquait un RPPS séparé d’une empreinte par un caractère invisible, pour un gain qui ne touche que des empreintes techniques.
+    7. **P2-1469 est reprise en P2-1536**, plus étroite : l’accord du mainteneur sur « Poste », « Grade » et « Salaire » exige une sonde sans défaut bloquant.
+
+362. **27 décembre, 22 h (décision du pilote, révisable par le mainteneur).** La démo ne se fige plus pendant une analyse ; un prénom qui signe seul est masqué ; « Ajoute Julie » rend « Ajoute ».
+    1. **P2-1505** : chaque analyse a son propre fil, la page répond pendant qu’elle tourne. Deux analyses au plus à la fois, la troisième est refusée avec un message. La table de correspondance ne sort pas du fil, le journal est écrit avant tout envoi. Mémoire mesurée par le pilote : 276 Mo au plus avec huit aperçus gardés, contre 91. Le message d’interruption ne promet plus que rien n’est parti.
+    2. **P2-1448** : un prénom de l’Insee seul sur la dernière ligne est masqué, 198 sur 200 en clair avant, 0 après. Coût : « Paris », « Santé », « Parfait » à cette place. Les mois restent lisibles (ajout du pilote).
+    3. **P2-1432** : 51 mots (« Ajoute », « Aussi », « Rappelle »…) restent lisibles devant un prénom ; aucun n’est une clé ni une partie de clé de l’Insee. Sonde sans défaut bloquant. Ajout du pilote : rien ne change devant une tabulation, où la grille de contrôle montrait un nom voisin démasqué.
+    4. **P2-1454** : le score rend « non évaluable » quand les indices sont partagés entre la personne et un proche.
+
+363. **27 décembre, 22 h 20 (décision du pilote, révisable par le mainteneur).** Sans code : cinq mesures, deux specs, douze fiches.
+    1. **Un NIR sans sa clé part en clair derrière « NIR : »** (P2-1520), 200 fois sur 200. À clé juste, il est masqué dans presque toutes les écritures. P2-1539 passe devant.
+    2. **Un nom ajouté à la main dans l’aperçu n’est pas appris par le dossier** (P2-1529) : il repart en clair à la pièce suivante. P2-1546.
+    3. **Dossier** (P2-1530) : un accent perdu ou ajouté suffit à démasquer un nom appris. P2-1547.
+    4. **Nom replié dans une cellule PDF** (P2-1535) : 60 sur 86 en clair, P2-1543. **Émoji dans un PDF** (P2-1512) : lisible sans perte sous trois conditions, P2-1544.
+    5. **Signaler un patronyme seul** (P2-1529) : 43 % des textes sans personne seraient signalés au seuil le plus haut. Question posée au mainteneur ; rien n’est codé.
+    6. **P2-1502 est abandonnée** : la sonde trouve 198 cas où un nom ou une voie collé à « ed25519 » repart en clair, pour un gain qui ne touche que des clés techniques.
+    7. **P2-1526 est reprise en P2-1545** : le fichier en cause n’était pas prévu, erreur du pilote.
+
+364. **27 décembre, 23 h (décision du pilote, révisable par le mainteneur).** La liste à tabulations en PDF fermée, les RPPS mal recopiés, les mots de passe en code.
+    1. **P2-1511** : une liste « Nom, tabulation, Heures » exportée en PDF garde ses colonnes. Rejoué par le pilote sur quarante documents à graine neuve : 216 noms sur 240 en clair avant, 0 après. **Elle ne change rien aux trente plannings de P2-1523** (rejoués aussi : 75 dates de naissance sur 75, 150 matricules sur 445 et 23 noms sur 895 toujours en clair). Un planning PDF ne se montre donc toujours pas ; P2-1533 est la suite.
+    2. **RPPS** (P2-1518, P2-1519) : à clé fausse, masqué quand le libellé est à la ligne précédente, collé, ou le numéro entre parenthèses ; écrit avec des barres, masqué derrière un libellé.
+    3. **P2-1517** : un mot de passe entre accents inverses qui porte un blanc est masqué en entier.
+    4. **P2-1516** : une réponse JSON que la restauration rend invalide est signalée, dans la démo et le sas, sans aucune valeur.
+
+365. **27 décembre, 23 h 40 (décision du pilote, révisable par le mainteneur).** Sans code : une mesure, six fiches.
+    1. **Un dossier dans la démo** (P2-1538) fermerait la fuite du nom seul entre deux envois (15 sur 60 à 0), si la personne a été présentée avant. Il demande de garder une table entre deux envois : spec P2-1551, décision au mainteneur.
+    2. **P2-1479 est abandonnée** : seconde sonde bloquante, un patronyme « Bav » ou « Cordlt » seul sur sa ligne repartait en clair.
+    3. **P2-1498 attend le mainteneur** : la sonde trouve vingt-quatre cas où une personne absente de l’Insee, dont le nom est un sigle de la liste (« ONU, 12/03/1950 »), n’est plus masquée. C’est la limite écrite par la tâche ; elle n’est pas fusionnée sans son accord.
+
+366. **28 décembre, 0 h 30 (décision du pilote, révisable par le mainteneur).** Plannings PDF, NIR sans clé, dossier : les trois fuites du 27 décembre au soir.
+    1. **Plannings en PDF** (P2-1533, P2-1543), rejoués par le pilote sur les trente de P2-1523 : dates de naissance en clair 75 sur 75 avant, **0** après ; noms 23 sur 895, puis **1 sur 715** ; matricules 150 sur 445, puis 19 sur 356. Le prix : 16 documents refusés sur 30, contre 9. Word, Excel et CSV inchangés.
+    2. **NIR sans sa clé** (P2-1539) : masqué derrière « NIR », « sécurité sociale », « n° SS », « n° d’assuré », collé, entre parenthèses, à la ligne et sous une colonne.
+    3. **Dossier** : un nom ajouté à la main dans l’aperçu est appris (P2-1546) ; l’accent sur le « e » ne démasque plus un nom appris (P2-1547) ; « Julie de X » apprend « X » (P2-1548). Contrepartie : après « M. Fièvre », « fievre » sans accent est masqué dans ce dossier.
+    4. **Démo** (P2-1506) : une analyse longue s’annule tant que rien n’est parti vers l’IA. Le pilote a appliqué le correctif du service, écrit par l’agent mais hors de sa fiche.
+    5. **Score** (P2-1514) : « né en 1944 » compte comme un âge, avec une date de référence.
+    6. **P2-1513 est retirée avant fusion** : la grille du pilote montre un nom démasqué, et le gain mesuré hors de la liste est presque nul (3 textes sur 1 440). Reprise en P2-1557.
+
+367. **28 décembre, 1 h 15 (décision du pilote, révisable par le mainteneur).** Quatre mesures et specs (P2-1553, P2-1537, P2-1555, P2-1552), sans code, et la liste des personnes connues.
+    1. **Liste des personnes connues dans la démo** (mainteneur, 28 décembre, 0 h 35 : oui). Mesure du pilote sur le corpus de P2-1358, `Ecluse.redact(dossier: Dossier(patronymesConnus:))` : 28 mots de noms en clair sur 539 sans liste, 0 avec ; mots ordinaires masqués à tort 14 puis 15 sur 3 704. C’est le meilleur cas : la liste contenait chaque mot comme il est écrit. Fiches P2-1561 (démo) et P2-1562 (liste imparfaite).
+    2. **Notes de soin à l’aveugle** (P2-1555) : 36 mots de noms en clair sur 388, 22 en dossier de dix notes ; 9 mots ordinaires masqués à tort sur 1 888. Restent en dossier : surnoms, prénoms seuls, noms à apostrophe.
+    3. **Un patronyme qui est un mot** (P2-1553) : après « Mme Julie Petit », « petit » est masqué dans 198 phrases sur 200, dossier ou non. Sur-masquage, pas fuite. À dire avant de garder un dossier entre deux envois (P2-1551).
+    4. **Huit numéros pour une personne** (P2-1552) : confirmé, et la cause est lue ; P2-1563 corrige. Le sas perd le lien entre deux écritures (P2-1537) ; P2-1564 corrige.
+    5. **P2-1536 abandonnée** : troisième sonde bloquante (« Poste », « Grade », « Salaire » en clair avec un prénom en accents décomposés). **P2-1541** : sonde bloquante, reprise en P2-1568.
+
+368. **28 décembre, 2 h 15 (décision du pilote, révisable par le mainteneur ; point 1 : mainteneur).** Identifiants d’établissement à séparateurs, signature sur deux lignes, PDF à émojis.
+    1. **Critère du modèle local révisé par le mainteneur** (28 décembre, 1 h 17), conditions 4 et 5 de la décision 250 : taille **350 Mo** au plus, **2,5 s** au plus pour 1 000 mots. Masquages à tort : 1 % au plus, moins si possible. Gain de moitié et aucun recul : inchangés. Trois modèles français ouverts mesurés hors du dépôt cette nuit, noms seuls : STOP pour les trois (aucun seuil ne tient 1 % de témoins avec un gain utile). Rien n’est intégré.
+    2. **FINESS, ADELI, SIREN, SIRET** écrits avec des points, des tirets ou des barres derrière leur libellé ou sous leur colonne : masqués si la clé est juste (P2-1542).
+    3. **Signature** : un prénom rare et un nom, chacun seul sur sa ligne après une formule de clôture, sont masqués (P2-1549). Coût dit par la sonde et accepté : après une formule de clôture, deux lignes d’un mot qui ne sont pas un nom (« Ville », puis une commune ; un sigle ; un établissement) sont masquées aussi. Le témoin de 480 reste à 0.
+    4. **PDF** : une police d’émojis faite d’images ne fait plus refuser le document (P2-1544).
+    5. **Reportées** : P2-1545 (sonde bloquante, reprise P2-1571). P2-1528 (#2188) attend : sa sonde ne trouve aucune fuite nouvelle, mais des libellés (« Affaire Montant », « Succession Notaire ») sont masqués ; le pilote mesure le coût avant de trancher.
+
+369. **28 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur ; point 1 : mainteneur).** Onze mesures et specs, sans code.
+    1. **Modèle local de détection des noms** (mainteneur, 28 décembre, 2 h 41) : une spec d’intégration est demandée, sans code dans la bibliothèque (P2-1573). Mesure du pilote hors du dépôt, modèle compressé de 308 Mo, noms seuls, graine neuve : gain de 60 % sur ce qu’Écluse laisse en clair, 3 et 0 témoins touchés sur 400 ; vitesse mesurée par le mainteneur sur son poste : 1,85 s pour 1 000 mots au 95e centile. Les cinq conditions sont tenues en mesure ; le GO d’intégration reste à donner.
+    2. **Liste des personnes connues** (P2-1562) : une entrée « Prénom Nom » ne protège pas le nom écrit seul, et la liste ne fait rien pour un nom en minuscules ; P2-1574 corrige le premier point. À lire avant P2-1561.
+    3. **PDF** : un PDF imprimé par un navigateur laisse les dates de naissance en clair (P2-1560) ; P2-1577 passe devant. Les causes des refus sont lues (P2-1559).
+    4. **Planning** (P2-1554) : CSV à virgule montrable ; tableur libre, CSV à tabulation et texte collé sans fuite, avec le code du premier jour masqué derrière un matricule.
+    5. **Dates de naissance** (P2-1525) : « 12-mars-1950 » derrière son libellé reste en clair, P2-1575. **Titres de séjour** (P2-1510) : P2-1576.
+    6. **Dossier en cours dans la démo** (P2-1551) : spec reçue ; ses points marqués M attendent le mainteneur.
+    7. **P2-1515 abandonnée** : ajouter des mots au vocabulaire démasque le patronyme qui les précède. **P2-1558** et **P2-1532** : sondes bloquantes, reprises en P2-1578 et P2-1579.
+
+370. **28 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** P2-1540 (#2191) et P2-1564 (#2216).
+    1. **NIR, RPPS, IBAN** écrits avec « espace, tiret, espace » entre leurs groupes : masqués (P2-1540).
+    2. **Sas** : la session suit le numéro du dossier, « Mme Julie Zorbel » et « Julie Zorbel » gardent le même numéro d’un message à l’autre (P2-1564).
+    3. **P2-1568** (#2208) est en conflit avec P2-1540 dans `nir_detector.dart` : à l’agent A de la remettre sur `main`. Sa sonde est « à arbitrer » ; la phrase de `LIMITES.md` qu’elle ajoute promet plus que le code, à corriger dans la même PR.
+
+371. **28 décembre, 5 h 15 (décision du pilote, révisable par le mainteneur).** Liste des personnes connues, quatre mesures.
+    1. **Liste des personnes connues** (P2-1574) : une entrée de plusieurs mots vaut aussi pour chacun ; « Zorbanec » seul est masqué avec l’entrée « Julie Zorbanec ». Particules, civilités et sigles ne sont jamais retenus seuls.
+    2. **Surnoms** (P2-1580) : retirée avant fusion. Un test existant échouait (« Site de Besançon (…) » : la commune était prise pour un surnom) ; l’agent l’avait corrigé dans un commit arrivé après les contrôles du pilote. Elle passe à la décision suivante, entière et recontrôlée.
+    3. **Prénom seul** (P2-1569) : la fuite est dans « Prénom : … » en tête de ligne, 82 sur 200, les prénoms absents de la liste écrite. **Noms à apostrophe** (P2-1565) : même cause, P2-1586. **Numéros** (P2-1570) : une personne sur deux a plusieurs numéros quand le prénom ou le nom seul précède le nom complet ; P2-1563 corrige.
+    4. **Sas et patronyme en minuscules** (P2-1583) : question posée au mainteneur, trois choix chiffrés.
+    5. **Abandonnées après une deuxième sonde bloquante** : P2-1571 (les cinq souhaits lisibles), P2-1557 (liste de prénoms d’autres langues), P2-1498 (sigle devant une date). Les accords du mainteneur sur ces mots restent écrits, sans effet tant qu’aucune règle sûre n’existe. **P2-1531** : reprise en P2-1585.
+
+372. **28 décembre, 7 h 15 (décision du pilote, révisable par le mainteneur).** Liste des personnes dans la démo, spec du modèle local, PDF, dossier.
+    1. **La démo prend la liste des personnes connues** (P2-1561) : texte collé, une personne par ligne ; le serveur ne rend que deux comptes (retenues, écartées), jamais une valeur ; 100 000 caractères au plus.
+    2. **Spec du modèle local** (P2-1573, `agent/specs/P2-1573.md`), aucun code. Trois points : brancher un modèle par `detectors:` découvrirait du texte, il faut un paramètre neuf ; modèle et découpage en jetons font déjà 342,6 Mo ; la mesure du pilote n’est pas rejouable depuis le dépôt. Sept décisions sont demandées au mainteneur ; aucune tâche n’est lancée avant ses réponses.
+    3. **PDF** (P2-1577) : un PDF à en-tête soudé est refusé quand une date de naissance resterait lisible. Le message d’un tableau PDF refusé dit quoi faire (P2-1582).
+    4. **Dossier** (P2-1563) : une mention aux segments identiques rejoint son identité avant tout test d’ambiguïté ; « Julie Zorbel » garde un seul numéro.
+    5. **Dates de naissance** « 12-mars-1950 » derrière leur libellé (P2-1575) et **« Numéro étranger »** (P2-1576) : masqués.
+    6. **Surnoms** (P2-1580, #2224) : toujours pas fusionnée. Sa sonde est « à arbitrer » : un sigle écrit avec une seule capitale (« Ssiad », « Samu », « Ehpad »), un jour ou un mois placé devant « (Mme X) » est pris pour un surnom. À corriger par l’agent B dans la même PR.
+    7. **Plannings Word, Excel, CSV à graine neuve** (P2-1572) : mesure reçue, deux fiches (P2-1592, P2-1593).
+    8. **P2-1581** (#2236) : en conflit avec P2-1561 dans `redact_service.dart`, à remettre sur `main` par l’agent D.
+
+373. **28 décembre, 9 h (décision du pilote, révisable par le mainteneur).** NIR épelé, noms à apostrophe, une mesure.
+    1. **NIR par paires ou chiffre par chiffre** (P2-1568) : masqué, sans découvrir la commune qui suit. Coût dit par trois sondes et accepté : derrière un libellé de NIR, une suite de nombres qui n’en est pas un est masquée aussi (« NIR : 1 2 3 … 12 »).
+    2. **Prénom hors liste et nom en « M’ » ou « N’ »** (P2-1586) : masqués.
+    3. **« Mot : » en tête de ligne** (P2-1587) : ouvrir la lecture des prénoms de l’Insee devant deux points ne masquerait aucun libellé ordinaire ; P2-1594.
+    4. **P2-1496** (#2199) et **P2-1528** (#2188) : sondes « à arbitrer », trop de mots ordinaires masqués ; reprises en P2-1595 et P2-1596. **P2-1581** (#2236) : sonde bloquante, à corriger par l’agent D.
+    5. **Mesure du pilote, liste des personnes** sur `main` après la décision 372, corpus de P2-1358 : une ligne par personne, écrite comme dans le texte (379 lignes) : 0 mot de nom en clair sur 539 (28 sans liste), 15 mots ordinaires masqués sur 3 704 (14 sans liste).
+
+374. **28 décembre, 9 h 45 (décision du pilote, révisable par le mainteneur).** Le scénario rejoué, et une garde trop large.
+    1. **La garde de P2-1577 refuse trop** (mesure P2-1591) : des listes PDF avec une colonne « Date de naissance », lues sans rien en clair avant la décision 372, sont maintenant refusées (40 listes neuves : 12 refus, puis 22). Ce n’est pas une fuite. Le pilote avait fusionné sans vérifier « les PDF de LibreOffice inchangés », que la fiche demandait. P2-1597 corrige, en premier chez l’agent C.
+    2. **Scénario de dix minutes** (P2-1591) : chaque chiffre annoncé est retrouvé à la page, liste des personnes comprise ; 0 nom en clair sur les soixante-dix documents.
+    3. **Planning, code du premier jour masqué** : P2-1579 et P2-1585 sont abandonnées après une deuxième sonde bloquante chacune. Une spec (P2-1599) dit s’il existe une règle sûre.
+    4. **En-tête « L Ma Me J V S D »** (P2-1593) : la cause est dans `name_detector.dart`, hors de la fiche ; reprise en P2-1598 avec ce fichier.
+
+375. **28 décembre, 11 h 30 (décision du pilote, révisable par le mainteneur).** Démo plus rapide, deux mesures sur le dossier et la liste.
+    1. **Démo** (P2-1581) : un fil préparé et chauffé d’avance ; une requête courte passe de 267 ms à 21 ms (médiane mesurée par l’agent), 8 ms après sa mise à jour. La réserve n’est préparée qu’une fois la référence chargée (correction de la première sonde ; seconde sonde : rien de bloquant). Mémoire non remesurée après la correction.
+    2. **Dossier** (P2-1589) : le nom d’une paire dont le prénom ne vient que de la table de l’Insee n’est pas retenu pour la pièce suivante (200 en clair sur 200) ; P2-1603.
+    3. **Liste des personnes et minuscules** (P2-1590) : la liste ne change rien à un nom écrit en minuscules (207 en clair sur 539). L’amorcer en laisserait 8, mais masquerait partout le mot ordinaire homonyme. Question au mainteneur, la même que pour le sas (P2-1583).
+    4. **Modèle local : sept décisions du mainteneur** (28 décembre, 10 h 20, « oui pour les 7 » aux recommandations de `agent/specs/P2-1573.md`) : (1) la limite de 350 Mo compte tout ce qui est livré, et ne passe à 400 Mo que si la voie rapide l’exige ; (2) mesurer d’abord un interpréteur en Dart pur, sinon ONNX Runtime par `dart:ffi` avec un binaire officiel versionné, aucun paquet qui télécharge au build ; (3) 1 Go de mémoire résidente au plus ; (4) le découpage en jetons est écrit par nous ; (5) le dossier n’apprend pas les noms du modèle ; (6) le modèle n’est pas redistribué, l’utilisateur le dépose et son empreinte est vérifiée ; (7) pas de GO avant les mesures T2 et T3 ; T1 est lancée (P2-1604), avec ses dépendances Python de mesure sous `bench/`, hors bibliothèque et hors CI.
+    6. **Noms en minuscules : le mainteneur choisit de masquer** (28 décembre, 10 h 42, « C » et « oui »). Sas : le patronyme d’une personne déjà nommée est masqué quand il revient en minuscules, comme dans la bibliothèque (choix C de `agent/specs/P2-1583.md`), au prix du mot ordinaire homonyme (P2-1605). Liste des personnes connues : elle amorce aussi la lecture en minuscules (P2-1606), au même prix.
+    7. **Priorité du mainteneur** (10 h 46) : pas de prospection pour l’instant ; l’outil doit d’abord être utilisable, avec une présentation correcte. Une revue de la page de la démo est lancée (P2-1607).
+    5. **P2-1592** (#2241) reste ouverte : la description de la PR n’est pas finie et son « Fini quand » n’est pas vérifié.
+
+376. **28 décembre, 13 h (décision du pilote, révisable par le mainteneur).** Quatre mesures et une spec, aucun code.
+    1. **Initiale et nom** (P2-1600) : « Patient : J. Nom » part en clair 161 fois sur 200 derrière trente libellés de rôle, et « S. Nom, T. Nom » 367 fois sur 400. Une personne déjà présentée dans le dossier : 0. Fiches P2-1608 et P2-1609.
+    2. **Relève** (P2-1601) : derrière une heure, le patronyme seul part en clair 184 fois sur 200 ; derrière une chambre, 83 sur 200. Lire tout mot à capitale masquerait 200 témoins sur 200 : refusé. Fiches P2-1610 et P2-1611, limitées aux suites reconnues.
+    3. **Liste des personnes dans la démo** (P2-1602) : 32 mots de noms en clair sur 377 sans liste, 10 avec, 0 avec les surnoms. Un export à huit colonnes fait masquer 31 mots ordinaires sur 34 ; le compte « écarté » de la page est trompeur. Fiches P2-1613 et P2-1614.
+    4. **Planning, code du premier jour** (P2-1599, spec) : une condition étroite ramène 361 codes masqués à tort à 3 sur trente plannings, mais laisse lisible un patronyme homonyme d’un code sous un en-tête de jour. **Pas de tâche de code sans l’accord du mainteneur** : un mot masqué redeviendrait lisible et peut être un nom.
+    5. **P2-1603 abandonnée** : son « Fini quand » ne pouvait pas être tenu (`agent/specs/P2-1603.md`). P2-1612 mesure une reprise limitée aux tournures de personne.
+    6. **Page de la démo** : le mainteneur vise un cadre de santé et un décideur, l’ordinateur d’abord puis le téléphone, et veut une maquette très soignée avant tout code de présentation (28 décembre, 12 h 36). La maquette est en cours de choix, hors du dépôt. D’ici là, aucune tâche ne refait la présentation de `web/index.html`.
+    7. **Restent ouvertes** : #2255 (P2-1597, sonde bloquante : une date de naissance en clair sous un en-tête coupé), #2250, #2251, #2242 et #2224 (sondes « à arbitrer », budget de faux positifs dépassé), #2241, #2249 (attend sa sonde).
+
+377. **28 décembre, 14 h (décisions du mainteneur et du pilote).** La page de la démo est redessinée ; aucun code dans cette décision.
+    1. **Maquette retenue par le mainteneur** (12 h 55, « je valide la piste C ») : trois colonnes « Chez vous », « Dans le sas », « Vers l’IA », titre « L’IA lit votre texte. Pas vos noms. ». Décrite par `agent/specs/P2-1615.md`, écrite par le pilote ; la maquette elle-même reste hors du dépôt. Six tâches de code à la suite, P2-1616 à P2-1621, agent D.
+    2. **La page ne propose plus de retirer un masquage** (mainteneur, 13 h 41) : on peut masquer en plus, jamais rendre lisible.
+    3. **Choix de l’IA** (mainteneur, 13 h 41) : trois lignes au plus à la place de la molette (réponse simulée, IA sur ce poste, IA en ligne configurée), sans liste de marques.
+    4. **Planning, code du premier jour** (P2-1599) : le mainteneur écarte la règle (13 h 41) ; une personne nommée comme un code resterait lisible. Limite écrite dans `LIMITES.md`.
+    5. **Revue de la page** (P2-1607) : le bouton d’envoi est à 1 617 points du haut à 1280 et 2 654 à 390 ; quatre défauts qui bloquent, neuf qui gênent. Ses dix tâches sont reprises dans P2-1616 à P2-1621. L’encadré des limites devient une phrase toujours visible et un détail repliable : validé par le mainteneur sur la maquette, à la place de la forme de P2-668.
+    6. **Dossier, reprise limitée aux tournures** (P2-1612) : elle ne ferme que les tournures mesurées et masque autant de mots pièges que la reprise entière dès qu’ils y figurent. Pas de tâche de code pour l’instant.
+    7. **P2-1610 et P2-1611** : la règle de la chambre est dans `introducteur_nom_detector.dart` ; les deux fiches sont corrigées (#2265, l’agent s’est arrêté à juste titre). Son essai non commité ramène 184 noms en clair sur 200 à 83.
+
+378. **28 décembre, 17 h (décision du pilote, révisable par le mainteneur).** Sas de la démo : le nom déjà cité est masqué en minuscules.
+    1. **Sas** (P2-1605, choix C du mainteneur, décision 375) : sur 200 mentions en minuscules d’une personne déjà nommée, 0 nom en clair (152 avant). Coût accepté par le mainteneur : le mot ordinaire homonyme est masqué (« un petit pain » après « M. Petit »), et se restaure. Un sigle clinique tapé en minuscules (« eva », « ide », « gir ») reste lisible ; une étiquette homonyme (« chambre », « lit ») est masquée après une personne de ce nom. Le test qui affirmait l’inverse est réécrit, avec l’accord du pilote. La bibliothèque (`ecluse_redact`, `ecluse_core`, `ecluse_ingest`) est identique à `main`.
+    2. **Retirées de cette décision après vérification du « Fini quand »** : #2241 (P2-1592) : « un numéro réparti en cellules d’une colonne Téléphone reste masqué » n’est pas tenu (« 06/12⇥05/04⇥08h » part en clair, seconde sonde bloquante) ; #2264 (P2-1608) : la fiche exige une sonde, qui n’est pas passée.
+    3. **#2263** (P2-1604, mesure du modèle sous `bench/modele_noms/`) : relue, test vert sans réseau, empreintes vérifiées avant tout chargement. Elle ajoute un fichier de dépendances Python de mesure, hors bibliothèque et hors CI, que le mainteneur a accepté le 28 décembre (décision 375, point 4) ; l’autorisation de fusion du pilote exclut toute dépendance nouvelle : le pilote redemande au mainteneur avant de la fusionner.
+    4. Deux mesures nouvelles pour l’agent A (P2-1622, P2-1623), dont toutes les tâches sont en PR ouverte.
+
+379. **28 décembre, 18 h 15 (décision du pilote, révisable par le mainteneur).** La page de la démo ouvre sur la saisie ; les files sont refaites.
+    1. **Page de la démo, étape 1** (P2-1616) : l’ouverture en trois colonnes de la maquette retenue. Le champ de texte passe de 892 à 327 points du haut à 1280 × 800, et de 1 668 à 270 à 390 × 844 ; le bouton « Ouvrir la porte » de 1 617 à 684 et de 2 654 à 711 : tous deux dans le premier écran. Un seul thème, polices du système, aucune image ; les colonnes « Dans le sas » et « Vers l’IA » n’affichent encore qu’une phrase (P2-1617). Regardée par le pilote aux deux largeurs ; 850 tests de la démo verts ; la bibliothèque est identique à `main`.
+    2. **« Rôle : J. Nom » hors de la liste de P2-1608** (P2-1622) : trente autres rôles, la tabulation, la cellule et le point-virgule laissent 161 à 196 noms en clair sur 200. Fiches P2-1624 et P2-1625.
+    3. **Patronyme seul derrière un autre repère** (P2-1623) : « Lit 3 » est déjà lu comme la chambre ; « Box », « Dossier N », « Séjour n° » et « UF N » laissent 200 noms inventés sur 200 en clair. Fiche P2-1626.
+    4. **Files** : trois agents n’avaient plus de tâche prenable, parce que leurs fiches dépendaient d’une tâche abandonnée ou d’une PR arrêtée par sa sonde. P2-1450 est abandonnée (dépendait de P2-1515, abandonnée ; son sujet est repris par P2-1610) ; P2-1598 ne dépend plus de P2-1597. Neuf mesures et une spec nouvelles (P2-1627 à P2-1635), prenables tout de suite.
+    5. **#2274** (P2-1613) n’est pas intégrée : sonde bloquante (une liste sans en-tête dont la première ligne commence par « Nom » perd des noms). La fiche P2-1614 est corrigée (constat de l’agent).
+
+380. **28 décembre, 20 h (décision du pilote, révisable par le mainteneur).** « Patient : J. Nom » est masqué.
+    1. **Initiale et nom derrière un rôle** (P2-1608) : en tête de ligne, deux-points exigé, derrière une liste fermée de rôles de la personne. Mesure P2-1600 : 161 noms inventés en clair sur 200 avant, 0 après ; 145 patronymes qui sont des mots, 0 après.
+    2. **Coût accepté par le pilote** (sonde « à arbitrer », rien de bloquant) : derrière un tel champ, un mot à majuscule qui suit une initiale est masqué (« Patient : A. Autonome », « S.A. Habitat », un germe hors de la liste fermée). La forme est rare et rien n’est découvert ; écrit dans `LIMITES.md`.
+    3. Contrôles : suite entière de `ecluse_redact` (15 019 tests), 25 000 textes et 12 000 dossiers au hasard sans un mot devenu lisible, témoin 0 sur 480, garde de couverture sans document moins masqué, indicateur inchangé (16 sur 6 570 ; 19 sur 467).
+
+381. **28 décembre, 20 h 15 (décision du pilote, révisable par le mainteneur).** Quatre mesures, une spec, quatre tâches abandonnées ; aucun code de bibliothèque.
+    1. **RPPS** (P2-1627) : clé juste sur une ligne, 0 en clair dans toutes les écritures essayées. Trous : numéro à clé fausse coupé par un saut de ligne après 3 ou 8 chiffres (200 sur 200), ligne vide au milieu devant un mot. Fiche P2-1636.
+    2. **Cartes, comptes, pièces, adresses IP** (P2-1628) : le BIC reste la première fuite (149 en clair sur 200, comme à la mesure P2-1351) ; en minuscules derrière son libellé, 33 sur 33. Fiches P2-1637 et P2-1638.
+    3. **Heures** (P2-1631) : mesure faite ; l’option est éteinte par défaut, pas de tâche.
+    4. **Noms à particule** (P2-1632) : dans un dossier, « particule + Nom » d’une personne déjà masquée reste lisible ; fiche P2-1639. Les minuscules attendent P2-1606.
+    5. **Résumé de `LIMITES.md`** (P2-1633) : proposition reçue ; le pilote l’appliquera à part.
+    6. **Abandonnées**, sondes défavorables répétées, PR fermées sans fusion : P2-1580 (surnoms, quatre sondes au-dessus du budget de mots masqués à tort), P2-1595 (« Compte » seul, quatre sondes), P2-1596 (« affaire », « succession », deux sondes, « Fini quand » non tenu), P2-1578 (liste PDF à matricules : un nom masqué sur `main` part en clair). P2-1584, qui en dépendait, est reportée.
+
+382. **28 décembre, 21 h (décision du pilote, révisable par le mainteneur).** La page de la démo montre ce qui reste et ce qui part ; une fuite PDF est mesurée.
+    1. **Page de la démo, étape 2** (P2-1617) : après une analyse, la colonne « Dans le sas » liste chaque valeur retenue avec son étiquette en mots (« Mme Julie Quorvaux », « Personne 1 ») et la colonne « Vers l’IA » montre le texte masqué. Essayée par le pilote avec un texte inventé, à 1280 × 800 et 390 × 844 : aucune erreur, aucune requête hors du serveur local ; 855 tests de la démo verts ; bibliothèque identique à `main`.
+    2. **Fuite mesurée sur `main`** (P2-1630, § 4) : dans une liste PDF de plusieurs pages où des cases de naissance sont vides, 414 dates de naissance sur 1 009 partent en clair. La garde de P2-1577 ne la voit pas. Fiche P2-1640, agent C, en premier. D’ici là : ne pas montrer de liste ni de planning en PDF.
+    3. **PDF, état des refus** (P2-1630) : 22 listes sûres refusées sur 40 (12 avant P2-1577). Plannings : 0 date de naissance, 1 à 5 noms et 18 ou 19 matricules en clair. P2-1578, abandonnée à la décision 381, les ramenait à 0 et 1 : reprise sous P2-1642, le cas de sa sonde corrigé d’abord.
+    4. **Journaux et erreurs de la démo** (P2-1629) : mesure fusionnée ; voir son « En bref ».
+
+383. **28 décembre, 21 h 30 (décision du pilote).** Retour arrière de la décision 380 : elle avait fait entrer une fuite.
+    1. **Ce qui s’est passé** : P2-1608 (« Patient : J. Nom ») a été fusionnée à 19 h 50 par la décision 380. Une seconde sonde, publiée quatre minutes avant l’ouverture de la PR de décision, montrait une régression que le pilote n’a pas relue : derrière un rôle, « X. Mot Patronyme » était masqué d’un bloc, mais pour certains premiers mots (« France », « Saint », « Nancy »…) le patronyme repris plus loin repartait en clair, alors que `main` le masquait (« Patient : J. France QUORVAUX, chambre 12. Quorvaux dort. »). La garde de couverture, 25 000 textes et 12 000 dossiers au hasard ne l’avaient pas vue. La fuite est restée sur `main` environ deux heures ; aucune version n’est publiée.
+    2. **Correction** : le fichier `initiale_libelle_detector.dart`, son test et le paragraphe de `LIMITES.md` reviennent à leur état d’avant la décision 380 ; `ecluse_redact`, `ecluse_core` et `ecluse_ingest` sont identiques, octet pour octet, à l’arbre de la décision 379. « Patient : J. Nom » part donc de nouveau en clair (161 sur 200, mesure P2-1600).
+    3. **Reprise** : P2-1624 (#2288, agent A) porte la règle et son correctif, avec les phrases de la sonde en test.
+    4. **Règle du pilote, ajoutée** : relire les commentaires de sonde de chaque PR intégrée **au moment de pousser la PR de décision**, pas seulement au montage de l’arbre ; une sonde arrivée entre-temps arrête la fusion.
+
+384. **28 décembre, 23 h (décision du pilote, révisable par le mainteneur).** Page de la démo : la réponse arrive à l’écran.
+    1. **Page de la démo, étape 3** (P2-1618) : après l’envoi, le bloc « Votre réponse, avec les vrais noms » est en haut de l’écran (titre à 83 points du haut à 1280 × 800 et à 84 à 390 × 844, mesuré par le pilote) ; la réponse telle que l’IA l’a écrite est repliée ; le refus d’un fichier s’affiche à côté du geste. Les quatre anciens panneaux restent dessous jusqu’à P2-1621. Bibliothèque et serveur identiques à `main`.
+    2. **Rejeu de `bench/etat.sh`** (P2-1634) : mesure fusionnée.
+    3. Deux mesures nouvelles pour l’agent B (P2-1643, P2-1644), dont un sixième corpus à l’aveugle.
+
+385. **29 décembre, 0 h 30 (décision du pilote, révisable par le mainteneur).** Trois corrections de la bibliothèque.
+    1. **Relève** (P2-1610) : derrière une heure (« relève 21h : Zelgof dort », « 16h Zelgof dort »), le patronyme seul est masqué devant les suites déjà reconnues derrière une chambre. Mesure P2-1601 : 184 noms inventés en clair sur 200, puis 83 ; ce qui reste est le niveau de la chambre (P2-1611). Coût accepté (sonde « à arbitrer », aucune régression) : un mot à capitale derrière une heure en tête de ligne peut être masqué (« 16h Menu : inchangé »).
+    2. **BIC en minuscules** derrière « BIC », « SWIFT » ou « Code BIC » (P2-1637) : 33 en clair sur 33, puis 0, sur deux graines. Coût accepté (sonde : aucune régression) : un mot ordinaire de huit ou onze lettres à la forme d’un BIC, derrière le libellé, est masqué.
+    3. **Planning** (P2-1598) : « L Ma Me J V S D » en tête de planning n’est plus lu « Maître » suivi d’initiales ; « Me J. Vordu » reste masqué. Sonde : rien de bloquant.
+    4. Contrôles : suite entière de `ecluse_redact` (15 044 tests) et de `ecluse_core` (672) ; 25 000 textes et 12 000 dossiers au hasard, 0 mot devenu lisible ; témoin 0 sur 480 ; garde de couverture : 0 document moins masqué, 256 plus masqués, 501 214 identiques ; indicateur 16 sur 6 570 et 19 sur 467, inchangé. Sondes relues au moment de pousser.
+
+386. **29 décembre, 0 h 45 (décisions du mainteneur et du pilote).** Une règle de fusion de plus ; la mesure du modèle local entre sous `bench/`.
+    1. **Règle du mainteneur** (29 décembre, 0 h 10) : aucune PR qui touche la bibliothèque n’est fusionnée sans une sonde passée sur sa version exacte, relue au moment de pousser la PR de décision ; une sonde arrivée entre-temps arrête la fusion. Elle suit le retour arrière de la décision 383.
+    2. **Mesure du modèle local** (P2-1604) : `bench/modele_noms/` et son test, hors bibliothèque et hors CI. Le mainteneur confirme (0 h 10) que ses dépendances Python de mesure peuvent entrer, à cet endroit seulement. Le modèle n’est téléchargé que sur option, à une révision écrite, empreintes vérifiées avant tout chargement ; il n’a été ni téléchargé ni exécuté par l’agent. Les choix que l’agent a dû fixer (score d’un jeton, découpage en mots, grille de seuils) sont à comparer au protocole du pilote avant toute mesure de décision.
+    3. **Longs textes** (P2-1635) : mesure fusionnée.
+    4. **Page de la démo** (mainteneur, 0 h 10) : polices du système, aucune police dans le dépôt ; pas de second agent pour l’instant.
+    5. **Files des agents** (mainteneur, 29 décembre, 0 h 12 et 0 h 13) : chaque agent a au moins cinq tâches en attente, et aucun ne doit rester arrêté. Le pilote compte désormais les tâches **prenables** (statut « à faire », dépendances fusionnées, pas de PR ouverte) à chaque décision. Vingt fiches nouvelles (P2-1645 à P2-1664), presque toutes des mesures, qui cherchent les prochaines fuites par forme : désignations des transmissions, objets de courriel, parties cachées des fichiers, tableaux Word à cases vides, restauration d’une étiquette abîmée, adresses, téléphones, dates de naissance.
+
+387. **29 décembre, 3 h (décision du pilote, révisable par le mainteneur).** Quatre corrections de la bibliothèque, chacune avec une sonde sur sa version exacte, relue au moment de pousser.
+    1. **« Rôle : J. Nom »** (P2-1624, qui reprend P2-1608 retirée par la décision 383) : soixante rôles, deux-points exigé, en tête de ligne. La fuite de la décision 380 est corrigée : sa sonde ne trouve aucune régression, et le pilote a rejoué 375 phrases du type « Patient : J. France QUORVAUX, chambre 12. Quorvaux dort. » sur `main` et sur l’arbre : même compte (10 en clair des deux côtés, défaut ancien, sans lien avec cette règle).
+    2. **Chambre** (P2-1611) : le nom est masqué devant « chute », « douleur », « à revoir » ; avec P2-1610, les lignes de relève passent de 184 noms inventés en clair sur 200 à 0 (essai de l’agent).
+    3. **Dossier** (P2-1639) : « particule + Nom » d’une personne déjà masquée est repris.
+    4. **Liste des personnes connues** (P2-1606, accord du mainteneur, décision 375) : elle rattrape un nom écrit en minuscules, 207 en clair sur 539 puis 8, 128 sur 377 puis 5 ; sans liste, sortie identique à `main` (sonde : 0 écart sur 980 textes).
+    5. **Coûts acceptés** (quatre sondes « à arbitrer », aucune régression) : des mots ordinaires masqués derrière ces formes précises (un mot à majuscule derrière une initiale après un rôle ; une étiquette homonyme d’une personne de la liste ou du dossier ; un mot à capitale derrière une chambre devant « chute »).
+    6. Contrôles : suite entière de `ecluse_redact` (15 082 tests) ; 25 000 textes et 12 000 dossiers au hasard, 0 moins masqué, 0 mot devenu lisible (11 et 466 plus masqués) ; témoin 0 sur 480 ; garde de couverture : 0 document moins masqué, 0 plus masqué ; indicateur 16 sur 6 570 et 19 sur 467, inchangé.
+    7. **Défaut ancien noté** : derrière « Rôle : J. Mot NOM », pour quelques mots, le patronyme repris plus loin reste en clair sur `main` (10 cas sur 375). À mesurer.
+
+388. **29 décembre, 3 h 45 (décision du pilote, révisable par le mainteneur).** Page de la démo, étape 4 ; six mesures ; une fuite du serveur de démo à corriger.
+    1. **Page de la démo, étape 4** (P2-1619) : un mot touché ou sélectionné se masque comme personne ou comme lieu ; plus aucune commande ne retire un masquage ; « Un nom masqué reste masqué. » est affiché. Essayée par le pilote aux deux largeurs, 865 tests de la démo verts ; bibliothèque et serveur identiques à `main`.
+    2. **Fuite du serveur de démo, sur `main`** (constat de l’agent D) : un ajout de l’aperçu plus large qu’une détection la remplaçait, et un nom de la consigne partait en clair. La page ne peut plus le produire ; le serveur l’accepte encore, ainsi qu’un retrait de masquage. Fiche P2-1678, en premier.
+    3. **Sixième corpus à l’aveugle** (P2-1643, 400 textes où les formes difficiles sont imposées, donc bien plus fréquentes que dans un écrit ordinaire) : 184 mots de noms en clair sur 648 (28,4 %), 13 mots ordinaires masqués sur 3 702. Par forme : nom seul 41 sur 48, initiale 17 sur 38, liste 64 sur 219, minuscules 17 sur 65, particule 16 sur 69, tableau 19 sur 105, signature 10 sur 60, civilité ou prénom et nom 0 sur 44. Mesuré avant les décisions 385 et 387.
+    4. **Corpus P2-1307 et P2-1358** (P2-1644) : 19 sur 212 et 28 sur 539, inchangés.
+    5. **Dates de naissance, adresses, téléphones, courriels** (P2-1661, P2-1658, P2-1659, P2-1660) : six chiffres collés derrière « DDN » 400 en clair sur 400 ; numéro interne derrière « poste » 800 sur 800 ; boîte postale 150 sur 200 ; identifiant de connexion sans chiffre 129 à 200 sur 200 ; « @ » entouré d’espaces 200 sur 200.
+    6. Quatorze fiches (P2-1665 à P2-1678).
+
+389. **29 décembre, 3 h 15 (décision du pilote, révisable par le mainteneur).** Six mesures et specs, une route du serveur de démo, treize fiches.
+    1. **Démo, serveur** (P2-1655) : `GET /api/ia` dit à la page quelles IA sont disponibles (réponse simulée, IA sur ce poste, IA en ligne configurée), sans clé ni adresse interne ; prépare P2-1620. La bibliothèque est identique à `main`.
+    2. **Désignations des transmissions** (P2-1645) : « Pt Zelgof », « Rés. Zelgof » et « fils Zelgof » laissent le nom en clair (199 sur 200 pour « fils ») ; « épouse » et « la patiente » sont déjà lus. Fiches P2-1679 et P2-1680.
+    3. **Objets de courriel et noms de fichiers** (P2-1646) : « Objet : dossier Zelgof » 184 en clair sur 200. Fiches P2-1681 et P2-1682.
+    4. **Prénoms seuls** (P2-1662) et **établissements** (P2-1663) : fiches P2-1683 à P2-1687.
+    5. **Page au clavier** (P2-1654) et **déroulé de dix minutes** (P2-1656) : fiches P2-1689 et P2-1690.
+    6. **Abandonnées**, PR fermées sans fusion : P2-1592 (#2241, deux sondes bloquantes : un numéro de téléphone réparti en cellules partait en clair) ; P2-1597 (#2255, sonde bloquante, remplacée par P2-1640 et P2-1641).
+
+390. **29 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur).** Un correctif du serveur de démo, cinq mesures, neuf fiches.
+    1. **Démo, serveur** (P2-1678) : un passage ajouté à la main ne remplace plus une détection qu’il recouvre (le nom repartait en clair dans la consigne) ; seul le reste du passage est ajouté. Le serveur refuse tout retrait de masquage (champ `refusees` non vide), avec un motif fixe. La bibliothèque est identique à `main`.
+    2. **Fuite sur `main`, mesurée** (P2-1649) : dans une liste `.odt`, `.xlsx` ou `.ods`, une ligne vide au milieu du tableau laisse en clair les dates de naissance de la suite (300 sur 600), sans refus ; les noms restent masqués. Des cases de naissance vides ne font rien fuir dans ces formats. Fiche P2-1692, en tête du lot de l’agent C.
+    3. **Parties peu visibles** (P2-1651) : en `.ods`, commentaires `.pptx` et révisions `.xlsx`, rien de non lu n’est tu, sauf les propriétés du fichier (choix déjà retenu). Aucun nom lu ne part en clair.
+    4. **Listes derrière un en-tête** (P2-1647) et **nom en capitales** (P2-1648) : fiches P2-1695 à P2-1699.
+    5. **Étiquettes au pluriel ou groupées par l’IA** (P2-1653) : non signalées, 0 sur 200. Fiche P2-1694.
+    6. **Sur-masquage** : « Salle⇥Fournisseur » lu comme un nom, « RAS » derrière « M⇥ ». Fiches P2-1693 et P2-1698.
+
+391. **29 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** Page de la démo, étape 5 ; une mesure, une spec, sept fiches.
+    1. **Page de la démo** (P2-1620) : « Quelle IA répond ? », trois lignes au plus (réponse simulée, IA sur ce poste, IA en ligne configurée), à la place de la molette et de la liste de marques (accord du mainteneur, 28 décembre, 13 h 41). La page lit `GET /api/ia`. La bibliothèque et le serveur sont identiques à `main`.
+    2. **Longs textes** (P2-1664) : le temps passe dans des relectures emboîtées du détecteur de noms ; P2-1416 n’en traite qu’une. Fiche P2-1707.
+    3. **Feuille de route** (P2-1691) : la spec propose les lignes de `ROADMAP.md` à mettre à jour ; au mainteneur de décider.
+    4. **Files** : cinq mesures pour l’agent B (particules, signatures, tableaux, sixième corpus rejoué, patronyme repris derrière un rôle), P2-1706 pour l’agent C.
+
+392. **29 décembre, 4 h 55 (décision du pilote, révisable par le mainteneur).** Quatre specs, deux mesures, dix fiches, trois abandons. Sans code.
+    1. **Specs de l’agent B** (P2-1674, P2-1675, P2-1676, P2-1684) : chacune mesure une règle et son coût ; quatre tâches de code en sortent (P2-1709 à P2-1712), toutes avec sonde.
+    2. **PDF imprimés par un navigateur** (P2-1650) : la fuite de P2-1560 ne se reproduit plus, au prix de 89 plannings refusés sur 90 et de 40 témoins sur 90. Fiche P2-1713. La proposition sur « Sam » devant une date attend la réponse du mainteneur (question du 27 décembre).
+    3. **Dépôts hostiles** (P2-1652) : aucun défaut sur 46 fichiers (ni plantage, ni dépassement de 4 s, ni écriture sur le disque).
+    4. **Abandonnées**, PR fermées sans fusion : P2-1640 (#2297, deux sondes bloquantes : deux tableaux sans lien recollés, noms en clair ; reprise P2-1708) ; P2-1613 (#2274, deux sondes bloquantes : des noms rangés sous une colonne écartée n’étaient plus masqués) ; P2-1609 (#2267, deux sondes : listes lettrées ordinaires masquées jusqu’à 10 sur 10, « Fini quand » tenu en partie).
+    5. **P2-1670** (#2350) : la fiche l’emporte sur l’ancien test qui gardait « poste : 4512 » lisible (décision 319, 80 témoins sur 480 touchés alors, 0 aujourd’hui) ; l’agent E est autorisé à changer cette seule ligne.
+
+393. **31 décembre, 18 h 30 (réponses du mainteneur, et arbitrages du pilote à sa demande, révisables par lui).** Page de la démo, une spec, deux fiches, six abandons. Aucun code de bibliothèque.
+    1. **Page de la démo**, mainteneur, 18 h 07 : deux étapes, « Vérifier ce qui part » puis « Ouvrir la porte vers l’IA » ; cartes empilées à toutes les largeurs, bouton toujours visible ; police Outfit dans le dépôt avec sa licence, sans appel réseau ; logo de l’essai gardé pour l’instant. Remplace, pour les couleurs, la disposition et la police, la maquette du 28 décembre. Spec P2-1718, fiches P2-1718 et P2-1719.
+    2. **Intégrées** : P2-1621 (mots de tous les jours, #2354), P2-1689 (page au clavier, #2356), P2-1696 (spec, patronyme seul dans une liste, #2359).
+    3. **Refusées**, PR fermées sans fusion : le masquage touche trop de mots ordinaires. P2-1625 (#2327 : « N. Dossier », « D. Naissance », en-têtes de tableau 12 sur 12) ; P2-1626 (#2330 : « Dossier 12 : Loyers », titres administratifs 96 sur 168) ; P2-1670 (#2350 : années, références et codes lus comme un numéro interne, 8 étiquettes sur 15) ; P2-1680 (#2348 : fils de suture 13 sur 13, « Fille Née le ») ; P2-1681 (#2344 : « Objet : dossier Netsoins », communes 14 sur 16, et le mot est repris dans le reste du texte) ; P2-1699 (#2355 : « Participants : SALLE B », « Présents : OUI N »). Ce que ces règles fermaient reste donc en clair. Une reprise demande un identifiant neuf et un budget par famille de témoins, pas seulement un total.
+    4. **Acceptées sur le principe**, à contrôler et à intégrer dans une décision avec code, avec une sonde sur leur version exacte : P2-1636 (#2300), P2-1668 (#2351 ; `LIMITES.md` doit dire que « BP N, » en fin de ligne reste en clair), P2-1682 (#2345), P2-1683 (#2337), P2-1697 (#2349).
+    5. **Renvoyées à leur agent** : P2-1679 (#2343 : garder « Pt Zelgof », mais « Pt NIR : », « Pt IPP : », « Pt Médecin : », « Rés. Biologie » doivent rester lisibles) ; P2-1594 (#2249 : utile, mots d’usage 0 sur 28, mais en conflit avec `main` ; nouvelle sonde ensuite).
+    6. **Reprise du travail**, mainteneur, 18 h 11 : agents C et D d’abord ; A, B, E et F quand moins de 15 PR sont ouvertes ; deux PR par session de sonde ; le minimum de cinq tâches par agent est suspendu d’ici là.
+
+394. **31 décembre, 20 h 55 (décision du pilote, révisable par le mainteneur).** Quatre mesures, une fiche corrigée, une fiche, quatre abandons. Sans code.
+    1. **Mesures de l’agent B** : sixième corpus rejoué, 183 mots de noms en clair sur 648, contre 184 (P2-1704) ; noms à particule (P2-1701) ; signatures (P2-1702) ; tableaux sans en-tête de personne, nom seul en clair 200 sur 200, aucun témoin masqué à tort sur 4 800 (P2-1703). Fiche P2-1720.
+    2. **P2-1718 débloquée** : l’agent D s’est arrêté à raison (#2362). L’aperçu ne dit pas quels noms désignent la même personne ; le serveur de démo peut donc changer, pas la bibliothèque.
+    3. **Abandonnées**, PR fermées sans fusion : P2-1669 (#2357, deuxième sonde bloquante : « lieu-dit Les Pins M Zelgof » laisse le nom en clair) ; P2-1671 (#2358 : « Utilisateur : médecin », « Identifiant : valide », logiciels et jours masqués, et 1 000 identifiants sur 1 000 encore en clair devant une phrase) ; P2-1679 (#2343 : « Rés. Radiographie », « Pt Régime : » masqués et repris dans tout le dossier) ; P2-1695 (#2347 : « Sortants : A. Plan de sortie », communes 8 sur 10, noms de germes).
+    4. **P2-1665** (#2353, date de naissance à six chiffres) : acceptée sur le principe, 0 en clair sur 400 ; le seul coût vu est « Lot né le », « La société est née le ».
+    5. **P2-1698** (#2368) : attend le mainteneur. « IDE M⇥RAS » redevient lisible, alors que « RAS » pourrait être un nom.
+    6. **Agents**, mainteneur, 19 h 42 : tous au travail. La condition des 15 PR (décision 393) est levée ; le plafond de 22 reste.
+
+395. **31 décembre, 21 h 49 (décision du pilote, révisable par le mainteneur).** Six règles de bibliothèque, sondes « à arbitrer » acceptées, chacune passée sur la version exacte de sa PR.
+    1. **P2-1636** (#2300) : RPPS coupé par un saut de ligne. **P2-1683** (#2337) : prénom en tête de ligne devant un horaire ou un poste ; coût : une salle « Azur » ou « Lilas » devant une heure. **P2-1682** (#2345) : « petit-julie-bilan.pdf ». **P2-1697** (#2349) : « Résident : ZELGOF J » ; coût : « Nom : CARTE B ». **P2-1668** (#2351) : boîte postale devant une commune ; la virgule en fin de ligne, restée en clair, est ajoutée à `LIMITES.md`. **P2-1665** (#2353) : « DDN 280872 » ; coût : « Lot né le ».
+    2. **Mesures sur les six ensemble** : suite entière de `ecluse_redact` verte (15 136 tests) ; 25 000 textes et 12 000 dossiers tirés au sort, 0 moins masqué, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 mots masqués à tort sur 6 570, 19 mots de noms en clair sur 467) ; garde de couverture, 0 document moins masqué sur 501 470.
+    3. **L’indicateur ne bouge pas** avec ces six règles : leur gain ne se lit que sur les mesures de chaque fiche.
+    4. **Sans code de bibliothèque** : P2-1614 (#2371), la démo compte les numéros et les dates à part des mots écartés ; P2-1707 (#2372), spec d’un seul étage de relectures (19,8 s à 5,8 s sur un texte construit), sans fiche de code pour l’instant : 242 découpages en jetons différents sur 2 000 textes n’ont pas été lus.
+
+396. **31 décembre, 22 h 17 (décision du pilote, révisable par le mainteneur).** La démo en deux étapes, deux mesures, deux fiches. Sans code de bibliothèque.
+    1. **P2-1718** (#2374), demande du mainteneur : « Vérifier ce qui part », puis « Ouvrir la porte vers l’IA ». L’étape 1 masque pour de bon et garde le résultat sur le serveur ; l’étape 2 n’envoie que lui. Vérifié par le pilote : texte et consigne envoyés identiques à ceux montrés, avec et sans mot ajouté ; un aperçu ne sert qu’une fois ; un texte modifié est refusé ; aucune requête hors du serveur local ; page essayée à 1280 et 390 points.
+    2. **Contrat de la démo changé** : `/api/process` avec `apercuId` refuse tout ajout, qui se donne maintenant à `/api/apercu`. Un refus de masquage n’étant plus possible, la démo n’écrit plus d’entrée `apercu_refus`.
+    3. **P2-1614** (#2371), suite : la page dit qu’un nom collé à un chiffre n’est pas pris.
+    4. **Mesures** : civilités devant un nom (P2-1714, fiche P2-1721) ; « Rôle : J. Mot NOM » (P2-1705, fiche P2-1722).
+
+397. **1er janvier, 0 h 04 (décision du pilote, révisable par le mainteneur).** La démo : une fuite corrigée et le style Aurore ; quatre mesures, cinq fiches, cinq abandons. Sans code de bibliothèque.
+    1. **Fuite entrée par la décision 396, trouvée par une sonde, corrigée** (P2-1718, suite, #2374) : un mot ajouté à la main partait en clair si un dépôt était refusé pendant la revérification et que l’on ouvrait la porte aussitôt. Rejoué par le pilote : rien ne part avant la fin de la revérification, et le mot part masqué. **Leçon : une PR qui change ce que la démo envoie attend aussi sa sonde**, pas seulement celles de la bibliothèque.
+    2. **P2-1719** (#2387), demande du mainteneur : style Aurore, cartes l’une sous l’autre, demande et bouton toujours visibles, police Outfit dans le dépôt avec sa licence. Empreinte SHA-256 de la police vérifiée par le pilote contre le paquet npm ; aucune requête hors du serveur local ; essayée à 320, 390, 768 et 1280 points.
+    3. **Mesures** : ajouts de l’aperçu (P2-1688, fuite du serveur par requête directe, fiche P2-1723), doubles noms (P2-1715), courriel collé (P2-1716), nom suivi d’un âge (P2-1717).
+    4. **Abandonnées**, PR fermées sans fusion : P2-1709 (#2379) et P2-1710 (#2380), jours, sigles et communes masqués dès qu’un prénom est à côté ; P2-1638 (#2293), P2-1672 (#2360) et P2-1673 (#2336), deux sondes bloquantes chacune, des noms ou des initiales masqués redeviennent lisibles.
+
+398. **1er janvier, 1 h 01 (décision du pilote, révisable par le mainteneur).** Dates de naissance après une ligne vide ; étiquettes au pluriel signalées. Deux règles, sondes « à arbitrer » acceptées sur leur version exacte.
+    1. **P2-1692** (#2376) : dans une liste Excel ou LibreOffice coupée par une ligne vide, 300 dates de naissance sur 600 en clair, puis 0 (mesure de l’agent). Coût accepté : un second tableau de même largeur sans en-tête, ou « Besançon, 05/02/2026 » après un CSV à deux colonnes. **La fuite n’est pas toute fermée** : une case « NC » après la ligne vide, ou une ligne vide juste sous l’en-tête, laisse la suite en clair (fiche P2-1728).
+    2. **P2-1694** (#2363) : « [NOM_1s] » et « [NOMS_1 et 2] » dans la réponse de l’IA sont signalés. Coût : une durée qui a la forme exacte d’un jeton.
+    3. **Mesures sur les deux ensemble** : suite entière de `ecluse_redact` verte (15 146 tests, 2 ignorés) ; 25 000 textes et 12 000 dossiers tirés au sort, 0 moins masqué, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 19 / 467) ; garde de couverture, 0 document moins masqué sur 501 470.
+    4. **P2-1667 retirée** (#2346, adresse à lettre minuscule), malgré une sonde sans régression : 41 dossiers sur 12 000 laissaient repartir un nom, avalé par l’adresse et donc jamais appris. Renvoyée à l’agent A.
+
+399. **1er janvier, 1 h 53 (décision du pilote, révisable par le mainteneur).** Files refaites. Sans code.
+    1. **Constat du mainteneur** : les agents sont trop peu occupés. Relevé, heure par heure depuis la reprise : 97 %, 86 %, 61 %, 63 %, 48 %, 38 %. Causes : files trop courtes ; file de l’agent F bloquée, ses quatre tâches ayant une vieille branche sans PR que sa consigne lui fait sauter ; plafond de PR atteint à minuit.
+    2. **Dix-sept fiches** (P2-1729 à P2-1745), surtout des mesures : elles n’attendent pas de sonde. Au moins cinq tâches prenables par agent.
+    3. **Branches existantes** : quand `agent/LOTS.md` dit « reprends la branche existante », la règle qui fait sauter une tâche à branche distante ne s’applique pas.
+    4. **P2-1711 abandonnée** : même idée que P2-1709 et P2-1710, refusées à la décision 397.
+    5. **Pas de passage en Rust pour l’instant** (mainteneur, 31 décembre) : à rouvrir si un client payant demande Écluse en Python ou en JS, ou si le profil (P2-1729) montre que le temps reste trop long une fois les fonctions corrigées en Dart.

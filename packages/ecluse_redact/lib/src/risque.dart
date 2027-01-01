@@ -67,9 +67,16 @@ final class RiskReport {
     switch (evaluation.statut) {
       case EvaluationStatut.evalue:
         try {
-          lignes.add(ReidLoop(reference)
+          final recit = ReidLoop(reference)
               .explain(evaluation.qis)
-              .explainNarrative(reference));
+              .explainNarrative(reference);
+          // Le récit recalcule la bande sur F seul : le plafond de P2-1452
+          // doit y être reporté.
+          lignes.add(evaluation.indicesNonComptes.isEmpty
+              ? recit
+              : recit
+                  .replaceAll('risque FAIBLE', 'risque au mieux MOYEN')
+                  .replaceAll('devient FAIBLE', 'devient au mieux MOYEN'));
         } catch (_) {
           // La cause est tue : elle pourrait citer une valeur du texte.
           throw StateError('explication impossible : la référence fournie ne '
@@ -95,6 +102,11 @@ final class RiskReport {
       };
       lignes.add('Indice non chiffré ($nom) : $n, resté dans le texte et '
           'absent de l\'estimation.');
+    }
+    if (evaluation.indicesNonComptes.isNotEmpty) {
+      lignes.add('Resté dans le texte et pas compté dans l\'estimation : '
+          '${evaluation.indicesNonComptes.map((t) => t.libelle).join(', ')}. '
+          'Le risque est au mieux moyen.');
     }
     if (limites.isNotEmpty) {
       lignes
@@ -160,10 +172,12 @@ const List<String> limitesSansNer = [
 /// référence ou de l'estimation devient un statut « non évaluable » avec son
 /// motif, pour qu'un problème d'estimation ne fasse jamais échouer la
 /// pseudonymisation (règle 4 : ni exception qui perd le texte, ni silence).
-RiskReport evaluerRisque(EcluseReference reference, String texteMasque) {
+RiskReport evaluerRisque(EcluseReference reference, String texteMasque,
+    {ReferenceDate? dateDeReference}) {
   Evaluation evaluation;
   try {
-    evaluation = evaluateText(reference, texteMasque);
+    evaluation =
+        evaluateText(reference, texteMasque, dateDeReference: dateDeReference);
   } catch (e) {
     evaluation = Evaluation(
       statut: EvaluationStatut.nonEvaluable,
@@ -224,11 +238,31 @@ List<SuggestionPositionnee> _suggestions(
   if (evaluation.statut != EvaluationStatut.evalue) return const [];
   try {
     final candidats = ReidLoop(reference).explain(evaluation.qis).candidats;
-    return _positionner(candidats, evaluation.spans);
+    return _positionner(
+      evaluation.indicesNonComptes.isEmpty
+          ? candidats
+          : [for (final c in candidats) _plafonne(c)],
+      evaluation.spans,
+    );
   } catch (_) {
     return const [];
   }
 }
+
+/// Un palier ne promet pas « faible » tant qu'un indice n'est pas compté.
+GeneralizationCandidate _plafonne(GeneralizationCandidate c) =>
+    c.bandAfter != RiskBand.faible
+        ? c
+        : GeneralizationCandidate(
+            type: c.type,
+            from: c.from,
+            to: c.to,
+            fBefore: c.fBefore,
+            fAfter: c.fAfter,
+            bandAfter: RiskBand.moyen,
+            retenu: c.retenu,
+            raison: c.raison,
+          );
 
 /// Seul un palier qui fait remonter F est une proposition. Le candidat retenu
 /// par la simulation vient en premier ; les autres gardent leur ordre.

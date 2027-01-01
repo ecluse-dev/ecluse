@@ -207,22 +207,24 @@ abstract final class Apercu {
           text, entites, dossier, documents, risque, moteur, familles);
     }
 
+    // P2-1490 : la même mémoire des lectures que l'envoi (P2-1082), vidée avec
+    // la détection. Sans elle, une longue prose est relue six fois plus
+    // longtemps que par [Ecluse.redact].
+    Future<List<DetectedEntity>> detecter(_Etat etat) async => Ecluse._etendues(
+        text,
+        await avecMemoire(() => Ecluse._detecter(text, etat, detectors, extra)),
+        familles);
+
     if (dossier == null) {
       final etat = _Etat();
-      return construire(
-          Ecluse._etendues(text,
-              await Ecluse._detecter(text, etat, detectors, extra), familles),
-          0,
-          etat);
+      return construire(await detecter(etat), 0, etat);
     }
     // Détection, lecture du compteur et simulation dans la même section
     // sérialisée.
     return dossier._serialise(() async {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      final entites = Ecluse._etendues(
-          text, await Ecluse._detecter(text, etat, detectors, extra), familles);
-      return construire(entites, etat.documents, etat);
+      return construire(await detecter(etat), etat.documents, etat);
     });
   }
 
@@ -342,6 +344,8 @@ abstract final class Apercu {
       }
       final r = Ecluse._appliquer(
           texteAEnvoyer, finales, etat, restoreSecrets, riskReference);
+      // Après le masquage seulement : un refus plus haut n'apprend rien.
+      _apprendAjouts(etat, manuelles);
       return RedactResult(
         maskedText: r.maskedText,
         mapping: r.mapping,
@@ -449,6 +453,75 @@ abstract final class Apercu {
 }
 
 final _blanc = RegExp(r'\s');
+
+/// P2-1546 : un nom que l'utilisateur a désigné lui-même ne doit pas repartir
+/// dans la pièce suivante. Retenu comme les noms des voies prudentes
+/// ([_marqueMetier]) : repris tel quel, en capitales ou à capitale initiale.
+/// Le nom entier et chacun de ses mots, sauf les civilités et les mots
+/// ordinaires : « le » ou « mardi », ajoutés par erreur, ne suivent pas le
+/// dossier. Un patronyme homonyme d'un mot courant (« Petit ») n'est donc pas
+/// appris non plus.
+void _apprendAjouts(_Etat etat, List<DetectedEntity> ajouts) {
+  for (final a in ajouts) {
+    if (a.type != EntityType.nom) continue;
+    final mots = _motDAjout.allMatches(a.value).toList();
+    final propres = [
+      for (final m in mots)
+        if (_nomPropreAjoute(m[0]!)) m,
+    ];
+    if (propres.isEmpty) continue;
+    for (final m in propres) {
+      final mot = m[0]!;
+      etat.patronymes.add('$_marqueMetier$mot');
+      // « d'Arvelin » : le nom seul est repris aussi.
+      final elision = _elisionDAjout.firstMatch(mot);
+      if (elision != null && _nomPropreAjoute(mot.substring(elision.end))) {
+        etat.patronymes.add('$_marqueMetier${mot.substring(elision.end)}');
+      }
+    }
+    if (mots.length > 1 && mots.length <= PatronymesConnus.motsMax) {
+      etat.patronymes.add(
+          '$_marqueMetier${a.value.substring(mots.first.start, mots.last.end)}');
+    }
+  }
+}
+
+final _motDAjout =
+    RegExp(r"[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*", unicode: true);
+final _elisionDAjout = RegExp(r"^[dlDL]['’]");
+const _titresDAjout = {
+  'm', 'mr', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', 'dr', //
+  'docteur', 'pr', 'professeur', 'me', 'maitre',
+};
+
+/// Jours, mois et moments : absents de [vocabulaireCourant], et patronymes de
+/// quelques personnes seulement.
+const _tempsDAjout = {
+  'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+  'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+  'septembre', 'octobre', 'novembre', 'decembre', //
+  'matin', 'midi', 'soir', 'nuit', 'jour', 'demain', 'hier', //
+};
+
+/// Vrai si [mot], tiré d'un ajout manuel, peut suivre le dossier.
+bool _nomPropreAjoute(String mot) {
+  if (mot.length < 2) return false;
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  final bas = mot.toLowerCase();
+  final cle = StringBuffer();
+  for (final c in bas.split('')) {
+    final i = avec.indexOf(c);
+    cle.write(i < 0 ? c : sans[i]);
+  }
+  final plat = cle.toString();
+  return !_titresDAjout.contains(plat) &&
+      !_tempsDAjout.contains(plat) &&
+      !estMotCourant(plat) &&
+      !_motCourantDeCellule(mot) &&
+      !estMotNeutre(bas) &&
+      !NameDetector.estGrammatical(mot);
+}
 
 /// [a] réduit pour que son texte ne commence ni ne finisse par un blanc ;
 /// [ApercuException] s'il ne reste rien.

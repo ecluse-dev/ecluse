@@ -350,3 +350,92 @@ bool _coupureOuPleineChasse(String valeur) {
 /// Le mot « clé » (P2-42) dans l'étendue d'une détection de la vue : la vue
 /// l'efface, cette lecture ne doit jamais le recouvrir.
 final RegExp _cleNommeeDansLaValeur = RegExp('cl[eé]', caseSensitive: false);
+
+/// Code en ligne Markdown : une, deux ou trois marques, fermées sur la ligne.
+final RegExp _codeEnLigne =
+    RegExp(r'(?<!`)(`{1,3})(?!`)((?:(?!\1)[^\r\n])+)\1(?!`)');
+
+final RegExp _blancDeCode = RegExp(r'[ \t\u00a0\u202f]');
+final RegExp _suiteDeLibelle = RegExp(r'[ \t\u00a0\u202f*_]*[:=]');
+final RegExp _niLettreNiChiffre = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+
+/// Secrets écrits en code en ligne avec un blanc (P2-1517). La vue retire les
+/// accents inverses, et le détecteur arrêtait la valeur au premier blanc : le
+/// reste partait en clair. Il relit ici une copie de [text], de même longueur,
+/// où l'intérieur d'un tel code n'est fait que de lettres et de chiffres ; ses
+/// propres libellés décident. Ne sont rendues que les valeurs qui commencent
+/// dans un de ces codes, étendues à tout son intérieur.
+Future<List<DetectedEntity>> _secretsEnCode(String text) async {
+  if (!text.contains('`')) return const [];
+  final interieurs = <(int, int)>[];
+  final unites = text.codeUnits.toList();
+  for (final m in _codeEnLigne.allMatches(text)) {
+    // Un code suivi de « : » est un libellé : il reste lisible tel quel.
+    if (!_blancDeCode.hasMatch(m[2]!) ||
+        _suiteDeLibelle.matchAsPrefix(text, m.end) != null) {
+      continue;
+    }
+    final debut = m.start + m[1]!.length;
+    final fin = m.end - m[1]!.length;
+    interieurs.add((debut, fin));
+    for (final signe in _niLettreNiChiffre.allMatches(m[2]!)) {
+      for (var i = signe.start; i < signe.end; i++) {
+        unites[debut + i] = 0x37; // « 7 »
+      }
+    }
+  }
+  if (interieurs.isEmpty) return const [];
+  final (vue, positions) = _vueDeDetection(String.fromCharCodes(unites));
+  final lus = await const SecretDetector().detect(NormalizedText.identity(vue));
+  final sortie = <DetectedEntity>[];
+  var i = 0;
+  // Les deux listes suivent l'ordre du texte : un seul parcours.
+  for (final e in lus.toList()..sort((a, b) => a.start.compareTo(b.start))) {
+    final debut = positions == null ? e.start : positions[e.start];
+    while (i < interieurs.length && interieurs[i].$2 <= debut) {
+      i++;
+    }
+    if (i == interieurs.length) break;
+    final (ouvre, ferme) = interieurs[i];
+    if (debut < ouvre) continue;
+    sortie.add(DetectedEntity(
+      type: e.type,
+      value: text.substring(ouvre, ferme),
+      start: ouvre,
+      end: ferme,
+      confidence: e.confidence,
+    ));
+    i++;
+  }
+  return sortie;
+}
+
+/// [entites] et [secrets] réunis : un secret absorbe ce qu'il recouvre, sur
+/// l'étendue des deux. Rien de masqué ne cesse de l'être.
+List<DetectedEntity> _avecSecretsEnCode(
+    String text, List<DetectedEntity> entites, List<DetectedEntity> secrets) {
+  var sortie = entites;
+  for (final s in secrets) {
+    var debut = s.start;
+    var fin = s.end;
+    final reste = <DetectedEntity>[];
+    for (final e in sortie) {
+      if (e.end <= s.start || e.start >= s.end) {
+        reste.add(e);
+      } else {
+        debut = min(debut, e.start);
+        fin = max(fin, e.end);
+      }
+    }
+    sortie = reste
+      ..add(DetectedEntity(
+        type: s.type,
+        value: text.substring(debut, fin),
+        start: debut,
+        end: fin,
+        confidence: s.confidence,
+      ))
+      ..sort((a, b) => a.start.compareTo(b.start));
+  }
+  return sortie;
+}

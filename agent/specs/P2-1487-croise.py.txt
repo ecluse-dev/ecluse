@@ -1,0 +1,99 @@
+# -*- coding: utf-8 -*-
+"""P2-1487 : le SECOND mot (en capitales) des 101 noms gagnés et des 73 mots
+masqués à tort de P2-1457, croisé avec le fichier des patronymes de l'Insee.
+Puis deux sondes : quarante marques publiques de matériel, et des patronymes
+tirés (graine 1487). Racine du dépôt :
+
+    python3 agent/specs/P2-1487-croise.py.txt corpus.jsonl avec.jsonl sans.jsonl
+"""
+import collections
+import gzip
+import json
+import random
+import sys
+import unicodedata
+
+REF = "packages/ecluse_reference/assets/"
+
+
+def plat(mot):
+    return "".join(c for c in unicodedata.normalize("NFD", mot.lower())
+                   if unicodedata.category(c) != "Mn")
+
+
+def table(fichier):
+    with gzip.open(REF + fichier, "rt", encoding="utf-8") as f:
+        return [l.rstrip("\n").split("\t") for l in f
+                if l.strip() and not l.startswith("#")]
+
+
+patro = {}
+for ligne in table("patronymes_effectifs.tsv.gz"):
+    patro[plat(ligne[0])] = int(ligne[1])
+prenoms = {plat(l[0]) for f in ("first_names.txt.gz", "first_names_effectifs.tsv.gz")
+           for l in table(f)}
+
+
+def couvert(spans, debut, fin):
+    pris = set()
+    for _, a, b in spans:
+        pris.update(range(a, b))
+    return all(i in pris for i in range(debut, fin))
+
+
+lire = lambda c: [json.loads(l) for l in open(c, encoding="utf-8") if l.strip()]
+docs, avec, sans = (lire(c) for c in sys.argv[1:4])
+assert len(docs) == len(avec) == len(sans), "fichiers de longueurs différentes"
+
+POPS = ["personne", "objet"]
+croise = collections.Counter()
+paire = collections.Counter()
+distincts = collections.defaultdict(set)
+for d, x, y in zip(docs, avec, sans):
+    entiers = [couvert(p["defaut"], *d["premier"]) and couvert(p["defaut"], *d["second"])
+               for p in (x, y)]
+    if not (entiers[0] and not entiers[1]):
+        continue
+    second = plat(d["text"][d["second"][0]:d["second"][1]])
+    premier = plat(d["text"][d["premier"][0]:d["premier"][1]])
+    pop = d["genre"]
+    classe = "au fichier des patronymes" if second in patro else "absent des patronymes"
+    croise[(pop, classe)] += 1
+    distincts[(pop, classe)].add(second)
+    paire[(pop, premier in prenoms, second in patro)] += 1
+
+print("second mot | noms gagnés | mots masqués à tort | mots distincts (noms ; marques)")
+for c in ("au fichier des patronymes", "absent des patronymes"):
+    print(c, "|", croise[("personne", c)], "|", croise[("objet", c)], "|",
+          len(distincts[("personne", c)]), ";", len(distincts[("objet", c)]))
+
+print("\nrègle gardée seulement si | noms gardés | mots encore masqués à tort")
+regles = [
+    ("le second est au fichier des patronymes", lambda pre, pat: pat),
+    ("le premier est un prénom ou le second un patronyme", lambda pre, pat: pre or pat),
+    ("le premier est un prénom et le second un patronyme", lambda pre, pat: pre and pat),
+]
+for titre, garde in regles:
+    print(titre, "|", " | ".join(
+        str(sum(n for (p, pre, pat), n in paire.items() if p == pop and garde(pre, pat)))
+        for pop in POPS))
+
+MARQUES = """PHILIPS BOSCH SIEMENS MOULINEX ROWENTA CALOR SEB TEFAL MIELE CANDY BRANDT
+DYSON KARCHER MAKITA OMRON ARJO INVACARE WINNCARE HARTMANN URGO COLOPLAST MOLNLYCKE
+TENA PAMPERS SAMSUNG SONY CANON EPSON BROTHER RICOH FELLOWES MAPED BIC STABILO
+LEITZ EXACOMPTA LEGRAND SCHNEIDER THOMSON WHIRLPOOL""".split()
+au_fichier = [m for m in MARQUES if plat(m) in patro]
+print("\nmarques publiques au fichier des patronymes :", len(au_fichier), "/", len(MARQUES))
+print("  ", " ".join(au_fichier))
+for seuil in (100, 500, 1000):
+    print("   dont effectif >= %d :" % seuil,
+          sum(patro[plat(m)] >= seuil for m in au_fichier))
+
+alea = random.Random(1487)
+noms = sorted(patro)
+pondere = alea.choices(noms, weights=[patro[n] for n in noms], k=1000)
+uniforme = alea.sample(noms, 1000)
+for titre, tirage in (("pondéré par l'effectif", pondere), ("uniforme", uniforme)):
+    print("\npatronymes du fichier, tirage", titre, ": effectif < 100 :",
+          sum(patro[n] < 100 for n in tirage), "/ 1000 ; >= 500 :",
+          sum(patro[n] >= 500 for n in tirage), "/ 1000")
