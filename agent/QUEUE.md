@@ -1912,7 +1912,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | à faire |
 | P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
-| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | à faire |
+| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | PR ouverte |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
