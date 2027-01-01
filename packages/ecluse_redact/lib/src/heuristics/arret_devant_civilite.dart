@@ -1,5 +1,6 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'email_detector.dart';
 import 'name_detector.dart';
 
 /// Une adresse ou un établissement s'arrête devant une civilité (P2-1752).
@@ -99,6 +100,14 @@ List<DetectedEntity>? _coupe(String text, DetectedEntity e) {
     }
 
     if (!masque(suite, finDuNom)) continue;
+    // Un courriel collé au nom l'emporte sur lui à la fin : l'initiale qui le
+    // précède (« Pr C. Nom-prenom@… ») resterait seule, en clair.
+    final courriels = const EmailDetector().detect(fenetre);
+    if (noms.any((n) =>
+        n.start <= suite - civilite &&
+        courriels.any((c) => c.start < n.end && c.end > n.start))) {
+      continue;
+    }
     // « Dr » n'entre pas toujours dans le nom : il reste alors dans l'empan,
     // pour qu'aucun caractère masqué ne redevienne lisible.
     final finCivilite = civilite + m.group(1)!.length;

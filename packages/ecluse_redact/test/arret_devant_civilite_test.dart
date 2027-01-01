@@ -87,4 +87,12 @@ void main() {
       });
     }
   });
+
+  test('une initiale devant un courriel collé au nom reste masquée', () async {
+    const texte = 'EHPAD Les Tilleuls Pr C. Brisemotte-lucie-\n'
+        'brisemotte@example.com.';
+    final r = await Ecluse.redact(texte);
+    expect(r.maskedText, isNot(contains('C.')));
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+  });
 }
