@@ -103,4 +103,20 @@ void main() {
       }
     }
   });
+
+  // Sonde de #2470 : la reprise avalait l'en-tête du tableau suivant.
+  for (final texte in [
+    'Matricule;Chambre;Poste\n40317;101;AS\n\nLot 2;Créneau;Matricule\nMatin;Nuit;58261',
+    'Matricule;Chambre;Nom\n40317;101;Zorvor\n\nLot 2;Matricule;Poste\nMatin;58261;Nuit',
+    'Matricule;Nom;Poste\n40317;Zorvor;AS\n\nLundi 5;Mardi 6;Matricule\nBravo;Charlie;58261',
+    'Matricule;Nom;Poste\n40317;Zorvor;AS\n\nVague;;IPP\nBravo;Charlie;58261',
+    'Matricule;Chambre;Poste\n40317;101;AS\n\nAnnexe 2;;\nLot 2;Créneau;Matricule\nMatin;Nuit;58261',
+  ]) {
+    test('en-tête suivant relu : ${texte.split('\n').reversed.elementAt(1)}',
+        () async {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(contains('58261')));
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
 }

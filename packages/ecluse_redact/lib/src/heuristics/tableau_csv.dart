@@ -2453,6 +2453,10 @@ List<CelluleNom> _cellulesSurLignes(
           continue;
         }
       }
+      // Après une reprise, un en-tête n'est jamais consommé comme une rangée :
+      // la boucle principale doit le lire, sans quoi son tableau partait en
+      // clair (sonde de #2470).
+      if (repris && _entete(text, l, estColonne, refuseEntete) != null) break;
       // Une ligne d'une seule cellule termine le tableau sans refus.
       final cells = _cellulesDeDonnees(text, l.start, l.end, sep, nbColonnes,
           refuse: (s) => s == null || s.length != 1);
