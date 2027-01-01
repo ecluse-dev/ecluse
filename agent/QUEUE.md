@@ -1809,7 +1809,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1742 | mesure | Dates de naissance : écritures non lues | - | PR ouverte |
 | P2-1743 | mesure | Identifiants de dossier : IPP, IEP, numéro de séjour, d’allocataire, de contrat, de salarié | - | PR ouverte |
 | P2-1744 | mesure | Adresses : formes non lues | - | PR ouverte |
-| P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | à faire |
+| P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | PR ouverte |
 | P2-1746 | code | Derrière « pr » (« pour »), le mot masqué n’est plus repris dans tout le texte | - | à faire |
 | P2-1747 | mesure | Nom présenté seulement dans une case « Occupant », après « Bonjour » ou « mme » : le reprendre ailleurs | - | à faire |
 | P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | à faire |
