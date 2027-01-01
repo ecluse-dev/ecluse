@@ -3899,3 +3899,10 @@ restent révisables par le mainteneur.
     2. **P2-1694** (#2363) : « [NOM_1s] » et « [NOMS_1 et 2] » dans la réponse de l’IA sont signalés. Coût : une durée qui a la forme exacte d’un jeton.
     3. **Mesures sur les deux ensemble** : suite entière de `ecluse_redact` verte (15 146 tests, 2 ignorés) ; 25 000 textes et 12 000 dossiers tirés au sort, 0 moins masqué, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 19 / 467) ; garde de couverture, 0 document moins masqué sur 501 470.
     4. **P2-1667 retirée** (#2346, adresse à lettre minuscule), malgré une sonde sans régression : 41 dossiers sur 12 000 laissaient repartir un nom, avalé par l’adresse et donc jamais appris. Renvoyée à l’agent A.
+
+399. **1er janvier, 1 h 53 (décision du pilote, révisable par le mainteneur).** Files refaites. Sans code.
+    1. **Constat du mainteneur** : les agents sont trop peu occupés. Relevé, heure par heure depuis la reprise : 97 %, 86 %, 61 %, 63 %, 48 %, 38 %. Causes : files trop courtes ; file de l’agent F bloquée, ses quatre tâches ayant une vieille branche sans PR que sa consigne lui fait sauter ; plafond de PR atteint à minuit.
+    2. **Dix-sept fiches** (P2-1729 à P2-1745), surtout des mesures : elles n’attendent pas de sonde. Au moins cinq tâches prenables par agent.
+    3. **Branches existantes** : quand `agent/LOTS.md` dit « reprends la branche existante », la règle qui fait sauter une tâche à branche distante ne s’applique pas.
+    4. **P2-1711 abandonnée** : même idée que P2-1709 et P2-1710, refusées à la décision 397.
+    5. **Pas de passage en Rust pour l’instant** (mainteneur, 31 décembre) : à rouvrir si un client payant demande Écluse en Python ou en JS, ou si le profil (P2-1729) montre que le temps reste trop long une fois les fonctions corrigées en Dart.
