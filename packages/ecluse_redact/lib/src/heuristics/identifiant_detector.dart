@@ -1915,13 +1915,16 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// Un montant est rond (dernier groupe « 000 ») et suivi de son unité :
-  /// « IPP : 806 337 608 € » reste un numéro (sonde de #2467). Sous
-  /// « matricule », rien n'est rendu.
+  /// Un montant est rond — des groupes « 000 » seuls après le premier, écrits
+  /// séparés — et suivi de son unité. « IPP : 806 337 000 € », « 482000 euros »
+  /// et « 806 337 608 000 € » (colonne voisine) restent des numéros (sondes de
+  /// #2467). Sous « matricule », rien n'est rendu.
   static bool _estUnMontantRond(String text, Match match, String valeur) =>
       !match.group(0)!.toLowerCase().startsWith('matricule') &&
-      valeur.endsWith('000') &&
+      _rond.hasMatch(valeur) &&
       _uniteDeMontant.matchAsPrefix(text, match.end) != null;
+
+  static final RegExp _rond = RegExp(r'^[0-9]{1,3}(?:\s+000)+$');
 
   /// « 2026-2027 » : deux années qui se suivent, pas un numéro.
   static bool _periodeDe(String valeur) {

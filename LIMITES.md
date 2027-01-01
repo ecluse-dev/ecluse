@@ -3616,8 +3616,8 @@ de salarié » est lu sans deux-points. **Restent non lus** : un autre groupemen
 après la valeur.
 
 **Numéro groupé, écritures ajoutées (P2-1771).** La valeur en groupes de trois est aussi lue derrière « IPP n° », « IPP
-- », à la ligne sous l'étiquette, avec deux espaces ou des tabulations entre les groupes. Un montant rond (dernier groupe
-« 000 », suivi de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
+- », à la ligne sous l'étiquette, avec deux espaces ou des tabulations entre les groupes. Un montant rond (« 100 000 », « 150 000 000 » : des
+groupes « 000 » écrits séparés après le premier, suivis de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
 (« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
 chiffres en tête de la ligne suivante part avec le numéro.
 

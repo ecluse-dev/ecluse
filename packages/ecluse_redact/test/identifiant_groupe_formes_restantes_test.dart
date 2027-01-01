@@ -87,6 +87,17 @@ void main() {
       'Numéro de salarié : 482133 €',
       'Numéro de salarié : 48213 €',
       'Numéro de salarié 2026-2031',
+      // Seconde sonde : « 000 » en fin de numéro ou en colonne voisine.
+      'IPP 806 337 608\t000 €',
+      'IPP 806 337 608  000 euros',
+      'IPP : 806 337 608\t000 UI',
+      'Numéro de salarié 806 337 608  000 €',
+      'IPP : 806 337 000 €',
+      'IPP 806 337 000 UI de Mme Zorvelin',
+      'IPP : 806 337 000 Eur',
+      'IEP 806 337 000 ui',
+      'N° d\'allocataire : 806 337 000 €',
+      'Numéro de salarié 482000 euros',
     ]) {
       final r = await Ecluse.redact(texte);
       expect(
