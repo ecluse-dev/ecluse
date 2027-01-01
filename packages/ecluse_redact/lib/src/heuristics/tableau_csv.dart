@@ -342,10 +342,17 @@ const _entetesDeMateriel = {
   'modele', 'couleur', 'taille', 'libelle', 'produit', 'materiel',
 };
 
+/// « Matricule ; 48213 » : une autre saisie, pas le rang d'un tableau.
+final _ligneMatriculeValeur = RegExp(
+    r'^[ \t\u00A0\u202F]*(?:\|[ \t\u00A0\u202F]*)?matricule'
+    r'[ \t\u00A0\u202F]*[;|][ \t\u00A0\u202F]*[A-Za-z0-9._/-]*[0-9]'
+    r'[A-Za-z0-9._/-]*[ \t\u00A0\u202F]*(?:[;|][ \t\u00A0\u202F]*)?$',
+    caseSensitive: false);
+
 /// P2-1798 : « Nom;Quorvaux » seul sur sa ligne. Un tableau demande au moins un
 /// rang et un formulaire deux lignes : la valeur restait en clair. Rien n'est
 /// lu si une ligne voisine porte le même séparateur (les deux autres lectures
-/// décident), ni si la valeur est un en-tête ou une réponse d'attente. Lecture
+/// décident), sauf une ligne « Matricule ; valeur », ni si la valeur est un en-tête ou une réponse d'attente. Lecture
 /// **ajoutée**, qui n'apprend rien au dossier.
 List<CelluleNom> _nomsEtiquetesSeuls(String text) {
   if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
@@ -371,8 +378,12 @@ List<CelluleNom> _nomsEtiquetesSeuls(String text) {
       continue;
     }
     final sep = ligne.contains(';') ? ';' : '|';
-    if (i > 0 && _porte(text, lignes[i - 1], sep) ||
-        i + 1 < lignes.length && _porte(text, lignes[i + 1], sep)) {
+    bool rang(CelluleNom v) =>
+        _porte(text, v, sep) &&
+        !(v.end - v.start <= 80 &&
+            _ligneMatriculeValeur.hasMatch(text.substring(v.start, v.end)));
+    if (i > 0 && rang(lignes[i - 1]) ||
+        i + 1 < lignes.length && rang(lignes[i + 1])) {
       continue;
     }
     final debut = l.start + ligne.indexOf(valeur, ligne.indexOf(sep) + 1);

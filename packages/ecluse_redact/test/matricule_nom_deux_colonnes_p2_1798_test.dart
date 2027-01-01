@@ -52,6 +52,18 @@ void main() {
     }
   });
 
+  test('« Nom » puis « Matricule », une ligne chacun : les deux masqués',
+      () async {
+    for (final t in [
+      'Nom;Zelgof\nMatricule;48213',
+      'Matricule;48213\nNom;Zelgof',
+    ]) {
+      final m = await masque(t);
+      expect(m, isNot(contains('Zelgof')), reason: t);
+      expect(m, isNot(contains('48213')), reason: t);
+    }
+  });
+
   test('un tableau sous « Nom » garde la lecture d’avant, en-tête compris',
       () async {
     expect(await masque('Nom;Quantité\nGants;12\nMasques;40'),

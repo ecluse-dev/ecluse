@@ -3755,6 +3755,13 @@ silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, c
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
 
+**« Nom » et « Matricule » seuls sur leur ligne (P2-1798).** « Nom ; Quorvaux » (ou « Nom | Quorvaux », « Nom de
+famille », « Nom d'usage », « Nom de naissance ») et « Matricule ; 48213 » sont masqués quand la ligne n'est pas un
+rang de tableau. **Restent en clair** : la même ligne « Nom » avec une tabulation ou dans un `.docx`, ou entre deux
+autres lignes à « ; » qui ne sont pas des « Matricule » ; un nom en minuscules ; un matricule sans chiffre. **Masqué à
+tort possible** : « Nom ; Cuisine » est lu comme un nom, et le mot est alors repris dans le texte et par un `Dossier`
+(« Nom ; Lever » fait masquer « il ne faut pas la lever » dans la pièce suivante).
+
 **Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
 laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
 colonne faite de prénoms (liste de la détection et fichier de l'Insee, mois et jours exceptés) et, à côté, une colonne
