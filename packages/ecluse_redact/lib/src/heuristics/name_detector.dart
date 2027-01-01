@@ -555,6 +555,19 @@ final class NameDetector implements EntityDetector {
     '($_cap(?:$_h+$_unite)?)',
   );
 
+  static const Set<String> _joursSemaine = {
+    'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche', //
+  };
+
+  /// Premier mot qui n'est jamais pris derrière « Vve » ou « fratrie » : jours,
+  /// mois, pronoms et mots de réponse. Aucune particule : « Vve Le Goff ».
+  static const Set<String> _jamaisApresVveFratrie = {
+    ..._joursSemaine,
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', //
+    'Septembre', 'Octobre', 'Novembre', 'Décembre',
+    'Il', 'Ils', 'Elle', 'Elles', 'Merci', 'Oui', 'Non', 'Ce', 'Cette',
+  };
+
   /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
   /// (P2-1280). Un prénom absent des listes devant un patronyme inconnu partait
   /// en entier en clair. Le déterminant est exigé, et chacun des deux mots doit
@@ -9595,31 +9608,6 @@ final class NameDetector implements EntityDetector {
       claimed.add(start, match.end);
     }
 
-    for (final match in _cueVveFratrie.allMatches(text)) {
-      final name = match.group(2)!;
-      final start = match.end - name.length;
-      if (claimed.overlaps(start, match.end)) continue;
-      if (!match[1]!.startsWith(RegExp('[Vv]'))) {
-        final mot = name.split(_blancDansNom).first;
-        if (RegExp(r'(?:ée|és|ées)$').hasMatch(mot) ||
-            const {'Au', 'Aux', 'En', 'Et', 'Avec', 'Sans'}.contains(mot) ||
-            estMotCourant(normName(mot).toLowerCase())) {
-          continue;
-        }
-      }
-      results.add(
-        DetectedEntity(
-          type: EntityType.nom,
-          start: start,
-          end: match.end,
-          value: name,
-          confidence: 0.7,
-        ),
-      );
-      surnameSources.add(name);
-      claimed.add(start, match.end);
-    }
-
     // Titre de fonction derrière la civilité (P2-1238).
     for (final match in _civiliteTitreDeFonction.allMatches(text)) {
       final groupe = match.group(1)!;
@@ -10236,6 +10224,42 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(start, match.end);
+    }
+
+    // « Vve » et « fratrie » (P2-1774). Après toutes les premières lectures :
+    // la règle ne fait qu'ajouter. Posée plus tôt, elle réservait deux mots,
+    // rendait lisible le troisième et empêchait d'apprendre le patronyme de
+    // « Vve Pochet Anne » (sonde de #2480).
+    for (final match in _cueVveFratrie.allMatches(text)) {
+      var name = match.group(2)!;
+      final start = match.end - name.length;
+      final mots = name.split(_blancDansNom);
+      if (_jamaisApresVveFratrie.contains(mots.first)) continue;
+      // « Vve Pochet Lundi 12 mars » : le jour n'est pas pris avec le nom.
+      if (mots.length > 1 && _joursSemaine.contains(mots.last)) {
+        name = name.substring(0, name.length - mots.last.length).trimRight();
+      }
+      final end = start + name.length;
+      if (claimed.overlaps(start, end)) continue;
+      if (!match[1]!.startsWith(RegExp('[Vv]'))) {
+        if (RegExp(r'(?:ée|és|ées)$').hasMatch(mots.first) ||
+            const {'Au', 'Aux', 'En', 'Et', 'Avec', 'Sans'}
+                .contains(mots.first) ||
+            estMotCourant(normName(mots.first).toLowerCase())) {
+          continue;
+        }
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: name,
+          confidence: 0.7,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(start, end);
     }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un
