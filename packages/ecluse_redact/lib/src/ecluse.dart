@@ -565,8 +565,13 @@ abstract final class Ecluse {
   /// lectures : plusieurs la prenaient pour la valeur d'une colonne « Nom ».
   static List<DetectedEntity> _sansEtiquetteDeNaissance(
       String text, List<DetectedEntity> entites) {
-    final cases =
-        DateNaissanceDetector.celluleNaissance.allMatches(text).toList();
+    // Seulement le formulaire : la rangée n'a que l'étiquette et sa date, et
+    // aucun en-tête « Nom » plus haut. Ailleurs, « Naissance » peut être le nom
+    // d'une personne : on le masque comme avant.
+    final cases = [
+      for (final m in DateNaissanceDetector.celluleNaissance.allMatches(text))
+        if (_rangeeDeFormulaire(text, m, entites)) m,
+    ];
     if (cases.isEmpty) return entites;
     return [
       for (final e in entites)
@@ -576,6 +581,29 @@ abstract final class Ecluse {
           e,
     ];
   }
+
+  static bool _rangeeDeFormulaire(
+      String text, RegExpMatch m, List<DetectedEntity> entites) {
+    final debut = m.start == 0 ? 0 : text.lastIndexOf('\n', m.start - 1) + 1;
+    var fin = text.indexOf('\n', m.end);
+    if (fin < 0) fin = text.length;
+    return _avantEtiquette.hasMatch(text.substring(debut, m.start)) &&
+        _apresDate.hasMatch(text.substring(m.end, fin)) &&
+        // « Nom;Zelgof » est une rangée de formulaire ; « Nom;Date », où rien
+        // n'est lu comme un nom à côté, coiffe une colonne de noms.
+        _enTeteNom.allMatches(text.substring(0, debut)).every((t) =>
+            entites.any((e) => e.type == EntityType.nom && e.start == t.end));
+  }
+
+  static final RegExp _avantEtiquette = RegExp(r'''^[ \t\u00A0\u202F|"']*$''');
+  static final RegExp _apresDate = RegExp(r'''^[ \t\u00A0\u202F;|,"'\r]*$''');
+
+  /// Ligne dont une case est l'en-tête d'une colonne de noms.
+  static final RegExp _enTeteNom = RegExp(
+      '^(?:[^\\n]*[;|\\t,])?[ "\']*'
+      '(?:nom(?: de famille| d[’\']usage)?|patronyme)[ "\']*[;|\\t,][ "\']*',
+      multiLine: true,
+      caseSensitive: false);
 
   /// Noms entiers déjà lus : ceux du dossier, et ceux du texte, deux noms
   /// que seul un blanc sépare n'en faisant qu'un.

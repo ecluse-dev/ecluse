@@ -390,7 +390,9 @@ final class DateNaissanceDetector implements EntityDetector {
   static final RegExp celluleNaissance = RegExp(
     '(naissance)'
     '(?<=(?:^|[\\r\\n;|\\t,])[ \\t\\u00A0\\u202F]*["\']?naissance)'
-    '["\']?[ \\u00A0\\u202F]*[;:|,\\t]$_b*["\']?(?:$_jours)?'
+    // `(?!$_b)` : la date n'est essayée qu'au bout des blancs, jamais à chaque
+    // retour arrière (un regard en arrière des dates en lettres les relit).
+    '["\']?[ \\u00A0\\u202F]*[;:|,\\t]$_b*(?!$_b)["\']?(?:$_jours)?(?!$_b)'
     '($_formesDeDate)',
     caseSensitive: false,
   );
