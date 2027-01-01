@@ -269,6 +269,23 @@ final class DateNaissanceDetector implements EntityDetector {
       '(?:$_tiretNombre(?:et$_tiretNombre)?un|$_tiretNombre(?:$_unitesLettres))?'
       '|$_dixLettres|$_adolescents|$_unitesLettres)';
 
+  /// Jour du mois écrit en toutes lettres (P2-1756) : « premier », « douze »,
+  /// « vingt-huit », « trente et un ».
+  static const String _jourLettres = '(?:premier|1er'
+      '|vingt(?:$_tiretNombre(?:et$_tiretNombre)?(?:$_unitesLettres))?'
+      '|trente(?:$_tiretNombre(?:et$_tiretNombre)?un)?'
+      '|$_dixLettres|$_adolescents|$_unitesLettres)';
+
+  /// Année d'une date dont le jour est en lettres : en chiffres, ou « mille
+  /// neuf cent … » et « deux mille … ».
+  static const String _anneeLettres = '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d)'
+      '|(?:mille$_tiretNombre+neuf${_tiretNombre}cents?'
+      '|deux${_tiretNombre}mille)'
+      '(?:$_tiretNombre$_ageLettres)?(?![\\wÀ-ÿ]))';
+
+  /// Mois en chiffres romains, I à XII (P2-1756).
+  static const String _moisRomain = '(?:XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)';
+
   /// « date de naissance **est** [le | du | fixée au] » (P2-917) : écrit en
   /// phrase, le libellé laissait la date en clair. Le verbe est obligatoire :
   /// un « le » seul après une fin de ligne ouvrirait « date de naissance⏎Le
@@ -332,7 +349,16 @@ final class DateNaissanceDetector implements EntityDetector {
       // « 12-mars-1950 » (P2-1575), exports de logiciels : un tiret des deux
       // côtés du mois, et comme le reste seulement derrière un contexte.
       '|\\d{1,2}(?:er|ᵉʳ)?$_tiret(?:${_months.join('|')})\\.?$_tiret'
-      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))';
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
+      // « douze mars mille neuf cent cinquante » (P2-1756).
+      // « 12.III.1950 », « 3 XII 1929 » (P2-1756).
+      '|\\d{1,2}$_b*[\\/\\-.]$_b*$_moisRomain$_b*[\\/\\-.]$_b*'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
+      '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
+      // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
+      // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
+      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_moisFrancais.join('|')})$_bl'
+      '$_anneeLettres';
 
   /// Trait d'union, ou sa forme insécable et typographique.
   static const String _tiret = '[\\-\u2010\u2011]';

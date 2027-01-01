@@ -1,0 +1,253 @@
+// Mesure P2-1781 : huitième corpus à l'aveugle (transmissions de nuit et
+// messages entre collègues). Aucune correction. Chemin mesuré :
+// `Ecluse.redact(texte)` (ce que reçoit le LLM), texte seul, puis avec un
+// `Dossier` par lot de dix textes, dans l'ordre du fichier. Le corpus est écrit
+// à la main (aucun tirage, donc aucune graine). Chaque nom est entre doubles
+// accolades.
+//
+// Un mot de nom est « en clair » si au moins une de ses lettres n'est couverte
+// par aucune entité. Un mot ordinaire est « masqué à tort » si une entité en
+// couvre une lettre sans qu'il soit annoté (civilités et particules comptées à
+// part).
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1781-mesure.dart.txt /tmp/p2-1781.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1781.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt [--detail] [--courants] [--sondes]
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+final _mot = RegExp(r'\p{L}+', unicode: true);
+const _outils = {'m', 'mme', 'dr', 'de', 'du', 'la', 'le', 'd', 'l'};
+
+// Écrit APRÈS la première mesure, pour les causes : la forme de chaque nom
+// forgé, et le nom fréquent qui le remplace avec `--courants`. Les surnoms
+// restent tels quels. Le reste du texte ne change pas.
+const _patronymes = <String, String>{
+  'Vorlinet': 'Durand',
+  'Kerbazou': 'Martin',
+  'Trimoullac': 'Bernard',
+  'Pluvigneau': 'Moreau',
+  'Saulmier': 'Lefebvre',
+  'Brissonnet': 'Leroy',
+  'Hachemin': 'Roux',
+  'Drevannot': 'Fournier',
+  'Quillerot': 'Girard',
+  'Mazaudier': 'Bonnet',
+  'Bastelin': 'Dupont',
+  'Feltrin': 'Lambert',
+  'Coudrac': 'Fontaine',
+  'Bérion': 'Rousseau',
+  'Aubrelle': 'Muller',
+  'Santerel': 'Faure',
+  'Valmire': 'Mercier',
+  'Valdoux': 'Guérin',
+  'Rocheteux': 'Boyer',
+  'Lanvry': 'Garnier',
+  'Orfeuil': 'Legrand',
+  'Askelin': 'Gauthier',
+};
+const _prenoms = <String, String>{
+  'Sabrélie': 'Julie',
+  'Ferdian': 'Marie',
+  'Lucimène': 'Paul',
+  'Jolvane': 'Lucas',
+  'Tiphène': 'Emma',
+  'Maëlric': 'Camille',
+  'Nolwer': 'Thomas',
+  'Fanouk': 'Sarah',
+  'Gwenaric': 'Hugo',
+  'Orvane': 'Léa',
+  'Josse': 'Nathalie',
+  'Orlane': 'Sophie',
+  'Ludovan': 'Julien',
+  'Ysaline': 'Céline',
+  'Perrine': 'Nicolas',
+  'Zabelle': 'Sandrine',
+  'Corvin': 'Karim',
+  'Odalys': 'Claire',
+  'Maïwenne': 'Antoine',
+  'Ilario': 'Manon',
+  'Bastéo': 'Pierre',
+};
+const _surnoms = <String>{
+  'Rilou',
+  'Pimou',
+  'Vivou',
+  'Zélou',
+  'Gwen',
+  'Koko',
+  'Maë',
+  'Tiph',
+  'Zaza',
+  'Titouche',
+  'Bouli',
+  'Lulu',
+  'Féfé',
+  'Minouche',
+  'Nanoul',
+};
+
+String _forme(String mot) =>
+    _patronymes.containsKey(mot) || _patronymes.containsValue(mot)
+    ? 'patronyme'
+    : _prenoms.containsKey(mot) || _prenoms.containsValue(mot)
+    ? 'prénom'
+    : _surnoms.contains(mot)
+    ? 'surnom'
+    : throw StateError('mot de nom sans forme : $mot');
+
+// Sondes des trois tâches proposées (`--sondes`), écrites après la mesure :
+// elles ne sont pas à l'aveugle.
+Future<void> _sondes() async {
+  const tetes = [
+    'Chute', 'Vu', 'Appel', 'Refus', 'Toilette', 'Change', 'Sonnette', //
+    'Pansement', 'Douleur', 'Visite', 'Réveil', 'Coucher', 'Surveillance', //
+    'Agitation', 'Bilan', 'Repas', 'Famille', 'Fils', 'Fille', 'Merci', //
+    'Bonjour',
+  ];
+  Future<String> masque(String t) async => (await Ecluse.redact(t)).maskedText;
+  for (final nom in ['Julie', 'Durand']) {
+    final avales = <String>[
+      for (final m in tetes)
+        if (!(await masque('$m $nom 4h15.')).contains(m)) m,
+    ];
+    print(
+      'mot de soin avalé devant $nom : ${avales.length} / ${tetes.length} '
+      '$avales',
+    );
+    for (final r in ['IDE', 'AS', 'ASH', 'RAS']) {
+      print('  « $nom $r. » -> ${await masque('$nom $r.')}');
+    }
+  }
+  for (final nom in ['Julie', 'Durand', 'Vorlinet']) {
+    var clair = 0;
+    for (final t in [
+      '$nom, tu peux venir ?', '$nom tu peux rappeler ?', //
+      '$nom, peux-tu signer ?', "$nom c'est bon pour jeudi.",
+    ]) {
+      if ((await masque(t)).contains(nom)) clair++;
+    }
+    print('interpellation, $nom en clair : $clair / 4');
+    for (final t in [
+      '$nom dort.', '$nom : dort.', '$nom pleure.', '$nom sonne.', //
+      '$nom a mal dormi.', '$nom couché tard.', '$nom calme.',
+    ]) {
+      print('  ${await masque(t)}   <= $t');
+    }
+  }
+  var temoins = 0;
+  for (final t in [
+    'Bon, tu peux venir ?', 'Demain tu peux rappeler ?', //
+    'Sinon, peux-tu signer ?', "Nickel c'est bon pour jeudi.",
+  ]) {
+    if (await masque(t) != t) temoins++;
+  }
+  print('témoins d’interpellation masqués : $temoins / 4');
+}
+
+Future<void> main(List<String> args) async {
+  if (args.contains('--sondes')) return _sondes();
+  final detail = args.contains('--detail');
+  final courants = args.contains('--courants');
+  final docs = [
+    for (final l in File(args.first).readAsLinesSync())
+      jsonDecode(l) as Map<String, dynamic>,
+  ];
+  for (final avecDossier in [false, true]) {
+    print('\n## ${avecDossier ? 'Avec un Dossier par lot' : 'Texte seul'}');
+    final dossiers = <int, Dossier>{};
+    var noms = 0, clair = 0, partiels = 0, ordinaires = 0, tort = 0, outils = 0;
+    var textesEnClair = 0, textesATort = 0, decales = 0;
+    final parLot = <int, List<int>>{};
+    final types = <String, int>{};
+    final formes = <String, List<int>>{};
+    for (final d in docs) {
+      // Texte sans les accolades, et positions des noms dans ce texte.
+      var brut = d['texte'] as String;
+      if (courants) {
+        brut = brut.replaceAllMapped(
+          RegExp(r'\{\{(.*?)\}\}'),
+          (m) => '{{${_patronymes[m[1]] ?? _prenoms[m[1]] ?? m[1]}}}',
+        );
+      }
+      final tampon = StringBuffer();
+      final spans = <(int, int)>[];
+      var p = 0;
+      for (final m in RegExp(r'\{\{(.*?)\}\}').allMatches(brut)) {
+        tampon.write(brut.substring(p, m.start));
+        spans.add((tampon.length, tampon.length + m[1]!.length));
+        tampon.write(m[1]);
+        p = m.end;
+      }
+      tampon.write(brut.substring(p));
+      final texte = tampon.toString();
+      final lot = d['lot'] as int;
+      final r = await Ecluse.redact(
+        texte,
+        dossier: avecDossier
+            ? dossiers.putIfAbsent(lot, () => Dossier())
+            : null,
+      );
+      final couvert = List<bool>.filled(texte.length, false);
+      for (final e in r.entities) {
+        if (texte.substring(e.start, e.end) != e.value) decales++;
+        types[e.type.name] = (types[e.type.name] ?? 0) + 1;
+        couvert.fillRange(e.start, e.end, true);
+      }
+      final fuites = <String>[], torts = <String>[];
+      final l = parLot.putIfAbsent(lot, () => [0, 0, 0]);
+      for (final m in _mot.allMatches(texte)) {
+        final lettres = couvert.sublist(m.start, m.end);
+        if (spans.any((s) => m.start < s.$2 && m.end > s.$1)) {
+          noms++;
+          l[0]++;
+          final f = formes.putIfAbsent(_forme(m[0]!), () => [0, 0]);
+          f[0]++;
+          if (lettres.contains(false)) {
+            clair++;
+            l[1]++;
+            f[1]++;
+            if (lettres.contains(true)) partiels++;
+            fuites.add(m[0]!);
+          }
+        } else if (_outils.contains(m[0]!.toLowerCase())) {
+          if (lettres.contains(true)) outils++;
+        } else {
+          ordinaires++;
+          if (lettres.contains(true)) {
+            tort++;
+            l[2]++;
+            torts.add(m[0]!);
+          }
+        }
+      }
+      if (fuites.isNotEmpty) textesEnClair++;
+      if (torts.isNotEmpty) textesATort++;
+      if (detail && (fuites.isNotEmpty || torts.isNotEmpty)) {
+        print('${d['id']} clair=$fuites tort=$torts :: ${r.maskedText}');
+      }
+    }
+    for (final d in dossiers.values) {
+      d.fermer();
+    }
+    print('textes : ${docs.length}');
+    print('mots de noms en clair : $clair / $noms (dont partiels : $partiels)');
+    print('textes avec au moins un mot de nom en clair : $textesEnClair');
+    print('mots ordinaires masqués à tort : $tort / $ordinaires');
+    print('textes avec au moins un mot masqué à tort : $textesATort');
+    print('civilités et particules couvertes (non comptées) : $outils');
+    print('entités par type : $types ; positions décalées : $decales');
+    for (final e in formes.entries) {
+      print('${e.key} : ${e.value[1]} / ${e.value[0]} en clair');
+    }
+    for (final e in parLot.entries) {
+      print(
+        'lot ${e.key} : ${e.value[1]} / ${e.value[0]} en clair, '
+        '${e.value[2]} à tort',
+      );
+    }
+  }
+}
