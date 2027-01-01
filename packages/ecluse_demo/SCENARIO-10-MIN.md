@@ -27,7 +27,7 @@ l'autre ; aucun téléphone, aucun autre navigateur.
    « formats lus : texte, PDF ; en option, activés ici : Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods), présentations (.pptx, .odp) ».
 3. Page : « Référence chargée : prénoms INSEE, maladies rares, risque. » (sinon **ne
    pas montrer**), bandeau « MODE RÉPÉTITION — réponse simulée localement, ce n'est
-   pas une IA », case « Vérifier avant d'envoyer » décochée.
+   pas une IA », bouton « Vérifier ce qui part ».
 4. **Mettre l'ordinateur et le navigateur en thème clair** : en thème sombre, le
    compte des éléments protégés et le motif d'un refus sont presque illisibles
    (mesure P2-1443).
@@ -48,14 +48,14 @@ moments et le refus.
 | Min | Écran | Geste | Ce qu'on voit (rejoué) | Phrase clé |
 |---|---|---|---|---|
 | 0:00 | Page vide | Montrer le bandeau et l'encart « Ce qu'Écluse ne fait pas » | quatre limites : fuite résiduelle, communes et lieux isolés, images, restauration non mesurée avec un vrai modèle | « Écluse réduit le risque, il ne l'annule pas. Je commence par ce qu'il ne fait pas. » |
-| 0:45 | **1. Coller** | Coller le courrier (ci-dessous), remplacer la consigne, cocher « Vérifier avant d'envoyer » | le bouton devient « Vérifier, puis envoyer » | « Un courrier de suivi, entièrement inventé. » |
-| 1:45 | **2. Aperçu** | « Vérifier, puis envoyer » | « 7 éléments protégés : 3 noms, 1 adresse, 1 NIR, 1 téléphone, 1 email. Consigne, comptée à part : 1 nom. » ; « Risque de ré-identification : aucun indice repéré (ce n'est pas une garantie). » ; NIR grisé, « clé de contrôle valide : toujours masqué » ; « consigne : nom « Madame Quorvaux » (toujours masqué) » | « Rien n'est encore parti. Le surligné ne partira pas tel quel. Lisons ce qui n'est **pas** surligné. » |
+| 0:45 | **1. Coller** | Coller le courrier (ci-dessous), remplacer la consigne | le bouton dit « Vérifier ce qui part » | « Un courrier de suivi, entièrement inventé. » |
+| 1:45 | **2. Aperçu** | « Vérifier ce qui part » | « 7 éléments protégés : 3 noms, 1 adresse, 1 NIR, 1 téléphone, 1 email. Consigne, comptée à part : 1 nom. » ; « Risque de ré-identification : aucun indice repéré (ce n'est pas une garantie). » ; NIR grisé, « clé de contrôle valide : toujours masqué » ; « consigne : nom « Madame Quorvaux » (toujours masqué) » | « Rien n'est encore parti. Le surligné ne partira pas tel quel. Lisons ce qui n'est **pas** surligné. » |
 | 3:15 | **3. Corriger** | Montrer « Tassvaux » non surligné ; « Mot à masquer (au clavier) » : `Tassvaux`, puis « Masquer ce mot » | « ajout manuel : nom « Tassvaux » » avec « Retirer » ; « 8 éléments protégés : 4 noms… » | « Voilà un raté : un nom sans civilité ni prénom. C'est pour cela qu'on relit. » |
-| 4:15 | **4. Envoyer** | « Envoyer à l'IA avec ces choix » | « Ce qui part vers l'IA » : `[NOM_n]`, `[ADRESSE_n]`, `[NIR_n]`… et « Votre voisine [NOM_n] » ; compteur « 8 éléments protégés : 4 noms… » | « L'IA reçoit ce texte-là. Ce qui n'a été ni reconnu ni ajouté partirait tel quel. » |
+| 4:15 | **4. Envoyer** | « Ouvrir la porte vers l'IA » | « Ce qui part vers l'IA » : `[NOM_n]`, `[ADRESSE_n]`, `[NIR_n]`… et « Votre voisine [NOM_n] » ; compteur « 8 éléments protégés : 4 noms… » | « L'IA reçoit ce texte-là. Ce qui n'a été ni reconnu ni ajouté partirait tel quel. » |
 | 5:00 | **5. Réponse restaurée** | Lire « Réponse simulée » puis « Résultat final restauré » | des lignes « Le document mentionne [NOM_n]. », puis les mêmes avec les valeurs, dont « Tassvaux » | « Les vraies valeurs reviennent ici, sur cette machine. La réponse est simulée : je ne la commente pas. » |
-| 5:45 | Dépôt de fichier | **Décocher « Vérifier avant d'envoyer »**, remettre la consigne « Fais une synthèse claire de ce texte. », « Parcourir… », `classeur_exemple.xlsx`, « Envoyer » | « Fichier chargé » ; **trois messages** sous la zone de dépôt (§ 3) ; 10 éléments protégés : 4 noms, 2 dates de naissance, 2 NIR, 2 téléphones ; « Feuille 1 » à la place du nom d'onglet | « La page vous dit ce qui n'a pas été lu : ici, une feuille masquée. » |
+| 5:45 | Dépôt de fichier | Remettre la consigne « Fais une synthèse claire de ce texte. », « Parcourir… », `classeur_exemple.xlsx`, « Vérifier ce qui part », « Ouvrir la porte vers l'IA » | « Fichier chargé » ; **trois messages** sous la zone de dépôt (§ 3) ; 10 éléments protégés : 4 noms, 2 dates de naissance, 2 NIR, 2 téléphones ; « Feuille 1 » à la place du nom d'onglet | « La page vous dit ce qui n'a pas été lu : ici, une feuille masquée. » |
 | 6:45 | **Refus** | « Parcourir… », `photo.png` | « Format « .png » non traité (formats gérés : …). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment. », et près du bouton « Le texte affiché est celui d'avant : il ne vient pas de ce fichier. » | « Une photo de document est refusée, pas lue à moitié. Je ne vous promets pas l'image. » |
-| 7:30 | Risque | Coller le texte A, « Envoyer » | 2 noms masqués ; « 78 ans » et « Nantes » restés visibles ; « Pathologies restées visibles … « maladie de Parkinson » … « diabète » » ; « 4 généralisations possibles, non appliquées » | « Même sans nom, on peut reconnaître quelqu'un. Les pathologies courantes restent en clair : elles sont signalées, pas masquées. » |
+| 7:30 | Risque | Coller le texte A, « Vérifier ce qui part », « Ouvrir la porte vers l'IA » | 2 noms masqués ; « 78 ans » et « Nantes » restés visibles ; « Pathologies restées visibles … « maladie de Parkinson » … « diabète » » ; « 4 généralisations possibles, non appliquées » | « Même sans nom, on peut reconnaître quelqu'un. Les pathologies courantes restent en clair : elles sont signalées, pas masquées. » |
 | 8:30 | Export | « Dossier de preuve (zip …) » | `ecluse-dossier-de-preuve-session-demo-simulee.zip` : `LISEZ-MOI.txt`, `rapport-dpo.html`, `export-aipd-imprimable.html`, `journal-audit.jsonl` | « Des comptes par type, pas les valeurs. De la matière première pour votre analyse d'impact : ni registre, ni attestation. » |
 | 9:15 | — | Rien à cliquer | — | « Vous avez vu un raté et sa correction. À vous de me dire sur quels documents, inventés ou non identifiants, vous voulez qu'on mesure. » |
 
@@ -115,13 +115,13 @@ Chaque ligne a été rejouée.
 
 | Sujet | Geste | Ce qu'on voit |
 |---|---|---|
-| Un document plus fourni | « Charger : Contrat de travail », « Envoyer à l'IA » | 17 éléments : 3 établissements, 2 adresses, 6 noms, 1 date de naissance, 1 NIR, 1 RPPS, 1 IBAN, 1 téléphone, 1 e-mail ; « lieu « Nantes » » resté visible ; à l'aperçu, 17 cases dont 3 grisées |
-| LibreOffice | `classeur_exemple.ods`, « Envoyer » | les mêmes 10 éléments |
+| Un document plus fourni | « Charger : Contrat de travail », « Vérifier ce qui part », « Ouvrir la porte vers l'IA » | 17 éléments : 3 établissements, 2 adresses, 6 noms, 1 date de naissance, 1 NIR, 1 RPPS, 1 IBAN, 1 téléphone, 1 e-mail ; « lieu « Nantes » » resté visible ; à l'aperçu, 17 cases dont 3 grisées |
+| LibreOffice | `classeur_exemple.ods`, « Vérifier ce qui part », « Ouvrir la porte vers l'IA » | les mêmes 10 éléments |
 | Word et PDF | `contrat.docx` puis `contrat.pdf` | 17 éléments, puis 18 (une adresse coupée par la mise en page devient deux jetons) ; pour le PDF : « Les métadonnées de ce PDF (auteur, titre…) ne sont pas lues ni masquées. » |
-| Nom composé, code, cases | texte B, cocher « Les dates écrites » et « Les communes », « Envoyer », puis **les décocher** | 5 éléments : 2 noms, 1 date, 1 commune, 1 secret ; les deux écritures du nom portent le même numéro ; « ⚠ Un secret … a été masqué » et « ⚠ 1 jeton non restauré » ; « lieu « PIN » » resté visible, une erreur (« Pin » est aussi une commune). Cases décochées : date et commune visibles, risque « non évaluable » |
-| Liste des personnes connues | recoller le courrier et sa consigne, déplier « Personnes connues », écrire `Tassvaux`, « Envoyer » ; puis « Effacer la liste » | 8 éléments au lieu de 7 : « Tassvaux » ne part plus. Dire : « la liste ne protège que les personnes qui y sont » (rejoué par le serveur, pas à la page) |
-| Un autre raté | texte C, « Envoyer » | « Aucun élément détecté. » ; **« Drouvier » reste en clair** : derrière « Tuteur », sans « Mme » ni « M. » et sans autre indice de formulaire |
-| Un refus sur un texte | coller les trois lignes du texte D, « Envoyer » | « Envoi refusé : un tableau de noms n'a pas pu être lu sans ambiguïté, rien n'a été envoyé. », puis quoi corriger ; les panneaux d'avant restent affichés |
+| Nom composé, code, cases | texte B, cocher « Les dates écrites » et « Les communes », « Vérifier ce qui part », « Ouvrir la porte vers l'IA », puis **les décocher** | 5 éléments : 2 noms, 1 date, 1 commune, 1 secret ; les deux écritures du nom portent le même numéro ; « ⚠ Un secret … a été masqué » et « ⚠ 1 jeton non restauré » ; « lieu « PIN » » resté visible, une erreur (« Pin » est aussi une commune). Cases décochées : date et commune visibles, risque « non évaluable » |
+| Liste des personnes connues | recoller le courrier et sa consigne, déplier « Personnes connues », écrire `Tassvaux`, « Vérifier ce qui part » ; puis « Effacer la liste » | 8 éléments au lieu de 7 : « Tassvaux » ne part plus. Dire : « la liste ne protège que les personnes qui y sont » (rejoué par le serveur, pas à la page) |
+| Un autre raté | texte C, « Vérifier ce qui part » | « Aucun élément détecté. » ; **« Drouvier » reste en clair** : derrière « Tuteur », sans « Mme » ni « M. » et sans autre indice de formulaire |
+| Un refus sur un texte | coller les trois lignes du texte D, « Vérifier ce qui part » | « Envoi refusé : un tableau de noms n'a pas pu être lu sans ambiguïté, rien n'a été envoyé. », puis quoi corriger ; les panneaux d'avant restent affichés |
 
 **Texte B** (inventé) :
 

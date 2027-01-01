@@ -25,13 +25,10 @@ void main() {
   final section = html.substring(html.indexOf('<section class="apercu"'),
       html.indexOf('<section class="reponse"'));
 
-  test('la demande d\'envoi ne porte que des ajouts', () {
-    final p = node('''
-const apercu = { ajouts: [], ajoutsConsigne: [], decochees: new Set([0]) };
-${fonction('decisionApercu')}
-console.log(JSON.stringify(Object.keys(decisionApercu())));
-''');
-    expect(p, ['ajouts', 'ajoutsConsigne']);
+  test('l\'envoi ne porte ni ajout ni retrait : le résultat vérifié seul', () {
+    final envoi = fonction('envoyerApercu');
+    expect(envoi, contains('apercuId: apercu.id'));
+    expect(envoi, isNot(contains('ajouts')));
     expect(html, isNot(contains('refusees')));
     // Sans retrait, l'avertissement de refus du serveur n'a plus d'objet.
     expect(html, isNot(matches(RegExp(r'data\.avertissement\b'))));
@@ -62,13 +59,6 @@ console.log(JSON.stringify(Object.keys(decisionApercu())));
     }
   });
 
-  test('le bouton d\'envoi suit le texte', () {
-    int place(String id) => section.indexOf('id="$id"');
-    expect(place('apercu-envoyer'), greaterThan(place('apercu-texte')));
-    expect(place('apercu-envoyer'), lessThan(place('apercu-consigne')));
-    expect(place('apercu-envoyer'), lessThan(place('apercu-liste')));
-  });
-
   test('le mot touché ou la sélection sont élargis aux mots entiers', () {
     const texte = 'Vu à l\'Orvasquet : Jean-Tassvaux, chambre 4.';
     final i = texte.indexOf('Tassvaux');
@@ -95,7 +85,8 @@ let apercu = { texte: ${jsonEncode(texte)}, consigne: ${jsonEncode(consigne)},
   entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [] };
 function renderApercu() {}
 function setStatus() {}
-async function recalculerRisque() { return $accepte; }
+function reverifie() {}
+async function avecDuree() { return $accepte; }
 ${fonction('passagesDuMot')}
 ${fonction('masquerMot')}
 masquerMot('Orvasquet', 'adresse').then(() => console.log(JSON.stringify(
@@ -109,6 +100,26 @@ masquerMot('Orvasquet', 'adresse').then(() => console.log(JSON.stringify(
       1
     ]);
     expect(rejoue(false), [<Object>[], 0]);
+  });
+
+  // Deux vérifications à la fois pourraient se répondre dans le désordre : ce
+  // qui partirait ne porterait pas le dernier mot (P2-1718).
+  test('pendant une vérification, aucun autre mot ne s\'ajoute', () {
+    final p = node('''
+let apercu = { texte: 'Orvasquet et Tassvaux.', consigne: 'Résume.',
+  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [],
+  enAttente: true };
+let dit = '';
+function renderApercu() {}
+function setStatus(m) { dit = m; }
+function reverifie() {}
+async function avecDuree() { return true; }
+${fonction('passagesDuMot')}
+${fonction('masquerMot')}
+masquerMot('Tassvaux', 'nom').then((ok) => console.log(JSON.stringify(
+  [ok, apercu.ajouts.length, dit])));
+''');
+    expect(p, [false, 0, 'Vérification en cours : ajoutez ce mot ensuite.']);
   });
 
   // Sonde de P2-1619 : sur « M. Tassvaux absent » masqué comme un lieu, le
@@ -142,5 +153,52 @@ console.log(JSON.stringify(
   test('le menu est vidé à la fermeture de l\'aperçu', () {
     expect(fonction('fermerApercu'), contains('fermeMenuMot()'));
     expect(fonction('fermeMenuMot'), contains("textContent = ''"));
+  });
+
+  // Un dépôt refusé rend « Ouvrir la porte » actif pendant une revérification.
+  test('pendant une revérification ou un envoi, rien ne part ni ne s\'ajoute',
+      () {
+    final p = node('''
+let dit = '', appels = 0;
+const document = { getElementById: () => ({ value: 'x' }) };
+let apercu = { id: 'a1', enAttente: true, texte: 'Voir Tassvaux.', consigne: 'x',
+  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [] };
+function setStatus(m) { dit = m; }
+function setBusy() {}
+async function fetch() { appels++; return new Promise(() => {}); }
+const selectedLlm = () => null;
+function renderApercu() {}
+function reverifie() {}
+async function avecDuree() { return true; }
+${fonction('passagesDuMot')}
+${fonction('masquerMot')}
+${fonction('envoyerApercu')}
+(async () => {
+  await envoyerApercu();
+  const pendant = [appels, dit];
+  apercu.enAttente = false;
+  envoyerApercu();
+  const ok = await masquerMot('Tassvaux', 'nom');
+  console.log(JSON.stringify([pendant, appels, ok, apercu.ajouts.length, dit]));
+})();
+''');
+    expect(p, [
+      [0, 'Vérification en cours : ouvrez la porte ensuite.'],
+      1,
+      false,
+      0,
+      'Envoi en cours : ce mot ne peut plus être ajouté.',
+    ]);
+  });
+
+  test('un mot retapé pendant la revérification reste dans le champ', () {
+    final p = node('''
+const champ = { value: 'Tassvaux' };
+const document = { getElementById: (id) => id === 'mot-masquer' ? champ : { value: 'nom' } };
+async function masquerMot() { champ.value = 'Orvasquet'; return true; }
+${fonction('ajouterMot')}
+ajouterMot().then(() => console.log(JSON.stringify(champ.value)));
+''');
+    expect(p, 'Orvasquet');
   });
 }

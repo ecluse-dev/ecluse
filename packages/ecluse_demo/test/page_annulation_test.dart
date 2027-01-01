@@ -95,7 +95,7 @@ const vu = () => !elements['annulation'].hidden;
   });
 
   test('les trois demandes longues joignent l\'identifiant', () {
-    for (final nom in ['ouvrirApercu', 'envoyerApercu', 'sendToAi']) {
+    for (final nom in ['demandeVerification', 'envoyerApercu']) {
       expect(fonction(nom), contains('annulationId: globalThis.idAnnulation'),
           reason: nom);
     }
