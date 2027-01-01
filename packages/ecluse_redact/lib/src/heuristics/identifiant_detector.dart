@@ -1606,6 +1606,68 @@ final class IdentifiantDetector implements EntityDetector {
               ),
       ];
 
+  // --- Justice et qualité (P2-1834) -------------------------------------------
+
+  /// Liste **fermée** de libellés de courriers rédigés (mesure P2-1816) : le
+  /// libellé seul, liaison comprise. La casse y est libre ; la valeur est lue à
+  /// part, par [_valeurDeJustice]. « page 24/77 » ou « loi n° 2002-2 » n'ont
+  /// aucun de ces libellés.
+  static final RegExp _libelleDeJustice = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:'
+    'r[ée]pertoire$_h+civil'
+    '|(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:de$_h+(?:la$_h+)?)?minute'
+    '|minute$_h*(?:n[°º]|no\\.|numéro)'
+    '|(?:r[ée]f[ée]rence|r[ée]f\\.?)$_h*(?:du|de)$_h+dossier'
+    '|(?:(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:(?:de|du)$_h+)?)?'
+    'contrat$_h+de$_h+s[ée]jour'
+    '|[ée]v[èée]nement$_h+ind[ée]sirable(?:$_h+grave)?'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?![A-Za-zÀ-ÿ]))?'
+    '$_h*(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=#\\u001F]$_h*)?',
+    caseSensitive: false,
+  );
+
+  /// Au besoin des lettres de tête (« RC », « CS », « EI », « A »), puis des
+  /// chiffres et leurs groupes. Détaché par un blanc, le préfixe est en
+  /// capitales (« page 245 » n'en est pas un), hors « rc 22/0193 ». Un groupe
+  /// séparé d'un blanc part avec le numéro (« CS 2026 1187 »), sauf une date ou
+  /// un montant.
+  static final RegExp _valeurDeJustice = RegExp(
+    '(?:[A-Z]{1,8}$_h?|[A-Za-z]{1,8}[\\-./_]|(?:rc|cs|ei)$_h)?'
+    '[0-9]+(?:$_h?/$_h?[0-9]+'
+    '|[\\-._](?:[A-Z0-9]{1,12}(?![a-zà-ÿ])|[a-z](?![A-Za-zÀ-ÿ]))'
+    '|$_h(?!$_pasUnGroupe)[0-9]{3,6}(?![0-9A-Za-z]|[.,/][0-9]|$_h?€))*',
+  );
+
+  static final RegExp _dateEntiere = RegExp(
+    r'^(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2})$',
+  );
+
+  /// Trois chiffres au moins (« n° 3 » est un rang) ; ni une année seule ni
+  /// une date.
+  static List<DetectedEntity> _referencesDeJustice(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final libelle in _libelleDeJustice.allMatches(text)) {
+      final lu = _valeurDeJustice.matchAsPrefix(text, libelle.end);
+      if (lu == null) continue;
+      final valeur = lu.group(0)!;
+      if (_chiffres.allMatches(valeur).length < 3 ||
+          _annee.hasMatch(valeur) ||
+          _dateEntiere.hasMatch(valeur)) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: lu.start,
+        end: lu.end,
+        value: valeur,
+        // Comme les pièces : un détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
+
   // --- Numéros du médico-social (P2-1268) -------------------------------------
 
   /// « Allocataire CAF : 1234567 K », « N° d'allocataire 1234567 ». La lettre
@@ -2150,6 +2212,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
+    trouves.addAll(_referencesDeJustice(text));
     trouves.addAll(_numerosDeSoin(text));
     trouves.addAll(_numerosDeContrat(text));
     trouves.addAll(_badges(text));
