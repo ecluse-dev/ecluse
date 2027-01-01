@@ -1599,7 +1599,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1531 | code | Planning : un nom n’avale pas la cellule suivante, derrière une tabulation (décision 361) | - | reportée (sonde bloquante, reprise en P2-1585) |
 | P2-1532 | code | Planning : « A92734⇥Soir » n’est pas une adresse (décision 361) | - | reportée (sonde bloquante, reprise en P2-1579) |
 | P2-1533 | code | Fuite : dates de naissance d’un planning PDF aux colonnes douteuses (décision 361) | P2-1511 | fusionnée |
-| P2-1534 | mesure | « Mme David marche » : un verbe masqué avec le nom quand la phrase se répète (décision 361) | - | à faire |
+| P2-1534 | mesure | « Mme David marche » : un verbe masqué avec le nom quand la phrase se répète (décision 361) | - | PR ouverte |
 | P2-1535 | mesure | PDF : le nom de famille seul sur sa ligne après une cellule repliée (décision 361) | - | fusionnée |
 | P2-1536 | code | Fiche « libellé | valeur » : un prénom seul à droite garde le libellé masqué (décision 361) | - | abandonnée (troisième sonde bloquante) |
 | P2-1537 | spec | Dossier : « Mme Julie Zorbel » et « Julie Zorbel » sont la même personne (décision 361) | - | fusionnée |
