@@ -56,7 +56,7 @@ const document = { getElementById: el };
     final r = node('''
 $dom
 el('free-text').value = 'Mme Zelgof dort.';
-let apercu = { id: 'a1' }, revision = 0, motEnAttente = '';
+let apercu = { id: 'a1', texte: 'Mme Zelgof dort.' }, revision = 0, motEnAttente = null;
 const etats = [];
 async function fetch(url) {
   if (url === '/api/process') {
@@ -74,6 +74,7 @@ const selectedLlm = () => null, fermeMenuMot = () => {};
 const videColonnes = () => {}, remplitColonnes = () => {};
 ${fonction('montreEtape')}
 ${fonction('fermerApercu')}
+${fonction('rendMotEnAttente')}
 ${fonction('demandeVerification')}
 ${fonction('ouvrirApercu')}
 ${fonction('envoyerApercu')}
@@ -87,9 +88,32 @@ ${fonction('envoyerApercu')}
     final apres = r['apres'] as Map<String, Object?>;
     // Le champ de l'aperçu fermé ne garde rien dans la page.
     expect(apres['champ'], '');
-    expect(apres['message'], startsWith('Envoi en cours au moment'));
+    expect(apres['message'], startsWith('Le mot resté dans « Mot à masquer »'));
     expect(apres['message'], isNot(contains('Tassvaux')));
     expect(r['revenu'], 'Tassvaux');
+  });
+
+  // Sonde de #2399 : « Annuler » ou une saisie pendant l'envoi ferme l'aperçu
+  // avant la réponse ; et le mot d'un texte ne se rend pas sur un autre.
+  test('2 : fermé pendant l\'envoi, le mot revient sur le même texte seulement',
+      () {
+    final r = node('''
+$dom
+let apercu = null, motEnAttente = null;
+const montreEtape = () => {}, fermeMenuMot = () => {};
+${fonction('fermerApercu')}
+${fonction('rendMotEnAttente')}
+const joue = (suite) => {
+  apercu = { envoi: true, texte: 'Mme Zelgof dort.' };
+  el('mot-masquer').value = 'Tassvaux';
+  fermerApercu();
+  rendMotEnAttente(suite);
+  return el('mot-masquer').value;
+};
+console.log(JSON.stringify([
+  joue('Mme Zelgof dort.'), joue('Compte rendu sans rapport.')]));
+''');
+    expect(r, ['Tassvaux', '']);
   });
 
   test('3 : l\'en-tête collé est opaque', () {

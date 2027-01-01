@@ -2300,9 +2300,18 @@
   // demande qui n'existe plus.
   let revision = 0;
 
-  // Mot saisi dans « Mot à masquer » pendant l'envoi : gardé en mémoire, pas
-  // dans la page fermée, et rendu à la vérification suivante (P2-1724).
-  let motEnAttente = '';
+  // Mot resté dans « Mot à masquer » quand l'envoi ferme la vérification :
+  // gardé en mémoire avec son texte, jamais dans la page fermée (P2-1724).
+  let motEnAttente = null;
+
+  // Rendu à la vérification suivante du même texte seulement : le nom lu dans
+  // un document ne s'affiche pas sur le suivant.
+  function rendMotEnAttente(texte) {
+    const garde = motEnAttente;
+    motEnAttente = null;
+    document.getElementById('mot-masquer').value =
+      garde && garde.texte === texte ? garde.mot : '';
+  }
 
   // Texte, demande, liste ou option changés : retour à la première étape,
   // cartes vidées. Rien à dire si rien n'avait été vérifié.
@@ -2313,6 +2322,11 @@
   }
 
   function fermerApercu() {
+    // « Annuler » ou une saisie pendant l'envoi passent aussi par ici.
+    if (typeof apercu !== 'undefined' && apercu && apercu.envoi) {
+      const mot = (document.getElementById('mot-masquer').value || '').trim();
+      if (mot) motEnAttente = { mot, texte: apercu.texte };
+    }
     montreEtape(false);
     apercu = null;
     document.getElementById('apercu-texte').replaceChildren();
@@ -2446,8 +2460,7 @@
       renderApercu();
       renderApercuRisque(data.risque);
       montreEtape(true);
-      document.getElementById('mot-masquer').value = motEnAttente;
-      motEnAttente = '';
+      rendMotEnAttente(text);
       // Au clavier et au lecteur d'écran, on repart du titre de l'aperçu.
       document.getElementById('apercu-titre').focus();
     } catch (e) {
@@ -2772,17 +2785,15 @@
       const data = await res.json();
       // L'aperçu est à usage unique : il est consommé, accepté ou refusé.
       // Refusé, les cartes ne décrivent plus rien qui puisse partir.
-      motEnAttente = document.getElementById('mot-masquer').value.trim();
       fermerApercu();
       if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { videColonnes(); setStatus(data.error, true); return; }
       renderResult(data);
       setStatus(motEnAttente
-        ? 'Envoi en cours au moment de la saisie : ce mot n\'a pas été ajouté. Il reviendra dans « Mot à masquer » à la prochaine vérification.'
+        ? 'Le mot resté dans « Mot à masquer » n\'a pas été masqué en plus dans cet envoi. Il reviendra à la prochaine vérification du même texte.'
         : '');
     } catch (e) {
       // La requête a pu partir : l'aperçu ne resservira pas.
-      motEnAttente = document.getElementById('mot-masquer').value.trim();
       fermerApercu();
       videColonnes();
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
