@@ -7844,6 +7844,12 @@ ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà 
 
 **Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
 
+**« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
+masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en
+clair** : « Naissance 12/03/1951 » sans séparateur, et une case « Naissance » précédée d'une puce (« - Naissance ; … »).
+**Masqué à tort** : « naissance ; 12/03/2024 » dans une case, même quand la date n'est pas celle d'une personne ; et le mot
+« Naissance » lui-même, lu comme un nom : c'est aussi un patronyme, et le rendre lisible le laissait partir (sonde).
+
 **« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
 espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de
 `lettre_de_numero.dart`. La lecture n'ajoute que sur ce qui est encore en clair : l'adresse peut sortir en deux jetons
