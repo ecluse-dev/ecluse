@@ -1,0 +1,263 @@
+// Mesure P2-1687 : patronyme seul derrière un mot d’unité. Aucun code de
+// production : les règles sont simulées par-dessus la sortie de
+// `Ecluse.redact` (ce que reçoit le LLM). Données inventées ; les patronymes
+// « réels » sont les plus fréquents du fichier INSEE du dépôt.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   cp agent/specs/P2-1687-mesure.dart.txt /tmp/p2-1687.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1687.dart /tmp/travail.jsonl [--detail]
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+// ignore: implementation_imports
+import 'package:ecluse_redact/src/heuristics/mot_courant.dart';
+
+const prenoms = [
+  'Paul', 'Jeanne', 'Louis', 'Marie', 'Henri', 'Lucie', 'André', 'Claire', //
+  'Marcel', 'Hélène', 'René', 'Simone', 'Albert', 'Louise', 'Jules', 'Alice',
+  'Victor', 'Berthe', 'Émile', 'Suzanne',
+];
+const debuts = [
+  'Zor', 'Bri', 'Vel', 'Kra', 'Mou', 'Tal', 'Fen', 'Gro', //
+  'Pel', 'Sar', 'Dru', 'Lom', 'Nev', 'Quil', 'Ros', 'Hav',
+];
+const milieux = ['be', 'ma', 'ti', 'lo', 'ran', 'vi', 'du', 'que'];
+const fins = ['l', 'nd', 'tte', 'sson', 'gne', 'ret', 'ux', 'z', 'mont', 'ais'];
+
+const sigles = [
+  'EHPAD', 'IME', 'ESAT', 'MAS', 'FAM', 'SSIAD', 'CH', 'CHS', //
+  'CMP', 'FJT',
+];
+const typesLongs = [
+  'Résidence', 'Foyer', 'Clinique', 'Pavillon', 'Institut', //
+  'Maison de retraite', 'Centre hospitalier', 'Foyer de vie', 'Hôpital',
+  'Résidence autonomie',
+];
+const unites = [
+  'unité', 'Unité', 'service', 'aile', 'bâtiment', 'pavillon', //
+  'secteur', 'UHR', 'Aile', 'Bâtiment',
+];
+const images = [
+  'Les Tilleuls', 'La Roseraie', 'Les Mimosas', //
+  'Les Glycines', 'La Source', 'Les Cerisiers', 'Le Verger', 'Les Acacias',
+  'La Chênaie', 'Les Lilas', 'Les Hirondelles', 'La Clairière',
+  'Les Sorbiers', 'Le Parc Fleuri', 'Les Coquelicots', 'La Pinède',
+  'Les Érables', 'Le Clos Joli', 'Les Magnolias', 'La Passerelle',
+];
+const phrases = [
+  'Admis à {} depuis lundi.',
+  'Retour de {} ce soir.',
+  'Un courrier de {} est arrivé.',
+  'Elle travaille à {}.',
+  'Transfert prévu vers {} demain.',
+];
+
+/// Article devant un type : « à la Résidence X », « à l’EHPAD X ».
+String avecArticle(String type) {
+  if (type == 'MAS' || type == 'UHR') return 'la $type';
+  if (RegExp('^[aàeéèiouhAEÉIOUH]').hasMatch(type)) return 'l’$type';
+  final f = type.toLowerCase();
+  if (f.startsWith('résidence') ||
+      f.startsWith('maison') ||
+      f.startsWith('clinique')) {
+    return 'la $type';
+  }
+  return 'le $type';
+}
+
+/// « à le » → « au », « de le » → « du ».
+String contracte(String s) =>
+    s.replaceAll(' à le ', ' au ').replaceAll(' de le ', ' du ');
+
+const temoinsUnite = [
+  'le service de cardiologie', 'l’unité de soins', 'le bâtiment principal', //
+  'l’aile nord', 'le secteur protégé', 'le service des urgences',
+  'l’unité Alzheimer', 'le service de gériatrie', 'l’unité de vie protégée',
+  'le pavillon de psychiatrie', 'le Service Social', 'l’Unité Mobile',
+  'le Bâtiment B', 'l’Aile Sud', 'le secteur 2', 'le service technique',
+  'l’unité 3', 'le Service Administratif', 'l’aile des Familles',
+  'le bâtiment Administratif', 'le service de Cardiologie',
+  'l’unité Alpha', 'le secteur Est', 'le service RH', 'l’UHR',
+  'le PASA', 'le service de Réanimation', 'l’unité Protégée',
+  'l’Unité Cognitivo-Comportementale', 'le Service de Nuit',
+  'le service de soins palliatifs', 'l’unité de court séjour',
+  'le pôle médical', 'la salle commune', 'la salle de Kinésithérapie',
+  'le réfectoire', 'l’accueil de jour', 'l’Accueil Temporaire',
+  'le bloc', 'la pharmacie centrale',
+];
+List<String> patronymes(int n) {
+  final r = Random(1663);
+  final s = <String>{};
+  while (s.length < n) {
+    s.add(
+      '${debuts[r.nextInt(debuts.length)]}'
+      '${milieux[r.nextInt(milieux.length)]}'
+      '${fins[r.nextInt(fins.length)]}',
+    );
+  }
+  return s.toList();
+}
+
+
+/// Seconds témoins d'unité, sans personne, écrits avant les règles et sans
+/// relire la première liste mot à mot.
+const temoinsNeufs = [
+  'le service Orthopédie', 'le secteur Ouest', 'le bâtiment Central', //
+  'l’aile Neuve', 'l’unité Médecine', 'le service Comptabilité',
+  'le pavillon Ambulatoire', 'le secteur Adulte', 'le service Lingerie',
+  'l’unité Fermée', 'l’aile Droite', 'le bâtiment Annexe',
+  'le service Pharmacie', 'l’unité Mémoire', 'le secteur Rural',
+  'le service Accueil', 'l’unité Répit', 'le pavillon Témoin',
+  'le service Hôtellerie', 'l’aile Ancienne', 'le bâtiment Historique',
+  'l’unité Géronto-Psychiatrique', 'le secteur Sanitaire',
+  'le service Qualité', 'l’unité Soins', 'le service Imagerie',
+  'le bâtiment Principal', 'l’aile Est', 'le secteur Handicap',
+  'le service Paie', 'l’unité Transversale', 'le service Logistique',
+  'l’aile Rénovée', 'le pavillon Enfants', 'le service Animation',
+  'l’unité Verte', 'le secteur Pédiatrie', 'le service Restauration',
+  'le bâtiment Technique', 'l’unité Kiné',
+];
+
+const unitesRe =
+    r'(?<![\p{L}])(?:[Uu]nité|[Ss]ervice|[Aa]ile|[Bb]âtiment|[Pp]avillon|[Ss]ecteur|UHR)[ \u00A0]+';
+final _apresUnite = RegExp(
+  '$unitesRe(\\p{Lu}[\\p{Ll}]{2,}(?:-\\p{Lu}[\\p{Ll}]+)*)(?![\\p{L}])',
+  unicode: true,
+);
+
+String plie(String s) {
+  const de = 'àâäéèêëîïôöùûüç', vers = 'aaaeeeeiioouuuc';
+  var t = s.toLowerCase();
+  for (var i = 0; i < de.length; i++) {
+    t = t.replaceAll(de[i], vers[i]);
+  }
+  return t;
+}
+
+bool courant(String mot) =>
+    mot.split('-').every((m) => estMotCourant(plie(m), aussiEs: true));
+
+late final Set<String> insee;
+
+/// Chaque règle dit si le mot [w], derrière l'unité [u], serait masqué.
+final regles = <String, bool Function(String u, String w)>{
+  'R1 tout mot à capitale': (u, w) => true,
+  'R2 hors vocabulaire courant': (u, w) => !courant(w),
+  'R3 = R2 sans « service »': (u, w) =>
+      u.toLowerCase() != 'service' && !courant(w),
+  'R5 = R2 sans points cardinaux': (u, w) =>
+      !const {'nord', 'sud', 'est', 'ouest'}.contains(plie(w)) && !courant(w),
+  'R4 patronyme INSEE hors vocabulaire': (u, w) =>
+      !courant(w) && insee.contains(plie(w)),
+};
+
+/// Mots (début, fin) que [regle] ajouterait à la sortie de `Ecluse.redact`.
+List<(int, int)> ajouts(
+  String t,
+  RedactResult r,
+  bool Function(String, String) regle,
+) => [
+  for (final m in _apresUnite.allMatches(t))
+    if (regle(m[0]!.substring(0, m[0]!.length - m[1]!.length).trim(), m[1]!) &&
+        !r.entities.any((e) => e.start < m.end && m.end - m[1]!.length < e.end))
+      (m.end - m[1]!.length, m.end),
+];
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final lignes = const LineSplitter().convert(
+    utf8.decode(
+      gzip.decode(
+        File(
+          'packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz',
+        ).readAsBytesSync(),
+      ),
+    ),
+  );
+  final frequences = <(String, int)>[
+    for (final l in lignes)
+      if (!l.startsWith('#') && l.contains('\t'))
+        (l.split('\t')[0], int.tryParse(l.split('\t')[1]) ?? 0),
+  ]..sort((a, b) => b.$2.compareTo(a.$2));
+  insee = {for (final f in frequences) plie(f.$1)};
+  String capitale(String s) =>
+      '${s[0].toUpperCase()}${s.substring(1).toLowerCase()}';
+  final reels = [
+    for (final f
+        in frequences
+            .where((f) => RegExp(r'^\p{L}{3,}$', unicode: true).hasMatch(f.$1))
+            .take(200))
+      capitale(f.$1),
+  ];
+  final inventes = patronymes(200);
+  List<(String, String)> casUnite(List<String> noms) => [
+    for (var i = 0; i < 200; i++)
+      (
+        contracte(
+          phrases[i % 5].replaceFirst(
+            '{}',
+            '${avecArticle(unites[(i ~/ 3) % 10])} ${noms[i]}',
+          ),
+        ),
+        noms[i],
+      ),
+  ];
+  final jeux = {
+    'noms inventés': casUnite(inventes),
+    '200 patronymes les plus fréquents': casUnite(reels),
+  };
+  final temoins = {
+    'témoins P2-1663': [
+      for (final m in phrases)
+        for (final g in temoinsUnite) contracte(m.replaceFirst('{}', g)),
+    ],
+    'témoins neufs': [
+      for (final m in phrases)
+        for (final g in temoinsNeufs) contracte(m.replaceFirst('{}', g)),
+    ],
+    'textes de travail': [
+      for (final l in File(args.first).readAsLinesSync())
+        (jsonDecode(l) as Map)['text'] as String,
+    ],
+  };
+
+  for (final j in jeux.entries) {
+    final clairs = <(String, String, RedactResult)>[];
+    for (final (t, nom) in j.value) {
+      final r = await Ecluse.redact(t);
+      if (r.maskedText.contains(nom)) clairs.add((t, nom, r));
+    }
+    print('${j.key} : en clair sur `main` : ${clairs.length} / 200');
+    for (final regle in regles.entries) {
+      var reste = 0;
+      for (final (t, nom, r) in clairs) {
+        final a = t.indexOf(nom);
+        if (!ajouts(t, r, regle.value).any((x) => x.$1 == a)) reste++;
+      }
+      print('  ${regle.key} : reste en clair $reste / ${clairs.length}');
+    }
+  }
+  for (final j in temoins.entries) {
+    final sorties = [
+      for (final t in j.value) (t, await Ecluse.redact(t)),
+    ];
+    final deja = sorties.where((s) => s.$2.entities.isNotEmpty).length;
+    print('${j.key} (${sorties.length}) : déjà masqués sur `main` : $deja');
+    for (final regle in regles.entries) {
+      var n = 0;
+      final mots = <String>{};
+      for (final (t, r) in sorties) {
+        final x = ajouts(t, r, regle.value);
+        if (x.isNotEmpty) n++;
+        mots.addAll(x.map((e) => t.substring(e.$1, e.$2)));
+      }
+      print(
+        '  ${regle.key} : textes masqués en plus $n'
+        '${detail ? ' $mots' : ' (${mots.length} mots distincts)'}',
+      );
+    }
+  }
+}
