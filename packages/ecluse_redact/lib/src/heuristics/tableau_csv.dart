@@ -1361,6 +1361,19 @@ List<CelluleNom> cellulesDeNaissanceAEnteteCoupe(String text) {
   return sortie;
 }
 
+const _colonnesDAdresse = {
+  'adresse', 'adressepostale', 'adressecomplete', 'adressedudomicile', //
+  'adressedomicile', 'adressepersonnelle',
+};
+
+/// Cellules des colonnes « Adresse » des tableaux à en-tête de [text]
+/// (P2-1757).
+List<CelluleNom> cellulesDAdresse(String text) => _cellulesDeColonnes(
+      text,
+      _colonnesDAdresse.contains,
+      filtrerNoms: false,
+    );
+
 /// Cellules des colonnes de téléphone des tableaux à en-tête de [text]
 /// (P2-818) : le contexte est l'en-tête de la colonne.
 List<CelluleNom> cellulesDeTelephone(String text) => _cellulesDeColonnes(

@@ -7762,3 +7762,10 @@ Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
 lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
 initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
+
+## Compléments et lieu-dit d'un champ « Adresse » (P2-1757)
+
+Sous un libellé « Adresse : » ou dans une colonne « Adresse », l'étage, le bâtiment, l'appartement, « Rés. X » et le
+lieu-dit sont masqués en tête de valeur, derrière une ponctuation de liste ou derrière une adresse. Restent en clair :
+les mêmes mots **sans ce libellé**, un complément placé derrière des mots ordinaires (« Adresse : voir porte 3 »), les
+écritures hors liste (« Entrée C », « chez X »), et « Adresse » suivi d'une simple tabulation hors tableau.

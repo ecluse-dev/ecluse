@@ -1,6 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
+import 'champ_adresse.dart';
 import 'communes_grandes.dart';
 import 'communes_nom_exact.dart';
 import 'communes_par_departement.dart';
@@ -2116,7 +2117,11 @@ final class AdresseDetector implements EntityDetector {
     return [...tous, ...pays]..sort((a, b) => a.start - b.start);
   }
 
-  List<DetectedEntity> _lues(String text) {
+  /// P2-1757 : les compléments d'un champ « Adresse » s'ajoutent aux lectures.
+  List<DetectedEntity> _lues(String text) =>
+      avecChampAdresse(text, _luesDansLeTexte(text));
+
+  List<DetectedEntity> _luesDansLeTexte(String text) {
     final lues = _detecte(text, null);
     if (!text.contains('œ') && !text.contains('Œ')) return lues;
     final relues =
