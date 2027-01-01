@@ -72,16 +72,7 @@ void main() {
     });
   });
 
-  group('un poids de naissance n\'est pas une date', () {
-    for (final texte in [
-      'Poids de naissance : 3 V 2000 g.',
-      'Poids de naissance :\n3 V 2000 g.',
-      'Poids à la naissance : 3 V 2000 g.',
-      'POIDS DE NAISSANCE : 3 V 2000 g.',
-    ]) {
-      test(texte, () async => expect(await _masque(texte), texte));
-    }
-
+  group('mois romain séparé par des blancs', () {
     test('le mois romain reste lu derrière les autres libellés', () async {
       for (final texte in [
         'Née le 3 V 2000.',

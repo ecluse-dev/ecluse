@@ -35,13 +35,12 @@ void main() {
     }
   });
 
-  for (final texte in [
-    'Poids de naissance : 3 V 2000 g',
-    'Poids à la naissance : 13 V 2000g',
-    'POIDS DE NAISSANCE : 3 V 2000 grammes',
-  ]) {
-    test('un poids reste lisible : $texte', () async {
-      expect(await _masque(texte), texte);
+  // Rendre « Poids de naissance : 3 V 2000 g » lisible laissait partir, deux
+  // fois sur deux, la date d'un libellé composé : ici devant une initiale.
+  for (final suite in ['G. Delorgue', 'g. Zorvor', 'Gr. Aubvaux', 'GR', 'g']) {
+    test('date masquée devant « $suite »', () async {
+      expect(await _masque('Date et poids de naissance : 3 V 1950 $suite'),
+          startsWith('Date et poids de naissance : [DATE_NAISSANCE_1] '));
     });
   }
 

@@ -395,22 +395,11 @@ final class DateNaissanceDetector implements EntityDetector {
       // « 12.III.1950 », « 3 XII 1929 » (P2-1756).
       '|\\d{1,2}$_b*[\\/\\-.]$_b*$_moisRomain$_b*[\\/\\-.]$_b*'
       '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
-      '|(?<!$_poids$_sepContexte(?:$_jours)?)'
-      '\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
-      // « Poids de naissance : 3 V 2000 g » n'est pas une date (P2-1793).
-      // Il faut les deux, le libellé et l'unité : « Date et poids de
-      // naissance : 3 V 2024 » porte bien une date.
       '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
-      '(?!$_b*(?:g|gr|grammes)(?![\\wÀ-ÿ]))'
       // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
       // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
       '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_months.join('|')})\\.?$_bl'
       '$_anneeLettres';
-
-  /// Ce qui précède un poids : « Poids de naissance », « Poids à la
-  /// naissance ».
-  static const String _poids =
-      '(?<![\\wÀ-ÿ])poids$_b+(?:de|à$_b+la)$_b+naissance';
 
   /// Trait d'union, ou sa forme insécable et typographique.
   static const String _tiret = '[\\-\u2010\u2011]';
