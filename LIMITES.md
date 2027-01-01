@@ -7762,3 +7762,12 @@ Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
 lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
 initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
+
+## Nom derrière une adresse ou un établissement (P2-1752)
+
+Une adresse ou un établissement s'arrête devant une civilité (« 12 rue des Lilas Mme Nom ») quand le détecteur de noms
+lit tout ce qui la suit : le nom est alors appris par le `Dossier`. Restent avalés, donc masqués sur place mais **en
+clair à la mention suivante** : un nom **sans civilité** (« … Lilas Nom Prénom »), « M » sans point, et toute suite que
+le détecteur de noms ne lit pas en entier (un second établissement collé au nom). Une civilité juste après la voie, le
+type d'établissement ou une particule fait partie du nom (« rue du Docteur Roux », « EHPAD Mme de Sévigné ») et ne coupe
+rien.

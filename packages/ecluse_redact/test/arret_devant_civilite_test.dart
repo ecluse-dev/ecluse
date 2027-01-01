@@ -1,0 +1,64 @@
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// P2-1752 : une adresse ou un établissement s'arrête devant une civilité, pour
+/// que le nom soit un nom, que le `Dossier` apprend. Données inventées.
+void main() {
+  Future<(String, String)> deuxPieces(String texte, String suite) async {
+    final dossier = Dossier();
+    final r = await Ecluse.redact(texte, dossier: dossier);
+    final r2 = await Ecluse.redact(suite, dossier: dossier);
+    dossier.fermer();
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    return (r.maskedText, r2.maskedText);
+  }
+
+  group('le nom derrière une civilité est appris', () {
+    for (final texte in [
+      'vu au 12 rue des Lilas Mme Talnedon.',
+      'vu au 12B rue des Lilas Mme Talnedon.',
+      'vu au 12 rue des Lilas MME TALNEDON.',
+      'vu au EHPAD Les Tilleuls Mme Talnedon.',
+      'vu au Foyer Saint-Michel Monsieur Talnedon Paul.',
+      'vu au 12 rue des Lilas Mme Talnedon, 25000 Besançon.',
+      'vu au 12 rue des Lilas Mme Talnedon\n25000 Besançon',
+      '12 RUE DES LILAS MME TALNEDON 25000 BESANCON',
+    ]) {
+      test(texte.replaceAll('\n', '⏎'), () async {
+        final (masque, suite) =
+            await deuxPieces(texte, 'Appeler Talnedon demain.');
+        expect(masque.toUpperCase(), isNot(contains('TALNEDON')));
+        expect(masque.toUpperCase(), isNot(contains('BESAN')));
+        expect(masque.toUpperCase(), isNot(contains('LILAS')));
+        expect(suite, isNot(contains('Talnedon')));
+      });
+    }
+
+    test('l’adresse garde sa place, le nom la sienne', () async {
+      final (masque, _) =
+          await deuxPieces('vu au 12 rue des Lilas Mme Talnedon.', 'Rien.');
+      expect(masque, 'vu au [ADRESSE_1] [NOM_1].');
+    });
+  });
+
+  test('« Dr » hors du nom reste masqué avec l’établissement', () async {
+    final (masque, _) =
+        await deuxPieces('vu au EHPAD Les Tilleuls Dr Vauvallin.', 'Rien.');
+    expect(masque, isNot(contains('Dr')));
+    expect(masque, isNot(contains('Vauvallin')));
+  });
+
+  group('la civilité qui fait partie du nom ne coupe rien', () {
+    for (final (texte, attendu) in [
+      ('12 rue Dr Roux, 25000 Besançon', '[ADRESSE_1]'),
+      ('3 rue Me Talnedon', '[ADRESSE_1]'),
+      ('EHPAD Mme de Sévigné', '[ETABLISSEMENT_1]'),
+      ('Résidence Les Jardins de Mme de Sévigné', '[ETABLISSEMENT_1]'),
+      ('Centre Hospitalier Dr Schaffner', '[ETABLISSEMENT_1]'),
+    ]) {
+      test(texte, () async {
+        expect((await Ecluse.redact(texte)).maskedText, attendu);
+      });
+    }
+  });
+}

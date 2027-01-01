@@ -1,5 +1,6 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'arret_devant_civilite.dart';
 import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
@@ -1866,7 +1867,8 @@ final class EtablissementDetector implements EntityDetector {
       _ajouteEnReunissant(text, results, _lecturesSansLettresLiees(text));
       results.sort((a, b) => a.start - b.start);
     }
-    return [for (final e in results) arreteAvantLaSaisie(text, e)];
+    return arretDevantCivilite(
+        text, [for (final e in results) arreteAvantLaSaisie(text, e)]);
   }
 
   /// Coupe [e] à la fin de sa ligne quand la suivante est une ligne de saisie

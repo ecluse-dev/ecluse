@@ -1,6 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
+import 'arret_devant_civilite.dart';
 import 'communes_grandes.dart';
 import 'communes_nom_exact.dart';
 import 'communes_par_departement.dart';
@@ -1519,16 +1520,18 @@ final class AdresseDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     try {
-      return _avecBoitePostale(
+      return arretDevantCivilite(
           text,
-          _avecColonnes(
+          _avecBoitePostale(
               text,
-              _avecNumeroAvant(
+              _avecColonnes(
                   text,
-                  _sansCodes(
+                  _avecNumeroAvant(
                       text,
-                      _avecEtrangeres(
-                          text, _avecComplements(text, _lues(text)))))));
+                      _sansCodes(
+                          text,
+                          _avecEtrangeres(
+                              text, _avecComplements(text, _lues(text))))))));
     } finally {
       // P2-1217 : les clés disent les départements des adresses lues.
       _communesLues.clear();
