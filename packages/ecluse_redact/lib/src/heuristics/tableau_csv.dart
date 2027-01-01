@@ -15,6 +15,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 
 import '../drapeaux.dart';
 import 'communes_grandes.dart';
+import 'communes_par_departement.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
 import 'vocabulaire_courant.dart';
@@ -544,6 +545,123 @@ List<CelluleNom> _cellulesDInitiales(String text) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
   }
   return sortie;
+}
+
+/// P2-1720 : « Occupant » et « Qui » désignent la personne d'une chambre ou
+/// d'un lit, et le nom seul y partait en clair (mesure P2-1703).
+const _colonnesDOccupant = {'occupant', 'occupante', 'occupants'};
+
+/// « Qui » seul est aussi la colonne d'un plan d'actions (« Action | Qui ») : il
+/// n'est lu que si le tableau a une colonne de chambre ou de lit.
+const _colonnesDeQui = {'qui'};
+const _colonnesDeCouchage = {
+  'chambre', 'lit', 'ch', 'nchambre', 'nochambre', 'nodechambre', //
+  'ndechambre', 'numchambre', 'numerodechambre', 'nlit', 'nolit', 'numlit',
+};
+
+/// Un nom seul : un mot à majuscule, particules admises devant lui.
+final _nomSeul = RegExp(
+    r"^(?:(?:de|du|des|le|la|van|von|De|Du|Le|La)[ \u00A0\u202F]+|[dD]['’])*"
+    r"\p{Lu}[\p{L}\p{M}'’-]+$",
+    unicode: true);
+
+/// Ce qu'une case d'occupant porte à la place d'un nom. Forme normalisée ;
+/// liste fermée, en plus du vocabulaire courant et des communes. Le
+/// coût d'un oubli est un mot masqué à tort, jamais un nom lisible ; le coût
+/// d'un mot de trop est un patronyme homonyme laissé en clair, comme avant.
+const _jamaisOccupant = {
+  // États d'une chambre ou d'un lit.
+  'libre', 'occupe', 'occupee', 'vacant', 'vacante', 'vide', 'ferme', 'fermee',
+  'reserve', 'reservee', 'disponible', 'indisponible', 'entretien', 'menage',
+  'travaux', 'desinfection', 'isolement', 'rangement', 'stock', 'attente',
+  'entree', 'sortie', 'admission', 'retour', 'permission', 'visite', 'prevu',
+  'annule', 'urgence', 'urgences', 'provisoire', 'double', 'individuel',
+  'nouveau', 'nouvelle', 'personne', 'aucun', 'aucune', 'hospitalise',
+  'hospitalisee', 'ras', 'nc', 'neant',
+  // Qui, sans être une personne nommée.
+  'famille', 'equipe', 'tous', 'cadre', 'direction', 'infirmier', 'infirmiere',
+  'medecin', 'kine', 'stagiaire', 'invite', 'hote', 'benevole',
+  // Objets, lieux et services.
+  'fauteuil', 'deambulateur', 'matelas', 'potence', 'verticalisateur',
+  'oxygene', 'bureau', 'salon', 'refectoire', 'lingerie', 'pharmacie',
+  'foyer', 'residence', 'clinique', 'hopital', 'ehpad', 'geriatrie',
+  'psychiatrie', 'cardiologie', 'pneumologie', 'chirurgie',
+  'medecine', 'reeducation',
+  // Sigles du soin.
+  'ide', 'as', 'ash', 'amp', 'aes', 'hdj', 'ssr', 'usld', 'uhr', 'pasa', 'had',
+  'ssiad', 'cmp', 'chu', 'vsl', 'bmr', 'covid',
+  // Jours, mois, moments.
+  'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+  'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+  'septembre', 'octobre', 'novembre', 'decembre', 'matin', 'soir', 'midi',
+  'nuit',
+  // Étiquettes.
+  'nom', 'prenom', 'chambre', 'lit', 'etage', 'service', 'unite', 'date',
+  'observation', 'regime', 'mobilite', 'statut', 'remarque', 'total',
+  'commentaire', 'transmission', 'secteur', 'aile', 'numero', 'occupant',
+  'occupante', 'qui',
+};
+
+/// Vrai si la case [valeur] d'une colonne d'occupant désigne une personne.
+bool _occupantPossible(String valeur) {
+  if (!_initialePuisNom.hasMatch(valeur) && !_nomSeul.hasMatch(valeur)) {
+    return false;
+  }
+  // L'initiale et les particules ne disent rien : le dernier mot décide.
+  final mot = valeur.split(RegExp(r'[ .\u00A0\u202F]+')).last;
+  // Cinq capitales au plus : un sigle de service (« UCC », « MDPH ») avant
+  // d'être un nom. Un patronyme aussi court écrit en capitales reste en clair.
+  if (mot.length <= 5 && mot == mot.toUpperCase()) return false;
+  final plat = _normalise(mot);
+  return !_jamaisOccupant.contains(plat) &&
+      !vocabulaireCourant.contains(plat) &&
+      !motsDeDocument.contains(plat) &&
+      !_toutesLesCommunes.contains(_cleDeCommune(mot));
+}
+
+/// Toutes les communes, et non les seules grandes : une case « Ornans » ne doit
+/// pas devenir un nom. Construit à la première case d'occupant lue.
+final Set<String> _toutesLesCommunes = {
+  for (final bloc in communesParDepartement.values) ...bloc.split('\n'),
+};
+
+/// La forme du référentiel des communes : sans accent, en capitales, sans
+/// ponctuation, « ST » lu « SAINT ».
+String _cleDeCommune(String mot) => mot
+    .toLowerCase()
+    .split('')
+    .map((c) => _accents[c] ?? c)
+    .join()
+    .toUpperCase()
+    .replaceAll(RegExp('[^A-Z0-9]+'), ' ')
+    .trim()
+    .replaceAll(RegExp(r'\bST\b'), 'SAINT');
+
+/// P2-1720 : les noms seuls et « J. Nom » des colonnes d'occupant. Lecture
+/// **à part**, sans refus, et que le détecteur de noms pose à confiance 0,5 :
+/// elle masque la case et n'apprend rien au dossier.
+List<CelluleNom> cellulesDOccupants(String text) {
+  final List<CelluleNom> cellules;
+  try {
+    cellules = _cellulesDeColonnes(
+      text,
+      (n) => _colonnesDOccupant.contains(n) || _colonnesDeQui.contains(n),
+      filtrerNoms: false,
+      refuseLargeur: false,
+      refuseEntete: (ligne, sep) {
+        if (_phraseAVirgules(ligne, sep)) return true;
+        final titres = ligne.split(RegExp('[$sep]')).map(_normalise).toSet();
+        return !titres.any(_colonnesDOccupant.contains) &&
+            !titres.any(_colonnesDeCouchage.contains);
+      },
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+  return [
+    for (final c in cellules)
+      if (_occupantPossible(text.substring(c.start, c.end))) c,
+  ];
 }
 
 /// Cellules des colonnes [colonnes] d'en-têtes soudés (P2-1045). Lues par une

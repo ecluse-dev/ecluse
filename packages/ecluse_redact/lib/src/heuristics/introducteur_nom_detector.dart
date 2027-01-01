@@ -2,9 +2,9 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'metier_patronyme_detector.dart';
-import 'mot_courant.dart';
 import 'communes_par_departement.dart';
 import 'libelle_champ_detector.dart';
+import 'mot_courant.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
@@ -969,10 +969,72 @@ final class IntroducteurNomDetector implements EntityDetector {
     }
   }
 
+  /// P2-1725 : « Bonjour Zelgof, » qui ouvre un texte, la première ligne d’un
+  /// courriel collé, laissait le nom en clair (199 sur 200 patronymes inventés,
+  /// `agent/specs/P2-1716.md`). La virgule et la tête du texte bornent la forme.
+  static final RegExp _bonjour = RegExp(
+    '^\\s*(?:Bonjour|BONJOUR|Bonsoir|BONSOIR)$_h+'
+    "((?:\\p{Lu}['’])?\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)*)(?=$_h*,)",
+    unicode: true,
+  );
+
+  /// Ceux qu’on salue sans les nommer, et qu’aucune autre liste n’écarte :
+  /// titres, groupes, fonctions, lieux de travail, fêtes. En minuscules sans
+  /// accent.
+  static const Set<String> _saluesSansNom = {
+    'madame', 'monsieur', 'mesdames', 'messieurs', 'mademoiselle', 'maitre', //
+    'docteur', 'professeur', 'cher', 'chers', 'chere', 'cheres', 'tous', //
+    'toutes', 'toi', 'vous', 'monde', 'collegues', 'famille', 'maman', //
+    'papa', 'parents', 'amis', 'voisins', 'stagiaires', 'nouveaux', //
+    'bienvenue', 'merci', 'salut', 'bonjour', 'bonsoir', 'voici', //
+    'equipe', 'accueil', 'direction', 'secretariat', 'comptabilite', //
+    'cuisine', 'infirmerie', 'animation', 'entretien', 'lingerie', //
+    'administration', 'coordination', 'pharmacie', 'standard', 'astreinte', //
+    'planning', 'qualite', 'formation', 'maintenance', 'service', //
+    'cadre', 'infirmiere', 'animatrice', 'educateurs', 'soignants', //
+    'benevoles', 'residents', 'patients', 'president', 'directeur', //
+    'directrice', 'noel', 'paques', //
+    // Jours, mois.
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre', //
+    // Sigles du soin et du médico-social écrits avec une seule capitale.
+    'samu', 'ehpad', 'urgences', 'esat', 'samsah', 'savs', 'mas', 'fam', //
+    'ime', 'cmp', 'csapa', 'ssiad', 'had', 'usld', 'ide', 'asg', 'ash', //
+    'cse', 'rh', 'itep', 'sessad', 'ssr', 'smr', //
+    // Étiquettes et lieux.
+    'objet', 'date', 'nom', 'prenom', 'adresse', 'telephone', 'tel', //
+    'finess', 'iban', 'siret', 'ipp', 'courriel', 'motif', 'reference', //
+    'urgent', 'rappel', 'info', 'note', 'suite', 'reponse', 'internat', //
+    'creche', 'ecole', 'college', 'lycee', //
+  };
+
+  /// La salutation qui ouvre [text] nomme-t-elle quelqu’un ?
+  static DetectedEntity? _derriereBonjour(String text) {
+    final m = _bonjour.matchAsPrefix(text);
+    if (m == null) return null;
+    final mot = m.group(1)!;
+    final cle = _sansAccent(mot.toLowerCase());
+    // « Roux » et « Blanc » : très portés, et pourtant aussi un mot ou une
+    // commune, masqués quand même (comme P2-1721).
+    if (cle != 'roux' &&
+        cle != 'blanc' &&
+        (_ecarte(mot) ||
+            _saluesSansNom.contains(cle) ||
+            estMotCourant(cle) ||
+            nomsCommunsSujet.contains(mot.toLowerCase()) ||
+            _communes.contains(cle.toUpperCase().replaceAll('-', ' ')))) {
+      return null;
+    }
+    // Confiance 0,6 : un mot pris à tort n’est pas appris par le dossier.
+    return _entite(text, m.end - mot.length, m.end);
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final sortie = <DetectedEntity>[
       ..._nomDevantSecondNom(text),
+      if (_derriereBonjour(text) case final salue?) salue,
       ..._derriereChambre(text),
       ..._derriereCle(text),
       ..._derrierePaire(text),

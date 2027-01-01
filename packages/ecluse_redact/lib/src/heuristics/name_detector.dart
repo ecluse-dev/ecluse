@@ -776,6 +776,108 @@ final class NameDetector implements EntityDetector {
     return ajouts;
   }
 
+  /// Civilité ou titre en minuscules, ou « DR » (P2-1721) : une transmission
+  /// tapée vite écrit « mme Zelgof », que [_civility] ne lit pas (199 sur 200
+  /// patronymes inventés en clair, mesure P2-1714). La civilité reste lisible,
+  /// comme dans « mme Sophie ». « 200 m. Ensuite » est une distance. Même
+  /// ligne seulement.
+  static final RegExp _civiliteBasDeCasse = RegExp(
+    r'(?<![\wÀ-ÿ.’/'
+    r"'"
+    r'-])(?:dr\.?|DR|pr|mlle|mme|mr|(?<!\d[ \u00A0\u202F]?)m\.)'
+    '$_h+(?:$_initiales){0,3}($_unite)(?:$_h+($_unite))?(?![\\wÀ-ÿ])',
+  );
+
+  /// Capitale puis minuscule ou apostrophe : un sigle (« IDE ») n'en est pas.
+  static final RegExp _formeDeNom =
+      RegExp('(?:^|[ \u00A0\u202F\'’])[$_majuscules](?:[a-zà-öø-ÿ]|[\'’])');
+
+  /// Vrai si [unite], derrière [_civiliteBasDeCasse], peut être un nom. Plus
+  /// strict que derrière « Mme » : « pr » veut aussi dire « pour » et « dr de
+  /// Garde » ne nomme personne. Un patronyme homonyme d'un de ces mots ou
+  /// d'une commune reste en clair, comme avant (`LIMITES.md`).
+  static bool _nomDerriereBasDeCasse(String unite) {
+    final mot = unite.split(_blancDansNom).last;
+    final cle = _foldAccents(mot.toLowerCase());
+    if (!_formeDeNom.hasMatch(mot)) return false;
+    // Très portés, et pourtant aussi un mot (« blanc ») ou une commune.
+    if (cle == 'roux' || cle == 'blanc') return true;
+    return _nomDerriereTitre(mot) &&
+        !estMotCourant(cle) &&
+        !motsOrdinairesAussiNoms.contains(cle) &&
+        !nomsCommunsSujet.contains(cle) &&
+        !motsHomonymesDePatronymes.contains(cle) &&
+        !_motsDesNeufAutresListes.contains(cle) &&
+        !_apresCiviliteEcartes.contains(cle) &&
+        !_communesDuReferentiel.contains(_cleCommune(unite));
+  }
+
+  /// Mots d'une transmission, d'un formulaire ou d'une institution qu'aucune
+  /// des autres listes n'écarte. Sans accent.
+  static const Set<String> _apresCiviliteEcartes = {
+    'coordinateur', 'coordonnateur', 'liberal', 'present', 'repos', 'conge', //
+    'urgent', 'interim', 'nouveau', 'nouvelle', 'bilan', 'traitant', //
+    'remplacant', 'prescripteur', 'referent', 'astreinte', //
+    'nom', 'prenom', 'date', 'naissance', 'age', 'sexe', 'taille', 'poids', //
+    'adresse', 'chambre', 'lit', 'objet', 'motif', 'service', 'visite', //
+    'prefecture', 'tribunal', 'caisse', 'mairie', 'agence', 'direction', //
+    'region', 'departement', 'association', 'grade', //
+    'paques', 'toussaint', 'ascension', 'printemps', 'ete', 'automne', //
+    'hiver', 'ferie', //
+  };
+
+  /// Comme [_nomsDeMaitre] : ce que [lues] masque reste masqué à l'identique,
+  /// seuls les mots encore libres s'ajoutent. Confiance 0,6 : un mot pris à
+  /// tort derrière « pr » ou « dr » n'est pas appris par le dossier.
+  static List<DetectedEntity> _nomsDerriereBasDeCasse(
+      String text, List<DetectedEntity> lues) {
+    final ajouts = <DetectedEntity>[];
+    List<bool>? pris;
+    void ajoute(int debut, int fin) {
+      final p = pris ??= () {
+        final occupe = List<bool>.filled(text.length, false);
+        for (final e in lues) {
+          occupe.fillRange(e.start, e.end, true);
+        }
+        return occupe;
+      }();
+      for (var i = debut; i < fin; i++) {
+        if (p[i]) return;
+      }
+      p.fillRange(debut, fin, true);
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.6,
+      ));
+    }
+
+    final appris = <String>{};
+    for (final match in _civiliteBasDeCasse.allMatches(text)) {
+      final premier = match.group(1)!;
+      if (!_nomDerriereBasDeCasse(premier)) continue;
+      final second = match.group(2);
+      final debut = match.start + match.group(0)!.indexOf(premier, 1);
+      ajoute(debut, debut + premier.length);
+      appris.add(premier);
+      if (second != null && _nomDerriereBasDeCasse(second)) {
+        ajoute(match.end - second.length, match.end);
+        appris.add(second);
+      }
+    }
+    for (final nom in appris) {
+      final reprise = RegExp(
+          '(?<![\\p{L}\\p{N}])${RegExp.escape(nom)}(?![\\p{L}\\p{N}])',
+          unicode: true);
+      for (final m in reprise.allMatches(text)) {
+        ajoute(m.start, m.end);
+      }
+    }
+    return ajouts;
+  }
+
   static final RegExp _complementDeTitre =
       RegExp('^(?:d[eu]s?[ \\t\\u00A0\\u202F]|d[\'’])');
 
@@ -3533,10 +3635,14 @@ final class NameDetector implements EntityDetector {
     final avecMaitres = maitres.isEmpty
         ? avecCollees
         : ([...avecCollees, ...maitres]..sort((a, b) => a.start - b.start));
-    final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
-    final avecTroisiemes = troisiemes.isEmpty
+    final bas = _nomsDerriereBasDeCasse(text, avecMaitres);
+    final avecBas = bas.isEmpty
         ? avecMaitres
-        : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+        : ([...avecMaitres, ...bas]..sort((a, b) => a.start - b.start));
+    final troisiemes = _troisiemesMotsEnCapitales(text, avecBas);
+    final avecTroisiemes = troisiemes.isEmpty
+        ? avecBas
+        : ([...avecBas, ...troisiemes]..sort((a, b) => a.start - b.start));
     final derriere = _nomsDerriereMotDeTete(text, avecTroisiemes);
     final tout = derriere.isEmpty
         ? avecTroisiemes
@@ -10198,6 +10304,24 @@ final class NameDetector implements EntityDetector {
 
     if (Interrupteurs.regleParticule) {
       _motApresParticule(text, claimed, results);
+    }
+
+    // P2-1720 : « Occupant » et « Qui ». En dernier : la case ne s'ajoute que là
+    // où aucune règle n'a rien posé. Réservée plus tôt, elle empêchait la paire
+    // « prénom + patronyme voisin » et laissait le voisin en clair. Confiance
+    // 0,5 : un mot pris à tort n'est ni repris ni appris.
+    for (final c in cellulesDOccupants(text)) {
+      if (claimed.overlaps(c.start, c.end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: c.start,
+          end: c.end,
+          value: text.substring(c.start, c.end),
+          confidence: 0.5,
+        ),
+      );
+      claimed.add(c.start, c.end);
     }
 
     results.sort((a, b) => a.start - b.start);

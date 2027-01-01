@@ -1653,6 +1653,12 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
 - **Un zéro de tête perdu, hors d'une colonne reconnue.** « 612345678 » est masqué sous un en-tête de
   téléphone, huit chiffres à clé juste sous un en-tête FINESS (P2-818). Sous un autre en-tête, ou
   sans en-tête, la valeur peut partir en clair.
+- **Colonnes « Occupant » et « Qui »** (P2-1720). Un nom seul ou « J. Nom » y est masqué ; « Qui » n'est lu
+  que dans un tableau qui a une colonne « Chambre » ou « Lit ». La case masquée n'est ni reprise ailleurs dans le
+  texte ni apprise par le dossier. **Masqués à tort** : un mot ordinaire absent des listes (« Plomberie »,
+  « Départ », « Volet ») ou un service (« Oncologie »). Sur 40 mots d'usage non prévus par ces listes, 160 cases
+  sur 320 sont masquées. **Restent en clair**, comme avant : un patronyme homonyme d'une commune, d'un mot courant
+  ou d'un état de chambre, et un patronyme de cinq lettres au plus écrit en capitales.
 - **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
   `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
 - **En-têtes abrégés ou coupés entre guillemets** (P2-1296). « NOM_PAT », « PRE_PAT », « NOMPAT »,
@@ -7480,6 +7486,17 @@ absent de la liste fermée (« | Nom | Kubernetes | »).
 
 **Titre de fonction (P2-1238).** « Mme la Présidente Quorvaux » : le nom est masqué. **Reste en clair** : un nom à particule (« M. le Président
 de Montrévault »).
+
+**« Bonjour Zelgof, » (P2-1725).** « Bonjour » ou « Bonsoir » qui ouvre le texte, un mot à capitale et une virgule : le
+mot est masqué. **Restent en clair** : un patronyme homonyme d’un mot courant ou d’une commune (« Fontaine », « Boyer »,
+« Roche »), sauf « Roux » et « Blanc » ; un nom en capitales ; la salutation plus bas dans le texte ; la salutation sans
+virgule. **Masqué à tort** : ce qui n’est dans aucune liste (« Bonjour Bienvenue, »). Le dossier n’apprend pas ce nom.
+
+**Civilité en minuscules ou « DR » (P2-1721).** « dr », « dr. », « DR », « pr », « mlle », « mme », « mr » et « m. » devant
+un mot à capitale masquent ce mot ; la civilité reste lisible. **Restent en clair** : un patronyme homonyme d'une commune ou
+d'un mot courant (« mme Dole », « dr Garde »), sauf « Roux » et « Blanc » ; un nom coupé de la civilité par un saut de
+ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » (« pour ») ou « DR » (« rdv pr Doliprane »).
+Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
