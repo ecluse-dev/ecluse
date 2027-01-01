@@ -62,4 +62,57 @@ void main() {
       });
     }
   });
+
+  group('un nom derrière « Rés. » ou « lieu-dit » reste appris (sonde)', () {
+    const noms = [
+      'MORVAUX Karim',
+      'TISSEREL Awa',
+      'VAUDRIN Jean',
+      'PELLEGAT Marie',
+      'OUSTRY Paul',
+      'Morvaux Karim',
+    ];
+    const tetes = [
+      'Adresse : Rés. Les Vergers ',
+      'Adresse : Rés. Vergers ',
+      'Nom;Adresse\nX;Rés. Les Vergers ',
+      'Nom;Adresse\nX;Rés. Vergers ',
+      'Nom;Adresse\nX;lieu-dit Les Essarts ',
+    ];
+    for (final tete in tetes) {
+      for (final nom in noms) {
+        test('$tete$nom', () async {
+          final patronyme = nom.split(' ').first;
+          final dossier = Dossier();
+          await Ecluse.redact('$tete$nom', dossier: dossier);
+          final suite = await Ecluse.redact('$patronyme viendra jeudi.',
+              dossier: dossier);
+          expect(suite.maskedText.toLowerCase(),
+              isNot(contains(patronyme.toLowerCase())));
+        });
+      }
+    }
+  });
+
+  // « Rés. Les Vergers Morvaux (Karim) » n'est pas dans la liste : le patronyme
+  // n'est pas appris sans cette règle non plus.
+  test('un prénom entre parenthèses laisse le patronyme appris', () async {
+    final dossier = Dossier();
+    await Ecluse.redact('Adresse : Rés. Morvaux (Karim)', dossier: dossier);
+    final suite =
+        await Ecluse.redact('Morvaux viendra jeudi.', dossier: dossier);
+    expect(suite.maskedText, isNot(contains('Morvaux')));
+  });
+
+  group('« Adresse IP », « Adresse MAC » ne sont pas des adresses', () {
+    for (final texte in [
+      'Adresse IP : porte 80',
+      'Adresse MAC : bât 12',
+      'Adresse IP : appt 4',
+    ]) {
+      test(texte, () async {
+        expect(await masque(texte), texte);
+      });
+    }
+  });
 }

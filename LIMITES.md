@@ -7771,3 +7771,8 @@ liste ou derrière un autre complément. Restent en clair : « Adresse : Bâtime
 P2-1016, gardé),
 les mêmes mots **sans ce libellé**, un complément placé derrière des mots ordinaires (« Adresse : voir porte 3 »), les
 écritures hors liste (« Entrée C », « chez X »), et « Adresse » suivi d'une simple tabulation hors tableau.
+Restent aussi en clair « Rés. X » et « lieu-dit X » (en colonne) quand X peut nommer une personne : prénom, initiale,
+mot en capitales au milieu de minuscules, ou nom que le détecteur de noms reconnaît (« Rés. Jean Moulin ») ; les
+prendre dans l'adresse empêcherait le dossier d'apprendre ce nom. Un patronyme seul derrière « Rés. » est pris dans
+l'adresse et n'est pas appris (il n'est pas reconnu sans cette règle non plus). « Adresse IP », « Adresse MAC »,
+« Adresse mail » ne sont pas lues comme des adresses.

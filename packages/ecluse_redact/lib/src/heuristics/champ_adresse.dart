@@ -1,5 +1,6 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'name_detector.dart';
 import 'tableau_csv.dart';
 
 /// Compléments et lieu-dit dans un champ « Adresse : » ou une colonne
@@ -26,6 +27,19 @@ List<DetectedEntity> avecChampAdresse(String text, List<DetectedEntity> entites,
       final nom = m.groupNames.contains('nom') ? m.namedGroup('nom') : null;
       // P2-1020 : « lieu-dit Sans objet » ne nomme aucun lieu.
       if (nom != null && sansNomDeLieu(text, debut + m.end - nom.length)) {
+        continue;
+      }
+      final residence =
+          m.groupNames.contains('residence') ? m.namedGroup('residence') : null;
+      final lieu = nom ?? residence;
+      // Une personne peut suivre sans ponctuation : la prendre dans l'adresse
+      // empêcherait le dossier de l'apprendre. On laisse alors la lecture telle
+      // qu'elle était.
+      if (lieu != null &&
+          (_peutNommerUnePersonne(m[0]!, lieu, valeur.substring(m.end)) ||
+              const NameDetector()
+                  .detect(valeur)
+                  .any((n) => n.start < m.end && n.end > m.start))) {
         continue;
       }
       // En tête de valeur, après un morceau pris, ou après une ponctuation.
@@ -97,12 +111,42 @@ List<DetectedEntity> avecChampAdresse(String text, List<DetectedEntity> entites,
   return unies;
 }
 
+/// Vrai si [lieu], le nom pris derrière « Rés. » ou « lieu-dit », contient un
+/// prénom connu, une initiale, ou un mot en capitales dans un [morceau] écrit en
+/// minuscules (« Les Vergers MORVAUX Karim »), ou si la [suite] de la valeur
+/// commence par un prénom ou une initiale (« Morvaux (Karim) »).
+bool _peutNommerUnePersonne(String morceau, String lieu, String suite) {
+  final apres = _motSuivant.firstMatch(suite)?[1];
+  if (apres != null &&
+      (apres.length == 1 || NameDetector.estPrenomConnu(apres))) {
+    return true;
+  }
+  final enMinuscules = _minuscule.hasMatch(morceau);
+  return _mot.allMatches(lieu).any((m) {
+    final mot = m[0]!;
+    return mot.length == 1 ||
+        NameDetector.estPrenomConnu(mot) ||
+        (enMinuscules && !_minuscule.hasMatch(mot));
+  });
+}
+
+final RegExp _minuscule = RegExp(r'\p{Ll}', unicode: true);
+final RegExp _motSuivant =
+    RegExp(r'^[ \t\u00A0\u202F,(/–—-]*(\p{Lu}[\p{L}\p{M}-]*)', unicode: true);
+final RegExp _mot = RegExp(r'\p{Lu}[\p{L}\p{M}-]*', unicode: true);
+
+/// « Adresse IP », « Adresse mail » : ce n'est pas une adresse postale.
+const _adresseNonPostale = r'(?![ \t_-]+(?:de[ \t]+)?'
+    r'(?:ip|mac|web|mail|e-?mail|m[ée]l|courriel|[ée]lectronique|internet|m[ée]moire)'
+    r'(?![\p{L}\p{N}]))';
+
 /// Au-delà, ce n'est plus la valeur d'un champ ; borne aussi le coût.
 const _valeurMax = 160;
 
 /// « Adresse : », « Adresse du domicile : ». Le deux-points est exigé.
 final RegExp _libelle = RegExp(
   r'(?<![\p{L}\p{N}])(?:adresse|address)'
+  '$_adresseNonPostale'
   r"(?:[ \t_-]+[\p{L}'’]{1,15}){0,3}"
   r'''[ \t\u00A0\u202F]*["']?[ \t\u00A0\u202F]*[:=]'''
   r'''[ \t\u00A0\u202F]*["']?[ \t\u00A0\u202F]*''',
@@ -141,7 +185,7 @@ const _particule = "(?:(?:de|du|des|la|le|les|aux|sur|en)$_h+|[dl]['’])";
 const _nom =
     '(?:$_particule)*$_motDeNom(?:$_h+(?:$_particule)*$_motDeNom){0,3}';
 
-const _residence = '[Rr][EeÉé]\\u0301?[Ss]\\.$_h*$_nom';
+const _residence = '[Rr][EeÉé]\\u0301?[Ss]\\.$_h*(?<residence>$_nom)';
 const _lieuDit = '[Ll][Ii][Ee][Uu](?:$_h*-$_h*|$_h+)?[Dd][Ii][Tt]$_h+'
     '(?:$_particule)*(?<nom>$_motDeNom(?:$_h+(?:$_particule)*$_motDeNom){0,3})';
 
