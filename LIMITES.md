@@ -2940,6 +2940,11 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **Le nom qui précède « née », « ép. », « veuve » (P2-1726).** Sans civilité, le mot à capitale collé devant, si un mot
+  à capitale suit la tournure, est masqué (« Zelgof née Tulvec »). **Restent en clair** : devant « épouse » ou
+  « divorcée » ; un patronyme homonyme d’un mot courant ou d’une commune, sauf quelques patronymes très portés
+  (« Bernard », « Roux ») ; un nom en deux mots sans trait d’union (seul le second est lu). **Masqué à tort** : un mot
+  à capitale d’aucune liste devant « née X ». Le dossier n’apprend pas ce nom : seul, il reste en clair dans la suite.
 - **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
   minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
   quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :
