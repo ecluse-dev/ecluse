@@ -1,0 +1,30 @@
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{quorliux}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{quortrerc}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{falnef}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{taltrerc}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{vauvalin}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{falduux}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{britrerc}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{vauduzat}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{drurorc}}"}
+{"forme": "merci", "texte": "Objet : acompte\n\nje voudrais un acompte\nmerci\njimmy {{kerronec}}"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{kervalin}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{brironec}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{drumorc}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{guegaval}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{falgaf}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{briduf}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{quorgaval}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{kerduf}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{guetrezat}}\natelier, équipe de fabrice"}
+{"forme": "equipe", "texte": "Objet : absence\n\nje serai absent\nmerci\njimmy {{mormonec}}\natelier, équipe de fabrice"}
+{"forme": "temoin", "texte": "Objet : devis\n\nje confirme\nmerci\nbonne journée"}
+{"forme": "temoin", "texte": "Objet : planning\n\nvoici le fichier\nmerci\nà demain matin"}
+{"forme": "temoin", "texte": "Objet : panne\n\nl ascenseur est bloqué\nmerci\nservice technique"}
+{"forme": "temoin", "texte": "Objet : stock\n\nil manque des gants\nmerci\nde votre retour"}
+{"forme": "temoin", "texte": "Objet : clés\n\nje les dépose\nmerci\néquipe de nuit"}
+{"forme": "temoin", "texte": "Objet : repas\n\ndeux absents\nmerci\nbien cordialement"}
+{"forme": "temoin", "texte": "Objet : salle\n\nelle est prise\nmerci\nbon courage"}
+{"forme": "temoin", "texte": "Objet : colis\n\nil est arrivé\nmerci\nà tous"}
+{"forme": "temoin", "texte": "Objet : réunion\n\nreportée\nmerci\npour votre compréhension"}
+{"forme": "temoin", "texte": "Objet : badge\n\nil ne marche plus\nmerci\nd avance"}
