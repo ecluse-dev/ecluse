@@ -78,3 +78,19 @@
 {"jeu":"reserve","texte":"Secteur agité."}
 {"jeu":"reserve","texte":"Brancardier sonne."}
 {"jeu":"reserve","texte":"Kiné : refuse la séance."}
+{"jeu":"paires","texte":"Douleur et Fièvre : calmées."}
+{"jeu":"paires","texte":"Repas et Toilette : refusés."}
+{"jeu":"paires","texte":"Porte et Volets : fermés."}
+{"jeu":"paires","texte":"Tension et Pouls : calmes."}
+{"jeu":"paires","texte":"Monsieur et Madame dorment."}
+{"jeu":"paires","texte":"Aide et Infirmière : calmes."}
+{"jeu":"paires","texte":"Sommeil + Humeur : agités."}
+{"jeu":"paires","texte":"Lever et Coucher : refusé."}
+{"jeu":"paires","texte":"Salon et Couloir calme."}
+{"jeu":"paires","texte":"Pyjama et Draps : changés."}
+{"jeu":"paires","texte":"Repas, Toilette, Coucher : refusés."}
+{"jeu":"paires","texte":"Tension, Pouls, Saturation : corrects."}
+{"jeu":"paires","texte":"Gauche, Droite, Milieu : calme."}
+{"jeu":"paires","texte":"Lundi, Mardi, Jeudi : agité."}
+{"jeu":"paires","texte":"Douche, Change, Soins : faits."}
+{"jeu":"paires","texte":"Fille et Gendre : calmes."}

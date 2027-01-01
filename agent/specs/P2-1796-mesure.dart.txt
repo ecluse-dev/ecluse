@@ -1,0 +1,192 @@
+// Mesure P2-1796 : formes « nom en tête de phrase suivi d'un état de soin »,
+// essayées sur des textes SANS modifier la bibliothèque. Chaque forme est une
+// expression régulière appliquée au mot de tête que `Ecluse.redact` laisse
+// lisible. Aucun tirage, donc aucune graine.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   cp agent/specs/P2-1796-mesure.dart.txt /tmp/p2-1796.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1796.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt \
+//     agent/specs/P2-1796-temoins.jsonl.txt /tmp/travail.jsonl
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/mot_courant.dart';
+
+// Vocabulaire des états, écrit à partir du métier (verbes et états d'une
+// transmission) avant la mesure.
+const _adv = r'(?:(?:encore|toujours|très|bien|mal|pas|non|déjà)\s+)*';
+const _verbe = r'(?:dort|sonne|pleure|hurle|crie|réclame|refuse|mange|boit|'
+    r'tousse|vomit|chute|tombe|déambule|souffre|ronfle|demande|appelle)';
+const _etat = r'(?:calme|agitée?|couchée?|levée?|réveillée?|endormie?|'
+    r'rendormie?|debout|angoissée?|désorientée?|fébrile|confuse?|soulagée?|'
+    r'installée?|changée?)';
+const _participe = r'(?:dormi|mangé|bu|sonné|crié|pleuré|chuté|refusé|réclamé|'
+    r'appelé|arraché)';
+const _fin = r'(?![\p{L}])';
+const _aux = r'(?:a|est|était)';
+
+RegExp _re(String s) => RegExp(s, unicode: true);
+
+final _formes = <String, RegExp>{
+  'F1 « X : état »':
+      _re('^\\s*:\\s*$_adv(?:$_verbe|$_etat|a\\s+$_adv$_participe)$_fin'),
+  'F2 « X verbe »': _re('^[ \\t]+$_adv$_verbe$_fin'),
+  'F3 « X état »': _re('^[ \\t]+$_adv$_etat$_fin'),
+  'F4 « X a/est … »':
+      _re('^[ \\t]+$_aux\\s+$_adv(?:$_etat|$_participe)$_fin'),
+  'F5 « X et Y : état »': _re('^[ \\t]+(?:et|\\+|&)\\s+\\p{Lu}\\p{Ll}+'
+      '(?:\\s*:)?\\s*$_adv(?:$_verbe|$_etat|couchée?s|calmes|inséparables)$_fin'),
+  'F6 « X, Y, Z : »':
+      _re('^(?:\\s*,\\s*\\p{Lu}\\p{Ll}+){2,}\\s*:'),
+};
+
+// Garde A : noms de choses, de moments et de personnes sans nom qui ouvrent ces
+// phrases. Écrite d'après les seuls témoins du jeu « reglage », puis figée.
+const _garde = {
+  'douleur', 'repas', 'nuit', 'sommeil', 'patient', 'patiente', 'résident', //
+  'résidente', 'toilette', 'pansement', 'sonnette', 'transit', //
+  'comportement', 'humeur', 'appétit', 'couloir', 'étage', 'famille', //
+  'madame', 'monsieur', 'tout', 'personne', 'chacun', 'télé', 'porte', 'lit', //
+  'escarre', 'alarme', 'téléphone', 'tension', 'matinée', 'réveil', 'bébé', //
+  'voisin', 'épouse', 'fils', 'fille', 'nouveau', 'côté', 'soirée', //
+  'respiration', 'glycémie', 'constipation',
+};
+
+final _tete = RegExp(r'(?:^|[.!?]\s+|\n\s*(?:- )?)(\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?)',
+    unicode: true);
+
+enum _Garde { aucune, liste, vocabulaire, deux }
+
+bool _ecarte(String mot, _Garde g) {
+  final bas = mot.toLowerCase();
+  final liste = _garde.contains(bas);
+  // `estMotCourant` attend un mot sans accent.
+  final courant = estMotCourant(bas
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[àâ]'), 'a')
+      .replaceAll(RegExp('[îï]'), 'i')
+      .replaceAll('ô', 'o')
+      .replaceAll(RegExp('[ûù]'), 'u')
+      .replaceAll('ç', 'c'));
+  return switch (g) {
+    _Garde.aucune => false,
+    _Garde.liste => liste,
+    _Garde.vocabulaire => courant,
+    _Garde.deux => liste || courant,
+  };
+}
+
+/// Mots de tête lisibles sur `main` que chaque forme prendrait : (forme,
+/// début, mot).
+Future<List<(String, int, String)>> _prises(String texte, _Garde g) async {
+  final r = await Ecluse.redact(texte);
+  final sorties = <(String, int, String)>[];
+  for (final m in _tete.allMatches(texte)) {
+    final fin = m.end, debut = fin - m[1]!.length;
+    if (r.entities.any((e) => e.start < fin && e.end > debut)) continue;
+    if (_ecarte(m[1]!, g)) continue;
+    final suite = texte.substring(fin);
+    for (final f in _formes.entries) {
+      if (f.value.hasMatch(suite)) {
+        sorties.add((f.key, debut, m[1]!));
+        break;
+      }
+    }
+  }
+  return sorties;
+}
+
+Future<void> main(List<String> args) async {
+  final corpus = [
+    for (final l in File(args[0]).readAsLinesSync())
+      (jsonDecode(l) as Map)['texte'] as String,
+  ];
+  final temoins = [
+    for (final l in File(args[1]).readAsLinesSync())
+      jsonDecode(l) as Map<String, dynamic>,
+  ];
+  final travail = [
+    for (final l in File(args[2]).readAsLinesSync())
+      (jsonDecode(l) as Map)['text'] as String,
+  ];
+
+  // Noms du corpus, et ceux que `main` laisse lisibles.
+  var enClair = 0, enTete = 0;
+  final textes = <(String, Set<int>)>[];
+  for (final brut in corpus) {
+    final tampon = StringBuffer();
+    final noms = <(int, int)>[];
+    var p = 0;
+    for (final m in RegExp(r'\{\{(.*?)\}\}').allMatches(brut)) {
+      tampon.write(brut.substring(p, m.start));
+      noms.add((tampon.length, tampon.length + m[1]!.length));
+      tampon.write(m[1]);
+      p = m.end;
+    }
+    tampon.write(brut.substring(p));
+    final texte = tampon.toString();
+    final r = await Ecluse.redact(texte);
+    final tetes = {for (final m in _tete.allMatches(texte)) m.end - m[1]!.length};
+    final clairs = <int>{};
+    for (final n in noms) {
+      if (r.entities.any((e) => e.start <= n.$1 && e.end >= n.$2)) continue;
+      enClair++;
+      clairs.add(n.$1);
+      if (tetes.contains(n.$1)) enTete++;
+    }
+    textes.add((texte, clairs));
+  }
+  print('corpus P2-1781 : $enClair noms en clair, dont $enTete en tête de phrase');
+
+  for (final g in _Garde.values) {
+    print('\n## garde : ${g.name}');
+    final gain = <String, int>{};
+    final autres = <String>[];
+    for (final (texte, clairs) in textes) {
+      for (final (forme, debut, mot) in await _prises(texte, g)) {
+        if (clairs.contains(debut)) {
+          gain[forme] = (gain[forme] ?? 0) + 1;
+          // F5 prend aussi le second nom de la paire.
+          if (forme.startsWith('F5')) {
+            final second = RegExp(r'(?:et|\+|&)\s+(\p{Lu}\p{Ll}+)', unicode: true)
+                .firstMatch(texte.substring(debut));
+            if (second != null &&
+                clairs.contains(debut + second.end - second[1]!.length)) {
+              gain[forme] = gain[forme]! + 1;
+            }
+          }
+        } else {
+          autres.add(mot);
+        }
+      }
+    }
+    for (final f in _formes.keys) {
+      print('  $f : ${gain[f] ?? 0} mot(s) couvert(s)');
+    }
+    print('  total : ${gain.values.fold(0, (a, b) => a + b)} ; '
+        'mots ordinaires pris dans le corpus : $autres');
+    for (final jeu in ['reglage', 'reserve', 'paires']) {
+      final pris = <String>[];
+      var total = 0;
+      for (final t in temoins.where((t) => t['jeu'] == jeu)) {
+        total++;
+        for (final p in await _prises(t['texte'] as String, g)) {
+          pris.add('${p.$3} (${p.$1.split(' ').first})');
+        }
+      }
+      print('  témoins $jeu : ${pris.length} mot(s) pris à tort sur $total '
+          'textes : $pris');
+    }
+    final pris = <String>[];
+    for (final t in travail) {
+      for (final p in await _prises(t, g)) {
+        pris.add('${p.$3} (${p.$1.split(' ').first})');
+      }
+    }
+    print('  corpus de travail : ${pris.length} sur ${travail.length} textes : '
+        '$pris');
+  }
+}
