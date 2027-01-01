@@ -36,9 +36,10 @@ void main() {
         for (var i = 0; i < 24; i++) {
           final v = valeur(i);
           // « Service » devant : « 48213⇥Soins » se lit comme une commune.
-          final texte = ['Nom', 'Service', entete].join(sep) +
-              '\n' +
-              ['Morvaux', 'Soins', v].join(sep);
+          final texte = [
+            ['Nom', 'Service', entete].join(sep),
+            ['Morvaux', 'Soins', v].join(sep),
+          ].join('\n');
           final r = await Ecluse.redact(texte);
           final debut = texte.indexOf(v);
           for (var p = debut; p < debut + v.length; p++) {
