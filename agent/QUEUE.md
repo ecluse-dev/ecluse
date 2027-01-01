@@ -1828,7 +1828,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | à faire |
 | P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | à faire |
 | P2-1763 | mesure | Démo : le septième corpus à l’aveugle passé par la route de la page | - | à faire |
-| P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | à faire |
+| P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | PR ouverte |
 | P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | à faire |
 | P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | à faire |
 | P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | à faire |
