@@ -22,7 +22,8 @@ import 'tableau_csv.dart';
 ///
 /// Formats couverts : `JJ/MM/AAAA`, `JJ-MM-AAAA`, `JJ.MM.AAAA` (année sur 2 ou
 /// 4 chiffres, blancs facultatifs autour des séparateurs : `12 / 03 / 1950`),
-/// blancs seuls (`12 03 1950`, contexte obligatoire), `JJMMAA` collé derrière
+/// blancs seuls (`12 03 1950` ou `12 03 50`, contexte obligatoire),
+/// `12/mars/1950`, `12 du 03 1950`, `AAAAMMJJ` collée (P2-1843), `JJMMAA` collé derrière
 /// « DDN » ou « né(e) le » seulement, ISO `AAAA-MM-JJ`, et la
 /// forme textuelle française
 /// `12 mars 1985` (dont l'ordinal `1er mars 1985`). La date peut suivre son
@@ -342,7 +343,20 @@ final class DateNaissanceDetector implements EntityDetector {
   static final String _formesDeDate =
       '\\d{1,2}$_b*[\\/\\-.]$_b*\\d{1,2}$_b*[\\/\\-.]$_b*(?:\\d{4}|\\d{2}(?!\\d))'
       '|\\d{1,2}$_b+\\d{1,2}$_b+\\d{4}(?!\\d)'
+      // « 13 01 33 » (P2-1843) : sans séparateur écrit, le jour et le mois
+      // doivent être plausibles, et « ch » sans numéro derrière est une
+      // quantité ou une référence, pas la suite d'une date.
+      '|(?:0?[1-9]|[12]\\d|3[01])$_b+(?:0?[1-9]|1[0-2])$_b+\\d{2}(?!\\d)'
+      '(?!$_b*ch(?![\\wÀ-ÿ])(?!$_b*\\.?$_b*(?:n°$_b*)?\\d))'
+      // « 13/janv/1933 », « 13 du 01 1933 » (P2-1843).
+      '|\\d{1,2}(?:er|ᵉʳ)?$_b*/$_b*(?:${_months.join('|')})\\.?$_b*/$_b*'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
+      '|\\d{1,2}(?:er|ᵉʳ)?$_bl'
+      'du$_bl(?:0?[1-9]|1[0-2])$_bl'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
       '|\\d{4}-\\d{2}-\\d{2}'
+      // AAAAMMJJ collée (P2-1843), exports de logiciels.
+      '|(?:19|20)\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])(?!\\d)'
       // Date compacte JJMMAAAA (exports de logiciels), bornes de jour et de mois.
       '|(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\\d{2}(?!\\d)'
       '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))'
