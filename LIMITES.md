@@ -3577,6 +3577,12 @@ tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Resten
 libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
 sinistre matériel) écrit ainsi est masqué.
 
+**Colonnes d'un export de soin (P2-1754).** Sous un en-tête « IPP », « IEP », ou « N° / numéro (de) » suivi d'IPP, IEP,
+allocataire, contrat ou salarié, une case qui porte un chiffre est masquée (`;`, tabulation et les autres tableaux à
+en-tête). **Restent en clair** : « Contrat » ou « Allocataire » seuls en en-tête ; un en-tête abrégé (« N° alloc. »,
+« N° sal. ») ou suivi d'un autre mot. À l'inverse, un « contrat » commercial ou un taux d'IPP (incapacité) écrit sous ces
+en-têtes est masqué.
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de

@@ -1200,6 +1200,19 @@ final _colonnesDIdentifiants = <String>{
     'matricule$p',
     'identifiant$p',
   ],
+  // P2-1754 : les colonnes d'un export de logiciel de soin. « N° », « no »,
+  // « num » ou « numéro », avec ou sans « de » : liste fermée.
+  'ipp', 'iep',
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    '${n}ipp',
+    '${n}iep',
+    for (final d in const ['', 'd', 'de']) ...[
+      '$n${d}allocataire',
+      '$n${d}contrat',
+      '$n${d}salarie',
+      '$n${d}salariee',
+    ],
+  ],
 };
 
 /// Colonnes dont la valeur est un identifiant même sans chiffre.
