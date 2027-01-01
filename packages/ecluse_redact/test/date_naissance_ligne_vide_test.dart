@@ -39,12 +39,17 @@ void main() {
     expect(dates(t), ['12/03/1950']);
   });
 
-  test('une ligne d\'une autre largeur ou un autre contenu arrête la suite',
-      () {
-    expect(dates('$tete\nVisites\nA\tB\t05/02/2026\t1\n'), ['12/03/1950']);
+  test('une ligne d\'une autre largeur arrête la suite', () {
     expect(dates('$tete\nA\tB\t05/02/2026\n'), ['12/03/1950']);
+  });
+
+  // P2-1728 renverse l'attente de P2-1692 : un intertitre ou une case sans
+  // date n'arrête plus la colonne, faute de pouvoir écarter une fuite.
+  test('un intertitre ou une case sans date n\'arrête plus la suite', () {
+    expect(dates('$tete\nVisites\nA\tB\t05/02/2026\t1\n'),
+        ['12/03/1950', '05/02/2026']);
     expect(dates('$tete\nA\tB\tsans date\t1\nC\tD\t05/02/2026\t1\n'),
-        ['12/03/1950']);
+        ['12/03/1950', '05/02/2026']);
   });
 
   test('les positions sont celles de la date', () {
