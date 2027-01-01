@@ -164,9 +164,15 @@ final RegExp _separateurs = RegExp(r'^[ \t\u00A0\u202F,;/–—-]*$');
 const _h = r'[ \t\u00A0\u202F]';
 const _finDeMot = r'(?![\p{L}\p{M}\p{N}])';
 
-/// Numéro (« 14 », « 3B ») ou lettre seule.
+/// Numéro (« 14 », « 3B ») ou lettre seule. Ni la lettre élidée (« porte
+/// d'entrée ») ni la minuscule suivie d'un mot (« porte a gauche ») : le
+/// complément serait masqué à moitié.
 const _valeur = '(?:(?:[Nn]°|[Nn]uméro)$_h*)?'
-    '(?:\\d{1,4}[A-Za-z]?|[A-Za-z]\\d{0,3})$_finDeMot';
+    '(?:\\d{1,4}[A-Za-z]?|[A-Z]\\d{0,3}|[a-z]\\d{1,3}|[a-z](?!$_h+(?!$_suiteAdmise)\\p{Ll}))'
+    "(?!['’])$_finDeMot";
+
+/// Mots qui peuvent suivre une lettre seule en minuscule (« appt b étage 2 »).
+const _suiteAdmise = '(?:[ée]tage|b[aâ]t|appt|appartement|escalier|porte)';
 
 const _etage = '[EeÉé]\\u0301?[Tt][Aa][Gg][Ee]';
 

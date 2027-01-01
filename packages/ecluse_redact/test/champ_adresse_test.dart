@@ -46,6 +46,28 @@ void main() {
     });
   });
 
+  // Pilote : jamais à moitié.
+  test('« porte d’entrée » et ses semblables ne sont pas amputés', () async {
+    for (final forme in [
+      'porte d\'entrée',
+      'porte d’entrée',
+      'escalier d\'honneur',
+      'porte a gauche',
+      'Porte D\'Entrée',
+    ]) {
+      for (final texte in [
+        'Adresse : $forme',
+        'Nom;Adresse\nZelgof;$forme',
+        'Nom\tAdresse\nZelgof\t$forme',
+      ]) {
+        expect(await masque(texte), contains(forme), reason: texte);
+      }
+    }
+    for (final forme in ['porte b', 'appt b, 2e étage', 'Bât. b étage 2']) {
+      expect(await masque('Adresse : $forme'), isNot(contains(forme)));
+    }
+  });
+
   group('sans libellé « Adresse », rien ne change', () {
     for (final texte in [
       'Bâtiment C : chauffage en panne',
