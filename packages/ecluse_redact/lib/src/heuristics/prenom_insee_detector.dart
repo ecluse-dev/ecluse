@@ -967,6 +967,37 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _motDerriere =
       RegExp('[ \\t\u00A0\u202F]+([$_majuscule$_minuscule]+)');
 
+  /// « Salle » est au fichier des prénoms et aussi un patronyme : rien dans
+  /// « Salle⇥Fournisseur » seul ne dit lequel des deux on lit (deux sondes,
+  /// « J⇥Salle », « Salle⇥Responsable, née le … »). La paire n'est donc écartée
+  /// que sur une ligne d'en-tête : au moins trois cases, toutes des intitulés
+  /// connus, la première « Référence » ou « Désignation » (P2-1693). Un nom, une initiale ou un numéro sur la ligne, et le
+  /// masquage reste.
+  static const Set<String> _intitulesDEnTete = {
+    'reference', 'designation', 'date de controle', 'livre le', 'echeance', //
+    'salle', 'fournisseur',
+  };
+
+  static bool _estIntituleDeSalle(
+      String text, int debut, String entre, String prenom) {
+    if (!entre.contains('\t') || _plie(prenom) != 'salle') return false;
+    final avant = debut == 0 ? 0 : text.lastIndexOf('\n', debut - 1) + 1;
+    final apres = text.indexOf('\n', debut);
+    final cases = [
+      for (final c
+          in text.substring(avant, apres < 0 ? text.length : apres).split('\t'))
+        if (c.trim().isNotEmpty) c.trim().toLowerCase()
+    ];
+    // La ligne commence par « Référence » ou « Désignation » : « Salle » en
+    // tête de ligne reste une personne, « Sallé » compris, même quand son
+    // accent séparé n'arrive pas jusqu'ici.
+    return cases.length >= 3 &&
+        const {'reference', 'designation'}.contains(_plie(cases.first)) &&
+        cases.every((c) =>
+            _intitulesDEnTete.contains(_plie(c)) &&
+            (_plie(c) != 'salle' || c == 'salle'));
+  }
+
   /// « France Travail », « Ange Gardien » ([pairesExclues], P2-150).
   static bool _paireExclueAutour(String text, int debut, int fin) {
     final apres = _motDerriere.matchAsPrefix(text, fin)?.group(1);
@@ -1000,7 +1031,8 @@ final class PrenomInseeDetector implements EntityDetector {
         continue;
       }
       if (patronymesExclus.contains(_plie(patronyme)) ||
-          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
+          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}') ||
+          _estIntituleDeSalle(text, m.start, m.group(2)!, prenom)) {
         continue;
       }
       final debut = motsEtiquette.contains(_plie(prenom))
