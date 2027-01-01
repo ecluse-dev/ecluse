@@ -89,7 +89,7 @@
 
   /* L'en-tête reste à l'écran : la pastille « Réponse simulée » avec lui. */
   .entete {
-    position: sticky; top: 0; z-index: 10; background: rgba(250, 241, 243, 0.92);
+    position: sticky; top: 0; z-index: 10; background: #FAF1F3;
     padding: 1rem max(1.5rem, calc((100% - 1200px) / 2 + 1.5rem)) 0.6rem;
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   }
@@ -924,7 +924,7 @@
 
     <section class="colonne colonne-ia" id="col-ia">
       <p class="surtitre">Vers l'IA</p>
-      <p class="jeton-etape">3 • Masqué</p>
+      <p class="jeton-etape" id="ia-jeton" hidden>3 • Masqué</p>
       <h2>Ce qui part</h2>
       <div class="defile">
         <div class="defile-contenu" id="ia-contenu" role="region" aria-label="Texte masqué qui part vers l'IA">
@@ -1373,6 +1373,7 @@
 
   function videColonnes() {
     document.getElementById('sas-compte').textContent = '2 • En attente';
+    document.getElementById('ia-jeton').hidden = true;
     for (const zone of ['sas', 'ia']) {
       document.getElementById(zone + '-vide').hidden = false;
       const plein = document.getElementById(zone === 'sas' ? 'sas-liste' : 'ia-texte');
@@ -1414,6 +1415,7 @@
       liste.appendChild(li);
     }
     setPanel('ia-texte', etiquettesDansLeTexte(data.maskedText), false);
+    document.getElementById('ia-jeton').hidden = false;
     for (const zone of ['sas', 'ia']) {
       document.getElementById(zone + '-vide').hidden = true;
       document.getElementById(zone === 'sas' ? 'sas-liste' : 'ia-texte').hidden = false;
@@ -1484,7 +1486,7 @@
     direRefus('Ce fichier n\'est pas parti.', 'Fichier : ' + fichier.name + texteInchange().replace(/^ /, '. '), [
       'Suivre le conseil du motif ci-dessus, s\'il en donne un, puis redéposer le fichier.',
       'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
-      'Si vous collez le texte à la main, cocher d\'abord « Vérifier avant d\'envoyer » (sous Réglages) et relire chaque ligne.',
+      'Si vous collez le texte à la main, relire chaque ligne de « Ce qui part » avant d\'ouvrir la porte vers l\'IA.',
     ]);
     document.getElementById('depot-refus').scrollIntoView({ block: 'nearest' });
   }
@@ -2298,6 +2300,19 @@
   // demande qui n'existe plus.
   let revision = 0;
 
+  // Mot resté dans « Mot à masquer » quand l'envoi ferme la vérification :
+  // gardé en mémoire avec son texte, jamais dans la page fermée (P2-1724).
+  let motEnAttente = null;
+
+  // Rendu à la vérification suivante du même texte seulement : le nom lu dans
+  // un document ne s'affiche pas sur le suivant.
+  function rendMotEnAttente(texte) {
+    const garde = motEnAttente;
+    motEnAttente = null;
+    document.getElementById('mot-masquer').value =
+      garde && garde.texte === texte ? garde.mot : '';
+  }
+
   // Texte, demande, liste ou option changés : retour à la première étape,
   // cartes vidées. Rien à dire si rien n'avait été vérifié.
   function revientAuDebut(message) {
@@ -2307,6 +2322,11 @@
   }
 
   function fermerApercu() {
+    // « Annuler » ou une saisie pendant l'envoi passent aussi par ici.
+    if (typeof apercu !== 'undefined' && apercu && apercu.envoi) {
+      const mot = (document.getElementById('mot-masquer').value || '').trim();
+      if (mot) motEnAttente = { mot, texte: apercu.texte };
+    }
     montreEtape(false);
     apercu = null;
     document.getElementById('apercu-texte').replaceChildren();
@@ -2440,6 +2460,7 @@
       renderApercu();
       renderApercuRisque(data.risque);
       montreEtape(true);
+      rendMotEnAttente(text);
       // Au clavier et au lecteur d'écran, on repart du titre de l'aperçu.
       document.getElementById('apercu-titre').focus();
     } catch (e) {
@@ -2768,7 +2789,9 @@
       if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { videColonnes(); setStatus(data.error, true); return; }
       renderResult(data);
-      setStatus('');
+      setStatus(motEnAttente
+        ? 'Le mot resté dans « Mot à masquer » n\'a pas été masqué en plus dans cet envoi. Il reviendra à la prochaine vérification du même texte.'
+        : '');
     } catch (e) {
       // La requête a pu partir : l'aperçu ne resservira pas.
       fermerApercu();
