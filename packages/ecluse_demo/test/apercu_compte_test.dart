@@ -20,7 +20,7 @@ void main() {
     final f = html.substring(debut, debut + 600);
     // Le texte : la même phrase que le compteur d'après l'envoi.
     expect(f, contains('countsSentence(duTexte)'));
-    expect(f, contains('Consigne, comptée à part : '));
+    expect(f, contains('Votre demande, comptée à part : '));
   });
 
   test('après l\'envoi, le compteur ne compte que les entités du texte', () {

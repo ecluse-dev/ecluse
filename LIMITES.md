@@ -1031,10 +1031,14 @@ de 20 caractères, ou qui porte lui-même un « ; », « | », « , » ou une ta
   11 en partie → 0 ; avec U+2011, 195 en clair et 5 en partie → 0 ; ADELI et
   NIR à U+2011 : 200 en clair → 0. **Pas couvert** : l'IBAN garde le séparateur
   simple entre ses groupes (son corps admet des lettres) ; un tiret entouré
-  d'espaces, un demi-cadratin, une barre oblique entre les groupes ; un
-  **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
-  l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
-  colonne « RPPS » (P2-1380).
+  d'espaces, un demi-cadratin, une barre oblique entre les groupes.
+  **FINESS à clé fausse (P2-1799)** : derrière « FINESS » (avec ou sans
+  « géographique », « juridique », « ET », « EJ »), ou sous une colonne
+  « FINESS », il est masqué avec l'avertissement « à vérifier ». **Restent en
+  clair** : le même numéro sans libellé, sur la ligne sous son libellé, après
+  une autre tournure (« FINESS de l'établissement : … »), ou séparé du libellé
+  par « ; » ou « | » sur la même ligne. **Masqué à tort possible** : un autre
+  nombre de neuf chiffres écrit juste après « FINESS ».
   **Autres écritures du RPPS (P2-1518).** Derrière son libellé, un RPPS à clé
   fausse est aussi masqué quand le libellé est à la ligne précédente, quand le
   numéro est collé (« RPPS10… »), entre parenthèses, ou coupé par un retour à la
@@ -1124,7 +1128,8 @@ ou un IBAN lu avec des lettres d'OCR, dont la clé reste fausse une fois relu, �
 avec des séparateurs multiples (360 documents synthétiques, graine 42, par
 `Ecluse.redact`) : couverts NIR 20 → 120 / 120, RPPS 0 → 120 / 120, IBAN 63 →
 120 / 120, avec l'avertissement « identifiant à clé invalide masqué : à vérifier »
-(confiance 0,3). FINESS et SIREN gardent « clé juste ou rien » ; ADELI suit la règle
+(confiance 0,3). SIREN garde « clé juste ou rien » ; FINESS aussi à cette date (P2-1799
+l'a changé derrière son libellé) ; ADELI suit la règle
 du NIR et du RPPS. Aucun masquage à tort nouveau : témoin d'origine 0 / 400, témoin
 durci 14 / 450 (les mêmes 14) **à l'époque de P2-268** ; rejeu sur main le 18 décembre 2026
 (`bench/etat.sh`, `Ecluse.redact`) : **3 / 450** documents avec une prédiction (finess 1, iban 1, téléphone 1).
@@ -3615,6 +3620,15 @@ molécule, quatre chiffres (« 1000 mg »), « GIR 2 », « MMSE 24 », « 8 ré
 salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
 après la valeur.
+
+**En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
+naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
+plus. Cette lecture s'ajoute à la lecture ligne à ligne : elle ne démasque rien. Si elle refuse un tableau alors que la lecture
+ligne à ligne en a lu un autre, le refus est abandonné : le tableau à en-tête coupé reste alors non lu, sans motif. **Restent non lus** : un tel en-tête
+dont la rangée suivante n'a pas le même nombre de colonnes, sous une ligne qui porte déjà le séparateur, sur plus de
+quatre lignes, sans guillemets, ou suivi d'une ligne vide ; un séparateur final sur l'en-tête seul (le numéro reste en
+clair) ; un intitulé « Numéro⏎matricule » (le numéro reste en clair). Une case de **données** sur deux lignes reste
+refusée avec son motif.
 
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
@@ -7801,3 +7815,14 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
 
 **Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
+
+## Mot de tête de transmission avant « Prénom Nom » (P2-1748, partiel)
+
+Derrière « Vu », « Vue », « Revu », « Revue », « Reçu », « Reçue », « Appelé », « Appelée », « Rdv », « RDV »,
+« Patient » et « Patiente », le patronyme est désormais repris à sa seconde mention. La première mention reste
+masquée en entier, mot de tête compris : « Vu » est aussi un patronyme. Le patronyme reste **non appris**, donc
+lisible s'il est seul, quand le mot de tête est tout en capitales (« VU »), quand le patronyme est aussi un prénom
+ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, et derrière d'autres mots de tête. À l'inverse, un mot que
+ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
+
+**Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
