@@ -14,6 +14,18 @@ part of 'ecluse.dart';
 /// [regle] choisit comment une mention de nom d'un document est rapprochée des
 /// noms des documents précédents (N3 de `agent/specs/P2-05.md` § 5) ; elle est
 /// fixée à la création. Défaut : [RegleNoms.identiteComplete].
+///
+/// Usage conseillé, avec la numérotation décalée (`import 'dart:math';`) :
+///
+/// ```dart
+/// final dossier = Dossier(numerotationDecalee: Random.secure());
+/// ```
+///
+/// Sans elle, tous les dossiers numérotent à partir de 1 : une réponse venue
+/// d'un autre dossier est restaurée avec la valeur d'une autre personne, sans
+/// signal. Avec elle, un dossier accepte au plus 999 identités distinctes par
+/// type, puis lève [NumerotationEpuiseeException] : à attraper dans
+/// l'application.
 final class Dossier {
   /// [patronymesConnus] (P2-243) : patronymes que l'application connaît avant
   /// la première pièce. Le dossier en garde **sa propre copie**, effacée par

@@ -12,13 +12,14 @@ void main() {
       'BP 42\n69001 Lyon Cedex 444\nMerci.',
       'BP 42\n33000 Bordeaux, Cédex 12\nMerci.',
     ]) {
-      expect(await masque(texte), 'BP 42\n[ADRESSE_1]\nMerci.', reason: texte);
+      // P2-1668 : la boîte postale part avec l'adresse.
+      expect(await masque(texte), '[ADRESSE_1]\nMerci.', reason: texte);
     }
   });
 
   test('« Cedex » derrière un arrondissement écrit', () async {
     expect(await masque('BP 47\n75019 Paris 19e Cedex\nMerci.'),
-        'BP 47\n[ADRESSE_1]\nMerci.');
+        '[ADRESSE_1]\nMerci.');
   });
 
   test('ligne vide entre le code postal et la commune', () async {

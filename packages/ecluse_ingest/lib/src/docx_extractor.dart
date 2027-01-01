@@ -128,8 +128,10 @@ IngestResult ingestDocx(List<int> bytes,
   // refusé au plafond, sans payer leurs parcours complets. Toute autre erreur
   // attend ces contrôles, dont le motif est plus précis.
   String? texte;
+  // Suivi des modifications : du texte du fichier est resté de côté (P2-1442).
+  var texteEcarte = false;
   try {
-    texte = extractDocxPlainText(xml);
+    texte = extractDocxPlainText(xml, surTexteEcarte: () => texteEcarte = true);
   } on ExtractedTextTooLong {
     return const IngestRefused(
       'Fichier .docx refusé : le texte extrait dépasse la longueur maximale '
@@ -166,7 +168,8 @@ IngestResult ingestDocx(List<int> bytes,
     format: IngestFormat.docx,
     warnings: [
       if (text.trim().isEmpty) 'empty',
-      if (_hasContenuAffiche(xml) ||
+      if (texteEcarte ||
+          _hasContenuAffiche(xml) ||
           _hasIgnoredText(archive, maxIgnoredPartsBytes))
         'ignored_parts',
       if (_hasImage(archive, xml)) 'images_non_traitees',

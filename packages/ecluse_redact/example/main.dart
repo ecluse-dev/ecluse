@@ -2,6 +2,11 @@
 // restaurer la réponse. Données synthétiques.
 //
 //   dart run example/main.dart
+//
+// Pour une suite d'envois (conversation, lot de pièces), utilisez un dossier à
+// numérotation décalée, `Dossier(numerotationDecalee: Random.secure())` : sans
+// elle, une réponse venue d'un autre dossier reçoit les valeurs d'une autre
+// personne, sans signal (README, « Numérotation décalée d'un dossier »).
 import 'package:ecluse_redact/ecluse_redact.dart';
 
 Future<void> main() async {

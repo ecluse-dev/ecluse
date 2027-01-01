@@ -1,0 +1,108 @@
+// P2-1521 : toutes les écritures d'un FINESS, d'un ADELI, d'un SIREN et d'un SIRET. Chemin `Ecluse.redact(texte)`
+// seul (texte seul, sans dossier). Graine 1521 ; numéros fabriqués, clé de Luhn calculée (juste) ou décalée (fausse).
+// Racine du dépôt (un type par exécution : finess, adeli, siren, siret) :
+//   cp agent/specs/P2-1521-mesure.dart.txt /tmp/p2-1521.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1521.dart finess
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+/// Chiffre de clé de Luhn à ajouter à [corps].
+int cle(String corps) {
+  var s = 0;
+  for (var i = 0; i < corps.length; i++) {
+    var d = int.parse(corps[corps.length - 1 - i]);
+    if (i.isEven) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    s += d;
+  }
+  return (10 - s % 10) % 10;
+}
+
+String groupes(String n, List<int> tailles, String sep) {
+  var d = 0;
+  return [for (final t in tailles) n.substring(d, d += t)].join(sep);
+}
+
+Map<String, String Function(String)> ecritures(int l) {
+  final usuel = l == 9 ? [3, 3, 3] : [3, 3, 3, 5];
+  final paires = l == 9 ? [2, 2, 2, 2, 1] : List.filled(7, 2);
+  final deux = l == 9 ? [2, 7] : [9, 5];
+  final coupe = l == 9 ? [5, 4] : [9, 5];
+  return {
+    'collé': (n) => n,
+    'blancs usuels': (n) => groupes(n, usuel, ' '),
+    'blancs en deux (2-7 ou 9-5)': (n) => groupes(n, deux, ' '),
+    'blancs 1 puis le reste': (n) => groupes(n, [1, l - 1], ' '),
+    'blancs le reste puis 1': (n) => groupes(n, [l - 1, 1], ' '),
+    'blancs par paires': (n) => groupes(n, paires, ' '),
+    'chiffre par chiffre': (n) => n.split('').join(' '),
+    'points usuels': (n) => groupes(n, usuel, '.'),
+    'points par paires': (n) => groupes(n, paires, '.'),
+    'tirets usuels': (n) => groupes(n, usuel, '-'),
+    'tirets en deux': (n) => groupes(n, deux, '-'),
+    'barres usuelles': (n) => groupes(n, usuel, '/'),
+    'insécables': (n) => groupes(n, usuel, '\u00A0'),
+    'fines insécables': (n) => groupes(n, usuel, '\u202F'),
+    'blancs doublés': (n) => groupes(n, usuel, '  '),
+    'tabulations': (n) => groupes(n, usuel, '\t'),
+    'blancs-tiret-blancs': (n) => groupes(n, usuel, ' - '),
+    'coupé à la ligne': (n) => groupes(n, coupe, '\n'),
+    'entre parenthèses': (n) => '($n)',
+  };
+}
+
+Future<void> main(List<String> args) async {
+  final type = args.single;
+  final libelle = type.toUpperCase();
+  final longueur = type == 'siret' ? 14 : 9;
+  final alea = Random(1521);
+  String ch(int k) => [for (var i = 0; i < k; i++) alea.nextInt(10)].join();
+  final justes = <String>[], faux = <String>[];
+  for (var i = 0; i < 200; i++) {
+    final a = '${1 + alea.nextInt(8)}${ch(longueur - 2)}';
+    justes.add('$a${cle(a)}');
+    final b = '${1 + alea.nextInt(8)}${ch(longueur - 2)}';
+    faux.add('$b${(cle(b) + 1 + alea.nextInt(9)) % 10}');
+  }
+  final gabarits = <String, String Function(String)>{
+    'phrase': (x) => 'Merci de noter $x pour le dossier.',
+    'seul à la ligne': (x) => 'Voici la référence.\n$x\nBonne journée.',
+    'colonne « Numéro »': (x) => 'Nom;Numéro\nZorbavel;$x\n',
+    '« $libelle : »': (x) => '$libelle : $x',
+    '« N° $libelle » à la ligne': (x) => 'N° $libelle\n$x',
+    'collé au libellé': (x) => '$libelle$x',
+    'colonne « $libelle »': (x) => 'Nom;$libelle\nZorbavel;$x\n',
+  };
+  for (final (titre, jeu) in [('clé juste', justes), ('clé fausse', faux)]) {
+    stdout.writeln('\n## $libelle, $titre : numéros sur 200 dont un chiffre au moins reste en clair (dont : rien de masqué)');
+    stdout.writeln('| Écriture | ${gabarits.keys.join(' | ')} |');
+    stdout.writeln('|---|${'---:|' * gabarits.length}');
+    for (final e in ecritures(longueur).entries) {
+      final cases = <String>[];
+      for (final g in gabarits.values) {
+        var clair = 0, rien = 0;
+        for (final n in jeu) {
+          final x = e.value(n);
+          final t = g(x);
+          final debut = t.indexOf(x);
+          final pris = <int>{
+            for (final en in (await Ecluse.redact(t)).entities)
+              for (var i = en.start; i < en.end; i++) i
+          };
+          final chiffres = [
+            for (var i = 0; i < x.length; i++)
+              if (RegExp(r'\d').hasMatch(x[i])) debut + i
+          ];
+          if (!chiffres.every(pris.contains)) clair++;
+          if (!chiffres.any(pris.contains)) rien++;
+        }
+        cases.add('$clair ($rien)');
+      }
+      stdout.writeln('| ${e.key} | ${cases.join(' | ')} |');
+    }
+  }
+}

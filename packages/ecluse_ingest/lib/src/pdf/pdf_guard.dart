@@ -130,6 +130,7 @@ IngestResult ingestPdf(
   }
 
   final texts = <String>[];
+  final textPages = <int>[]; // numéro de page de chaque élément de [texts]
   final pagesWithoutText = <int>[]; // numéros de page, à partir de 1
   final imageOnTextPages = <int>[];
   final doubtfulPages = <int>[];
@@ -242,12 +243,14 @@ IngestResult ingestPdf(
       }
       if (page.hasImage) imageOnTextPages.add(i + 1);
       texts.add(page.text);
+      textPages.add(i);
     } else if (!page.hasContent) {
       blankPages++; // page blanche : ni texte, ni image, ni tracé
     } else if (page.text.trim().isNotEmpty && !page.hasImage && quality) {
       // Page courte mais entièrement textuelle (« Fin », numéro de page) :
       // rien n'y est resté non lu.
       texts.add(page.text);
+      textPages.add(i);
     } else if (page.text.trim().isNotEmpty && !quality) {
       // Quelques caractères, mais parasites (U+FFFD, zone privée).
       return _unreadable();
@@ -295,8 +298,22 @@ IngestResult ingestPdf(
   } on PdfReadTooSlow {
     return _tooSlow(limits);
   }
+  final text = _joinPages([for (final t in texts) _recolle(t)], textPages);
+  // P2-1533 : sous des colonnes douteuses, une date de naissance n'est plus
+  // rattachée à son en-tête et repartait en clair. Refus plutôt que lecture de
+  // travers. Message fixe, aucun mot du document.
+  // P2-1577 : même fuite sans colonnes douteuses, quand l'en-tête sort soudé.
+  if (doubtfulPages.isNotEmpty && _naissancesEnRangees(text) ||
+      _dateHorsColonneDeNaissance(text)) {
+    return _refuse(
+      pdfRefusalUnreadableText,
+      'PDF avec des dates de naissance dans un tableau dont les colonnes ne '
+      'se lisent pas sûrement : une date pourrait rester lisible. Document '
+      'refusé. $_saisirAilleurs',
+    );
+  }
   return IngestedText(
-    text: texts.join('\n\n'),
+    text: text,
     format: IngestFormat.pdf,
     warnings: [
       if (imageOnTextPages.isNotEmpty)
@@ -311,6 +328,172 @@ IngestResult ingestPdf(
     ],
   );
 }
+
+/// Texte du document : les pages séparées par une ligne vide, sauf quand un
+/// tableau continue d'une page à la suivante (P2-1491). La détection referme
+/// un tableau sur une ligne vide : les pages 2 et suivantes perdaient leur
+/// en-tête, et des dates de naissance restaient en clair.
+String _joinPages(List<String> texts, List<int> pages) {
+  final out = StringBuffer();
+  for (var i = 0; i < texts.length; i++) {
+    if (i > 0) {
+      final continues =
+          pages[i] == pages[i - 1] + 1 && _tableGoesOn(texts[i - 1], texts[i]);
+      out.write(continues ? '\n' : '\n\n');
+    }
+    out.write(texts[i]);
+  }
+  return out.toString();
+}
+
+final RegExp _motDeNaissance = RegExp(
+    r'naissance|\bn[ée](?:\(e\)|e)?\s+le\b|\bddn\b',
+    caseSensitive: false);
+final RegExp _dateDansUneLigne =
+    RegExp(r'\b(?:[0-9]{1,2}[/.-][0-9]{1,2}[/.-](?:[0-9]{4}|[0-9]{2})'
+        r'|[0-9]{4}-[0-9]{2}-[0-9]{2})\b');
+
+/// Le texte dit « naissance » et porte au moins deux rangées tabulées datées.
+/// Une lettre qui donne une seule date de naissance n'est pas un tableau.
+bool _naissancesEnRangees(String text) {
+  if (!_motDeNaissance.hasMatch(text)) return false;
+  var rangees = 0;
+  for (final ligne in text.split('\n')) {
+    if (ligne.contains('\t') && _dateDansUneLigne.hasMatch(ligne)) {
+      if (++rangees == 2) return true;
+    }
+  }
+  return false;
+}
+
+/// Libellés de colonne que la détection sait lire (`tableau_csv.dart`,
+/// P2-78), sans accents ni ponctuation. Une cellule d'en-tête doit en être un
+/// **entier** pour que la date de la colonne soit masquée.
+const Set<String> _colonnesDeNaissance = {
+  'datedenaissance', 'naissance', 'nele', 'neele', 'ddn', 'dn', 'dob',
+  'datenaissance', 'datenaiss', 'datenais', 'dateofbirth', 'birthdate', //
+};
+
+/// Un libellé de date de naissance n'importe où dans une ligne. « Lieu de
+/// naissance » ou « Nom de naissance » n'en sont pas.
+final RegExp _libelleDeDate = RegExp(
+    r'date\s+(?:de\s+)?naiss|\bn[ée](?:\(e\)|e)?\s+le\b|\bddn\b',
+    caseSensitive: false);
+
+String _cleDeColonne(String cellule) => cellule
+    .toLowerCase()
+    .replaceAll(RegExp('[éè]'), 'e')
+    .replaceAll(RegExp('[^a-z]'), '');
+
+/// Le libellé suivi de sa date : une donnée, pas un en-tête.
+final RegExp _naissanceSuivieDUneDate = RegExp(
+    r'(?:naissance|\bn[ée](?:\(e\)|e)?\s+le|\bddn)\b[\s:]*[0-9]',
+    caseSensitive: false);
+
+/// P2-1577 : une rangée tabulée porte une date sous un en-tête de naissance qui
+/// ne la couvre pas. La détection ne rattache une date à sa colonne que si
+/// l'en-tête a une cellule de naissance entière et la rangée autant de colonnes
+/// que lui : sinon la date reste en clair. Un navigateur soude les dernières
+/// cellules de l'en-tête à l'impression. Seules les rangées d'au moins trois
+/// cellules comptent : en dessous, c'est un formulaire « libellé, valeur ».
+bool _dateHorsColonneDeNaissance(String text) {
+  List<String>? entete;
+  var colonne = -1;
+  for (final ligne in text.split('\n')) {
+    if (ligne.trim().isEmpty) {
+      entete = null;
+      continue;
+    }
+    final cellules = ligne.split('\t');
+    // Un en-tête soudé peut porter les dates de ses jours.
+    if (!_dateDansUneLigne.hasMatch(ligne) ||
+        ligne.contains('\t') &&
+            _libelleDeDate.hasMatch(ligne) &&
+            !_naissanceSuivieDUneDate.hasMatch(ligne)) {
+      final i = cellules
+          .indexWhere((c) => _colonnesDeNaissance.contains(_cleDeColonne(c)));
+      if (i >= 0 || _libelleDeDate.hasMatch(ligne)) {
+        entete = cellules;
+        colonne = i;
+      }
+    } else if (entete != null && cellules.length >= 3) {
+      final couverte = colonne >= 0 &&
+          cellules.length == entete.length &&
+          (cellules[colonne].trim().isEmpty ||
+              _dateDansUneLigne.hasMatch(cellules[colonne]));
+      if (!couverte) return true;
+    }
+  }
+  return false;
+}
+
+/// Un morceau de cellule repliée : des mots seuls, courts.
+final RegExp _morceauDeCellule =
+    RegExp(r"^\p{L}[\p{L}\p{M}'’ -]{0,39}$", unicode: true);
+
+/// P2-1533 : une cellule de nom repliée sort sur une ou deux lignes sans
+/// tabulation, suivies du reste de sa rangée qui commence par une tabulation.
+/// La première ligne sans tabulation refermait le tableau, et les rangées
+/// suivantes perdaient leur en-tête. Recollée seulement si le nombre de
+/// colonnes obtenu est celui de la rangée tabulée qui précède.
+String _recolle(String text) {
+  final lignes = text.split('\n');
+  final sortie = <String>[];
+  for (final ligne in lignes) {
+    var recollee = ligne;
+    if (ligne.startsWith('\t') && ligne.trim().isNotEmpty) {
+      for (var n = 1; n <= 2 && n < sortie.length; n++) {
+        final morceaux = sortie.sublist(sortie.length - n);
+        if (!morceaux.every(_morceauDeCellule.hasMatch)) break;
+        final avant = sortie[sortie.length - n - 1];
+        if (!avant.contains('\t')) continue;
+        final candidate = '${morceaux.map((m) => m.trim()).join(' ')}$ligne';
+        if (candidate.split('\t').length == avant.split('\t').length) {
+          sortie.length -= n;
+          recollee = candidate;
+        }
+        break;
+      }
+    }
+    sortie.add(recollee);
+  }
+  return sortie.join('\n');
+}
+
+/// La dernière ligne de [before] et la première de [after] sont-elles deux
+/// rangées d'un même tableau ? Il faut la preuve : autant de colonnes, au
+/// moins une colonne où les deux portent une date complète ou un long numéro
+/// (un en-tête n'en porte pas), et aucune colonne qui passe de chiffres à du
+/// texte sans chiffre. Dans le doute : non.
+bool _tableGoesOn(String before, String after) {
+  final last = before.substring(before.lastIndexOf('\n') + 1).split('\t');
+  final end = after.indexOf('\n');
+  final first = after.substring(0, end < 0 ? after.length : end).split('\t');
+  if (last.length < 2 || last.length != first.length) return false;
+  var proof = false;
+  for (var c = 0; c < last.length; c++) {
+    final a = last[c].trim();
+    final b = first[c].trim();
+    if (a.isEmpty || b.isEmpty) continue;
+    if (_digit.hasMatch(a) != _digit.hasMatch(b)) return false;
+    proof = proof || (_isDataValue(a) && _isDataValue(b));
+  }
+  return proof;
+}
+
+final RegExp _digit = RegExp(r'[0-9]');
+final RegExp _fullDate =
+    RegExp(r'^[0-9]{1,2}[/.-][0-9]{1,2}[/.-](?:[0-9]{2}){1,2}$');
+final RegExp _numberOnly = RegExp(r'^\+?[0-9 .\u00a0\u202f]+$');
+
+/// Matricule d'une ou deux lettres et d'au moins quatre chiffres (P2-1533) : un
+/// planning n'a ni date ni long numéro, et perdait son en-tête page suivante.
+final RegExp _matricule = RegExp(r'^[A-Z]{1,2}[0-9]{4,}$');
+
+bool _isDataValue(String cell) =>
+    _fullDate.hasMatch(cell) ||
+    _matricule.hasMatch(cell) ||
+    _numberOnly.hasMatch(cell) && _digit.allMatches(cell).length >= 8;
 
 IngestRefused _tooSlow(PdfLimits limits) => _refuse(
       pdfRefusalTooSlow,

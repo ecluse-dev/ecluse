@@ -272,6 +272,17 @@ List<RegExpMatch> _coupuresDetectees(String vue) {
   final coupures = _coupuresDeLigne.allMatches(vue).toList();
   final separees = drapeau(_cleLignesSeparees) == true;
   final temoin = drapeau(_cleTemoinTableau);
+  // P2-1641 : lecture à part, qui ne décolle que les pieds de page.
+  if (drapeau(_clePiedsSepares) == true) {
+    return [
+      for (final m in coupures)
+        if (!_courteSousTableau(vue, m)) m,
+    ];
+  }
+  if (temoin is _TemoinTableau &&
+      coupures.any((m) => _courteSousTableau(vue, m))) {
+    signale<_TemoinTableau>(_cleTemoinTableau, (t) => t.pied = true);
+  }
   if (!separees && temoin is! _TemoinTableau) return coupures;
   final autres = <RegExpMatch>[];
   for (final m in coupures) {
@@ -310,8 +321,32 @@ bool _entreLignesDeTableau(String vue, RegExpMatch coupure) {
       .any((s) => avant.contains(s) && apres.contains(s));
 }
 
+/// Longueur au plus d'un pied de page (« 1/2 », « 8 résidents »).
+const _longueurDePied = 20;
+
+/// Vrai si [coupure] sépare une rangée de tableau d'une ligne courte sans
+/// séparateur (P2-1641) : recollé à la dernière case, un pied de page faisait
+/// d'une date de naissance un texte que la colonne ne lit plus. La lecture qui
+/// les sépare ne fait qu'ajouter au résultat des autres : rien de ce qu'elles
+/// masquent ne repart, et son refus éventuel est ignoré.
+bool _courteSousTableau(String vue, RegExpMatch coupure) {
+  // « 212 : repos » a déjà sa lecture séparée (P2-1223) : pas une de plus.
+  if (_ouvertureDeLigne.matchAsPrefix(vue, coupure.end) != null) return false;
+  final saut = vue.indexOf('\n', coupure.start);
+  var fin = vue.indexOf('\n', saut + 1);
+  if (fin == -1) fin = vue.length;
+  // Les blancs d'un numéro de page centré ne comptent pas.
+  final apres = vue.substring(saut + 1, fin);
+  if (apres.trim().length > _longueurDePied) return false;
+  final avant =
+      vue.substring(saut == 0 ? 0 : vue.lastIndexOf('\n', saut - 1) + 1, saut);
+  const separateurs = [';', '\t', '|', ','];
+  return !separateurs.any(apres.contains) && separateurs.any(avant.contains);
+}
+
 final Object _cleTemoinTableau = Object();
 final Object _cleLignesSeparees = Object();
+final Object _clePiedsSepares = Object();
 
 /// Témoin : mis à vrai quand une coupure recollée est entre deux lignes d'un
 /// possible tableau.
@@ -324,6 +359,9 @@ class _TemoinTableau {
   /// P2-1416 : positions dans [texte] des lignes à relire sans recollement.
   final Set<int> coupures = {};
   bool toutRelire = false;
+
+  /// Vrai quand une ligne courte sous un tableau a été recollée (P2-1641).
+  bool pied = false;
 }
 
 /// Blancs horizontaux admis autour d'une fin de ligne d'identifiant : ceux de
@@ -369,3 +407,92 @@ bool _coupureOuPleineChasse(String valeur) {
 /// Le mot « clé » (P2-42) dans l'étendue d'une détection de la vue : la vue
 /// l'efface, cette lecture ne doit jamais le recouvrir.
 final RegExp _cleNommeeDansLaValeur = RegExp('cl[eé]', caseSensitive: false);
+
+/// Code en ligne Markdown : une, deux ou trois marques, fermées sur la ligne.
+final RegExp _codeEnLigne =
+    RegExp(r'(?<!`)(`{1,3})(?!`)((?:(?!\1)[^\r\n])+)\1(?!`)');
+
+final RegExp _blancDeCode = RegExp(r'[ \t\u00a0\u202f]');
+final RegExp _suiteDeLibelle = RegExp(r'[ \t\u00a0\u202f*_]*[:=]');
+final RegExp _niLettreNiChiffre = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+
+/// Secrets écrits en code en ligne avec un blanc (P2-1517). La vue retire les
+/// accents inverses, et le détecteur arrêtait la valeur au premier blanc : le
+/// reste partait en clair. Il relit ici une copie de [text], de même longueur,
+/// où l'intérieur d'un tel code n'est fait que de lettres et de chiffres ; ses
+/// propres libellés décident. Ne sont rendues que les valeurs qui commencent
+/// dans un de ces codes, étendues à tout son intérieur.
+Future<List<DetectedEntity>> _secretsEnCode(String text) async {
+  if (!text.contains('`')) return const [];
+  final interieurs = <(int, int)>[];
+  final unites = text.codeUnits.toList();
+  for (final m in _codeEnLigne.allMatches(text)) {
+    // Un code suivi de « : » est un libellé : il reste lisible tel quel.
+    if (!_blancDeCode.hasMatch(m[2]!) ||
+        _suiteDeLibelle.matchAsPrefix(text, m.end) != null) {
+      continue;
+    }
+    final debut = m.start + m[1]!.length;
+    final fin = m.end - m[1]!.length;
+    interieurs.add((debut, fin));
+    for (final signe in _niLettreNiChiffre.allMatches(m[2]!)) {
+      for (var i = signe.start; i < signe.end; i++) {
+        unites[debut + i] = 0x37; // « 7 »
+      }
+    }
+  }
+  if (interieurs.isEmpty) return const [];
+  final (vue, positions) = _vueDeDetection(String.fromCharCodes(unites));
+  final lus = await const SecretDetector().detect(NormalizedText.identity(vue));
+  final sortie = <DetectedEntity>[];
+  var i = 0;
+  // Les deux listes suivent l'ordre du texte : un seul parcours.
+  for (final e in lus.toList()..sort((a, b) => a.start.compareTo(b.start))) {
+    final debut = positions == null ? e.start : positions[e.start];
+    while (i < interieurs.length && interieurs[i].$2 <= debut) {
+      i++;
+    }
+    if (i == interieurs.length) break;
+    final (ouvre, ferme) = interieurs[i];
+    if (debut < ouvre) continue;
+    sortie.add(DetectedEntity(
+      type: e.type,
+      value: text.substring(ouvre, ferme),
+      start: ouvre,
+      end: ferme,
+      confidence: e.confidence,
+    ));
+    i++;
+  }
+  return sortie;
+}
+
+/// [entites] et [secrets] réunis : un secret absorbe ce qu'il recouvre, sur
+/// l'étendue des deux. Rien de masqué ne cesse de l'être.
+List<DetectedEntity> _avecSecretsEnCode(
+    String text, List<DetectedEntity> entites, List<DetectedEntity> secrets) {
+  var sortie = entites;
+  for (final s in secrets) {
+    var debut = s.start;
+    var fin = s.end;
+    final reste = <DetectedEntity>[];
+    for (final e in sortie) {
+      if (e.end <= s.start || e.start >= s.end) {
+        reste.add(e);
+      } else {
+        debut = min(debut, e.start);
+        fin = max(fin, e.end);
+      }
+    }
+    sortie = reste
+      ..add(DetectedEntity(
+        type: s.type,
+        value: text.substring(debut, fin),
+        start: debut,
+        end: fin,
+        confidence: s.confidence,
+      ))
+      ..sort((a, b) => a.start.compareTo(b.start));
+  }
+  return sortie;
+}

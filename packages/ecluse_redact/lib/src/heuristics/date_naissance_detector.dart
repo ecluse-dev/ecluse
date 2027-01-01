@@ -22,7 +22,8 @@ import 'tableau_csv.dart';
 ///
 /// Formats couverts : `JJ/MM/AAAA`, `JJ-MM-AAAA`, `JJ.MM.AAAA` (année sur 2 ou
 /// 4 chiffres, blancs facultatifs autour des séparateurs : `12 / 03 / 1950`),
-/// blancs seuls (`12 03 1950`, contexte obligatoire), ISO `AAAA-MM-JJ`, et la
+/// blancs seuls (`12 03 1950`, contexte obligatoire), `JJMMAA` collé derrière
+/// « DDN » ou « né(e) le » seulement, ISO `AAAA-MM-JJ`, et la
 /// forme textuelle française
 /// `12 mars 1985` (dont l'ordinal `1er mars 1985`). La date peut suivre son
 /// étiquette après un `|` ou un `;`, ou sur la ligne suivante, ou derrière une
@@ -327,10 +328,29 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{4}-\\d{2}-\\d{2}'
       // Date compacte JJMMAAAA (exports de logiciels), bornes de jour et de mois.
       '|(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\\d{2}(?!\\d)'
-      '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))';
+      '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))'
+      // « 12-mars-1950 » (P2-1575), exports de logiciels : un tiret des deux
+      // côtés du mois, et comme le reste seulement derrière un contexte.
+      '|\\d{1,2}(?:er|ᵉʳ)?$_tiret(?:${_months.join('|')})\\.?$_tiret'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))';
+
+  /// Trait d'union, ou sa forme insécable et typographique.
+  static const String _tiret = '[\\-\u2010\u2011]';
 
   static final RegExp _pattern = RegExp(
     '$_contexte$_sepContexte(?:$_jours)?($_formesDeDate)',
+    caseSensitive: false,
+  );
+
+  /// Six chiffres collés JJMMAA (« DDN 280872 », « né(e) le 191082 »,
+  /// P2-1665). Sans siècle ni séparateur, c'est aussi la forme d'un numéro de
+  /// lot ou d'une référence : seuls ces deux libellés l'ouvrent, et le jour
+  /// et le mois doivent être plausibles.
+  static final RegExp _sixChiffres = RegExp(
+    '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu${_bl}le|n\\.$_b+le'
+    '|DDN|D\\.D\\.N\\.?)'
+    '$_sepContexte(?:$_jours)?'
+    '((?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])\\d{2})(?!\\d)',
     caseSensitive: false,
   );
 
@@ -358,7 +378,12 @@ final class DateNaissanceDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
-    for (final match in _pattern.allMatches(text)) {
+    for (final match in [
+      ..._pattern.allMatches(text),
+      // Aucun recouvrement : les formes de [_pattern] exigent un séparateur,
+      // un mois écrit ou huit chiffres.
+      ..._sixChiffres.allMatches(text),
+    ]) {
       final group = match.group(1)!;
       final start = match.end - group.length;
       results.add(
@@ -375,10 +400,16 @@ final class DateNaissanceDetector implements EntityDetector {
     // est le contexte, la cellule doit être une date entière.
     final deja = [...results];
     final prises = <int>{};
-    for (final c in [
+    final colonnes = [
       ...cellulesDeNaissance(text),
       ...cellulesDeNaissanceAEnteteCoupe(text),
-    ]) {
+    ];
+    for (var c in [...colonnes, ..._suiteApresLignesVides(text, colonnes)]) {
+      // « 04/07/1948 * » : le renvoi ne fait pas partie de la date (P2-1728).
+      final renvoi = _dateAvecRenvoi.firstMatch(text.substring(c.start, c.end));
+      if (renvoi != null) {
+        c = (start: c.start, end: c.start + renvoi.group(1)!.length);
+      }
       final valeur = text.substring(c.start, c.end);
       if (!_celluleDate.hasMatch(valeur)) continue;
       if (_chevauche(deja, c.start, c.end)) continue;
@@ -396,8 +427,185 @@ final class DateNaissanceDetector implements EntityDetector {
     }
     _ajouteNaissancesDeCoordonnees(text, results);
     final ref = reference;
-    if (ref != null) _ajouteNaissancesImplicites(text, ref, results);
+    if (ref != null) {
+      _ajouteNaissancesImplicites(text, ref, results);
+      _ajouteAnniversaires(text, results);
+    }
     return results;
+  }
+
+  /// Suite d'une colonne de naissance après des lignes vides (P2-1692).
+  ///
+  /// La lecture d'un tableau s'arrête à la ligne vide : dans un tableur ou un
+  /// `.odt`, la moitié d'une liste restait alors en clair, les noms masqués
+  /// laissant croire le texte protégé. La colonne continue tant que la ligne
+  /// porte autant de cellules. Une case sans date (« NC », « 1950 »), une
+  /// ligne de blancs ou un intertitre ne l'arrêtent pas (P2-1728) : dans le
+  /// doute, la suite est masquée. Un second tableau qui a son en-tête, lui,
+  /// l'arrête.
+  ///
+  /// Seules les rangées situées après une interruption sont rendues. Une ligne
+  /// déjà parcourue pour la même colonne n'est pas relue : coût linéaire.
+  static List<CelluleNom> _suiteApresLignesVides(
+      String text, List<CelluleNom> cellules) {
+    // Colonne à suivre : ligne d'ancrage, puis séparateur, rang, largeur.
+    final ancres = <({int debut, int fin, String sep, int rang, int largeur})>[
+      ..._entetesSuivisDUneLigneVide(text),
+    ];
+    for (final c in cellules) {
+      final debut = c.start == 0 ? 0 : text.lastIndexOf('\n', c.start - 1) + 1;
+      final fin = text.indexOf('\n', c.end);
+      if (fin < 0) continue;
+      final sep = _separateurDe(text, c, debut, fin);
+      if (sep == null) continue;
+      ancres.add((
+        debut: debut,
+        fin: fin,
+        sep: sep,
+        rang: sep.allMatches(text.substring(debut, c.start)).length,
+        largeur: sep.allMatches(text.substring(debut, fin)).length + 1,
+      ));
+    }
+    ancres.sort((a, b) => a.debut.compareTo(b.debut));
+    final sortie = <CelluleNom>[];
+    // Par colonne (séparateur, rang, largeur) : fin de ce qui est parcouru.
+    final parcouru = <(String, int, int), int>{};
+    for (final a in ancres) {
+      final (:debut, fin: finAncre, :sep, :rang, :largeur) = a;
+      final colonne = (sep, rang, largeur);
+      if (debut < (parcouru[colonne] ?? 0)) continue;
+      var fin = finAncre;
+      var interrompu = false; // au moins une ligne vide ou un intertitre
+      var coupure = false; // la ligne précédente en était une
+      var titres = 0;
+      while (fin + 1 < text.length) {
+        final ici = fin + 1;
+        var suivant = text.indexOf('\n', ici);
+        if (suivant < 0) suivant = text.length;
+        final ligne = text.substring(ici, suivant);
+        if (ligne.trim().isEmpty) {
+          interrompu = coupure = true;
+          titres = 0;
+          fin = suivant;
+          continue;
+        }
+        final champs = ligne.split(sep);
+        if (champs.length != largeur) {
+          // Intertitre de groupe (« Étage 2 ») : court, seul sur sa ligne.
+          if (champs.length != 1 ||
+              titres >= 2 ||
+              ligne.trim().length > 40 ||
+              _dateComplete.hasMatch(ligne)) {
+            break;
+          }
+          titres++;
+          interrompu = coupure = true;
+          fin = suivant;
+          continue;
+        }
+        final champ = champs[rang];
+        var valeur = champ.trim();
+        if (coupure && _estUnEntete(champs, valeur)) break;
+        final renvoi = _dateAvecRenvoi.firstMatch(valeur);
+        if (renvoi != null) valeur = renvoi.group(1)!;
+        if (interrompu && _celluleDate.hasMatch(valeur)) {
+          var d = ici + champ.indexOf(valeur);
+          for (var k = 0; k < rang; k++) {
+            d += champs[k].length + 1;
+          }
+          sortie.add((start: d, end: d + valeur.length));
+        }
+        coupure = false;
+        titres = 0;
+        fin = suivant;
+      }
+      parcouru[colonne] = fin;
+    }
+    return sortie;
+  }
+
+  /// En-têtes de naissance qu'une ligne vide sépare de leur première rangée
+  /// (P2-1728) : la lecture de tableau n'y voit aucune cellule. Une rangée
+  /// factice lui fait dire quels rangs sont des colonnes de naissance.
+  static Iterable<({int debut, int fin, String sep, int rang, int largeur})>
+      _entetesSuivisDUneLigneVide(String text) sync* {
+    var debut = 0;
+    while (debut < text.length) {
+      final fin = text.indexOf('\n', debut);
+      if (fin < 0) return;
+      var apres = text.indexOf('\n', fin + 1);
+      if (apres < 0) apres = text.length;
+      if (fin - debut <= 400 && text.substring(fin + 1, apres).trim().isEmpty) {
+        final entete = text.substring(debut, fin).replaceAll('\r', '');
+        for (final sep in const [';', '\t', '|', ',']) {
+          if (!entete.contains(sep)) continue;
+          final largeur = sep.allMatches(entete).length + 1;
+          final factice = List.filled(largeur, 'x').join(sep);
+          final lues = cellulesDeNaissance('$entete\n$factice');
+          for (final c in lues) {
+            if (c.start <= entete.length) continue;
+            yield (
+              debut: debut,
+              fin: fin,
+              sep: sep,
+              rang: (c.start - entete.length - 1) ~/ 2,
+              largeur: largeur,
+            );
+          }
+          if (lues.isNotEmpty) break;
+        }
+      }
+      debut = fin + 1;
+    }
+  }
+
+  /// Vrai si la rangée qui suit une ligne vide ou un intertitre ouvre un
+  /// autre tableau. [valeur] est sa case au rang de la naissance.
+  static bool _estUnEntete(List<String> champs, String valeur) {
+    // Une case vide au rang ne dit rien : « Patient;;Motif » peut être un
+    // en-tête comme une rangée. Dans le doute, la suite est masquée.
+    if (valeur.isEmpty) return false;
+    final v = valeur.toLowerCase();
+    // « date inconnue » est une case de donnée, pas un intitulé.
+    if (v.startsWith('date') && !_valeurManquante.hasMatch(v)) return true;
+    return !champs.any(_chiffre.hasMatch) &&
+        _lettre.hasMatch(v) &&
+        !_valeurManquante.hasMatch(v);
+  }
+
+  static final RegExp _chiffre = RegExp(r'\d');
+  static final RegExp _lettre = RegExp('[a-zà-ÿ]', caseSensitive: false);
+
+  /// Ce qu'écrit une case de naissance qui n'a pas la date.
+  static final RegExp _valeurManquante = RegExp(
+    r'^\(?(?:date )?(?:nc|n\.c\.|n/c|nd|n\.d\.|n/a|na|x+|inconnue?|néant|illisible|'
+    r'manquante?|absente?|'
+    r'non (?:communiqué|renseigné|connu|précisé)(?:e|\(e\))?|'
+    r'à (?:compléter|vérifier|préciser|confirmer)|sans date|ne sait pas)\)?'
+    r'\s*[?*.]*$',
+  );
+
+  /// Date d'une case de naissance suivie d'un renvoi : « * », « (*) », « ? ».
+  static final RegExp _dateAvecRenvoi = RegExp(
+    '^($_formesDeDate)$_b*(?:\\*+|\\(\\*\\)|\\?|\\(\\?\\))\$',
+    caseSensitive: false,
+  );
+
+  /// Séparateur de colonnes accolé à la cellule [c] de la ligne
+  /// `[debut, fin)`, blancs et guillemets ignorés ; `null` s'il n'y en a pas.
+  static String? _separateurDe(String text, CelluleNom c, int debut, int fin) {
+    const ignores = ' \u00A0\u202F"\r';
+    var i = c.start - 1;
+    while (i >= debut && ignores.contains(text[i])) {
+      i--;
+    }
+    if (i >= debut && '\t;|,'.contains(text[i])) return text[i];
+    var j = c.end;
+    while (j < fin && ignores.contains(text[j])) {
+      j++;
+    }
+    if (j < fin && '\t;|,'.contains(text[j])) return text[j];
+    return null;
   }
 
   /// Adresse électronique, pour reconnaître une ligne de coordonnées. Lue du
@@ -540,6 +748,124 @@ final class DateNaissanceDetector implements EntityDetector {
         break;
       }
     }
+  }
+
+  /// « fêtera ses 83 ans le 14/03/2027 » (P2-1455) : le jour, le mois et
+  /// l'âge donnent la date de naissance entière. Le groupe est la date, avec
+  /// ou sans année.
+  static final RegExp _anniversaire = RegExp(
+    '(?<![\\wÀ-ÿ])(?:f[êe]t(?:e|era|erait|ait|er)|(?:a|avait|aura)$_b+f[êe]t[ée]|'
+    '(?:a$_b+)?souffl(?:e|era|ait|[ée])|aura|a$_b+eu|atteindra|atteint)'
+    '$_b+(?:(?:bient[ôo]t|aussi)$_b+)?(?:(?:ses|les)$_b+)?'
+    '(?:\\d{1,3}|$_ageLettres)$_b*(?:ans|bougies)'
+    '(?:$_b*,)?$_bl(?:le|ce)$_bl(?:$_jours)?'
+    // L'année garde le séparateur du jour et, derrière des blancs, a quatre
+    // chiffres : « le 14/03 - 12 personnes » ne prend pas le 12.
+    '(\\d{1,2}$_b*([/.\\-])$_b*\\d{1,2}'
+    '(?:\\2(?:\\d{4}|\\d{2})(?!\\d)|$_b*\\2$_b*(?:19|20)\\d\\d(?!\\d))?'
+    '(?![\\d/\\-]|\\.\\d)'
+    '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_moisFrancais.join('|')})'
+    '(?:$_bl(?:19|20)\\d\\d)?(?![\\wÀ-ÿ]))',
+    caseSensitive: false,
+  );
+
+  /// Ce qui peut séparer la personne du verbe : « , qui », « va », « , née
+  /// X, », une parenthèse (« (chambre 12) »).
+  static final RegExp _versLeVerbe = RegExp(
+    '^(?:$_b|,|\\([^()\\n]{0,30}\\)|(?<![\\wÀ-ÿ])(?:née?$_b+[\\wÀ-ÿ\'’\\-]+|'
+    'qui|va|doit|bient[ôo]t|aussi|[ée]galement)(?![\\wÀ-ÿ]))*\$',
+    caseSensitive: false,
+  );
+
+  /// Sujet qui désigne une personne sans la nommer.
+  static final RegExp _sujetPersonne = RegExp(
+    '(?<![\\wÀ-ÿ])(?:il|elle|(?:le|la)$_b+(?:r[ée]sidente?|patiente?)|'
+    'l[\'’](?:usag(?:er|[èe]re)|b[ée]n[ée]ficiaire))'
+    '(?:$_b+(?:qui|va|doit|bient[ôo]t|aussi))*$_b+\$',
+    caseSensitive: false,
+  );
+
+  /// Ce qui a un anniversaire sans être né : devant « il » ou « elle », ou
+  /// juste devant un nom (« le contrat de Mme X »), rien n'est lu.
+  static const String _choses = 'association|amicale|soci[ée]t[ée]|entreprise|'
+      '[ée]tablissement|structure|foyer|r[ée]sidence|ehpad|service|club|'
+      'contrat|bail|mariage|couple|maison|institut|fondation|mairie';
+
+  static final RegExp _chose = RegExp(
+    '(?<![\\wÀ-ÿ])(?:$_choses)s?(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  static final RegExp _choseDe = RegExp(
+    '(?<![\\wÀ-ÿ])(?:$_choses)$_b+(?:de$_b+|d[\'’])\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _agent = RegExp(
+    '(?<![\\wÀ-ÿ])par$_b+\$',
+    caseSensitive: false,
+  );
+
+  /// Règle « anniversaire » (P2-1455), avec la date de référence seulement.
+  void _ajouteAnniversaires(String text, List<DetectedEntity> results) {
+    final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
+    List<(int, int)>? personnes;
+    for (final m in _anniversaire.allMatches(text)) {
+      final date = m.group(1)!;
+      final debut = m.end - date.length;
+      if (_chevauche(deja, debut, m.end)) continue;
+      // La phrase et la précédente, bornées.
+      final (phrase, _) = _phrase(text, m.start, m.end);
+      final avant = text.substring(phrase, m.start);
+      var sujet = false;
+      if (_sujetPersonne.hasMatch(avant)) {
+        final large = text.substring(
+            m.start < _porteePhrase ? 0 : m.start - _porteePhrase, m.start);
+        // « la résidente » contient « résident », pas « résidence ».
+        sujet = !_chose.hasMatch(large);
+      }
+      if (!sujet) {
+        personnes ??= _personnesDesignees(text);
+        sujet = _personneDevant(text, personnes, m.start);
+      }
+      if (!sujet) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: debut,
+          end: m.end,
+          value: date,
+          confidence: 0.6,
+        ),
+      );
+    }
+  }
+
+  /// Vrai si une personne de [personnes] (triées par début) est le sujet du
+  /// verbe qui commence à [verbe].
+  static bool _personneDevant(
+      String text, List<(int, int)> personnes, int verbe) {
+    var lo = 0;
+    var hi = personnes.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (personnes[mid].$1 < verbe) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    // Les empans de deux détecteurs peuvent se chevaucher : les derniers.
+    for (var i = lo - 1; i >= 0 && i >= lo - 4; i--) {
+      final (d, f) = personnes[i];
+      if (f > verbe || verbe - f > 45) continue;
+      if (!_versLeVerbe.hasMatch(text.substring(f, verbe))) continue;
+      final avant = text.substring(d < 24 ? 0 : d - 24, d);
+      // « , présidée par M. X, fêtera » : X n'est pas le sujet.
+      if (_choseDe.hasMatch(avant) || _agent.hasMatch(avant)) continue;
+      return true;
+    }
+    return false;
   }
 
   /// Les âges de [ages] (triés par début) cohérents avec [calcule], à au plus

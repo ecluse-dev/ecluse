@@ -47,6 +47,9 @@ Handler buildHandler({
     if (request.method == 'GET' && (path.isEmpty || path == 'index.html')) {
       return _serveIndex(webDirectory);
     }
+    if (request.method == 'GET' && path == _police) {
+      return _servePolice(webDirectory);
+    }
     if (request.method == 'GET' && path == 'api/samples') {
       return _handleSamples();
     }
@@ -67,10 +70,16 @@ Handler buildHandler({
           _handleDossierDePreuve(redactService);
     }
     if (request.method == 'POST' && path == 'api/apercu') {
-      return _handleApercu(request, redactService);
+      return _handleApercu(request, redactService, formats);
     }
     if (request.method == 'POST' && path == 'api/apercu/risque') {
       return _handleApercuRisque(request, redactService);
+    }
+    if (request.method == 'POST' && path == 'api/annuler') {
+      return _handleAnnulation(request, 'annulee', redactService.annule);
+    }
+    if (request.method == 'POST' && path == 'api/annulable') {
+      return _handleAnnulation(request, 'annulable', redactService.annulable);
     }
     if (request.method == 'GET' && path == 'api/llms') {
       return _jsonResponse({
@@ -79,12 +88,17 @@ Handler buildHandler({
         'parametrable': settings != null,
       });
     }
+    if (request.method == 'GET' && path == 'api/ia') {
+      return _jsonResponse({
+        'ia': iaDisponibles(currentLlms(), simule: redactService.etat.simule),
+      });
+    }
     if (path == 'api/settings' && settings != null) {
       if (request.method == 'GET') return _jsonResponse(settings.toJson());
       if (request.method == 'POST') return _handleSettings(request, settings);
     }
     if (request.method == 'POST' && path == 'api/process') {
-      return _handleProcess(request, redactService, currentLlms());
+      return _handleProcess(request, redactService, currentLlms(), formats);
     }
     if (request.method == 'POST' && path == 'api/ingest') {
       return _handleIngest(request, redactService, formats);
@@ -186,13 +200,60 @@ const String messageTableauAmbigu =
     'que l\'en-tête, qu\'aucun guillemet ne reste seul, et qu\'une ligne vide '
     'sépare le tableau du texte qui le suit ; puis recommencez.';
 
+/// P2-1582 : dans un PDF, personne ne peut « vérifier les colonnes ». Le
+/// message ne cite que les formats que ce serveur lit, jamais le fichier.
+String messageTableauAmbiguPdf(Set<IngestFormat> formats) {
+  final lus = [
+    'CSV',
+    if (formats.contains(IngestFormat.docx)) 'Word',
+    if (formats.contains(IngestFormat.xlsx)) 'Excel',
+  ];
+  final choix = lus.length == 1
+      ? lus.single
+      : '${lus.sublist(0, lus.length - 1).join(', ')} ou ${lus.last}';
+  return 'Envoi refusé : un tableau de ce PDF n\'a pas pu être lu sans '
+      'ambiguïté, rien n\'a été envoyé. Ouvrez le fichier d\'origine '
+      '(traitement de texte ou tableur), enregistrez-le en $choix et déposez '
+      'ce fichier, ou saisissez son texte.';
+}
+
+/// Le message du refus selon l'origine du texte : la page dit « pdf » quand le
+/// champ porte encore le texte d'un PDF déposé, tel qu'il a été lu.
+String _messageDuTableau(
+        Map<String, dynamic> body, Set<IngestFormat> formats) =>
+    body['origine'] == 'pdf'
+        ? messageTableauAmbiguPdf(formats)
+        : messageTableauAmbigu;
+
 /// Refus (422) journalisé d'un tableau de noms ambigu (règle 4). Sans ce cas,
 /// la page affichait « Erreur interne » : l'utilisateur ne savait ni que
 /// c'était un refus ni quoi corriger. L'exception n'est ni recopiée ni lue.
-Future<Response> _refusTableauAmbigu(RedactService redactService) async {
+Future<Response> _refusTableauAmbigu(
+    RedactService redactService, String message) async {
   stdout.writeln('Écluse démo : requête refusée (tableau de noms ambigu).');
   await redactService.journaliseRefusSansLecture();
-  return _errorResponse(422, messageTableauAmbigu);
+  return _errorResponse(422, message);
+}
+
+/// Refus (429) d'une troisième analyse simultanée (P2-1505) ; il est déjà
+/// journalisé par le service.
+Response _refusOccupe() {
+  stdout.writeln('Écluse démo : requête refusée (analyses déjà en cours).');
+  return _errorResponse(429, AnalyseOccupeeException.message);
+}
+
+/// Motif du refus quand le fil d'analyse s'arrête sans répondre. Fixe. Il peut
+/// s'arrêter à la restauration, après l'envoi : le message ne promet donc pas
+/// que rien n'est parti.
+const String messageAnalyseInterrompue =
+    'Analyse interrompue : aucune réponse à montrer. Si l\'envoi avait commencé, '
+    'seul le texte masqué est parti. Recommencez.';
+
+/// Refus (500) journalisé d'un fil d'analyse mort ou en échec (P2-1505).
+Future<Response> _refusInterrompu(RedactService redactService) async {
+  stdout.writeln('Écluse démo : requête refusée (analyse interrompue).');
+  await redactService.journaliseRefusSansLecture();
+  return _errorResponse(500, messageAnalyseInterrompue);
 }
 
 /// [_readJsonObject] pour une requête qui porte un texte : un corps au-delà du
@@ -412,6 +473,20 @@ Future<Response> _serveIndex(Directory webDirectory) async {
   return Response.ok(html, headers: _pageHeaders);
 }
 
+/// La seule police de la page (P2-1719), un chemin fixe : rien d'autre du
+/// dossier web n'est servi.
+const String _police = 'fonts/outfit-latin-wght-normal.woff2';
+
+Future<Response> _servePolice(Directory webDirectory) async {
+  final file = File('${webDirectory.path}/$_police');
+  // Absente, la page prend la police du système.
+  if (!file.existsSync()) return Response.notFound('Police absente.');
+  return Response.ok(await file.readAsBytes(), headers: const {
+    'content-type': 'font/woff2',
+    'x-content-type-options': 'nosniff',
+  });
+}
+
 Response _handleSamples() {
   final payload = [
     for (final sample in [...demoSamples, ...exemplesMedicoSocial])
@@ -422,6 +497,40 @@ Response _handleSamples() {
       },
   ];
   return _jsonResponse(payload);
+}
+
+/// Identifiant d'annulation : 16 octets en hexadécimal, tirés par la page.
+final _idAnnulation = RegExp(r'^[0-9a-f]{32}$');
+
+const String _idAnnulationIllisible = 'Identifiant d\'analyse illisible.';
+
+/// Champ facultatif `annulationId` : `null` s'il est absent ; refus si sa
+/// forme n'est pas celle de la page. La valeur reçue n'est jamais renvoyée.
+(String?, Response?) _lireAnnulation(Map<String, dynamic> body) {
+  if (!body.containsKey('annulationId')) return (null, null);
+  final id = body['annulationId'];
+  if (id is String && _idAnnulation.hasMatch(id)) return (id, null);
+  return (null, _errorResponse(400, _idAnnulationIllisible));
+}
+
+/// `POST /api/annuler` et `/api/annulable` (P2-1506) : `{id}` donne
+/// `{[champ]: bool}`. Aucun texte, aucune entrée de journal ici : le refus
+/// est journalisé par l'analyse arrêtée.
+Future<Response> _handleAnnulation(
+    Request request, String champ, bool Function(String) action) async {
+  final parsed = await _readJsonObject(request, _maxSettingsBodyBytes);
+  if (parsed is Response) return parsed;
+  final id = (parsed as Map<String, dynamic>)['id'];
+  if (id is! String || !_idAnnulation.hasMatch(id)) {
+    return _errorResponse(400, _idAnnulationIllisible);
+  }
+  return _jsonResponse({champ: action(id)});
+}
+
+/// Réponse d'une analyse arrêtée à la demande de l'utilisateur (P2-1506).
+Response _refusAnnule() {
+  stdout.writeln('Écluse démo : analyse annulée, rien envoyé.');
+  return _jsonResponse({'error': AnalyseAnnuleeException.message});
 }
 
 /// Traite une requête `{text, instruction}` : masquage local, appel LLM,
@@ -435,6 +544,7 @@ Future<Response> _handleProcess(
   Request request,
   RedactService redactService,
   LlmCatalogue? llms,
+  Set<IngestFormat> formats,
 ) async {
   final parsed = await _readCorpsTexte(request, redactService);
   if (parsed is Response) return parsed;
@@ -470,6 +580,17 @@ Future<Response> _handleProcess(
         400, 'Le champ « etendu » se choisit à l\'aperçu : refaire l\'aperçu.');
   }
 
+  final (annulationId, illisible) = _lireAnnulation(body);
+  if (illisible != null) return illisible;
+
+  // Comme « datesDeduites » : le dossier de l'aperçu a déjà sa liste.
+  if (apercuId != null && body.containsKey('personnes')) {
+    return _errorResponse(400,
+        'Le champ « personnes » se choisit à l\'aperçu : refaire l\'aperçu.');
+  }
+  final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
+  if (refusPersonnes != null) return refusPersonnes;
+
   // LLM cible : celui demandé par la page, sinon la présélection. Un
   // identifiant inconnu est refusé plutôt que remplacé en silence : le
   // texte masqué ne doit pas partir chez un autre fournisseur que celui
@@ -502,7 +623,9 @@ Future<Response> _handleProcess(
           instruction: instruction,
           llm: choice?.client,
           datesDeduites: datesDeduites,
-          etendu: etendu);
+          etendu: etendu,
+          annulationId: annulationId,
+          connus: personnes?.connus);
     } else {
       final DecisionApercu decision;
       final List<AjoutManuel> ajoutsConsigne;
@@ -519,7 +642,8 @@ Future<Response> _handleProcess(
           text: text,
           instruction: instruction,
           llm: choice?.client,
-          ajoutsConsigne: ajoutsConsigne);
+          ajoutsConsigne: ajoutsConsigne,
+          annulationId: annulationId);
     }
     stdout.writeln(
       'Écluse démo : trajet complet effectué '
@@ -538,6 +662,7 @@ Future<Response> _handleProcess(
         for (final j in result.nonRestaures)
           {'type': j.type, 'numero': j.numero},
       ],
+      'reponseJsonInvalide': result.reponseJsonInvalide,
       'warnings': result.warnings,
       'avertissementsMoteur': codesAvertissementsMoteur(result.warnings),
       // L'explication (P2-863) part avec le résultat : la page l'affiche à la
@@ -546,6 +671,7 @@ Future<Response> _handleProcess(
           _encodeRisque(result.risque, expliqueAvec: redactService.reference),
       'simule': result.simule,
       if (choice != null) 'llm': choice.toJson(),
+      if (personnes != null) 'personnes': personnes.toJson(),
     });
   } on LlmError catch (error) {
     stdout.writeln("Écluse démo : erreur LLM ('${error.message}').");
@@ -560,8 +686,39 @@ Future<Response> _handleProcess(
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
-    return _refusTableauAmbigu(redactService);
+    return _refusTableauAmbigu(redactService, _messageDuTableau(body, formats));
+  } on AnalyseOccupeeException {
+    return _refusOccupe();
+  } on AnalyseAnnuleeException {
+    return _refusAnnule();
+  } on FilInterrompuException {
+    return _refusInterrompu(redactService);
   }
+}
+
+/// Refus d'une liste de personnes connues trop longue ou illisible. Fixe :
+/// jamais une ligne de la liste.
+const String _personnesIllisibles =
+    'Champ « personnes » illisible (texte attendu, une personne par ligne).';
+const String messagePersonnesTropLongues =
+    'Liste des personnes connues de plus de 100 000 caractères : refusée en '
+    'entier, rien n\'a été envoyé. Réduisez la liste aux personnes du document.';
+
+/// Liste des personnes connues (P2-1561) : `(null, null)` si la demande n'en
+/// porte pas, `(null, refus)` si elle ne peut pas être prise en entier.
+Future<(PersonnesConnues?, Response?)> _lirePersonnes(
+    Map<String, dynamic> body, RedactService redactService) async {
+  if (!body.containsKey('personnes')) return (null, null);
+  final liste = body['personnes'];
+  if (liste is! String) {
+    return (null, _errorResponse(400, _personnesIllisibles));
+  }
+  if (liste.length > maxCaracteresPersonnes) {
+    stdout.writeln('Écluse démo : requête refusée (liste trop longue).');
+    await redactService.journaliseRefusSansLecture(motif: AuditReason.tooLarge);
+    return (null, _errorResponse(413, messagePersonnesTropLongues));
+  }
+  return (PersonnesConnues.lit(liste), null);
 }
 
 const String _datesDeduitesIllisible =
@@ -649,20 +806,19 @@ const Map<String, EntityType> _typesAjoutables = {
   'maladieRare': EntityType.maladieRare,
 };
 
-/// Décision de l'utilisateur : `refusees` (entiers) et `ajouts`
-/// (`{start, end, type}`). Toute forme inattendue est un refus explicite.
+/// Motif fixe : ni valeur, ni position.
+const String _retraitRefuse =
+    'Un masquage ne se retire pas (champ « refusees ») : rien n\'a été envoyé.';
+
+/// Décision de l'utilisateur : `ajouts` (`{start, end, type}`). Toute forme
+/// inattendue est un refus explicite. `refusees` n'est plus accepté (P2-1678,
+/// décision 377) : un retrait demandé est refusé, pas ignoré, pour que
+/// l'appelant ne croie pas sa demande suivie. Une liste vide reste admise.
 DecisionApercu _lireDecision(Map<String, dynamic> body) {
-  final refusees = <int>{};
   final r = body['refusees'] ?? const <Object?>[];
   if (r is! List) throw const FormatException('Décision illisible (refusees).');
-  for (final id in r) {
-    if (id is! int) {
-      throw const FormatException('Décision illisible (refusees).');
-    }
-    refusees.add(id);
-  }
-  return DecisionApercu(
-      refusees: refusees, ajouts: _lireAjouts(body['ajouts']));
+  if (r.isNotEmpty) throw const FormatException(_retraitRefuse);
+  return DecisionApercu(ajouts: _lireAjouts(body['ajouts']));
 }
 
 /// Passages ajoutés à la main, sur le texte (`ajouts`) ou sur la consigne
@@ -688,12 +844,13 @@ List<AjoutManuel> _lireAjouts(Object? brut) {
   return ajouts;
 }
 
-/// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans masquer
-/// ni appeler le LLM. La réponse porte les valeurs (elles vont au navigateur
+/// Premier temps, « Vérifier ce qui part » : masque et garde le résultat sur
+/// le serveur, sans appeler le LLM. La réponse porte les valeurs (elles vont au navigateur
 /// local, comme dans `/api/process`), jamais la table de correspondance.
 Future<Response> _handleApercu(
   Request request,
   RedactService redactService,
+  Set<IngestFormat> formats,
 ) async {
   final parsed = await _readCorpsTexte(request, redactService);
   if (parsed is Response) return parsed;
@@ -714,10 +871,30 @@ Future<Response> _handleApercu(
   }
   final etendu = _lireEtendu(body);
   if (etendu == null) return _errorResponse(400, _etenduIllisible);
+  final (annulationId, illisible) = _lireAnnulation(body);
+  if (illisible != null) return illisible;
+  final (personnes, refusPersonnes) = await _lirePersonnes(body, redactService);
+  if (refusPersonnes != null) return refusPersonnes;
+  // Mots masqués en plus (P2-1718) : la vérification est refaite en entier.
+  final List<AjoutManuel> ajouts;
+  final List<AjoutManuel> ajoutsConsigne;
+  try {
+    ajouts = _lireDecision(body).ajouts;
+    ajoutsConsigne = _lireAjouts(body['ajoutsConsigne']);
+  } on FormatException catch (e) {
+    return _jsonResponse({'error': e.message});
+  }
   try {
     final r = await redactService.propose(text,
-        instruction: instruction, datesDeduites: datesDeduites, etendu: etendu);
+        instruction: instruction,
+        datesDeduites: datesDeduites,
+        etendu: etendu,
+        annulationId: annulationId,
+        connus: personnes?.connus,
+        ajouts: ajouts,
+        ajoutsConsigne: ajoutsConsigne);
     final p = r.proposition;
+    final masque = r.pret.masque;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
     return _jsonResponse({
@@ -749,8 +926,20 @@ Future<Response> _handleApercu(
             },
         ],
       },
-      'risque': _encodeRisque(p.risque),
+      // Ce qui partira, gardé ici jusqu'à l'envoi (P2-1718). La table de
+      // correspondance, elle, ne quitte pas le serveur.
+      'maskedText': masque.maskedText,
+      'maskedInstruction': r.pret.masqueConsigne.maskedText,
+      'entities': [
+        for (final entity in masque.entities) _encodeEntity(entity),
+      ],
+      'risque': _encodeRisque(masque.risque),
+      if (personnes != null) 'personnes': personnes.toJson(),
     });
+  } on ApercuException catch (e) {
+    return _jsonResponse({'error': 'Aperçu refusé : ${e.message}'});
+  } on DossierFermeException {
+    return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
   } on LlmError catch (error) {
     return _jsonResponse({'error': error.message});
   } on NumerotationEpuiseeException {
@@ -758,7 +947,13 @@ Future<Response> _handleApercu(
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
   } on TableauAmbiguException {
-    return _refusTableauAmbigu(redactService);
+    return _refusTableauAmbigu(redactService, _messageDuTableau(body, formats));
+  } on AnalyseOccupeeException {
+    return _refusOccupe();
+  } on AnalyseAnnuleeException {
+    return _refusAnnule();
+  } on FilInterrompuException {
+    return _refusInterrompu(redactService);
   }
 }
 
@@ -792,7 +987,7 @@ Future<Response> _handleApercuRisque(
   }
   try {
     final decision = _lireDecision(body);
-    final avertissement = redactService.avertissementApercu(id, decision);
+    final avertissement = await redactService.avertissementApercu(id, decision);
     final risque = await redactService.risqueApercu(id, decision,
         ajoutsConsigne: _lireAjouts(body['ajoutsConsigne']));
     return _jsonResponse({

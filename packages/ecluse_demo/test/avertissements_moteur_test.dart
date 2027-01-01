@@ -10,7 +10,7 @@ import 'hote_test_utils.dart';
 
 /// P2-822 : les avertissements du moteur sont renvoyés à la page sous forme
 /// de codes fermés, et la page affiche une phrase fixe par code, rédigée pour
-/// un soignant et renvoyant à LIMITES.md. Aucun caractère de la valeur
+/// un soignant et renvoyant au document des limites. Aucun caractère de la valeur
 /// avertie ne passe par la page, la console ni le journal.
 ///
 /// Textes synthétiques seulement. La suite dictée ci-dessous est une série de
@@ -85,16 +85,17 @@ void main() {
 
     final html = File('web/index.html').readAsStringSync();
 
-    test('une phrase par code, qui renvoie à LIMITES.md', () {
+    test('une phrase par code, qui renvoie au document des limites', () {
       final debut = html.indexOf('const AVERTISSEMENTS_MOTEUR');
       expect(debut, isNonNegative);
       final bloc = html.substring(debut, html.indexOf('};', debut));
       for (final code in codesAvertissementsMoteurConnus) {
         expect(bloc, contains('$code:'), reason: code);
       }
-      expect(RegExp('LIMITES.md').allMatches(bloc).length,
+      // P2-1621 : le document est nommé en mots, sans nom de fichier.
+      expect(RegExp('Voir le document des limites').allMatches(bloc).length,
           greaterThanOrEqualTo(codesAvertissementsMoteurConnus.length),
-          reason: 'chaque phrase renvoie à LIMITES.md');
+          reason: 'chaque phrase renvoie au document des limites');
       expect(html, contains('data.avertissementsMoteur'));
     });
 

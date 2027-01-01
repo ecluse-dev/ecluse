@@ -15,6 +15,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 
 import '../drapeaux.dart';
 import 'communes_grandes.dart';
+import 'communes_par_departement.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
 import 'vocabulaire_courant.dart';
@@ -319,7 +320,63 @@ List<CelluleNom> _lecturesDeNoms(String text) => [
       ..._cellulesDInitiales(text),
       ..._rolesADeuxPoints(text),
       ..._cellulesSansEntete(text),
+      ..._nomsReplies(text),
     ];
+
+/// Une ligne faite d'un nom seul : un à trois mots à majuscule, particules en
+/// minuscules admises devant eux.
+final _ligneDUnNom = RegExp(
+    r"^(?:(?:de|du|des|le|la|van|von)[ \u00A0\u202F]+|[dD]['’])*"
+    r"\p{Lu}[\p{L}\p{M}'’-]+"
+    r"(?:[ \u00A0\u202F]+\p{Lu}[\p{L}\p{M}'’-]+){0,2}$",
+    unicode: true);
+
+/// La ligne sous le nom : un prénom, suivi au besoin du reste de la rangée.
+final _prenomPuisRangee = RegExp(
+    r"^[ \u00A0\u202F]*(\p{Lu}[\p{L}\p{M}'’-]+)"
+    r'(?:[ \u00A0\u202F]*$|[ \t\u00A0\u202F]+[^ \t]*[0-9])',
+    unicode: true);
+
+/// Une rangée qui reprend après la cellule repliée : une cellule vide ou un
+/// matricule, puis une tabulation.
+final _resteDeRangee = RegExp(r'^[ \u00A0\u202F]*(?:[^ \t]*[0-9][^\t]*)?\t');
+
+/// Mots de tête d'un planning, jamais un nom replié.
+const _enTetesDePlanning = {'nom', 'prenom', 'matricule', 'agent', 'service'};
+
+/// P2-1543 : dans un PDF de tableau, une cellule « Nom Prénom » repliée s'écrit
+/// « Nom⏎Prénom⏎reste de la rangée ». Le nom de famille, seul sur sa ligne,
+/// n'était reconnu qu'en tête de texte.
+///
+/// Trois preuves : un nom seul sur sa ligne, un prénom connu sur la suivante,
+/// et la rangée qui reprend (matricule ou cellule vide devant une tabulation).
+/// Hors d'un tableau, la troisième manque et rien ne change.
+List<CelluleNom> _nomsReplies(String text) {
+  if (!text.contains('\t')) return const [];
+  final lignes = _lignes(text);
+  String lue(CelluleNom l) => text.substring(l.start, l.end);
+  final sortie = <CelluleNom>[];
+  for (var i = 0; i + 1 < lignes.length; i++) {
+    // Bornes avant toute expression : le coût reste linéaire.
+    if (lignes[i].end - lignes[i].start > 60) continue;
+    final brute = lue(lignes[i]);
+    final nom = brute.trim();
+    if (!_ligneDUnNom.hasMatch(nom)) continue;
+    final plat = _normalise(nom);
+    if (_enTetesDePlanning.contains(plat) || _moisEtJours.contains(plat)) {
+      continue;
+    }
+    final dessous = lue(lignes[i + 1]).replaceAll('\r', '');
+    final prenom = _prenomPuisRangee.firstMatch(dessous);
+    if (prenom == null || !_estUnPrenomDeCellule(prenom.group(1)!)) continue;
+    final rangee = dessous.contains('\t') ||
+        (i + 2 < lignes.length && _resteDeRangee.hasMatch(lue(lignes[i + 2])));
+    if (!rangee) continue;
+    final debut = lignes[i].start + brute.indexOf(nom);
+    sortie.add((start: debut, end: debut + nom.length));
+  }
+  return sortie;
+}
 
 /// Tableaux dont une cellule d'en-tête, entre guillemets, passe à la ligne
 /// (« "Nom du⏎patient" », P2-1296) : lus ligne à ligne, ni l'en-tête ni ses
@@ -488,6 +545,123 @@ List<CelluleNom> _cellulesDInitiales(String text) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
   }
   return sortie;
+}
+
+/// P2-1720 : « Occupant » et « Qui » désignent la personne d'une chambre ou
+/// d'un lit, et le nom seul y partait en clair (mesure P2-1703).
+const _colonnesDOccupant = {'occupant', 'occupante', 'occupants'};
+
+/// « Qui » seul est aussi la colonne d'un plan d'actions (« Action | Qui ») : il
+/// n'est lu que si le tableau a une colonne de chambre ou de lit.
+const _colonnesDeQui = {'qui'};
+const _colonnesDeCouchage = {
+  'chambre', 'lit', 'ch', 'nchambre', 'nochambre', 'nodechambre', //
+  'ndechambre', 'numchambre', 'numerodechambre', 'nlit', 'nolit', 'numlit',
+};
+
+/// Un nom seul : un mot à majuscule, particules admises devant lui.
+final _nomSeul = RegExp(
+    r"^(?:(?:de|du|des|le|la|van|von|De|Du|Le|La)[ \u00A0\u202F]+|[dD]['’])*"
+    r"\p{Lu}[\p{L}\p{M}'’-]+$",
+    unicode: true);
+
+/// Ce qu'une case d'occupant porte à la place d'un nom. Forme normalisée ;
+/// liste fermée, en plus du vocabulaire courant et des communes. Le
+/// coût d'un oubli est un mot masqué à tort, jamais un nom lisible ; le coût
+/// d'un mot de trop est un patronyme homonyme laissé en clair, comme avant.
+const _jamaisOccupant = {
+  // États d'une chambre ou d'un lit.
+  'libre', 'occupe', 'occupee', 'vacant', 'vacante', 'vide', 'ferme', 'fermee',
+  'reserve', 'reservee', 'disponible', 'indisponible', 'entretien', 'menage',
+  'travaux', 'desinfection', 'isolement', 'rangement', 'stock', 'attente',
+  'entree', 'sortie', 'admission', 'retour', 'permission', 'visite', 'prevu',
+  'annule', 'urgence', 'urgences', 'provisoire', 'double', 'individuel',
+  'nouveau', 'nouvelle', 'personne', 'aucun', 'aucune', 'hospitalise',
+  'hospitalisee', 'ras', 'nc', 'neant',
+  // Qui, sans être une personne nommée.
+  'famille', 'equipe', 'tous', 'cadre', 'direction', 'infirmier', 'infirmiere',
+  'medecin', 'kine', 'stagiaire', 'invite', 'hote', 'benevole',
+  // Objets, lieux et services.
+  'fauteuil', 'deambulateur', 'matelas', 'potence', 'verticalisateur',
+  'oxygene', 'bureau', 'salon', 'refectoire', 'lingerie', 'pharmacie',
+  'foyer', 'residence', 'clinique', 'hopital', 'ehpad', 'geriatrie',
+  'psychiatrie', 'cardiologie', 'pneumologie', 'chirurgie',
+  'medecine', 'reeducation',
+  // Sigles du soin.
+  'ide', 'as', 'ash', 'amp', 'aes', 'hdj', 'ssr', 'usld', 'uhr', 'pasa', 'had',
+  'ssiad', 'cmp', 'chu', 'vsl', 'bmr', 'covid',
+  // Jours, mois, moments.
+  'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+  'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+  'septembre', 'octobre', 'novembre', 'decembre', 'matin', 'soir', 'midi',
+  'nuit',
+  // Étiquettes.
+  'nom', 'prenom', 'chambre', 'lit', 'etage', 'service', 'unite', 'date',
+  'observation', 'regime', 'mobilite', 'statut', 'remarque', 'total',
+  'commentaire', 'transmission', 'secteur', 'aile', 'numero', 'occupant',
+  'occupante', 'qui',
+};
+
+/// Vrai si la case [valeur] d'une colonne d'occupant désigne une personne.
+bool _occupantPossible(String valeur) {
+  if (!_initialePuisNom.hasMatch(valeur) && !_nomSeul.hasMatch(valeur)) {
+    return false;
+  }
+  // L'initiale et les particules ne disent rien : le dernier mot décide.
+  final mot = valeur.split(RegExp(r'[ .\u00A0\u202F]+')).last;
+  // Cinq capitales au plus : un sigle de service (« UCC », « MDPH ») avant
+  // d'être un nom. Un patronyme aussi court écrit en capitales reste en clair.
+  if (mot.length <= 5 && mot == mot.toUpperCase()) return false;
+  final plat = _normalise(mot);
+  return !_jamaisOccupant.contains(plat) &&
+      !vocabulaireCourant.contains(plat) &&
+      !motsDeDocument.contains(plat) &&
+      !_toutesLesCommunes.contains(_cleDeCommune(mot));
+}
+
+/// Toutes les communes, et non les seules grandes : une case « Ornans » ne doit
+/// pas devenir un nom. Construit à la première case d'occupant lue.
+final Set<String> _toutesLesCommunes = {
+  for (final bloc in communesParDepartement.values) ...bloc.split('\n'),
+};
+
+/// La forme du référentiel des communes : sans accent, en capitales, sans
+/// ponctuation, « ST » lu « SAINT ».
+String _cleDeCommune(String mot) => mot
+    .toLowerCase()
+    .split('')
+    .map((c) => _accents[c] ?? c)
+    .join()
+    .toUpperCase()
+    .replaceAll(RegExp('[^A-Z0-9]+'), ' ')
+    .trim()
+    .replaceAll(RegExp(r'\bST\b'), 'SAINT');
+
+/// P2-1720 : les noms seuls et « J. Nom » des colonnes d'occupant. Lecture
+/// **à part**, sans refus, et que le détecteur de noms pose à confiance 0,5 :
+/// elle masque la case et n'apprend rien au dossier.
+List<CelluleNom> cellulesDOccupants(String text) {
+  final List<CelluleNom> cellules;
+  try {
+    cellules = _cellulesDeColonnes(
+      text,
+      (n) => _colonnesDOccupant.contains(n) || _colonnesDeQui.contains(n),
+      filtrerNoms: false,
+      refuseLargeur: false,
+      refuseEntete: (ligne, sep) {
+        if (_phraseAVirgules(ligne, sep)) return true;
+        final titres = ligne.split(RegExp('[$sep]')).map(_normalise).toSet();
+        return !titres.any(_colonnesDOccupant.contains) &&
+            !titres.any(_colonnesDeCouchage.contains);
+      },
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+  return [
+    for (final c in cellules)
+      if (_occupantPossible(text.substring(c.start, c.end))) c,
+  ];
 }
 
 /// Cellules des colonnes [colonnes] d'en-têtes soudés (P2-1045). Lues par une
@@ -1026,6 +1200,19 @@ final _colonnesDIdentifiants = <String>{
     'matricule$p',
     'identifiant$p',
   ],
+  // P2-1754 : les colonnes d'un export de logiciel de soin. « N° », « no »,
+  // « num » ou « numéro », avec ou sans « de » : liste fermée.
+  'ipp', 'iep',
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    '${n}ipp',
+    '${n}iep',
+    for (final d in const ['', 'd', 'de']) ...[
+      '$n${d}allocataire',
+      '$n${d}contrat',
+      '$n${d}salarie',
+      '$n${d}salariee',
+    ],
+  ],
 };
 
 /// Colonnes dont la valeur est un identifiant même sans chiffre.
@@ -1067,6 +1254,50 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
           _normalise(text.substring(c.start, c.end)).isNotEmpty)
         c,
   ];
+}
+
+/// En-têtes d'une colonne de numéros RPPS, en forme normalisée (P2-1380) :
+/// « RPPS », « N° RPPS », « Numéro RPPS ». Liste fermée.
+const _colonnesRpps = {'rpps', 'nrpps', 'norpps', 'numrpps', 'numerorpps'};
+
+/// Cellules des colonnes « RPPS » des tableaux à en-tête de [text] (P2-1380) :
+/// l'en-tête est le libellé qui, en prose, fait masquer un numéro à clé
+/// fausse. Ne lève pas, comme [cellulesDIdentifiants].
+List<CelluleNom> cellulesDeRpps(String text) {
+  try {
+    return _cellulesDeColonnes(
+      text,
+      _colonnesRpps.contains,
+      filtrerNoms: false,
+      refuseEntete: _phraseAVirgules,
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+}
+
+/// En-têtes d'une colonne de NIR, en forme normalisée (P2-1539). Liste fermée :
+/// les libellés qui, en prose, font masquer un NIR sans sa clé.
+const _colonnesNir = {
+  'nir', 'securitesociale', 'nss', 'noss', 'numss', 'numeross', //
+  'nsecuritesociale', 'nosecuritesociale', 'numerosecuritesociale',
+  'ndesecuritesociale', 'numerodesecuritesociale',
+  'nassure', 'ndassure', 'numeroassure', 'numerodassure',
+};
+
+/// Cellules des colonnes de NIR des tableaux à en-tête de [text] (P2-1539). Ne
+/// lève pas, comme [cellulesDeRpps].
+List<CelluleNom> cellulesDeNir(String text) {
+  try {
+    return _cellulesDeColonnes(
+      text,
+      _colonnesNir.contains,
+      filtrerNoms: false,
+      refuseEntete: _phraseAVirgules,
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
 }
 
 /// Cellules des colonnes de date de naissance de tous les tableaux à en-tête de
@@ -1847,6 +2078,17 @@ bool _prouveUnFormulaire(String libelle, String valeur) {
       _uneDate.hasMatch(valeur);
 }
 
+/// Preuves propres aux blocs « libellé : valeur » (P2-1415) : « Tél. : »,
+/// « Portable : » et « Mail : » peuvent être des patronymes dans un tableau,
+/// mais suivis d'un deux-points et d'un numéro ou d'une adresse, ce sont des
+/// lignes de saisie. Sans elles, « Référent : Quorvaux » restait en clair.
+bool _prouveUnBlocADeuxPoints(String libelle, String valeur) {
+  if (libelle == 'tel' || libelle == 'portable') {
+    return _unTelephone.hasMatch(valeur);
+  }
+  return libelle == 'mail' && _unCourriel.hasMatch(valeur);
+}
+
 final _unCodePostal = RegExp(r'^[0-9]{5}$');
 final _unCourriel = RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$');
 final _unTelephone = RegExp(
@@ -1969,7 +2211,8 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
         _estLibelleDePersonne(libelle) ||
         libelle == 'nometprenom' ||
         libelle == 'prenometnom' ||
-        _prouveUnFormulaire(libelle, valeur);
+        _prouveUnFormulaire(libelle, valeur) ||
+        _prouveUnBlocADeuxPoints(libelle, valeur);
     if (role && !_reponsesDAttente.contains(_normalise(valeur))) {
       // `.*` va jusqu'au bout de la ligne : la valeur la termine.
       roles.add((start: l.end - m[2]!.length, end: l.end));

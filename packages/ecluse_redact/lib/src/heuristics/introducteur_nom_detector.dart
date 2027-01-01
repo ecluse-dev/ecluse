@@ -2,6 +2,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'metier_patronyme_detector.dart';
+import 'mot_courant.dart';
 import 'communes_par_departement.dart';
 import 'libelle_champ_detector.dart';
 import 'mots_neutres.dart';
@@ -159,6 +160,10 @@ final class IntroducteurNomDetector implements EntityDetector {
     });
   }
 
+  /// [valeur], un ou deux mots puis une initiale, nomme-t-elle une personne ?
+  /// Partagé avec `InitialeLibelleDetector` (P2-1697).
+  static bool nomDevantInitiale(String valeur) => _nomDevantInitiale(valeur);
+
   /// Mots d'un champ qui nomme une chose ou un organisme, et non une personne.
   static const Set<String> _pasDesPersonnes = {
     'voir', 'néant', 'neant', 'aucun', 'aucune', 'idem', 'même', 'sans', //
@@ -251,6 +256,21 @@ final class IntroducteurNomDetector implements EntityDetector {
     '(?:(?<![\\p{L}\\p{N}])(?:chambre|ch\\.?|lit)$_h*(?:n°$_h*)?\\d{1,4}'
     '(?![\\p{L}\\p{N}]|[.,/]\\d)$_h*[:,–—-]?'
     '|^$_h*\\d{3}$_h*:)$_h*',
+    multiLine: true,
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// P2-1610 : « relève 21h : Zelgof dort », « 16h Zelgof dort » : derrière une
+  /// heure, le patronyme seul partait en clair 184 fois sur 200
+  /// (`agent/specs/P2-1601.md`). L'heure doit être précédée de « relève » ou
+  /// ouvrir la ligne (puce admise) ; après un point aussi, la vue de détection
+  /// recollant « Matin.\n08h00 ». La suite exigée est plus stricte que
+  /// derrière une chambre : voir [_suiviDeLaPersonne].
+  static final RegExp _heure = RegExp(
+    '(?:(?:^|(?<=[.!?]))$_h*(?:[-–•*·]$_h*)?(?:relève$_h+)?'
+    '|(?<![\\p{L}])relève$_h+)'
+    '(?:[01]?\\d|2[0-3])$_h?h(?:$_h?[0-5]\\d)?(?![\\p{L}\\p{N}])$_h*:?$_h*',
     multiLine: true,
     caseSensitive: false,
     unicode: true,
@@ -551,8 +571,17 @@ final class IntroducteurNomDetector implements EntityDetector {
   static final RegExp _rienASignaler =
       RegExp('$_h+RAS(?![\\p{L}])', unicode: true);
 
+  /// P2-1611 : « Ch 6 Zelgof chute », « douleur 4/10 », « à revoir » : trois
+  /// suites de soin qu'aucune règle ci-dessous ne reconnaît (83 noms sur 200 en
+  /// clair, `agent/specs/P2-1601.md`). Liste fermée.
+  static final RegExp _suiteDeSoin = RegExp(
+    '$_h+(?:chutes?|douleurs?|à$_h+revoir)(?![\\p{L}\\p{N}\'’-])',
+    unicode: true,
+  );
+
   static bool _suiviDUnIndice(String text, int fin) {
-    if (_rienASignaler.matchAsPrefix(text, fin) != null ||
+    if (_suiteDeSoin.matchAsPrefix(text, fin) != null ||
+        _rienASignaler.matchAsPrefix(text, fin) != null ||
         _separateurDeNom.matchAsPrefix(text, fin) != null ||
         _ouvreUnVerbe.matchAsPrefix(text, fin) != null) {
       return true;
@@ -563,6 +592,34 @@ final class IntroducteurNomDetector implements EntityDetector {
         _etats.contains(mot) ||
         _participe.hasMatch(mot);
   }
+
+  /// P2-1610 : derrière une heure, un agenda s'écrit autant qu'une relève
+  /// (« 14h Scrabble : salle 2 », « 16h Loto annulé »). Le deux-points et la
+  /// fin de ligne, indices suffisants derrière une chambre, ne le sont plus :
+  /// il faut un des mots de suite de [_suiviDUnIndice], qui ne dise pas le
+  /// sort d'un évènement. Mesuré sur 400 lignes d'agenda : 260 masquées avec
+  /// les indices de la chambre.
+  static bool _suiviDeLaPersonne(String text, int fin) {
+    final debut = _ponctuationAvantSuite.matchAsPrefix(text, fin)?.end ?? fin;
+    if (_rienASignaler.matchAsPrefix(text, debut) == null &&
+        _separateurDeNom.matchAsPrefix(text, debut) != null) {
+      return false;
+    }
+    return _suiteDEvenement.matchAsPrefix(text, debut) == null &&
+        _suiviDUnIndice(text, debut);
+  }
+
+  static final RegExp _ponctuationAvantSuite = RegExp('$_h*[:,](?=$_h)');
+
+  static final RegExp _suiteDEvenement = RegExp(
+    '$_h+(?:(?:a|est|sera|était|avait|va|se|ne|été|être|bien|pas|aura)$_h+){0,3}'
+    '(?:(?:annul|report|maintenu|prévu|présent|organis|anim|décal|déplac'
+    '|avanc|termin|commenc|confirm|ouvert|ferm|assur|propos|suspend|supprim'
+    '|début|démarr|repren|repris|modifi|programm|fix|déroul)\\p{L}*|lieu)'
+    '(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   static final RegExp _minuscule = RegExp(r'\p{Ll}', unicode: true);
   static final RegExp _majuscule = RegExp(r'\p{Lu}', unicode: true);
@@ -595,10 +652,13 @@ final class IntroducteurNomDetector implements EntityDetector {
 
   static final RegExp _finDeLigne = RegExp('^$_h*[.!?…]*$_h*(?:\$|[\\r\\n])');
 
-  /// P2-1152 : le nom écrit derrière un numéro de chambre, avec le prénom ou le
-  /// nom qui le suit.
+  /// P2-1152 et P2-1610 : le nom écrit derrière un numéro de chambre ou une
+  /// heure de relève, avec le prénom ou le nom qui le suit.
   static Iterable<DetectedEntity> _derriereChambre(String text) sync* {
-    for (final numero in _chambre.allMatches(text)) {
+    for (final (numero, suivi) in [
+      for (final n in _chambre.allMatches(text)) (n, _suiviDUnIndice),
+      for (final n in _heure.allMatches(text)) (n, _suiviDeLaPersonne),
+    ]) {
       final m = _nomDeChambre.matchAsPrefix(text, numero.end);
       if (m == null) continue;
       final mot = m.group(2)!;
@@ -620,7 +680,7 @@ final class IntroducteurNomDetector implements EntityDetector {
           fin = suite.end;
         }
       }
-      if (!_suiviDUnIndice(text, fin) ||
+      if (!suivi(text, fin) ||
           _communeEnFinDeLigne(text, text.substring(m.start, fin), fin)) {
         continue;
       }
@@ -834,9 +894,147 @@ final class IntroducteurNomDetector implements EntityDetector {
 
   static bool _capitale(String mot) => mot[0] != mot[0].toLowerCase();
 
+  /// P2-1725 : « Bonjour Zelgof, » qui ouvre un texte, la première ligne d’un
+  /// courriel collé, laissait le nom en clair (199 sur 200 patronymes inventés,
+  /// `agent/specs/P2-1716.md`). La virgule et la tête du texte bornent la forme.
+  static final RegExp _bonjour = RegExp(
+    '^\\s*(?:Bonjour|BONJOUR|Bonsoir|BONSOIR)$_h+'
+    "((?:\\p{Lu}['’])?\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)*)(?=$_h*,)",
+    unicode: true,
+  );
+
+  /// Ceux qu’on salue sans les nommer, et qu’aucune autre liste n’écarte :
+  /// titres, groupes, fonctions, lieux de travail, fêtes. En minuscules sans
+  /// accent.
+  static const Set<String> _saluesSansNom = {
+    'madame', 'monsieur', 'mesdames', 'messieurs', 'mademoiselle', 'maitre', //
+    'docteur', 'professeur', 'cher', 'chers', 'chere', 'cheres', 'tous', //
+    'toutes', 'toi', 'vous', 'monde', 'collegues', 'famille', 'maman', //
+    'papa', 'parents', 'amis', 'voisins', 'stagiaires', 'nouveaux', //
+    'bienvenue', 'merci', 'salut', 'bonjour', 'bonsoir', 'voici', //
+    'equipe', 'accueil', 'direction', 'secretariat', 'comptabilite', //
+    'cuisine', 'infirmerie', 'animation', 'entretien', 'lingerie', //
+    'administration', 'coordination', 'pharmacie', 'standard', 'astreinte', //
+    'planning', 'qualite', 'formation', 'maintenance', 'service', //
+    'cadre', 'infirmiere', 'animatrice', 'educateurs', 'soignants', //
+    'benevoles', 'residents', 'patients', 'president', 'directeur', //
+    'directrice', 'noel', 'paques', //
+    // Jours, mois.
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre', //
+    // Sigles du soin et du médico-social écrits avec une seule capitale.
+    'samu', 'ehpad', 'urgences', 'esat', 'samsah', 'savs', 'mas', 'fam', //
+    'ime', 'cmp', 'csapa', 'ssiad', 'had', 'usld', 'ide', 'asg', 'ash', //
+    'cse', 'rh', 'itep', 'sessad', 'ssr', 'smr', //
+    // Étiquettes et lieux.
+    'objet', 'date', 'nom', 'prenom', 'adresse', 'telephone', 'tel', //
+    'finess', 'iban', 'siret', 'ipp', 'courriel', 'motif', 'reference', //
+    'urgent', 'rappel', 'info', 'note', 'suite', 'reponse', 'internat', //
+    'creche', 'ecole', 'college', 'lycee', //
+  };
+
+  /// La salutation qui ouvre [text] nomme-t-elle quelqu’un ?
+  static DetectedEntity? _derriereBonjour(String text) {
+    final m = _bonjour.matchAsPrefix(text);
+    if (m == null) return null;
+    final mot = m.group(1)!;
+    final cle = _sansAccent(mot.toLowerCase());
+    // « Roux » et « Blanc » : très portés, et pourtant aussi un mot ou une
+    // commune, masqués quand même (comme P2-1721).
+    if (cle != 'roux' &&
+        cle != 'blanc' &&
+        (_ecarte(mot) ||
+            _saluesSansNom.contains(cle) ||
+            estMotCourant(cle) ||
+            nomsCommunsSujet.contains(mot.toLowerCase()) ||
+            _communes.contains(cle.toUpperCase().replaceAll('-', ' ')))) {
+      return null;
+    }
+    // Confiance 0,6 : un mot pris à tort n’est pas appris par le dossier.
+    return _entite(text, m.end - mot.length, m.end);
+  }
+
+  /// P2-1726 : « Zelgof née Tulvec », « Zelgof ép. Tulvec », « Zelgof veuve
+  /// Tulvec » sans civilité : seul le second nom était masqué (149 sur 200,
+  /// `agent/specs/P2-1715.md`). Le mot qui précède est un nom si un mot à
+  /// capitale suit la tournure : « née à Lyon », « Unité ép. » restent lisibles.
+  static final RegExp _devantSecondNom = RegExp(
+    "(?<![\\p{L}\\p{N}'’-])"
+    "((?:\\p{Lu}['’])?\\p{Lu}(?:\\p{Ll}+|\\p{Lu}+)(?:-\\p{Lu}(?:\\p{Ll}+|\\p{Lu}+))*)"
+    '$_h+(?:née|Née|NÉE|[éÉ]p\\.|ÉP\\.|veuve|Veuve|VEUVE)$_h+'
+    "(?=((?:\\p{Lu}['’])?\\p{Lu}[\\p{L}'’-]+))",
+    unicode: true,
+  );
+
+  /// Ce qui précède « née » ou « veuve » sans être un nom, et qu'aucune autre
+  /// liste n'écarte : verbes d'une consigne, parenté, personnes sans les
+  /// nommer, jours et mois. En minuscules sans accent.
+  static final Set<String> _pasDevantSecondNom = ('appeler appelez rappeler '
+          'rappelez contacter contactez prevenir prevenez voir informer joindre '
+          'recevoir revoir accueillir saluer convoquer inviter relancer aviser '
+          'visiter confirmer signaler accompagner vu vue recu recue appele '
+          'contacte prevenu rencontre rencontree merci bonjour bonsoir salut '
+          'madame monsieur mademoiselle cher chere fille fils soeur mere pere '
+          'tante oncle niece cousine enfant epouse femme dame personne voisine '
+          'amie patiente residente usagere beneficiaire jeune grande pauvre '
+          'pas aussi alors puis ensuite enfin hier demain ici '
+          'elle courrier aide bilan nouvelle jumelle ainee demande rappel appel '
+          'prise deces presente orientee admise hopital clinique prenom '
+          'mention note admr cesf mjpm ssiad ehpad mdph ccas usld pasa '
+          'nourrisson pensionnaire requerante defunte compagne mariee acte '
+          'extrait livret carte copie preuve identification attention urgent '
+          'prefecture creche ecole noel paques toussaint filiation profil '
+          'denomination qualite sexe lieu usage alias libelle '
+          'lundi mardi mercredi jeudi vendredi samedi dimanche janvier fevrier '
+          'mars avril mai juin juillet aout septembre octobre novembre decembre')
+      .split(' ')
+      .toSet();
+
+  /// Parmi quarante patronymes très portés, ceux qui sont aussi une commune.
+  static const Set<String> _patronymesAussiCommunes = {
+    'bernard', 'robert', 'roux', 'bonnet', 'fontaine', 'blanc', 'guerin', //
+    'boyer', 'francois',
+  };
+
+  static Iterable<DetectedEntity> _nomDevantSecondNom(String text) sync* {
+    for (final m in _devantSecondNom.allMatches(text)) {
+      final mot = m.group(1)!;
+      final cle = _sansAccent(mot.toLowerCase());
+      final suivant = m.group(2)!;
+      final cleSuivant = _sansAccent(suivant.toLowerCase());
+      // Un sigle court tout en capitales (« IDE ») n'est pas lu.
+      if (mot.length < 3 ||
+          (mot == mot.toUpperCase() && mot.length < 4) ||
+          _ecarte(mot) ||
+          _pasDevantSecondNom.contains(cle) ||
+          _portentUneLettre.contains(mot.toLowerCase()) ||
+          NameDetector.estGrammatical(mot) ||
+          NameDetector.estSigleExclu(mot.toUpperCase()) ||
+          _pasDesPersonnes.contains(mot.toLowerCase()) ||
+          estMotCourant(cle) ||
+          nomsCommunsSujet.contains(mot.toLowerCase()) ||
+          // Après « née », un jour ou un mois n'est pas un nom.
+          _pasDevantSecondNom.contains(cleSuivant) ||
+          _ecarte(suivant) && suivant != 'Le' && suivant != 'La') {
+        continue;
+      }
+      // « Besançon née … » n'est pas une personne ; les patronymes très portés
+      // qui sont aussi des communes le restent.
+      if (!_patronymesAussiCommunes.contains(cle) &&
+          _communes.contains(cle.toUpperCase().replaceAll('-', ' '))) {
+        continue;
+      }
+      // Confiance 0,6 : un mot pris à tort n'est pas appris par le dossier.
+      yield _entite(text, m.start, m.start + mot.length);
+    }
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final sortie = <DetectedEntity>[
+      if (_derriereBonjour(text) case final salue?) salue,
+      ..._nomDevantSecondNom(text),
       ..._derriereChambre(text),
       ..._derriereCle(text),
       ..._derrierePaire(text),

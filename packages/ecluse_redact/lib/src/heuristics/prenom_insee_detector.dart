@@ -136,9 +136,19 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _motif = RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
       '([$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)?)'
       '(?=([ \\t\\u00A0]+)'
-      '([$_majuscule](?:[$_minuscule]+(?:[\'’-][$_majuscule]?[$_minuscule]+)*'
+      '((?:$_elisionDeNom)?'
+      '[$_majuscule](?:[$_minuscule]+(?:[\'’-][$_majuscule]?[$_minuscule]+)*'
       '|[$_majuscule]+(?:[\'’-][$_majuscule]+)*))'
       '(?![\\w$_minuscule$_majuscule]))');
+
+  /// « M’ » ou « N’ » devant une **consonne** (P2-1586) : « N’Zorel »,
+  /// « M'BAREK ». En français, « me » et « ne » ne s'élident que devant une
+  /// voyelle ou un h (« M’appelle », « N’hésite ») : devant une consonne ce
+  /// n'est pas un pronom. Devant une voyelle les deux se confondent, et rien
+  /// n'est ajouté. « M’Sieur » et « M’Dame », du parlé, restent lisibles.
+  static const String _elisionDeNom = '[MN][\'’](?=[BCDFGJ-NP-TVWXZÇ])'
+      '(?!(?:[Ss][Ii][Ee][Uu][Rr]|[Dd][Aa][Mm][Ee]|'
+      '[Dd][Ee][Mm][Oo][Ii][Ss][Ee][Ll][Ll][Ee])[Ss]?(?![$_minuscule$_majuscule]))';
 
   /// « NOM Prénom » (P2-878) : le nom en capitales, composé ou précédé de ses
   /// particules (« LE GALL »), puis le prénom en casse de titre. Ni virgule ni
@@ -765,6 +775,73 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
+  /// Ce qui suit un prénom en tête de ligne dans une transmission ou un
+  /// planning (P2-1683) : un poste (« de nuit », « du matin »), une heure
+  /// (« 14h », « à 7h30 », « jusqu’à 21h »). Sur la même ligne.
+  static final RegExp _horaireOuPoste = RegExp('[ \\t\u00A0\u202F]+(?:'
+      '(?:de[ \\t]+(?:nuit|jour|matin|soir(?:ée)?|garde)'
+      '|d[\'’]après-midi|du[ \\t]+(?:matin|soir))'
+      '|(?:(?:à|jusqu[\'’]à)[ \\t]+)?(?:[01]?[0-9]|2[0-3])[ \\t\u00A0\u202F]?'
+      '(?:h(?:[0-5][0-9])?|:[0-5][0-9])'
+      ')(?![\\w$_minuscule$_majuscule])');
+
+  /// P2-1712 : « Julie a mal dormi », « Karim refuse » (`agent/specs/P2-1684.md`,
+  /// voie A). Verbes et attributs qui ne se disent que d'une personne, sur la
+  /// même ligne. Liste fermée, écrite avant la mesure.
+  static final RegExp _verbeDePersonne = RegExp(
+    '[ \\t\u00A0\u202F]+(?:a (?:très )?(?:(?:bien|mal) )?dormi|dort|refuse|'
+    'réclame|pleure|crie|déambule|va (?:mieux|mal)|'
+    'a (?:chuté|crié|pleuré|vomi)|'
+    'est (?:très )?(?:agitée?|angoissée?|confuse?|tombée?|somnolente?))'
+    '(?![\\w$_minuscule$_majuscule])',
+  );
+
+  /// Jours et mois abrégés d'un planning (« Ven 14h », « Sam de nuit ») : ils
+  /// sont aussi dans la table des prénoms. Minuscules sans accents.
+  static const Set<String> _abreviationsDeCalendrier = {
+    'lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim', 'jan', 'janv', 'fev', //
+    'fevr', 'avr', 'juil', 'sept', 'oct', 'nov', 'dec',
+  };
+
+  /// Mots d'écrit de travail qui sont aussi dans la table des prénoms et qui
+  /// ouvrent une ligne devant une heure (« Remise à 14h », « Sondes 14h »).
+  /// Un prénom de cette liste reste en clair ici. Minuscules sans accents.
+  static const Set<String> _motsDevantHoraire = {
+    'aines', 'alpha', 'atlas', 'chain', 'chaine', 'chaines', 'chance', //
+    'check', 'cloud', 'conception', 'courte', 'delice', 'dia', 'divine', //
+    'don', 'done', 'edite', 'elan', 'engin', 'even', 'ferie', 'gala', //
+    'gentil', 'gorge', 'line', 'lines', 'link', 'long', 'loue', 'maire', //
+    'miel', 'neige', 'passion', 'patience', 'plume', 'promesse', 'racine', //
+    'remise', 'second', 'sem', 'semi', 'sol', 'sondes', 'success', //
+    'symphonie', 'time', 'tome', 'tranquille', 'vital',
+  };
+
+  /// Prénom de la table INSEE en tête de ligne ou de phrase, devant un horaire
+  /// ou un poste (P2-1683) : « Ylan de nuit. », « Andrée 14h : » partaient en
+  /// clair, la majuscule de tête ne disant rien à [_prenomsSeuls]. Ici, c'est
+  /// ce qui suit qui désigne une personne. Les prénoms qui sont aussi des mots
+  /// restent lisibles. Un mot seul n'établit aucun patronyme.
+  Iterable<DetectedEntity> _prenomsAvantHoraire(String text) sync* {
+    for (final m in _motifSeul.allMatches(text)) {
+      final mot = m.group(0)!;
+      if ((_horaireOuPoste.matchAsPrefix(text, m.end) == null &&
+              _verbeDePersonne.matchAsPrefix(text, m.end) == null) ||
+          !_ouvreUnePhrase(text, m.start) ||
+          !estPrenom(normName(mot))) {
+        continue;
+      }
+      final plie = _plie(mot);
+      if (_abreviationsDeCalendrier.contains(plie) ||
+          _homographesMinuscules.contains(plie) ||
+          _motsDevantHoraire.contains(plie) ||
+          _motCourantSeul(mot) ||
+          _ecarteParLeVoisinage(text, m.start, m.end)) {
+        continue;
+      }
+      yield _nom(text, m.start, m.end);
+    }
+  }
+
   /// « prénom Nom » (P2-1182) : « La toilette de josette Brelard » partait en
   /// clair. Le prénom tout en minuscules, puis un patronyme à capitale sur la
   /// même ligne. Comme pour [_motif], seul le prénom est consommé.
@@ -890,6 +967,37 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _motDerriere =
       RegExp('[ \\t\u00A0\u202F]+([$_majuscule$_minuscule]+)');
 
+  /// « Salle » est au fichier des prénoms et aussi un patronyme : rien dans
+  /// « Salle⇥Fournisseur » seul ne dit lequel des deux on lit (deux sondes,
+  /// « J⇥Salle », « Salle⇥Responsable, née le … »). La paire n'est donc écartée
+  /// que sur une ligne d'en-tête : au moins trois cases, toutes des intitulés
+  /// connus, la première « Référence » ou « Désignation » (P2-1693). Un nom, une initiale ou un numéro sur la ligne, et le
+  /// masquage reste.
+  static const Set<String> _intitulesDEnTete = {
+    'reference', 'designation', 'date de controle', 'livre le', 'echeance', //
+    'salle', 'fournisseur',
+  };
+
+  static bool _estIntituleDeSalle(
+      String text, int debut, String entre, String prenom) {
+    if (!entre.contains('\t') || _plie(prenom) != 'salle') return false;
+    final avant = debut == 0 ? 0 : text.lastIndexOf('\n', debut - 1) + 1;
+    final apres = text.indexOf('\n', debut);
+    final cases = [
+      for (final c
+          in text.substring(avant, apres < 0 ? text.length : apres).split('\t'))
+        if (c.trim().isNotEmpty) c.trim().toLowerCase()
+    ];
+    // La ligne commence par « Référence » ou « Désignation » : « Salle » en
+    // tête de ligne reste une personne, « Sallé » compris, même quand son
+    // accent séparé n'arrive pas jusqu'ici.
+    return cases.length >= 3 &&
+        const {'reference', 'designation'}.contains(_plie(cases.first)) &&
+        cases.every((c) =>
+            _intitulesDEnTete.contains(_plie(c)) &&
+            (_plie(c) != 'salle' || c == 'salle'));
+  }
+
   /// « France Travail », « Ange Gardien » ([pairesExclues], P2-150).
   static bool _paireExclueAutour(String text, int debut, int fin) {
     final apres = _motDerriere.matchAsPrefix(text, fin)?.group(1);
@@ -918,8 +1026,13 @@ final class PrenomInseeDetector implements EntityDetector {
         continue;
       }
       if (!_patronymePlausible(patronyme)) continue;
+      if (_elisionEnTete.hasMatch(patronyme) &&
+          !_paireIsolee(text, m.start, m.group(2)!, fin)) {
+        continue;
+      }
       if (patronymesExclus.contains(_plie(patronyme)) ||
-          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
+          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}') ||
+          _estIntituleDeSalle(text, m.start, m.group(2)!, prenom)) {
         continue;
       }
       final debut = motsEtiquette.contains(_plie(prenom))
@@ -944,7 +1057,12 @@ final class PrenomInseeDetector implements EntityDetector {
     final particule = _prenomParticuleNom(text).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
     // En tout dernier : un prénom seul ne complète que ce qui reste en clair.
-    final isoles = _prenomsSeuls(text).toList();
+    // Triés : [_completees] lit ses ajouts dans l'ordre du texte, et en perd un
+    // placé avant le précédent.
+    final isoles = [
+      ..._prenomsSeuls(text),
+      ..._prenomsAvantHoraire(text),
+    ]..sort((a, b) => a.start - b.start);
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
     final minuscules = _prenomMinusculeNom(text).toList();
     if (minuscules.isNotEmpty) sortie = _completees(text, sortie, minuscules);
@@ -1975,6 +2093,30 @@ final class PrenomInseeDetector implements EntityDetector {
       }
     }
     return estPrenom(normName(mot));
+  }
+
+  static final RegExp _elisionEnTete = RegExp('^$_elisionDeNom');
+
+  static final RegExp _motColleAvant = RegExp(
+      '([$_majuscule][$_minuscule$_majuscule\'’-]*)[ \\t\u00A0\u202F]+\$');
+
+  static final RegExp _motColleApres =
+      RegExp('[ \\t\u00A0\u202F]+([$_majuscule][$_minuscule$_majuscule\'’-]*)');
+
+  /// P2-1586 : la paire « Prénom N’Nom » n'est lue que seule, et dans une seule
+  /// cellule. Prise dans « Nadia Nguyen N’Diaye », « Solène N’Diaye Karim » ou
+  /// « Paris⇥N’DIAYE Jean », elle évinçait la lecture qui apprend le nom au
+  /// dossier, et la pièce suivante le laissait en clair.
+  bool _paireIsolee(String text, int debut, String entre, int fin) {
+    bool prenom(String? mot) =>
+        mot != null &&
+        (frenchFirstNames.contains(mot.toLowerCase()) ||
+            estPrenom(normName(mot)));
+    return !entre.contains('\t') &&
+        !prenom(_motColleAvant
+            .firstMatch(text.substring(debut > 40 ? debut - 40 : 0, debut))
+            ?.group(1)) &&
+        !prenom(_motColleApres.matchAsPrefix(text, fin)?.group(1));
   }
 
   bool _patronymePlausible(String mot) {

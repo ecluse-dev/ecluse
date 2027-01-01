@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' show min;
 
 import '../detection/detector.dart';
@@ -44,6 +45,17 @@ import 'nir_detector.dart';
 /// - **non confirmés chez l'éditeur** (usage courant, sources secondaires) :
 ///   Stripe `whsec_`, Square `sq0atp-`, `sq0csp-`, `EAAA`, Google `GOCSPX-`
 ///   et `ya29.`, adresse de webhook Slack.
+/// Ajouts de P2-1460 (pages lues le 27 décembre 2026) :
+/// - GitLab `glpat-` : préfixe documenté (docs.gitlab.com, « Token
+///   overview ») ; longueur, alphabet et suffixe à points **non confirmés** ;
+/// - SendGrid : longueur de 69 caractères documentée (support.sendgrid.com) ;
+///   préfixe `SG.` et découpage 22 + 43 **non confirmés** ;
+/// - jeton à trois parties (JWT, RFC 7519, non relu) : reconnu à ses deux
+///   premières parties, qui se décodent en objets JSON.
+///
+/// P2-1461 : `Authorization: Basic` (RFC 7617, non relue) et les variables
+/// `*_PASS`.
+///
 /// Les expressions ci-dessous sont **réécrites par nous** : la licence de
 /// gitleaks n'a pas été lue sur le dépôt, aucun motif n'est recopié.
 ///
@@ -135,6 +147,10 @@ final class SecretDetector implements Detector {
     // Google : secret client et jeton d'accès OAuth.
     RegExp('${_before}GOCSPX-[A-Za-z0-9_\\-]{28}$_after'),
     RegExp('${_before}ya29\\.[A-Za-z0-9_\\-]{30,2048}$_after'),
+    // P2-1460 : GitLab (au besoin suivi de parties à points) et SendGrid.
+    RegExp('${_before}glpat-[A-Za-z0-9_\\-]{20,512}'
+        '(?:\\.[a-z0-9]{2,12}){0,2}$_after'),
+    RegExp('${_before}SG\\.[A-Za-z0-9_\\-]{22}\\.[A-Za-z0-9_\\-]{43}$_after'),
     // Anthropic (voir [_anthropic]).
     _anthropic,
     // OpenAI : format récent (marqueur fixe), puis ancien format.
@@ -142,6 +158,27 @@ final class SecretDetector implements Detector {
         '[A-Za-z0-9_\\-]{20,512}T3BlbkFJ[A-Za-z0-9_\\-]{20,}$_after'),
     RegExp('${_before}sk-[A-Za-z0-9]{48}$_after'),
   ];
+
+  /// Jeton à trois parties (P2-1460). Les deux premières commencent par `e`
+  /// puis `w` à `z` : le base64 d'une accolade suivie d'un guillemet, d'un
+  /// blanc ou d'un saut de ligne. La signature peut être vide (`alg: none`).
+  ///
+  /// La garde de tête exclut aussi `-` : une longue suite à tirets n'est ainsi
+  /// parcourue qu'une fois (coût linéaire).
+  static final RegExp _threeParts = RegExp(
+    r'(?<![A-Za-z0-9_\-])(e[w-z][A-Za-z0-9_\-]{2,})\.'
+    r'(e[w-z3][A-Za-z0-9_\-]+)\.[A-Za-z0-9_\-]*',
+  );
+
+  /// Vrai si [part], en base64 d'adresse web, se décode en objet JSON.
+  static bool _isJsonObject(String part) {
+    try {
+      final bytes = base64Url.decode(base64Url.normalize(part));
+      return jsonDecode(utf8.decode(bytes)) is Map;
+    } on FormatException {
+      return false;
+    }
+  }
 
   /// Bloc complet : le corps (≥ 64 caractères) peut contenir de vrais sauts
   /// de ligne ou des `\n` littéraux (JSON). Borné pour éviter tout
@@ -183,7 +220,9 @@ final class SecretDetector implements Detector {
     '|cl[ée]$_blank+de$_blank+s[ée]curit[ée]'
     '(?:$_blank+(?:du$_blank+)?(?:r[ée]seau|wi-?fi))?'
     '|cl[ée]$_blank+(?:du$_blank+)?r[ée]seau(?:$_blank+wi-?fi)?'
-    '|cl[ée]$_blank+du$_blank+wi-?fi|psk)(?![\\p{L}\\p{N}])',
+    '|cl[ée]$_blank+du$_blank+wi-?fi|psk'
+    // P2-1461 : `DB_PASS=`. Jamais « pass » seul (« pass sanitaire »).
+    '|(?<=[\\p{L}\\p{N}]_)pass(?=["\']?$_blank*[=:]))(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
@@ -236,6 +275,34 @@ final class SecretDetector implements Detector {
     '«$_blank*([^»\\r\\n]{1,128}?)$_blank*»|"([^"\\r\\n]{1,128})"'
     "|'([^'\\r\\n]{1,128})'|“([^”\\r\\n]{1,128})”",
   );
+
+  /// Valeur citée qui porte son propre guillemet échappé (P2-1503) :
+  /// `"Ab\"<1;x"`. Sans elle, la valeur s'arrêtait à ce guillemet et sa fin
+  /// partait en clair. Les deux branches ne se recouvrent pas : pas de retour
+  /// arrière, coût borné par la longueur.
+  static final RegExp _escaped = RegExp(
+    '(["\'\x60])((?:\\\\[^\\r\\n]|(?!\\1)[^\\\\\\r\\n]){1,512})\\1',
+  );
+
+  /// Étendue de la valeur citée ouverte en [start], sans ses guillemets, ou
+  /// `null` si rien n'y est cité.
+  static ({int start, int end})? _quotedValue(String raw, int start) {
+    final escaped = _escapedValue(raw, start);
+    if (escaped != null) return escaped;
+    final m = _quoted.matchAsPrefix(raw, start);
+    if (m == null) return null;
+    final inner = m.group(1) ?? m.group(2) ?? m.group(3) ?? m.group(4)!;
+    final at = start + m.group(0)!.indexOf(inner);
+    return (start: at, end: at + inner.length);
+  }
+
+  /// Comme [_quotedValue], seulement pour une valeur qui échappe son propre
+  /// guillemet : tout le reste se lit comme avant.
+  static ({int start, int end})? _escapedValue(String raw, int start) {
+    final m = _escaped.matchAsPrefix(raw, start);
+    if (m == null || !m.group(2)!.contains('\\${m.group(1)}')) return null;
+    return (start: start + 1, end: m.end - 1);
+  }
 
   static final RegExp _token = RegExp(r'\S{1,128}');
 
@@ -353,7 +420,10 @@ final class SecretDetector implements Detector {
         continue;
       }
       final network = _networkLabel.hasMatch(word);
-      var strict = false;
+      // P2-1461 : « render_pass: shadow » n'est pas un mot de passe. Hors
+      // `=`, la valeur d'un `_pass` doit porter un chiffre ou un signe.
+      var strict =
+          word == 'pass' && _assigns.matchAsPrefix(raw, label.end) == null;
       var separator = _afterPunct.matchAsPrefix(raw, label.end);
       if (separator == null) {
         strict = true;
@@ -365,14 +435,10 @@ final class SecretDetector implements Detector {
 
       var start = separator.end;
       int end;
-      final quoted = _quoted.matchAsPrefix(raw, start);
+      final quoted = _quotedValue(raw, start);
       if (quoted != null) {
-        final inner = quoted.group(1) ??
-            quoted.group(2) ??
-            quoted.group(3) ??
-            quoted.group(4)!;
-        start += quoted.group(0)!.indexOf(inner);
-        end = start + inner.length;
+        start = quoted.start;
+        end = quoted.end;
       } else {
         final token = _token.matchAsPrefix(raw, start);
         if (token == null) continue;
@@ -500,14 +566,10 @@ final class SecretDetector implements Detector {
       }
       var start = label.end;
       int end;
-      final quoted = _quoted.matchAsPrefix(raw, start);
+      final quoted = _quotedValue(raw, start);
       if (quoted != null) {
-        final inner = quoted.group(1) ??
-            quoted.group(2) ??
-            quoted.group(3) ??
-            quoted.group(4)!;
-        start += quoted.group(0)!.indexOf(inner);
-        end = start + inner.length;
+        start = quoted.start;
+        end = quoted.end;
       } else {
         final token = _token.matchAsPrefix(raw, start);
         if (token == null) continue;
@@ -757,7 +819,9 @@ final class SecretDetector implements Detector {
       if (start < judged) continue;
       final token = _keyValue.matchAsPrefix(raw, start);
       if (token == null) continue;
-      final end = _trimEnd(raw, start, token.end);
+      // P2-1503 : arrêtée à son propre guillemet échappé, la clé continue.
+      final escaped = start > 0 ? _escapedValue(raw, start - 1) : null;
+      final end = escaped?.end ?? _trimEnd(raw, start, token.end);
       final value = raw.substring(start, end);
       if (value.length < _keyMinLength ||
           !_digit.hasMatch(value) ||
@@ -770,6 +834,26 @@ final class SecretDetector implements Detector {
       }
       judged = end;
       add(start, end, _labelConfidence, _keyType(value));
+    }
+  }
+
+  /// `Authorization: Basic <base64>` (P2-1461), aussi `Proxy-Authorization`.
+  /// Le groupe 1 n'est masqué que s'il se décode en `utilisateur:motdepasse`.
+  static final RegExp _basic = RegExp(
+    'authorization["\']?$_blank{0,8}[:=]$_blank{0,8}["\']?basic'
+    '$_blank{1,8}([A-Za-z0-9+/_-]{4,4096}={0,2})',
+    caseSensitive: false,
+  );
+
+  /// Vrai si [value], en base64, donne du texte UTF-8 sans caractère de
+  /// contrôle et avec « : » (RFC 7617). Un mot ordinaire derrière « Basic »
+  /// n'y répond pas.
+  static bool _isCredentials(String value) {
+    try {
+      final decoded = utf8.decode(base64.decode(base64.normalize(value)));
+      return decoded.contains(':') && !decoded.codeUnits.any((c) => c < 0x20);
+    } on FormatException {
+      return false;
     }
   }
 
@@ -793,6 +877,11 @@ final class SecretDetector implements Detector {
         add(m.start, m.end, _prefixConfidence);
       }
     }
+    for (final m in _threeParts.allMatches(raw)) {
+      if (_isJsonObject(m.group(1)!) && _isJsonObject(m.group(2)!)) {
+        add(m.start, m.end, _prefixConfidence);
+      }
+    }
     for (final m in _pem.allMatches(raw)) {
       add(m.start, m.end, _pemConfidence);
     }
@@ -806,6 +895,12 @@ final class SecretDetector implements Detector {
       add(start, start + userinfo.length, _connectionConfidence);
     }
 
+    for (final m in _basic.allMatches(raw)) {
+      final value = m.group(1)!;
+      if (_isCredentials(value)) {
+        add(m.end - value.length, m.end, _labelConfidence);
+      }
+    }
     _detectLabelled(raw, add);
     _detectAccounts(raw, add);
     _detectAttributes(raw, add);
