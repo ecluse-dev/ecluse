@@ -1895,7 +1895,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1828 | mesure | Liste du service : un nom à une lettre près | - | à faire |
 | P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | à faire |
 | P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | à faire |
-| P2-1831 | code | Un jeton ne franchit pas une tabulation | - | à faire |
+| P2-1831 | code | Un jeton ne franchit pas une tabulation | - | PR ouverte |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
