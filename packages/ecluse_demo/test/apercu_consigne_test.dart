@@ -72,15 +72,25 @@ void main() {
     String consigne, {
     List<Map<String, Object>> ajouts = const [],
     List<Map<String, Object>> ajoutsConsigne = const [],
-  }) =>
-      post('api/process', {
+  }) async {
+    var id = a['apercuId'];
+    // Un mot en plus refait la vérification (P2-1718).
+    if (ajouts.isNotEmpty || ajoutsConsigne.isNotEmpty) {
+      final v = await post('api/apercu', {
         'text': texte,
         'instruction': consigne,
-        'apercuId': a['apercuId'],
-        'refusees': <int>[],
         'ajouts': ajouts,
         'ajoutsConsigne': ajoutsConsigne,
       });
+      if (v['error'] != null) return v;
+      id = v['apercuId'];
+    }
+    return post('api/process', {
+      'text': texte,
+      'instruction': consigne,
+      'apercuId': id,
+    });
+  }
 
   test('essai A : le nom de la seule consigne est montré', () async {
     const consigne = 'Écris un mot à Mme Quorvaux.';
@@ -123,12 +133,12 @@ void main() {
     expect(r['maskedInstruction'], isNot(contains('Quorvaux')));
   });
 
-  test('consigne changée depuis l\'aperçu : ajout refusé, rien d\'envoyé',
+  test('consigne changée depuis l\'aperçu : envoi refusé, rien d\'envoyé',
       () async {
     final a = await apercu(_sansNom, _nomManque);
-    final r = await envoie(a, _sansNom, 'Résume le dossier de Tassvaux.',
-        ajoutsConsigne: [ajout(_nomManque, 'Tassvaux')]);
-    expect(r['error'], startsWith('Aperçu refusé : la consigne diffère'));
+    final r = await envoie(a, _sansNom, 'Résume le dossier de Tassvaux.');
+    expect(r['error'],
+        startsWith('Aperçu refusé : le texte ou la consigne diffèrent'));
     expect(r['error'], isNot(contains('Tassvaux')));
     expect(espion.consigne, isNull);
   });

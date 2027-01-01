@@ -50,9 +50,9 @@ void main() {
   });
 
   test('la seconde ligne du titre à 4,5 au moins', () {
-    expect(
-        html, contains('.titre span { display: block; color: var(--vif); }'));
-    expect(contraste(couleur('vif'), couleur('bg')), greaterThanOrEqualTo(4.5));
+    // Depuis P2-1719, la seconde ligne est en dégradé : un grand titre, 3 au
+    // moins, calculé dans `page_aurore_test.dart`.
+    expect(html, contains('background: var(--encre-titre);'));
   });
 
   test('l\'indication d\'un champ vide suit le texte secondaire', () {

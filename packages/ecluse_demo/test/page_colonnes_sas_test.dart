@@ -58,9 +58,10 @@ void main() {
   test('les deux colonnes sont vidées dès que le texte change', () {
     expect(
         RegExp(r"getElementById\('free-text'\)\.addEventListener\('input', "
-                r'\(\) => \{\s*majTexteLong\(\);\s*videColonnes\(\);')
+                r"\(\) => \{\s*majTexteLong\(\);\s*revientAuDebut\('Texte modifié")
             .hasMatch(html),
         isTrue);
+    expect(html, contains('revision++;\n    videColonnes();'));
     expect(
         html, contains('function effaceIngestion() {\n    videColonnes();\n'));
   });

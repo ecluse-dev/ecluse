@@ -31,6 +31,11 @@ void main() {
           r"\.addEventListener\('click',.*;")
       .stringMatch(html);
 
+  /// Ligne qui branche « Vérifier ce qui part ».
+  final verification = RegExp(r"document\.getElementById\('send-btn'\)"
+          r"\.addEventListener\('click', \(\) => avecDuree.*;")
+      .stringMatch(html);
+
   Object? joue(String corps) {
     final script = '''
 let maintenant = 0, suivant = 1;
@@ -53,15 +58,14 @@ $corps
   }
 
   for (final (appel, zone, message) in [
-    ('sendToAi', 'attente-envoi', 'Traitement en cours…'),
     ('ouvrirApercu', 'attente-envoi', 'Analyse en cours…'),
     ('envoyerApercu', 'attente-apercu', 'Traitement en cours…'),
   ]) {
     test('$appel : message et compteur au bouton pressé, puis effacés', () {
       expect(ecouteur, isNotNull);
+      expect(verification, isNotNull);
       final vu = joue('''
 document.getElementById('free-text').value = 'Mme Zébulonne Quorvaux';
-document.getElementById('verif-toggle').checked = '$appel' === 'ouvrirApercu';
 let repond;
 const fetch = () => new Promise((ok) => { repond = ok; });
 let apercu = { id: 'a1' };
@@ -70,16 +74,22 @@ const setBusy = () => {}, renderResult = () => {};
 const renderApercu = () => {}, renderApercuRisque = () => {};
 const fermerApercu = () => {}, afficheRefusDepot = () => {};
 const optionDates = () => ({}), optionEtendu = () => ({});
-const selectedLlm = () => null, decisionApercu = () => ({});
-${fonction('onSendClick')}
-${fonction(appel)}
+const selectedLlm = () => null, remplitColonnes = () => {};
+const montreEtape = () => {}, videColonnes = () => {};
+let revision = 0;
+${fonction('demandeVerification')}
+${fonction('ouvrirApercu')}
+${fonction('envoyerApercu')}
+$verification
 $ecouteur
 (async () => {
   const fini = '$appel' === 'envoyerApercu'
-      ? document.getElementById('apercu-envoyer').clic() : onSendClick();
+      ? document.getElementById('apercu-envoyer').clic()
+      : document.getElementById('send-btn').clic();
   const pendant = [texteDe('$zone')];
   avance(75); pendant.push(texteDe('$zone'));
-  repond({ status: 200, json: async () => ({ apercuId: 'a2', entites: [] }) });
+  repond({ status: 200, json: async () =>
+      ({ apercuId: 'a2', entites: [], consigne: { entites: [] } }) });
   await fini;
   console.log(JSON.stringify([...pendant, texteDe('$zone')]));
 })();
@@ -121,7 +131,7 @@ const lance = (zone) => avecDuree(() => new Promise((ok) => fins.push(ok)), zone
     ]) {
       expect(
           html,
-          matches(RegExp('<span class="au-bouton">\\s*'
+          matches(RegExp('<span class="au-bouton"[^>]*>\\s*'
               '<button id="$bouton"[^>]*>[^<]*</button>\\s*'
               '<span id="$zone" class="attente" aria-hidden="true"></span>')));
     }
