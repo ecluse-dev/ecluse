@@ -7804,3 +7804,5 @@ masquée en entier, mot de tête compris : « Vu » est aussi un patronyme. Le p
 lisible s'il est seul, quand le mot de tête est tout en capitales (« VU »), quand le patronyme est aussi un prénom
 ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, et derrière d'autres mots de tête. À l'inverse, un mot que
 ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
+
+**Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
