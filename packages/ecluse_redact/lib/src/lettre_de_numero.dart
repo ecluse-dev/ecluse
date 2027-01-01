@@ -55,7 +55,7 @@ List<DetectedEntity> avecLettreDeNumero(
 }
 
 final RegExp _numeroLettre = RegExp(
-  r'(?<![\p{L}\p{N}])(\d{1,4})[a-df](?=[ \t\u00A0\u202F]*,?[ \t\u00A0\u202F]+'
+  r'(?<![\p{L}\p{N}])(\d{1,4})[a-df](?=(?:[ \t\u00A0\u202F]*,)?[ \t\u00A0\u202F]+'
   r'(?:[Rr]ue|[Aa]venue|[Aa]v\.|[Bb]oulevard|[Bb]d\.?|[Cc]hemin|[Ii]mpasse|'
   r'[Aa]llée|[Pp]lace|[Rr]oute|[Qq]uai|[Cc]ours|[Ll]otissement|[Ss]quare|'
   r'[Pp]assage|[Ff]aubourg|[Hh]ameau|[Rr]ésidence|[Ss]entier|[Rr]uelle)'
