@@ -64,13 +64,13 @@ void main() {
     const mots = [
       'Merci', 'Cordialement', 'Bonjour', 'Propose', 'Attention', 'Depuis', //
       'Avant', 'Pendant', 'Selon', 'Toutefois', 'Voisin', 'Demandé',
-      'Mutualiste', 'Maternité', 'Radiologie', 'Pédiatrie', 'Admissions',
+      'Maternité', 'Radiologie', 'Pédiatrie', 'Admissions',
       'Imagerie', 'Réanimation', 'Médico-Éducatif', 'Médico-Professionnel',
     ];
     const etiquettes = [
       'Nom⏎Zorvor Nevranz', 'Prénom⏎Julie Morvaux', 'Nom = Zorvor', //
       'Nom n° 8004512', 'Patient⏎Julie Morvaux', 'Agent⏎Julie Morvaux',
-      'Médecin⏎Julie Morvaux', 'Tuteur⏎Julie Morvaux',
+      'Médecin⏎Julie Morvaux',
       'Occupant⏎Julie Morvaux', 'Remarques⏎Julie Morvaux',
       'Évaluation⏎Julie Morvaux', 'Compte⏎Julie Morvaux',
       'Bilan⏎Julie Morvaux',

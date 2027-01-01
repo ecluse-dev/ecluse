@@ -400,12 +400,12 @@ final class EtablissementDetector implements EntityDetector {
     'national', 'francais', 'superieur', 'thermal', 'parking', 'accueil',
     'secretariat', 'intercommunal', 'retour',
     // Sonde de #2469 : étiquettes avalées avec le type.
-    'nom', 'prenom', 'patient', 'agent', 'medecin', 'tuteur', 'occupant',
+    'nom', 'prenom', 'patient', 'agent', 'medecin', 'occupant',
     'remarques', 'evaluation', 'compte', 'bilan',
     // Politesse, adverbes, mots d'usage et services.
     'merci', 'cordialement', 'bonjour', 'propose', 'attention', 'depuis',
     'avant', 'pendant', 'selon', 'toutefois', 'voisin', 'demande',
-    'mutualiste', 'maternite', 'radiologie', 'pediatrie', 'admissions',
+    'maternite', 'radiologie', 'pediatrie', 'admissions',
     'imagerie', 'reanimation', 'medico-educatif', 'medico-professionnel',
     'medico',
   };

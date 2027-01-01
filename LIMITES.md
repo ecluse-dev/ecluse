@@ -3612,8 +3612,8 @@ après la valeur.
 
 **« Institut », « FJT », « Centre hospitalier » + un nom (P2-1788).** Lus quand le type est suivi d'un seul mot à
 capitale, hors du vocabulaire courant, des étiquettes et des adjectifs d'institution. **Restent en clair** : un nom de
-plusieurs mots ou précédé d'un article (« FJT Le Clos Joli »), un nom qui est aussi un mot courant, « Pavillon X », et la
-reprise du nom seul plus loin.
+plusieurs mots, suivi de « : », « = », « n° » ou d'un nombre court (« Institut Zelgof : »), ou précédé d'un article (« FJT Le Clos Joli »), un nom qui est aussi un mot courant, « Pavillon X », et la
+reprise du nom seul plus loin. **Masqués à tort** : « Tuteur » et « Mutualiste » derrière ces trois types.
 
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
