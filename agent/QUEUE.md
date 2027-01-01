@@ -1871,7 +1871,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | à faire |
 | P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | à faire |
 | P2-1806 | code | FUITE : Word et LibreOffice, refuser une liste d’encadré à dates de naissance restée aplatie | - | à faire |
-| P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | à faire |
+| P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | PR ouverte |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
