@@ -78,8 +78,8 @@ void main() {
 
   test('ce qu’une « voie sans numéro » couvrait avant le numéro le reste',
       () async {
-    final r = await Ecluse.redact(
-        'M R. Croix 1271a chemin Pasteur, 25000 Besançon');
+    final r =
+        await Ecluse.redact('M R. Croix 1271a chemin Pasteur, 25000 Besançon');
     expect(r.maskedText, isNot(contains('Croix')), reason: r.maskedText);
   });
 
