@@ -1792,7 +1792,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1725 | code | « Bonjour Zelgof, » en tête de texte (mesure P2-1716) | - | fusionnée |
 | P2-1726 | code | « Zelgof née Tulvec », « ép. », « veuve » : masquer le mot qui précède (mesure P2-1715) | - | à faire |
 | P2-1727 | code | Mot à capitale suivi d’un âge ou d’une chambre : « Zelgof, 82 ans », « Zelgof (ch. 12) » (mesure P2-1717) | - | à faire |
-| P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | à faire |
+| P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | PR ouverte |
 | P2-1729 | mesure | Longs textes : quelles fonctions prennent le temps (profil) | - | à faire |
 | P2-1730 | mesure | RPPS et ADELI : variantes d’écriture | - | à faire |
 | P2-1731 | mesure | Heures (masquage étendu) : d’où viennent les faux positifs | - | à faire |

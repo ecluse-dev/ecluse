@@ -404,7 +404,12 @@ final class DateNaissanceDetector implements EntityDetector {
       ...cellulesDeNaissance(text),
       ...cellulesDeNaissanceAEnteteCoupe(text),
     ];
-    for (final c in [...colonnes, ..._suiteApresLignesVides(text, colonnes)]) {
+    for (var c in [...colonnes, ..._suiteApresLignesVides(text, colonnes)]) {
+      // « 04/07/1948 * » : le renvoi ne fait pas partie de la date (P2-1728).
+      final renvoi = _dateAvecRenvoi.firstMatch(text.substring(c.start, c.end));
+      if (renvoi != null) {
+        c = (start: c.start, end: c.start + renvoi.group(1)!.length);
+      }
       final valeur = text.substring(c.start, c.end);
       if (!_celluleDate.hasMatch(valeur)) continue;
       if (_chevauche(deja, c.start, c.end)) continue;
@@ -434,58 +439,179 @@ final class DateNaissanceDetector implements EntityDetector {
   /// La lecture d'un tableau s'arrête à la ligne vide : dans un tableur ou un
   /// `.odt`, la moitié d'une liste restait alors en clair, les noms masqués
   /// laissant croire le texte protégé. La colonne continue tant que la ligne
-  /// porte autant de cellules et, à la même place, une date ou rien. Un second
-  /// tableau qui a son en-tête s'arrête là : son intitulé n'est pas une date.
+  /// porte autant de cellules. Une case sans date (« NC », « 1950 »), une
+  /// ligne de blancs ou un intertitre ne l'arrêtent pas (P2-1728) : dans le
+  /// doute, la suite est masquée. Un second tableau qui a son en-tête, lui,
+  /// l'arrête.
   ///
-  /// Seules les rangées situées après une ligne vide sont rendues. Une ligne
+  /// Seules les rangées situées après une interruption sont rendues. Une ligne
   /// déjà parcourue pour la même colonne n'est pas relue : coût linéaire.
   static List<CelluleNom> _suiteApresLignesVides(
       String text, List<CelluleNom> cellules) {
-    final sortie = <CelluleNom>[];
-    final triees = [...cellules]..sort((a, b) => a.start.compareTo(b.start));
-    // Par colonne (séparateur, rang, largeur) : fin de ce qui est parcouru.
-    final parcouru = <(String, int, int), int>{};
-    for (final c in triees) {
+    // Colonne à suivre : ligne d'ancrage, puis séparateur, rang, largeur.
+    final ancres = <({int debut, int fin, String sep, int rang, int largeur})>[
+      ..._entetesSuivisDUneLigneVide(text),
+    ];
+    for (final c in cellules) {
       final debut = c.start == 0 ? 0 : text.lastIndexOf('\n', c.start - 1) + 1;
-      var fin = text.indexOf('\n', c.end);
+      final fin = text.indexOf('\n', c.end);
       if (fin < 0) continue;
       final sep = _separateurDe(text, c, debut, fin);
       if (sep == null) continue;
-      final rang = sep.allMatches(text.substring(debut, c.start)).length;
-      final largeur = sep.allMatches(text.substring(debut, fin)).length + 1;
+      ancres.add((
+        debut: debut,
+        fin: fin,
+        sep: sep,
+        rang: sep.allMatches(text.substring(debut, c.start)).length,
+        largeur: sep.allMatches(text.substring(debut, fin)).length + 1,
+      ));
+    }
+    ancres.sort((a, b) => a.debut.compareTo(b.debut));
+    final sortie = <CelluleNom>[];
+    // Par colonne (séparateur, rang, largeur) : fin de ce qui est parcouru.
+    final parcouru = <(String, int, int), int>{};
+    for (final a in ancres) {
+      final (:debut, fin: finAncre, :sep, :rang, :largeur) = a;
       final colonne = (sep, rang, largeur);
       if (debut < (parcouru[colonne] ?? 0)) continue;
-      var apresVide = false;
+      // « Besançon, 05/02/2026 » sous un CSV écrit sans blanc après la
+      // virgule est une phrase, pas une rangée.
+      final virguleSerree =
+          sep == ',' && !text.substring(debut, finAncre).contains(', ');
+      var fin = finAncre;
+      var interrompu = false; // au moins une ligne vide ou un intertitre
+      var coupure = false; // la ligne précédente en était une
+      var titres = 0;
       while (fin + 1 < text.length) {
         final ici = fin + 1;
         var suivant = text.indexOf('\n', ici);
         if (suivant < 0) suivant = text.length;
         final ligne = text.substring(ici, suivant);
-        if (ligne.isEmpty || ligne == '\r') {
-          apresVide = true;
+        if (ligne.trim().isEmpty) {
+          interrompu = coupure = true;
+          titres = 0;
           fin = suivant;
           continue;
         }
         final champs = ligne.split(sep);
-        if (champs.length != largeur) break;
-        final champ = champs[rang];
-        final valeur = champ.trim();
-        if (valeur.isNotEmpty) {
-          if (!_celluleDate.hasMatch(valeur)) break;
-          if (apresVide) {
-            var d = ici + champ.indexOf(valeur);
-            for (var k = 0; k < rang; k++) {
-              d += champs[k].length + 1;
-            }
-            sortie.add((start: d, end: d + valeur.length));
+        if (champs.length != largeur) {
+          // Intertitre de groupe (« Étage 2 ») : court, seul sur sa ligne.
+          if (champs.length != 1 ||
+              titres >= 2 ||
+              ligne.trim().length > 40 ||
+              _dateComplete.hasMatch(ligne)) {
+            break;
           }
+          titres++;
+          interrompu = coupure = true;
+          fin = suivant;
+          continue;
         }
+        // Toutes les virgules suivies d'un blanc : un seul blanc égaré dans
+        // une rangée ne l'écarte pas.
+        if (virguleSerree && !_virguleCollee.hasMatch(ligne)) break;
+        final champ = champs[rang];
+        var valeur = champ.trim();
+        if (coupure && _estUnEntete(champs, valeur)) break;
+        final renvoi = _dateAvecRenvoi.firstMatch(valeur);
+        if (renvoi != null) valeur = renvoi.group(1)!;
+        if (interrompu && _celluleDate.hasMatch(valeur)) {
+          var d = ici + champ.indexOf(valeur);
+          for (var k = 0; k < rang; k++) {
+            d += champs[k].length + 1;
+          }
+          sortie.add((start: d, end: d + valeur.length));
+        }
+        coupure = false;
+        titres = 0;
         fin = suivant;
       }
       parcouru[colonne] = fin;
     }
     return sortie;
   }
+
+  /// En-têtes de naissance qu'une ligne vide sépare de leur première rangée
+  /// (P2-1728) : la lecture de tableau n'y voit aucune cellule. Une rangée
+  /// factice lui fait dire quels rangs sont des colonnes de naissance.
+  static Iterable<({int debut, int fin, String sep, int rang, int largeur})>
+      _entetesSuivisDUneLigneVide(String text) sync* {
+    var debut = 0;
+    while (debut < text.length) {
+      final fin = text.indexOf('\n', debut);
+      if (fin < 0) return;
+      var apres = text.indexOf('\n', fin + 1);
+      if (apres < 0) apres = text.length;
+      if (fin - debut <= 400 && text.substring(fin + 1, apres).trim().isEmpty) {
+        final entete = text.substring(debut, fin).replaceAll('\r', '');
+        for (final sep in const [';', '\t', '|', ',']) {
+          if (!entete.contains(sep)) continue;
+          final largeur = sep.allMatches(entete).length + 1;
+          final factice = List.filled(largeur, 'x').join(sep);
+          final lues = cellulesDeNaissance('$entete\n$factice');
+          for (final c in lues) {
+            if (c.start <= entete.length) continue;
+            yield (
+              debut: debut,
+              fin: fin,
+              sep: sep,
+              rang: (c.start - entete.length - 1) ~/ 2,
+              largeur: largeur,
+            );
+          }
+          if (lues.isNotEmpty) break;
+        }
+      }
+      debut = fin + 1;
+    }
+  }
+
+  /// Vrai si la rangée qui suit une ligne vide ou un intertitre ouvre un
+  /// autre tableau. [valeur] est sa case au rang de la naissance.
+  static bool _estUnEntete(List<String> champs, String valeur) {
+    final mots = [
+      for (final c in champs)
+        c.trim().toLowerCase().split(RegExp(r'[\s_]+')).first,
+    ];
+    final intitules = mots.where(_motsDEnTete.contains).length;
+    if (valeur.isEmpty) {
+      // Deux intitulés connus au moins : une rangée dont la date manque ne
+      // doit pas passer pour un en-tête.
+      return intitules >= 2 && !champs.any(_chiffre.hasMatch);
+    }
+    final v = valeur.toLowerCase();
+    if (v.startsWith('date')) return true;
+    return !champs.any(_chiffre.hasMatch) &&
+        _lettre.hasMatch(v) &&
+        !_valeurManquante.hasMatch(v);
+  }
+
+  static final RegExp _virguleCollee = RegExp(r',(?![ \u00A0])');
+  static final RegExp _chiffre = RegExp(r'\d');
+  static final RegExp _lettre = RegExp('[a-zà-ÿ]', caseSensitive: false);
+
+  static const _motsDEnTete = {
+    'nom', 'prénom', 'prenom', 'date', 'référence', 'reference', 'réf', //
+    'ref', 'objet', 'salle', 'chambre', 'lit', 'service', 'type', 'libellé',
+    'libelle', 'montant', 'statut', 'poste', 'code', 'numéro', 'numero', 'n°',
+    'heure', 'lieu', 'désignation', 'quantité', 'total', 'agent', 'patient',
+    'résident', 'facture', 'article', 'activité', 'motif', 'jour',
+    'fournisseur',
+  };
+
+  /// Ce qu'écrit une case de naissance qui n'a pas la date.
+  static final RegExp _valeurManquante = RegExp(
+    r'^\(?(?:nc|n\.c\.|n/c|nd|n\.d\.|n/a|na|x+|inconnue?|néant|illisible|'
+    r'non (?:communiquée?|renseignée?|connue?|précisée?)|'
+    r'à (?:compléter|vérifier|préciser|confirmer)|sans date|ne sait pas)\)?'
+    r'\s*[?*.]*$',
+  );
+
+  /// Date d'une case de naissance suivie d'un renvoi : « * », « (*) », « ? ».
+  static final RegExp _dateAvecRenvoi = RegExp(
+    '^($_formesDeDate)$_b*(?:\\*+|\\(\\*\\)|\\?|\\(\\?\\))\$',
+    caseSensitive: false,
+  );
 
   /// Séparateur de colonnes accolé à la cellule [c] de la ligne
   /// `[debut, fin)`, blancs et guillemets ignorés ; `null` s'il n'y en a pas.

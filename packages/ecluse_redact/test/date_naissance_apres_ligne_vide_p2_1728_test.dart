@@ -1,0 +1,83 @@
+import 'package:ecluse_redact/src/heuristics/date_naissance_detector.dart';
+import 'package:test/test.dart';
+
+/// P2-1728 : après une ligne vide, une case sans date, une ligne de blancs ou
+/// un intertitre ne doit plus arrêter la colonne de naissance. Données
+/// inventées.
+void main() {
+  const detecteur = DateNaissanceDetector();
+  List<String> dates(String t) =>
+      [for (final e in detecteur.detect(t)) e.value];
+
+  const apres = ['23/11/1937', '08/01/1941'];
+
+  for (final sep in const ['\t', ';', '|', ',']) {
+    final nom = sep == '\t' ? 'tabulation' : sep;
+    String r(List<String> c) => '${c.join(sep)}\n';
+    final tete = r(['Nom', 'Prénom', 'Date de naissance', 'Chambre']);
+    final un = r(['Zorvor', 'Julie', '12/03/1950', '101']);
+    final suite = r(['Quelda', 'Hugo', '23/11/1937', '102']) +
+        r(['Minvo', 'Emma', '08/01/1941', '103']);
+
+    group('séparateur $nom', () {
+      for (final v in const [
+        'NC',
+        'inconnue',
+        '?',
+        '1950',
+        '04/07/1948 *',
+      ]) {
+        test('une case « $v » n\'arrête pas la suite', () {
+          final t = '$tete$un\n${r(['Tarvo', 'Paul', v, '104'])}$suite';
+          expect(dates(t), containsAll(['12/03/1950', ...apres]));
+        });
+      }
+
+      test('ligne vide juste sous l\'en-tête', () {
+        expect(
+            dates('$tete\n$un$suite'), containsAll(['12/03/1950', ...apres]));
+      });
+
+      test('ligne de blancs', () {
+        expect(dates('$tete$un   \n$suite'), containsAll(apres));
+      });
+
+      test('intertitre de groupe', () {
+        expect(dates('$tete$un\nÉtage 2\n$suite'), containsAll(apres));
+        expect(
+            dates('$tete$un\nÉtage 2$sep$sep$sep\n$suite'), containsAll(apres));
+      });
+    });
+  }
+
+  const tete = 'Nom;Prénom;Date de naissance;Chambre\n'
+      'Zorvor;Julie;12/03/1950;101\n';
+
+  test('second tableau à en-tête : rien, même case d\'en-tête vide au rang',
+      () {
+    expect(
+        dates('$tete\nRéférence;Objet;Date de visite;Salle\n'
+            'REF-1;Lit;05/02/2026;12\n'),
+        ['12/03/1950']);
+    expect(dates('$tete\nRéférence;Objet;;Salle\nREF-1;Lit;05/02/2026;12\n'),
+        ['12/03/1950']);
+    expect(
+        dates('$tete\nVisites\nRéférence;Objet;Date;Salle\n'
+            'REF-1;Lit;05/02/2026;12\n'),
+        ['12/03/1950']);
+  });
+
+  test('« Besançon, 05/02/2026 » après un CSV à deux colonnes reste lisible',
+      () {
+    const t = 'Nom,Date de naissance\nZorvor,12/03/1950\n\n'
+        'Besançon, 05/02/2026\n';
+    expect(dates(t), ['12/03/1950']);
+  });
+
+  test('coût linéaire : intertitres et cases sans date', () {
+    final t = tete + 'Quelda;Hugo;04/07/1948;1\n\nÉtage 2\nA;B;NC;2\n' * 3000;
+    final sw = Stopwatch()..start();
+    expect(detecteur.detect(t), hasLength(3001));
+    expect(sw.elapsed, lessThan(const Duration(seconds: 5)));
+  });
+}
