@@ -1653,6 +1653,11 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
 - **Un zéro de tête perdu, hors d'une colonne reconnue.** « 612345678 » est masqué sous un en-tête de
   téléphone, huit chiffres à clé juste sous un en-tête FINESS (P2-818). Sous un autre en-tête, ou
   sans en-tête, la valeur peut partir en clair.
+- **Nom seul devant un âge ou une chambre** (P2-1727). « Zelgof, 82 ans », « Zelgof (82 ans) », « Zelgof
+  (ch. 12) » et « Zelgof 82a » sont masqués, sans être repris ni appris. **Masqués à tort** : une chose ou un sigle
+  absent des listes, écrit de la même façon (« Photocopieur (ch. 12) », « HACCP, 8 ans ») : 208 sur 620 témoins écrits
+  après la règle. **Restent en clair** : un patronyme homonyme d'une commune ou d'un mot courant (« Petit »,
+  « Fontaine » : 60 sur 200 noms fréquents), un patronyme précédé d'un déterminant, et un texte tout en capitales.
 - **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
   `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
 - **En-têtes abrégés ou coupés entre guillemets** (P2-1296). « NOM_PAT », « PRE_PAT », « NOMPAT »,
