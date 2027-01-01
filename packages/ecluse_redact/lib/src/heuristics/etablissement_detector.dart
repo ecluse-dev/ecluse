@@ -403,7 +403,8 @@ final class EtablissementDetector implements EntityDetector {
   static const Set<String> _motsApresUnTypeSansNom = {
     'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
     'septembre', 'octobre', 'novembre', 'decembre',
-    'temoin', 'ferme', 'intercommunal', 'retour',
+    'temoin', 'ferme', 'intercommunal', 'retour', 'chambre', 'renove',
+    'renovee',
   };
 
   /// Têtes (formes normalisées) qui situent ou décrivent le lieu sans le

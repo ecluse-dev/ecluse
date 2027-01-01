@@ -63,6 +63,8 @@ void main() {
       ])
         'Centre hospitalier $mot',
       'Pavillon Mars 2026',
+      'Pavillon Chambre Lit',
+      'Liste : Pavillon Chambre Nom Prénom',
     ]) {
       final r = await Ecluse.redact(texte);
       expect(r.maskedText, texte);
