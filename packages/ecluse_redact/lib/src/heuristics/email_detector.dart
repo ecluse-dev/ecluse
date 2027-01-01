@@ -212,13 +212,54 @@ final class EmailDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     if (drapeau(_cleSansAccent) == true) {
-      return _prolonger(text, _lire(text, ascii: true));
+      return _avecDebutDetache(
+          text, _prolonger(text, _lire(text, ascii: true)));
     }
     var lues = _lire(text, ascii: false);
     if (lues.any((e) => aUneLettreAccentuee(e.value))) {
       lues = _reunirLectures(text, lues, _lire(text, ascii: true));
     }
-    return _prolonger(text, lues);
+    return _avecDebutDetache(text, _prolonger(text, lues));
+  }
+
+  /// Un mot, puis un point entouré de blancs, juste avant l'adresse.
+  static final RegExp _debutDetache = RegExp(
+    r'(?<![\p{L}\p{M}0-9._%+@-])(\p{L}[\p{L}\p{M}-]{1,39})'
+    r'[ \u00A0\u202F]+\.[ \u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  /// P2-1758 : « karim . balzuc@example.fr » laissait le prénom en clair.
+  /// L'adresse est étendue au mot qui précède quand sa partie locale n'a pas
+  /// déjà un point, sauf derrière un intitulé ou un mot d'usage qui n'est pas
+  /// un prénom (« Merci . jean@… »).
+  static List<DetectedEntity> _avecDebutDetache(
+          String text, List<DetectedEntity> lues) =>
+      [
+        for (final (i, e) in lues.indexed)
+          _etendue(text, e, i == 0 ? 0 : lues[i - 1].end),
+      ];
+
+  static DetectedEntity _etendue(String text, DetectedEntity e, int plancher) {
+    final arobase = e.value.indexOf('@');
+    if (arobase < 0 || e.value.substring(0, arobase).contains('.')) return e;
+    final borne = e.start > 60 ? e.start - 60 : 0;
+    final avant = text.substring(borne, e.start);
+    final m = _debutDetache.firstMatch(avant);
+    if (m == null || borne + m.start < plancher) return e;
+    final bas = m[1]!.toLowerCase();
+    if (!_estPrenom(bas, false) &&
+        (_estIntitule(bas, false) || estMotNeutre(bas))) {
+      return e;
+    }
+    final debut = borne + m.start;
+    return DetectedEntity(
+      type: EntityType.email,
+      start: debut,
+      end: e.end,
+      value: text.substring(debut, e.end),
+      confidence: e.confidence,
+    );
   }
 
   /// Un « @domaine » collé à la fin d'une adresse (P2-1044) : dans

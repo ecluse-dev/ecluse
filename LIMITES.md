@@ -3577,6 +3577,11 @@ tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Resten
 libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
 sinistre matériel) écrit ainsi est masqué.
 
+**Point entouré de blancs dans une adresse (P2-1758).** « karim . balzuc@example.fr » est masqué en entier : le mot qui
+précède un point entouré de blancs part avec l'adresse quand la partie locale n'a pas déjà un point. **Restent en
+clair** : « karim. balzuc@… » (un seul blanc), un début de plus d'un mot. À l'inverse, un mot ordinaire écrit ainsi
+(« Merci . jean@… ») est masqué.
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de
