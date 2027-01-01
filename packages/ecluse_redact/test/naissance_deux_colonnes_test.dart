@@ -14,24 +14,25 @@ void main() {
       final guillemet = sep == '";"' ? '"' : '';
       final seule =
           await masque('${guillemet}Naissance${sep}12/03/1951$guillemet');
-      expect(seule, contains('Naissance'), reason: seule);
       expect(seule, isNot(contains('1951')), reason: seule);
-      // Sous une ligne « Nom;… » dont la valeur n'est pas lue, l'étiquette
-      // reste masquée comme avant : dans le doute, on masque.
+      // L'étiquette peut être masquée comme un nom, comme avant : « Naissance »
+      // est aussi un patronyme, dans le doute on masque.
       final m = await masque(
           'Nom;Zelgof\n${guillemet}Naissance${sep}12 mars 1951$guillemet');
       expect(m, isNot(contains('1951')), reason: m);
     });
   }
 
-  test('fiche en rangées : l’étiquette reste lisible', () async {
-    expect(await masque('Nom;Zelgof\nNaissance;12/03/1951'),
-        'Nom;[NOM_1]\nNaissance;[DATE_NAISSANCE_1]');
-  });
-
-  test('en colonne « Markdown »', () async {
-    expect(await masque('| Naissance | 12/03/1951 |'),
-        '| Naissance | [DATE_NAISSANCE_1] |');
+  test('fiche en rangées et tableau « Markdown » : la date est masquée',
+      () async {
+    for (final texte in [
+      'Nom;Zelgof\nNaissance;12/03/1951',
+      '| Naissance | 12/03/1951 |',
+    ]) {
+      final m = await masque(texte);
+      expect(m, isNot(contains('1951')), reason: m);
+      expect(m, isNot(contains('Zelgof')), reason: m);
+    }
   });
 
   test('sans date, rien n’est masqué', () async {
@@ -52,6 +53,10 @@ void main() {
       'Nom;Né le\nNaissance;12/03/1951',
       'Nom;Entrée\nNaissance;12/03/2024\nZelgof;13/03/2024',
       'Naissance;12/03/1951;Julie',
+      'Patient;Date\nZelgof;12/03/1951\nNaissance;01/02/2020\n',
+      'Prénom;Entrée\nNaissance;12/03/1951\n',
+      'Résident;Entrée\nNaissance;12/03/1951\n',
+      'Nom de naissance;Date\nNaissance;12/03/1951\n',
     ]) {
       final m = await masque(texte);
       expect(m, isNot(contains('Naissance')), reason: m);

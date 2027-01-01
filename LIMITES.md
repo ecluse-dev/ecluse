@@ -7836,8 +7836,8 @@ ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà 
 **« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
 masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en
 clair** : « Naissance 12/03/1951 » sans séparateur, et une case « Naissance » précédée d'une puce (« - Naissance ; … »).
-**Masqué à tort** : « naissance ; 12/03/2024 » en tête de ligne dans une phrase. Les autres étiquettes d'un formulaire
-à deux colonnes peuvent encore être masquées comme des noms (« Lieu de naissance » sous « Nom;… »).
+**Masqué à tort** : « naissance ; 12/03/2024 » dans une case, même quand la date n'est pas celle d'une personne ; et le mot
+« Naissance » lui-même, lu comme un nom : c'est aussi un patronyme, et le rendre lisible le laissait partir (sonde).
 
 **« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
 espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de
