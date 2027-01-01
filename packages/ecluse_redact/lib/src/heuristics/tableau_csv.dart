@@ -2243,6 +2243,58 @@ List<CelluleNom> _lignes(String text) {
   return lignes;
 }
 
+const _separateursDEntete = [';', '\t', '|', ','];
+
+/// P2-1751 : un en-tête entre guillemets qui passe à la ligne (« "Date de⏎
+/// naissance" ») ne fait qu'une ligne : coupé, ses colonnes étaient perdues et
+/// les dates restaient en clair. Seule la tête d'un bloc est recollée (début du
+/// texte, ou sous une ligne sans le séparateur), sur quatre lignes et 400
+/// caractères au plus : une case de données sur deux lignes reste refusée.
+List<CelluleNom> _enTetesRecolles(String text, List<CelluleNom> lignes) {
+  bool ouverte(int debut, int fin, String sep) =>
+      _cellules(text, debut, fin, sep, seulsLitteraux: true) == null;
+  final sortie = <CelluleNom>[];
+  var i = 0;
+  while (i < lignes.length) {
+    var ligne = lignes[i];
+    var suivante = i + 1;
+    for (var j = i + 1; j < lignes.length && j < i + 4; j++) {
+      final fin = lignes[j].end;
+      if (fin - ligne.start > 400) break;
+      final entier = text.substring(ligne.start, fin);
+      final sep = _separateursDEntete.where(entier.contains).firstOrNull;
+      if (sep == null) continue;
+      if (!ouverte(ligne.start, lignes[i].end, sep) ||
+          (i > 0 &&
+              text
+                  .substring(lignes[i - 1].start, lignes[i - 1].end)
+                  .contains(sep))) {
+        break;
+      }
+      if (ouverte(ligne.start, fin, sep)) continue;
+      // Seulement devant une rangée de même largeur, lue comme une donnée (le
+      // séparateur final d'un export est toléré, P2-1216) : sur une vue aux
+      // lignes recollées, l'en-tête suivi de la première rangée faisait refuser
+      // un tableau cohérent.
+      final nb =
+          _cellules(text, ligne.start, fin, sep, seulsLitteraux: true)?.length;
+      if (nb == null || j + 1 >= lignes.length) break;
+      final dessous = lignes[j + 1];
+      if (_cellulesDeDonnees(text, dessous.start, dessous.end, sep, nb,
+              refuse: (_) => false)?.length !=
+          nb) {
+        break;
+      }
+      ligne = (start: ligne.start, end: fin);
+      suivante = j + 1;
+      break;
+    }
+    sortie.add(ligne);
+    i = suivante;
+  }
+  return sortie;
+}
+
 List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
@@ -2254,7 +2306,45 @@ List<CelluleNom> _cellulesDeColonnes(
   // P2-1749 : en « ; » et « , », poursuivre après des lignes vides.
   bool traverseVides = false,
 }) {
+  List<CelluleNom> lire(List<CelluleNom> lignes) => _cellulesSurLignes(
+        text,
+        lignes,
+        estColonne,
+        filtrerNoms: filtrerNoms,
+        refuseLargeur: refuseLargeur,
+        refuseEntete: refuseEntete,
+        traverseVides: traverseVides,
+      );
   final lignes = _lignes(text);
+  final lues = lire(lignes);
+  // P2-1751 : la lecture à en-tête recollé **s'ajoute** à la lecture des lignes
+  // telles qu'elles sont, sans la remplacer. Un formulaire « Rubrique;"Valeur⏎
+  // saisie" » ou un titre cité au-dessus d'un tableau gardent ainsi tout ce qui
+  // y était masqué.
+  if (!text.contains('"')) return lues;
+  final recollees = _enTetesRecolles(text, lignes);
+  if (recollees.length == lignes.length) return lues;
+  final deja = lues.toSet();
+  try {
+    return [...lues, ...lire(recollees).where((c) => !deja.contains(c))];
+  } on TableauAmbiguException {
+    // Des appelants rattrapent ce refus et rendent une liste vide : il ferait
+    // repartir en clair ce que la lecture ordinaire a trouvé. Sans rien de
+    // lu, le refus passe (règle 4).
+    if (lues.isEmpty) rethrow;
+    return lues;
+  }
+}
+
+List<CelluleNom> _cellulesSurLignes(
+  String text,
+  List<CelluleNom> lignes,
+  bool Function(String) estColonne, {
+  required bool filtrerNoms,
+  required bool refuseLargeur,
+  required bool Function(String ligne, String sep)? refuseEntete,
+  required bool traverseVides,
+}) {
   if (drapeau(_cleSansRefusDeLaFacade) == true) refuseLargeur = false;
 
   final sortie = <CelluleNom>[];
