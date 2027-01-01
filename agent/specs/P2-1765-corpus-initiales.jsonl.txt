@@ -1,0 +1,40 @@
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Vautref}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Quorlinec}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Quorlirc}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Zelgalin}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Drunelin}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Talgalin}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Drumorc}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Briliux}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Quorvalin}} : rendez-vous jeudi."}
+{"forme": "tete_de_ligne", "texte": "Suivi éducatif\nJ. {{Druduux}} : rendez-vous jeudi."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Morgazat}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Talnedon}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Vautrerc}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Quorvadon}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Fallif}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Talgalin}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Drumoux}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Drunezat}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Zelnenec}} : ordonnance à renouveler."}
+{"forme": "deux_initiales", "texte": "A.-C. {{Vaumolin}} : ordonnance à renouveler."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Brinenec}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Kerlilin}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Zellif}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Talvaux}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Quorgazat}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Druvadon}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Guenef}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Taltreval}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Brinerc}}."}
+{"forme": "fin_de_phrase", "texte": "Colère répétée envers Z. {{Drumonec}}."}
+{"forme": "temoin", "texte": "A. Bilan : à faire."}
+{"forme": "temoin", "texte": "B. Prévoir : transport."}
+{"forme": "temoin", "texte": "C. Surveillance : nuit calme."}
+{"forme": "temoin", "texte": "E. Coli : résultat positif."}
+{"forme": "temoin", "texte": "S. Aureus : isolement."}
+{"forme": "temoin", "texte": "Annexe B. Planning : à jour."}
+{"forme": "temoin", "texte": "Salle B. Réunion : 14h."}
+{"forme": "temoin", "texte": "Hépatite B. Rappel : fait."}
+{"forme": "temoin", "texte": "D. Conclusion : maintien."}
+{"forme": "temoin", "texte": "I. Introduction : contexte."}

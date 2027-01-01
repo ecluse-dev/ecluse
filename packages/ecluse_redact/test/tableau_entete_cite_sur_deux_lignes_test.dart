@@ -61,4 +61,62 @@ void main() {
     final r = await Ecluse.redact(texte);
     expect(r.maskedText, texte);
   });
+
+  // Sonde de #2428 : le recollage ne doit rien rendre à découvert.
+  group('rien de ce qui était masqué ne part en clair', () {
+    for (final sep in [';', ',', '\t', '|']) {
+      test('formulaire à deux colonnes, séparateur ${sep.codeUnits}', () async {
+        for (final texte in [
+          'Rubrique$sep"Valeur\nsaisie"\nNom${sep}Morvaux',
+          'Libellé$sep"Valeur\n(à compléter)"\nNom${sep}MORVAUX',
+          'Rubrique$sep"Valeur\r\nsaisie"\r\nNom${sep}Morvaux\r\nChambre${sep}12',
+          'Rubrique$sep"Valeur\nsaisie"\nService${sep}gériatrie\n'
+              'Nom${sep}Morvaux',
+        ]) {
+          final r = await Ecluse.redact(texte);
+          expect(r.maskedText.toLowerCase(), isNot(contains('morvaux')));
+          expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+        }
+      });
+    }
+
+    test('titre cité sur deux lignes au-dessus du tableau', () async {
+      const texte = '"Liste des résidents\ndu foyer"\n'
+          'Nom;Prénom;Date de naissance;Matricule\n'
+          'Peldul;Julie;12/03/1950;A4587';
+      final r = await Ecluse.redact(texte);
+      for (final v in ['Peldul', 'Julie', '12/03/1950', 'A4587']) {
+        expect(r.maskedText, isNot(contains(v)));
+      }
+    });
+
+    for (final (nom, rangees) in [
+      (
+        'adresse citée',
+        'Nom,Prénom,Date de naissance,Adresse\n'
+            'Martin,Julie,12/03/1950,"12, rue des Lilas"\n'
+            'Durand,Paul,02/05/1961,B1290'
+      ),
+      (
+        'pouces',
+        'Nom;Prénom;Date de naissance;Écran\nMartin;Julie;12/03/1950;24"\n'
+            'Durand;Paul;02/05/1961;22'
+      ),
+    ]) {
+      test('guillemet orphelin dans le titre, $nom', () async {
+        final r = await Ecluse.redact('"Suivi\n$rangees');
+        for (final v in ['Durand', '12/03/1950', '02/05/1961']) {
+          expect(r.maskedText, isNot(contains(v)));
+        }
+      });
+    }
+  });
+
+  test('séparateur final sur les rangées', () async {
+    const texte = 'Nom;"Date de\nnaissance";Matricule\n'
+        'Morvaux;04/05/1971;482133;';
+    final r = await Ecluse.redact(texte);
+    expect(r.maskedText, isNot(contains('04/05/1971')));
+    expect(r.maskedText, isNot(contains('482133')));
+  });
 }

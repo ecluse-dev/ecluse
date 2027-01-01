@@ -1200,6 +1200,19 @@ final _colonnesDIdentifiants = <String>{
     'matricule$p',
     'identifiant$p',
   ],
+  // P2-1754 : les colonnes d'un export de logiciel de soin. « N° », « no »,
+  // « num » ou « numéro », avec ou sans « de » : liste fermée.
+  'ipp', 'iep',
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    '${n}ipp',
+    '${n}iep',
+    for (final d in const ['', 'd', 'de']) ...[
+      '$n${d}allocataire',
+      '$n${d}contrat',
+      '$n${d}salarie',
+      '$n${d}salariee',
+    ],
+  ],
 };
 
 /// Colonnes dont la valeur est un identifiant même sans chiffre.
@@ -2065,6 +2078,17 @@ bool _prouveUnFormulaire(String libelle, String valeur) {
       _uneDate.hasMatch(valeur);
 }
 
+/// Preuves propres aux blocs « libellé : valeur » (P2-1415) : « Tél. : »,
+/// « Portable : » et « Mail : » peuvent être des patronymes dans un tableau,
+/// mais suivis d'un deux-points et d'un numéro ou d'une adresse, ce sont des
+/// lignes de saisie. Sans elles, « Référent : Quorvaux » restait en clair.
+bool _prouveUnBlocADeuxPoints(String libelle, String valeur) {
+  if (libelle == 'tel' || libelle == 'portable') {
+    return _unTelephone.hasMatch(valeur);
+  }
+  return libelle == 'mail' && _unCourriel.hasMatch(valeur);
+}
+
 final _unCodePostal = RegExp(r'^[0-9]{5}$');
 final _unCourriel = RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$');
 final _unTelephone = RegExp(
@@ -2187,7 +2211,8 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
         _estLibelleDePersonne(libelle) ||
         libelle == 'nometprenom' ||
         libelle == 'prenometnom' ||
-        _prouveUnFormulaire(libelle, valeur);
+        _prouveUnFormulaire(libelle, valeur) ||
+        _prouveUnBlocADeuxPoints(libelle, valeur);
     if (role && !_reponsesDAttente.contains(_normalise(valeur))) {
       // `.*` va jusqu'au bout de la ligne : la valeur la termine.
       roles.add((start: l.end - m[2]!.length, end: l.end));
@@ -2213,7 +2238,7 @@ List<CelluleNom> _lignes(String text) {
     lignes.add((start: debut, end: e));
     debut = fin + 1;
   }
-  return text.contains('"') ? _enTetesRecolles(text, lignes) : lignes;
+  return lignes;
 }
 
 const _separateursDEntete = [';', '\t', '|', ','];
@@ -2245,14 +2270,17 @@ List<CelluleNom> _enTetesRecolles(String text, List<CelluleNom> lignes) {
         break;
       }
       if (ouverte(ligne.start, fin, sep)) continue;
-      // Seulement devant une rangée de même largeur : sur une vue aux lignes
-      // recollées, l'en-tête suivi de la première rangée faisait refuser un
-      // tableau cohérent.
-      int largeur(int debut, int fin) =>
-          _cellules(text, debut, fin, sep, seulsLitteraux: true)?.length ?? 0;
-      if (j + 1 >= lignes.length ||
-          largeur(lignes[j + 1].start, lignes[j + 1].end) !=
-              largeur(ligne.start, fin)) {
+      // Seulement devant une rangée de même largeur, lue comme une donnée (le
+      // séparateur final d'un export est toléré, P2-1216) : sur une vue aux
+      // lignes recollées, l'en-tête suivi de la première rangée faisait refuser
+      // un tableau cohérent.
+      final nb =
+          _cellules(text, ligne.start, fin, sep, seulsLitteraux: true)?.length;
+      if (nb == null || j + 1 >= lignes.length) break;
+      final dessous = lignes[j + 1];
+      if (_cellulesDeDonnees(text, dessous.start, dessous.end, sep, nb,
+              refuse: (_) => false)?.length !=
+          nb) {
         break;
       }
       ligne = (start: ligne.start, end: fin);
@@ -2274,7 +2302,35 @@ List<CelluleNom> _cellulesDeColonnes(
   bool refuseLargeur = true,
   bool Function(String ligne, String sep)? refuseEntete,
 }) {
+  List<CelluleNom> lire(List<CelluleNom> lignes) => _cellulesSurLignes(
+        text,
+        lignes,
+        estColonne,
+        filtrerNoms: filtrerNoms,
+        refuseLargeur: refuseLargeur,
+        refuseEntete: refuseEntete,
+      );
   final lignes = _lignes(text);
+  final lues = lire(lignes);
+  // P2-1751 : la lecture à en-tête recollé **s'ajoute** à la lecture des lignes
+  // telles qu'elles sont, sans la remplacer. Un formulaire « Rubrique;"Valeur⏎
+  // saisie" » ou un titre cité au-dessus d'un tableau gardent ainsi tout ce qui
+  // y était masqué.
+  if (!text.contains('"')) return lues;
+  final recollees = _enTetesRecolles(text, lignes);
+  if (recollees.length == lignes.length) return lues;
+  final deja = lues.toSet();
+  return [...lues, ...lire(recollees).where((c) => !deja.contains(c))];
+}
+
+List<CelluleNom> _cellulesSurLignes(
+  String text,
+  List<CelluleNom> lignes,
+  bool Function(String) estColonne, {
+  required bool filtrerNoms,
+  required bool refuseLargeur,
+  required bool Function(String ligne, String sep)? refuseEntete,
+}) {
   if (drapeau(_cleSansRefusDeLaFacade) == true) refuseLargeur = false;
 
   final sortie = <CelluleNom>[];

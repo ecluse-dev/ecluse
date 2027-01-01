@@ -3920,3 +3920,34 @@ restent révisables par le mainteneur.
     1. **P2-1723** (#2396), fuite du serveur de démo par requête directe : corrigée. **P2-1724** (#2399) : reprises de la page. Sondes « rien de bloquant » sur la version exacte des deux.
     2. **Mesures de l’agent E**, prises sur ses branches, le plafond l’ayant empêché d’ouvrir ses PR : dates de naissance (P2-1742), identifiants de dossier (P2-1743), adresses (P2-1744), téléphones et courriels (P2-1745). Cinq fiches, P2-1754 à P2-1758 ; les colonnes « IPP » et « IEP » d’abord.
     3. **Abandonnées**, trop de mots ordinaires masqués : P2-1727 (#2397, jusqu’à 71 % d’une famille de témoins) et P2-1722 (#2390, 72 % des communes).
+
+402. **1er janvier, 5 h 39 (décision du pilote, révisable par le mainteneur).** Cinq règles de bibliothèque, sondes « à arbitrer » ou « rien de bloquant » sur leur version exacte.
+    1. **P2-1712** (#2413) : « Julie a mal dormi », « Karim refuse » ; coût : « Nancy dort. ». **P2-1726** (#2409) : « Zelgof née Tulvec » ; coût : « Centenaire née Tulvec ». **P2-1734** (#2412) : « Appeler AS Zelgof avant midi ». **P2-1415** (#2418), fuite : « Référent : Zelgof » au-dessus de « Tél. : », « Portable : » ou « Mail : » ; coût : « Contact : Pédiatrie », le même que « Téléphone : » avait déjà. **P2-1666** (#2386) : « DDN » et « RPPS » en tête de ligne ne sont plus masqués comme des noms.
+    2. **Un conflit** entre P2-1725 et P2-1726, deux ajouts au même endroit : les deux gardés tels quels.
+    3. **Mesures sur les cinq ensemble** : suite entière de `ecluse_redact` verte (15 248 tests, 2 ignorés) ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : seules les étiquettes « DDN » et « RPPS » redeviennent lisibles, aucun nom, 0 restauration fausse ; témoin 0 / 480 ; indicateur : 16 mots masqués à tort sur 6 570, inchangé, et 18 mots de noms en clair sur 467, contre 19 ; garde de couverture, 33 documents moins masqués sur 501 470, lus un par un : seules les trois lettres « DDN » y redeviennent lisibles.
+    4. **Mesures** : P2-1730 (RPPS et ADELI, rien d’urgent), P2-1731 (heures : déjà traité en P2-1631, aucune fiche tant que l’option reste éteinte). **P2-1690** : nouveau déroulé de dix minutes ; ce qu’il retire est repris en P2-1760.
+    5. **Renvoyées** : P2-1732 (#2410), « A : Douche » d’une transmission masqué ; P2-1417 (#2419), sonde bloquante ; P2-1708 (#2395), peut-être sans objet depuis P2-1692.
+
+403. **1er janvier, 6 h 46 (décision du pilote, révisable par le mainteneur).** Deux mesures de la démo, sept fiches. Sans code.
+    1. **P2-1741** : 55 paires de gestes simultanés sur la page, aucune différence entre ce qui est montré et ce que l’IA reçoit ; trois défauts d’affichage (fiche P2-1761). **P2-1700** : onze textes de la page sur 129 gardent un mot de métier ou une faute (fiche P2-1762).
+    2. **Files** des agents B et D complétées : P2-1763 à P2-1767.
+
+404. **1er janvier, 8 h 43 (décision du pilote, révisable par le mainteneur).** Deux fuites de tableaux et de PDF, et une étiquette rendue lisible (P2-1754, P2-1641, P2-1693). Sondes sans défaut bloquant sur leur version exacte.
+    1. **P2-1754** (#2426) : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » masquées. Coût accepté : un tableau de médicaments sous « IPP » (fiche P2-1768). **P2-1641** (#2417) : une ligne courte sous un tableau de PDF ne fait plus partir la date de la dernière rangée. **#2428 et #2432 écartées** : sonde bloquante sur chacune (un titre entre guillemets sur deux lignes ; des étiquettes dans un encadré), et #2428 faisait échouer trois tests existants ; leurs fuites restent ouvertes (P2-1751, P2-1750).
+    2. **P2-1693** (#2364) : « Salle » et « Fournisseur » lisibles dans un en-tête de matériel.
+    3. **Mesures sur l’ensemble** : suite de `ecluse_redact` : 15 294 tests verts ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : seuls « Salle » et « Fournisseur », dans un tel en-tête, redeviennent lisibles, aucun nom ; 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; garde de couverture : 501 470 documents identiques, 0 moins masqué.
+    4. **P2-1698 abandonnée** (mainteneur, 7 h) : « M⇥RAS » reste masqué, RAS peut être un nom. **#2409 fermée** : son code était déjà sur `main`.
+    5. **Documents** : P2-1760, limites et questions d’une référente RGPD pour la démonstration ; P2-1534, mesure du verbe masqué avec le nom ; P2-1687 (spec : patronyme derrière un mot d’unité), P2-1747 (reprise d’un nom présenté une fois), P2-1729 (profil des longs textes).
+    6. **P2-1753 abandonnée** (#2429 fermée) : dans un tableau sans en-tête, « date⇥quantité » ne se distingue pas de « naissance⇥chambre » ; la date reste masquée.
+    7. **Question ouverte au mainteneur** : accepter qu’un nom d’unité soit masqué (règle R5 de `P2-1687.md`).
+
+405. **1er janvier, 9 h 35 (décision du pilote, révisable par le mainteneur).** Deux fuites fermées (P2-1728, P2-1755). Sondes « à arbitrer », sans régression, sur leur version exacte.
+    1. **P2-1728** (#2416) : après une ligne vide, une case « NC », « inconnue » ou « 1950 », un intertitre court ou une ligne vide sous l’en-tête n’arrêtent plus la colonne de naissance. Coût accepté : les dates d’un second tableau de même largeur, sans en-tête, sous un titre court (« Visites »). Le reste : fiche P2-1772.
+    2. **P2-1755** (#2433) : « IPP 482 133 771 » masqué en entier. Coût accepté : un montant collé au libellé (« IPP : 100 000 euros »). Le reste : fiche P2-1771.
+    3. **Mesures sur l’ensemble** : suite de `ecluse_redact` : 15 346 tests verts ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : 0 mot démasqué, 2 504 textes plus masqués, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; garde de couverture : 501 470 documents identiques, 0 moins masqué.
+
+406. **1er janvier, 10 h 04 (décision du pilote, révisable par le mainteneur).** Sans code : files rechargées et PR sans issue fermées, parce que le plafond de PR et des files vides arrêtaient quatre agents sur six.
+    1. **Mesure** : P2-1765, causes des 27 mots de noms en clair du septième corpus (#2447).
+    2. **Abandonnées** : P2-1667 (#2346, reprise P2-1778), P2-1685 (#2389, reprise P2-1788) et P2-1686 qui en dépendait, P2-1708 (#2395, à remesurer, P2-1783), P2-1732 (#2410, reprise P2-1775), P2-1733 (#2411 : mots ordinaires appris en trop), P2-1417 (#2419 : 31 noms redevenus lisibles). Les fuites visées restent ouvertes.
+    3. **Vingt fiches**, P2-1773 à P2-1792.
+    4. **Règle pour les agents** : une PR arrêtée par une sonde se corrige avant toute tâche neuve.
