@@ -344,6 +344,14 @@ final class NomMinusculesDetector implements EntityDetector {
 
   static bool _outil(String mot) => _motsOutils.contains(mot);
 
+  /// P2-1767 : « bonjour madame est-ce que… » : ce qui suit la civilité est la
+  /// question, pas le nom. Seule cette suite exacte, derrière « madame » ou
+  /// « monsieur » : les autres tournures restent masquées, « Comment » ou « Qu »
+  /// pouvant être un nom (sonde de la PR).
+  static final RegExp _estCeQue = RegExp(
+    r"est-ce[ \t\u00A0\u202F]+(?:que(?![\wÀ-ÿ-])|qu['’])",
+  );
+
   /// Particules d'un nom (« de la fontaine »), sous-ensemble des mots outils.
   static const Set<String> _particules = {'de', 'du', 'des', 'la', 'le'};
 
@@ -1911,6 +1919,8 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!colleAChiffre && _civilites.contains(mot)) {
         if (contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
             !_outil(mots[i + 1].group(0)!) &&
+            !((mot == 'madame' || mot == 'monsieur') &&
+                _estCeQue.matchAsPrefix(original, mots[i + 1].start) != null) &&
             titreAdmis(i)) {
           direct = finDuNom(i + 1);
           // P2-1335 : seul le mot lui-même est laissé ; « pr » et le mot en
@@ -2199,6 +2209,36 @@ final class NomMinusculesDetector implements EntityDetector {
         continue;
       }
       ajoute(j, j, 0.7, civilite: true);
+    }
+
+    // P2-1766 : « Mme zelgof julie » dans un texte à capitales. La lecture
+    // derrière la civilité s'arrête au patronyme, et la règle du mot seul ne
+    // vaut pas en casse ordinaire : le prénom restait en clair. Confiance 0.5 :
+    // il n'établit aucun patronyme.
+    for (var i = 0; i + 2 < mots.length; i++) {
+      final civilite = mots[i].group(0)!;
+      if (!(_civilites.contains(civilite) || civilite == 'mr') ||
+          civilite == 'me' ||
+          civilite == 'prof' ||
+          !contigu(i, i + 1, pointAdmis: _abregees.contains(civilite)) ||
+          !contigu(i + 1, i + 2) ||
+          (civilite == 'm' && _chiffreAvant(text, mots[i].start))) {
+        continue;
+      }
+      final nom = mots[i + 1].group(0)!;
+      final prenom = mots[i + 2].group(0)!;
+      if (_outil(nom) ||
+          _prenom(nom) ||
+          estVerbeConjugue(nom) ||
+          !_prenom(prenom) ||
+          _fauxAmis.contains(_plie(prenom)) ||
+          estMotCourant(_plie(prenom)) ||
+          original.substring(mots[i + 2].start, mots[i + 2].end) != prenom ||
+          trouves.any(
+              (e) => e.start < mots[i + 2].end && e.end > mots[i + 2].start)) {
+        continue;
+      }
+      ajoute(i + 2, i + 2, 0.5, civilite: true);
     }
 
     // P2-1166 : « mme du x », « mme de la x », et le second nom de « mme de
