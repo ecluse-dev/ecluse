@@ -73,15 +73,26 @@ void main() {
     List<Object>? refusees,
     List<Map<String, Object>> ajouts = const [],
     List<Map<String, Object>> ajoutsConsigne = const [],
-  }) =>
-      post('api/process', {
+  }) async {
+    var id = a['apercuId'];
+    // Un mot en plus refait la vérification (P2-1718).
+    if (ajouts.isNotEmpty || ajoutsConsigne.isNotEmpty) {
+      final v = await post('api/apercu', {
         'text': texte,
         'instruction': consigne,
-        'apercuId': a['apercuId'],
-        if (refusees != null) 'refusees': refusees,
         'ajouts': ajouts,
         'ajoutsConsigne': ajoutsConsigne,
       });
+      if (v['error'] != null) return v;
+      id = v['apercuId'];
+    }
+    return post('api/process', {
+      'text': texte,
+      'instruction': consigne,
+      'apercuId': id,
+      if (refusees != null) 'refusees': refusees,
+    });
+  }
 
   for (final type in ['adresse', 'nom', 'etablissement']) {
     test('un ajout « $type » plus large qu\'un nom ne le remplace pas',
