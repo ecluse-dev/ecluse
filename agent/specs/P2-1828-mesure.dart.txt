@@ -1,0 +1,328 @@
+// Mesure P2-1828 : la liste des personnes du service et un nom à une lettre
+// près (doublée, oubliée, échangée, voisine sur le clavier). Gain et coût par
+// règle et par longueur de nom. Aucune règle n'est codée dans la bibliothèque :
+// la comparaison vit dans ce script.
+//
+// Gain : les noms de P2-1781 sont déformés, passés par `Ecluse.redact` avec un
+// `Dossier` neuf et la liste (c) de P2-1809 ; parmi les mots de noms restés en
+// clair, combien chaque règle rapprocherait d'une entrée.
+// Coût : les mots ordinaires (hors noms) à une lettre d'une entrée, sans être
+// une entrée. La règle n'est pas rejouée dans Écluse : un mot déjà masqué par
+// ailleurs est compté aussi (majorant).
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1828-mesure.dart.txt /tmp/p2-1828.dart
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   python3 bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42 --out /tmp/temoin.jsonl
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1828.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt agent/specs/P2-1809-homonymes.jsonl.txt \
+//     /tmp/travail.jsonl /tmp/temoin.jsonl
+// Graines des listes tirées au sort : 1 à 20, imprimées dans la spec.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+// ignore: implementation_imports
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+
+final _mot = RegExp(r'\p{L}+', unicode: true);
+
+const _liste = [
+  'Vorlinet', 'Kerbazou', 'Trimoullac', 'Hachemin', 'Drevannot', //
+  'Quillerot', 'Mazaudier', 'Feltrin', 'Aubrelle', 'Santerel', 'Valmire', //
+  'Rocheteux', 'Lanvry', 'Bastéo Orfeuil',
+  'Pluvigneau', 'Askelin', 'Saulmier', 'Bastelin', 'Coudrac', 'Bérion', //
+  'Gwenaric Brissonnet', 'Perrine Valdoux', 'Sabrélie', 'Ferdian', //
+  'Jolvane', 'Tiphène', 'Maëlric', 'Nolwer', 'Fanouk', 'Orlane', 'Ysaline', //
+  'Maïwenne', 'Ilario', 'Corvin', 'Zabelle', 'Odalys',
+  'Pimou', 'Vivou', 'Titouche', 'Bouli', 'Lulu', 'Féfé', 'Nanoul', //
+  'Rilou', 'Zélou', 'Gwen', 'Koko', 'Maë', 'Tiph', 'Zaza', 'Minouche',
+];
+
+const _accents = {
+  'à': 'a', 'â': 'a', 'ä': 'a', 'ç': 'c', 'é': 'e', 'è': 'e', 'ê': 'e', //
+  'ë': 'e', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'û': 'u', //
+  'ü': 'u', 'ÿ': 'y',
+};
+String _cle(String m) =>
+    m.toLowerCase().split('').map((c) => _accents[c] ?? c).join();
+
+// Voisines sur un clavier AZERTY : même rangée à une touche, rangée du dessus
+// ou du dessous aux deux touches qui la touchent.
+const _rangees = ['azertyuiop', 'qsdfghjklm', 'wxcvbn'];
+final Map<String, Set<String>> _voisines = () {
+  final v = <String, Set<String>>{};
+  void lie(String a, String b) {
+    v.putIfAbsent(a, () => {}).add(b);
+    v.putIfAbsent(b, () => {}).add(a);
+  }
+
+  for (var r = 0; r < _rangees.length; r++) {
+    for (var i = 0; i < _rangees[r].length; i++) {
+      if (i + 1 < _rangees[r].length) lie(_rangees[r][i], _rangees[r][i + 1]);
+      if (r + 1 < _rangees.length) {
+        for (final j in [i - 1, i]) {
+          if (j >= 0 && j < _rangees[r + 1].length) {
+            lie(_rangees[r][i], _rangees[r + 1][j]);
+          }
+        }
+      }
+    }
+  }
+  return v;
+}();
+
+String _sans(String s, int i) => s.substring(0, i) + s.substring(i + 1);
+
+// Chaque règle : le mot écrit [m] s'explique-t-il par une faute sur [n] ?
+final Map<String, bool Function(String m, String n)> _regles = {
+  'doublée': (m, n) {
+    if (m.length != n.length + 1) return false;
+    for (var i = 0; i + 1 < m.length; i++) {
+      if (m[i] == m[i + 1] && _sans(m, i) == n) return true;
+    }
+    return false;
+  },
+  'oubliée': (m, n) {
+    if (m.length != n.length - 1) return false;
+    for (var i = 0; i < n.length; i++) {
+      if (_sans(n, i) == m) return true;
+    }
+    return false;
+  },
+  'échangée': (m, n) {
+    if (m.length != n.length || m == n) return false;
+    var i = 0;
+    while (m[i] == n[i]) {
+      i++;
+    }
+    return i + 1 < m.length &&
+        m[i] == n[i + 1] &&
+        m[i + 1] == n[i] &&
+        m.substring(i + 2) == n.substring(i + 2);
+  },
+  'voisine': (m, n) {
+    if (m.length != n.length) return false;
+    var i = -1;
+    for (var k = 0; k < m.length; k++) {
+      if (m[k] == n[k]) continue;
+      if (i >= 0) return false;
+      i = k;
+    }
+    return i >= 0 && (_voisines[n[i]]?.contains(m[i]) ?? false);
+  },
+};
+
+// Les quatre fautes forgées, au milieu du nom (noms d'au moins 4 lettres).
+final Map<String, String Function(String)> _fautes = {
+  'doublée': (n) {
+    final i = n.length ~/ 2;
+    return n.substring(0, i) + n[i] + n.substring(i);
+  },
+  'oubliée': (n) => _sans(n, n.length ~/ 2),
+  'échangée': (n) {
+    final i = n.length ~/ 2;
+    return n.substring(0, i - 1) + n[i] + n[i - 1] + n.substring(i + 1);
+  },
+  'voisine': (n) {
+    final i = n.length ~/ 2;
+    final v = _voisines[_cle(n[i])];
+    if (v == null) return n;
+    return n.substring(0, i) + (v.toList()..sort()).first + n.substring(i + 1);
+  },
+};
+
+/// Les entrées d'une liste, mot à mot, repliées.
+Set<String> _mots(List<String> liste) =>
+    {for (final e in liste) ...e.split(' ').map(_cle)};
+
+bool _rapproche(String mot, Set<String> noms, Iterable<String> regles, int min,
+    {required bool capitale, required bool garde}) {
+  if (capitale && mot[0] == mot[0].toLowerCase()) return false;
+  final c = _cle(mot);
+  if (noms.contains(c)) return false;
+  if (garde && vocabulaireCourant.contains(c)) return false;
+  return noms.any(
+      (n) => n.length >= min && regles.any((r) => _regles[r]!(c, n)));
+}
+
+/// Texte et empans de noms, depuis `{{…}}`, le champ `personnes` étant ignoré.
+(String, List<(int, int)>) _lit(String brut, [String Function(String)? f]) {
+  final t = StringBuffer();
+  final noms = <(int, int)>[];
+  var p = 0;
+  for (final m in RegExp(r'\{\{(.*?)\}\}').allMatches(brut)) {
+    t.write(brut.substring(p, m.start));
+    final nom = f == null
+        ? m[1]!
+        : m[1]!.replaceAllMapped(_mot, (x) => x[0]!.length < 4 ? x[0]! : f(x[0]!));
+    noms.add((t.length, t.length + nom.length));
+    t.write(nom);
+    p = m.end;
+  }
+  t.write(brut.substring(p));
+  return (t.toString(), noms);
+}
+
+List<Map<String, dynamic>> _jsonl(String f) => [
+      for (final l in File(f).readAsLinesSync())
+        jsonDecode(l) as Map<String, dynamic>
+    ];
+
+/// Les mots ordinaires d'un corpus : tout mot hors des empans de noms.
+List<String> _ordinaires(List<Map<String, dynamic>> docs) {
+  final mots = <String>[];
+  for (final d in docs) {
+    var brut = (d['texte'] ?? d['text']) as String;
+    brut = brut.replaceAll(RegExp(r'\{\{.*?\}\}'), ' ');
+    // Le corpus de travail donne ses noms en empans, pas entre accolades.
+    final empans = (d['personnes'] as List?) ?? const [];
+    mots.addAll([
+      for (final m in _mot.allMatches(brut))
+        if (!empans.any((s) =>
+            m.start < ((s as List)[1] as int) && m.end > (s[0] as int)))
+          m[0]!
+    ]);
+  }
+  return mots;
+}
+
+Future<void> main(List<String> args) async {
+  final corpus = [for (final d in _jsonl(args[0])) d['texte'] as String];
+  final noms = _mots(_liste);
+  final toutes = _regles.keys.toList();
+
+  print('## Gain (P2-1781, liste de ${_liste.length} entrées)\n');
+  print('| Faute forgée | Mots de noms en clair | '
+      '${toutes.map((r) => '$r ≥5 / ≥6').join(' | ')} | les quatre ≥5 / ≥6 |');
+  print('|---|---:|${'---:|' * 5}');
+  for (final f in _fautes.entries) {
+    final clairs = <String>[];
+    var total = 0;
+    for (final brut in corpus) {
+      final (texte, empans) = _lit(brut, f.value);
+      final d = Dossier(patronymesConnus: PatronymesConnus(_liste));
+      final r = await Ecluse.redact(texte, dossier: d);
+      d.fermer();
+      for (final m in _mot.allMatches(texte)) {
+        if (!empans.any((s) => m.start < s.$2 && m.end > s.$1)) continue;
+        total++;
+        var couvert = 0;
+        for (final e in r.entities) {
+          couvert += max(0, min(m.end, e.end) - max(m.start, e.start));
+        }
+        if (couvert < m.end - m.start) clairs.add(m[0]!);
+      }
+    }
+    String compte(Iterable<String> regles) => [
+          for (final min in [5, 6])
+            clairs
+                .where((m) => _rapproche(m, noms, regles, min,
+                    capitale: false, garde: false))
+                .length
+        ].join(' / ');
+    print('| ${f.key} | ${clairs.length} / $total | '
+        '${toutes.map((r) => compte([r])).join(' | ')} | ${compte(toutes)} |');
+  }
+
+  final jeux = <String, List<String>>{
+    'P2-1781': _ordinaires(_jsonl(args[0])),
+    'homonymes': _ordinaires(_jsonl(args[1])),
+    'travail': _ordinaires(_jsonl(args[2])),
+    'témoin 480': _ordinaires(_jsonl(args[3])),
+  };
+  final ordinaires = [for (final j in jeux.values) ...j];
+  final distincts = ordinaires.toSet();
+  print('\n## Mots ordinaires\n');
+  for (final j in jeux.entries) {
+    print('- ${j.key} : ${j.value.length} mots');
+  }
+  print('- ensemble : ${ordinaires.length} mots, ${distincts.length} formes');
+
+  // Listes de patronymes tirés du fichier des noms de l'Insee (référence
+  // publique), au prorata des effectifs.
+  final noms_ = <String>[];
+  final cumul = <int>[];
+  var somme = 0;
+  final brut = utf8.decode(gzip.decode(
+      File('packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz')
+          .readAsBytesSync()));
+  for (final l in const LineSplitter().convert(brut)) {
+    if (l.startsWith('#')) continue;
+    final c = l.split('\t');
+    noms_.add(c[0]);
+    somme += int.parse(c[1]);
+    cumul.add(somme);
+  }
+  Set<String> tire(int taille, int graine) {
+    final alea = Random(graine);
+    final tirage = <String>{};
+    while (tirage.length < taille) {
+      final x = alea.nextInt(somme);
+      var a = 0, b = cumul.length - 1;
+      while (a < b) {
+        final c = (a + b) ~/ 2;
+        if (cumul[c] > x) {
+          b = c;
+        } else {
+          a = c + 1;
+        }
+      }
+      tirage.add(_cle(noms_[a]));
+    }
+    return tirage;
+  }
+
+  final listes = <String, List<Set<String>>>{
+    'liste (c)': [noms],
+    for (final t in [50, 150, 400])
+      '$t patronymes tirés': [for (var g = 1; g <= 20; g++) tire(t, g)],
+  };
+  final parMot = <String, int>{};
+  for (final m in ordinaires) {
+    parMot[m] = (parMot[m] ?? 0) + 1;
+  }
+
+  print('\n## Coût : mots ordinaires masqués à tort pour 1 000 mots\n');
+  print('Moyenne sur les listes (une pour la liste (c), vingt sinon).\n');
+  print('| Liste | Longueur | ${toutes.join(' | ')} | les quatre '
+      '| les quatre, avec capitale | les quatre, hors vocabulaire courant '
+      '| les quatre, les deux gardes |');
+  print('|---|---|${'---:|' * 8}');
+  final exemples = <String, int>{};
+  for (final l in listes.entries) {
+    for (final min in [5, 6]) {
+      double cout(Iterable<String> regles,
+          {bool capitale = false, bool garde = false}) {
+        var n = 0;
+        for (final liste in l.value) {
+          for (final m in parMot.entries) {
+            if (_rapproche(m.key, liste, regles, min,
+                capitale: capitale, garde: garde)) {
+              n += m.value;
+              if (min == 6 && regles.length > 1 && garde && !capitale) {
+                exemples[_cle(m.key)] = (exemples[_cle(m.key)] ?? 0) + 1;
+              }
+            }
+          }
+        }
+        return n * 1000 / (ordinaires.length * l.value.length);
+      }
+
+      print('| ${l.key} | ≥$min | '
+          '${[
+        for (final r in toutes) cout([r]),
+        cout(toutes),
+        cout(toutes, capitale: true),
+        cout(toutes, garde: true),
+        cout(toutes, capitale: true, garde: true),
+      ].map((x) => x.toStringAsFixed(2)).join(' | ')} |');
+    }
+  }
+  final tries = exemples.entries.toList()
+    ..sort((a, b) => b.value != a.value ? b.value - a.value : a.key.compareTo(b.key));
+  print('\nMots ordinaires les plus souvent rapprochés (≥6, hors vocabulaire '
+      'courant) : ${tries.take(25).map((e) => e.key).join(', ')}.');
+  exit(0);
+}
