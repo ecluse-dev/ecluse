@@ -1820,17 +1820,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | abandonnée (décision 404) |
 | P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | fusionnée |
 | P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | fusionnée |
-| P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | à faire |
+| P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | fusionnée |
 | P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
 | P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | à faire |
 | P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | fusionnée |
-| P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | à faire |
+| P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | fusionnée |
 | P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | à faire |
-| P2-1763 | mesure | Démo : le septième corpus à l’aveugle passé par la route de la page | - | à faire |
-| P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | à faire |
+| P2-1763 | mesure | Démo : le septième corpus à l’aveugle passé par la route de la page | - | fusionnée |
+| P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | fusionnée |
 | P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | fusionnée |
-| P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | à faire |
+| P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | fusionnée |
 | P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | à faire |
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | à faire |
@@ -1840,23 +1840,32 @@ tâches copiées ici sont prises par l'agent.
 | P2-1773 | code | Nom à trois mots en minuscules : « mohamed ait ouarab » masqué à moitié | - | à faire |
 | P2-1774 | code | Indices fermés : « Vve », « fratrie », « chez les » | - | à faire |
 | P2-1775 | code | En-tête de courriel : « De : Zelgof » suivi d’une adresse ou d’un « Objet : » | - | à faire |
-| P2-1776 | mesure | Formulaire à deux colonnes « Nom;Zelgof » : ce qui reste en clair | - | à faire |
-| P2-1777 | mesure | Numéros RPPS, ADELI et FINESS : variantes d’écriture | - | à faire |
+| P2-1776 | mesure | Formulaire à deux colonnes « Nom;Zelgof » : ce qui reste en clair | - | fusionnée |
+| P2-1777 | mesure | Numéros RPPS, ADELI et FINESS : variantes d’écriture | - | fusionnée |
 | P2-1778 | code | Adresse : « 12b rue », lettre minuscule derrière le numéro | P2-1752 | à faire |
 | P2-1779 | code | Signature en minuscules dans un message qui a une majuscule | - | à faire |
 | P2-1780 | spec | « J. Nom » en tête de ligne ou derrière « envers » | - | à faire |
-| P2-1781 | mesure | Huitième corpus à l’aveugle : transmissions de nuit et messages entre collègues | - | à faire |
+| P2-1781 | mesure | Huitième corpus à l’aveugle : transmissions de nuit et messages entre collègues | - | fusionnée |
 | P2-1782 | mesure | Dossier : un mot ordinaire appris à tort, combien de temps et où | - | à faire |
-| P2-1783 | mesure | PDF de plusieurs pages à cases de naissance vides : la fuite existe-t-elle encore ? | - | à faire |
+| P2-1783 | mesure | PDF de plusieurs pages à cases de naissance vides : la fuite existe-t-elle encore ? | - | fusionnée |
 | P2-1784 | mesure | Revue de fuites des décisions 395 à 405 : exceptions, `toString`, journaux | - | à faire |
 | P2-1785 | mesure | Excel et LibreOffice : deux tableaux côte à côte ou l’un sous l’autre | - | à faire |
 | P2-1786 | code | Page de la démo : une revérification finie pendant la lecture d’un fichier rouvre la porte | P2-1761 | à faire |
-| P2-1787 | mesure | Déroulé de dix minutes rejoué en entier sur la page actuelle | - | à faire |
+| P2-1787 | mesure | Déroulé de dix minutes rejoué en entier sur la page actuelle | - | fusionnée |
 | P2-1788 | code | Établissement : « Institut X », « FJT X », sans avaler l’étiquette suivante | - | à faire |
 | P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | à faire |
 | P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | à faire |
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | à faire |
 | P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | à faire |
+| P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
+| P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | à faire |
+| P2-1795 | mesure | Huitième corpus avec la liste des personnes du service | - | à faire |
+| P2-1796 | spec | Transmissions : le nom en tête de phrase suivi d’un état de soin | P2-1795 | à faire |
+| P2-1797 | code | Nom interpellé : « Durand, tu peux venir ? » | - | à faire |
+| P2-1798 | code | « Matricule » et « Nom » derrière « ; » ou « \| », une ligne par étiquette | - | à faire |
+| P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | à faire |
+| P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | à faire |
+| P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10398,3 +10407,39 @@ Agent F. Les formes que P2-1750 laisse aplaties (« Résidents » : 195 noms sur
 ### P2-1792 (décision 406)
 
 Agent F. Mémoire au plus haut pour prose et tableau de 16 000, 48 000 et 64 000 caractères, et pour un classeur de 5 000 lignes par la route des fichiers. **Fini quand** : un tableau, et la fonction en cause si un cas dépasse 500 Mo. Rien n’est corrigé ; commande, graine et chemin mesuré donnés. Données inventées.
+
+### P2-1793 (décision 407)
+
+Agent F. Sonde de #2441 : la date est masquée et la fin de l’année reste lisible (« septante »), ce qui rassure à tort ; année coupée par un retour à la ligne ; mois abrégé derrière un jour en lettres. **Fini quand** : 0 date masquée à moitié sur les formes de la sonde ; « Poids de naissance : 3 V 2000 g » lisible. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1794 (décision 407)
+
+Agent A. Tâche 1 de `agent/specs/P2-1776.md`, **avant toute autre** : 200 sur 200 sur six chemins, et « Naissance » masqué comme un nom. **Fini quand** : 0 sur 200 derrière « ; », « : », tabulation, « | », `.csv`, `.xlsx`, `.docx` ; « Naissance;à confirmer » et « Naissance » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1795 (décision 407)
+
+Agent B. **En premier.** P2-1781 : 75 mots de noms sur 114 en clair, 69 avec un dossier. Rejouer avec `PatronymesConnus` : (a) noms et prénoms des résidents, (b) plus les collègues, (c) plus les surnoms ; puis une liste à moitié remplie. **Fini quand** : mots en clair et mots ordinaires masqués à tort pour chaque liste, par la bibliothèque et par la route de la page, et ce qui reste en clair, un par un. Rien n’est corrigé.
+
+### P2-1796 (décision 407)
+
+Agent B. Tâche 3 de `agent/specs/P2-1781.md` : « Durand : dort », « Durand sonne », « Vorlinet couché tard ». Après la mesure P2-1795. **Fini quand** : les formes retenues et refusées, le nombre de mots couverts, le coût sur des témoins écrits d’avance (« Douleur : … », « Repas calme »), et ce qui demande une liste plutôt qu’une règle.
+
+### P2-1797 (décision 407)
+
+Agent B. Tâche 2 de `agent/specs/P2-1781.md`. **Fini quand** : 0 en clair sur les 12 sondes et les 5 mots ; « Bon, tu … », « Demain tu … », « Sinon, peux-tu … », « Nickel c’est bon » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1798 (décision 407)
+
+Agent C. Tâches 2 et 3 de `agent/specs/P2-1776.md`. **Fini quand** : « Matricule » à 0 sur 200 sur les trois chemins ; « Nom;Zelgof » seul sur sa ligne à 10 au plus ; « Nom;Quantité » et un tableau de matériel inchangés. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1799 (décision 407)
+
+Agent C. Tâche 1 de `agent/specs/P2-1777.md` : 200 sur 200 en clair, alors qu’un RPPS ou un ADELI dans le même cas est masqué. Masquer avec l’avertissement « à vérifier », réécrire la limite. **Fini quand** : 0 sur 200 sous étiquette ; sans étiquette, inchangé. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1800 (décision 407)
+
+Agent D. Les trois tâches de `agent/specs/P2-1764.md`, en une PR. Entrée lance « Vérifier ce qui part », **jamais l’envoi**. **Fini quand** : les trois « Fini quand » de la mesure ; un test par défaut, échouant sur `main`.
+
+### P2-1801 (décision 407)
+
+Agent D. `agent/specs/P2-1763.md` : « rh-07 », « social-10 », « juridique-08 », « juridique-04 », « petite_enfance-03 ». Les proposer comme exemples à coller dans `SCENARIO-10-MIN.md`, avec ce que chacun montre et ce qui reste lisible. Dire en une phrase que les transmissions en style télégraphique ne sont pas protégées aujourd’hui (P2-1781). **Fini quand** : chaque document rejoué par la route de la page, ses comptes vérifiés par un test.
