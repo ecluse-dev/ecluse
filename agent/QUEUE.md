@@ -1852,7 +1852,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1785 | mesure | Excel et LibreOffice : deux tableaux côte à côte ou l’un sous l’autre | - | à faire |
 | P2-1786 | code | Page de la démo : une revérification finie pendant la lecture d’un fichier rouvre la porte | P2-1761 | à faire |
 | P2-1787 | mesure | Déroulé de dix minutes rejoué en entier sur la page actuelle | - | à faire |
-| P2-1788 | code | Établissement : « Institut X », « FJT X », sans avaler l’étiquette suivante | - | à faire |
+| P2-1788 | code | Établissement : « Institut X », « FJT X », sans avaler l’étiquette suivante | - | PR ouverte |
 | P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | à faire |
 | P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | à faire |
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | à faire |

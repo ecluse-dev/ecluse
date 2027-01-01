@@ -5,6 +5,7 @@ import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'tableau_csv.dart';
+import 'vocabulaire_courant.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
 /// démonstration**.
@@ -364,6 +365,60 @@ final class EtablissementDetector implements EntityDetector {
           !_tetesQuiNeNommentPas.contains(_normalise(m)) &&
           !_nonNomsApresArticle.contains(_normalise(m)) &&
           (_motDeNature(_normalise(m)) || _nommeUnCentre(m)))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// P2-1788 (mesure P2-1663 : 36 noms sur 36 en clair) : « Institut », « FJT »
+  /// et « Centre hospitalier » suivis d'**un seul** mot à capitale. Jamais à
+  /// travers une tabulation ni devant un second mot à capitale (« Institut
+  /// Marie Curie » reste au détecteur de noms).
+  static final RegExp _patternTypeSuiviDUnSeulNom = RegExp(
+    r'(?<![\wÀ-ÿ])(?:[Ii]nstitut|FJT|[Cc]entre[ \u00A0\u202F]+hospitalier)'
+    r'[ \u00A0\u202F]+'
+    r"([A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ]+(?:['’-][A-ZÀ-ÖØ-ÞŒ]?[a-zà-öø-ÿœ]+)*)"
+    r'(?![\wÀ-ÿ])'
+    r'(?![ \u00A0\u202F]+[A-ZÀ-ÖØ-ÞŒ])'
+    // Une étiquette : « Effectif : 12 », « Capacité 20 », « Tél. ».
+    r'(?![ \u00A0\u202F]*(?::|\t|\d{1,4}(?!\d)))',
+  );
+
+  /// Têtes (formes normalisées) qui ne nomment pas : étiquettes, mois,
+  /// situation ou fonction que le vocabulaire courant ne porte pas.
+  static const Set<String> _pasUnNomApresInstitut = {
+    'ne', 'nee', 'tel', 'temoin', 'ferme', 'fermee', 'mars', 'avril', 'mai', //
+    'juin', 'juillet', 'aout', 'nord', 'sud', 'est', 'ouest', 'central',
+    'national', 'francais', 'superieur', 'thermal', 'parking', 'accueil',
+    'secretariat', 'intercommunal', 'retour',
+  };
+
+  static final RegExp _adjectifDInstitut =
+      RegExp(r'(?:iques?|aires?|icale?s?|ionale?s?|erale?s?)$');
+
+  /// Lectures de [_patternTypeSuiviDUnSeulNom]. Règle qui AJOUTE du masquage.
+  static Iterable<DetectedEntity> _typeSuiviDUnSeulNom(String text) sync* {
+    for (final match in _patternTypeSuiviDUnSeulNom.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final tete = match.group(1)!;
+      final cle = _normalise(tete);
+      if (_pasUnNomApresInstitut.contains(cle) ||
+          _adjectifDInstitut.hasMatch(cle) ||
+          _etiquettesDeFormulaire.contains(cle) ||
+          _civilites.contains(cle) ||
+          _motsDeCategorie.contains(cle) ||
+          _jourOuQualificatif.contains(cle) ||
+          _qualificatifsGeneriques.contains(cle) ||
+          _fonctionsDeCentre.contains(cle) ||
+          estMotNeutre(tete.toLowerCase()) ||
+          vocabulaireCourant.contains(cle)) {
         continue;
       }
       yield DetectedEntity(
@@ -1856,6 +1911,7 @@ final class EtablissementDetector implements EntityDetector {
       results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
       _ajouteEnReunissant(text, results, _typesAArticle(text).toList());
+      _ajouteEnReunissant(text, results, _typeSuiviDUnSeulNom(text).toList());
       _ajouteEnReunissant(
           text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());
