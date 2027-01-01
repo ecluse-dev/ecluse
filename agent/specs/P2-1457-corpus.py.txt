@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""P2-1457 : prénoms rares et marques en capitales côte à côte (graine 1457).
+
+Écrit sans lire le code de la règle de P2-1344. Personnes et marques inventées ;
+les prénoms « rares » sont pris au fichier des effectifs de prénoms du dépôt.
+
+    python3 agent/specs/P2-1457-corpus.py.txt corpus.jsonl
+    python3 agent/specs/P2-1457-corpus.py.txt --compte avec.jsonl sans.jsonl corpus.jsonl
+"""
+import gzip
+import json
+import random
+import sys
+
+# Cinq places. « milieu » : un mot précède la paire sur la même ligne.
+PLACES = {
+    "milieu": "Nous avons revu {X} ce matin.",
+    "tete": "{X} est arrivé hier.",
+    "apres_point": "Merci. {X} sera là lundi.",
+    "tiret": "- {X} : à voir",
+    "deux_points": "Suivi : {X}",
+}
+
+# Cent mots ordinaires que l'on écrit volontiers devant une marque.
+MOTS = """Agenda Classeur Trieur Agrafeuse Perforeuse Massicot Plastifieuse Étiqueteuse
+Calculatrice Tableau Chevalet Pupitre Lampe Ventilateur Radiateur Climatiseur Aspirateur
+Balai Serpillière Seau Chariot Escabeau Échelle Caisson Armoire Étagère Vestiaire Casier
+Fauteuil Tabouret Banquette Matelas Oreiller Couverture Traversin Alèse Drap Serviette
+Gant Masque Blouse Tablier Sabot Chaussure Gilet Casque Lunettes Thermomètre Tensiomètre
+Oxymètre Stéthoscope Lève Verticalisateur Déambulateur Canne Béquille Coussin Protection
+Savon Gel Lotion Crème Pommade Compresse Pansement Bandage Seringue Cathéter Bouilloire
+Cafetière Grille Four Plaque Hotte Évier Robot Mixeur Balance Minuteur Frigo Congélateur
+Lave Sèche Fer Planche Panier Bac Poubelle Sac Carton Rouleau Ruban Colle Ciseaux Règle
+Équerre Compas Feutre Craie Éponge Chiffon Brosse Peigne Rasoir Miroir Pèse Toise
+Sonnette Interphone""".split()[:100]
+
+MARQUES = """ZORVEX QUILMO BRAVIK NOXEL TRIDAN VELMAR OSTREK KALIMA FENDOR PRAXIS
+ULVEC MIRAD SOLVIK TARMEL CRYVOX DELUNE HOMAX IVOREL JASPEK LUMARC""".split()
+
+SYLLABES = "ba ké lo mi nu ra sé to vi zo dra lan mé rio sha tè ylo quin".split()
+NOMS = """ZORBAVEL QUORVAUX BRENVIL ORVANNE VAUZOR QUIMERLO TAVIMBERT DRELINCOURT
+PRUVOSTEL GARMONDIN SELVARIC MOULVENT CHASSEBRIN KERVOLAN HUBRECQ""".split()
+
+
+def effectifs(chemin):
+    with gzip.open(chemin, "rt", encoding="utf-8") as f:
+        for ligne in f:
+            morceaux = ligne.rstrip("\n").split("\t")
+            if len(morceaux) >= 2 and morceaux[1].isdigit():
+                yield morceaux[0], int(morceaux[1])
+
+
+def casse(nom):
+    return "-".join(p.capitalize() for p in nom.split("-"))
+
+
+def genere(sortie):
+    alea = random.Random(1457)
+    ref = "packages/ecluse_reference/assets/"
+    connus = {n.upper() for n, _ in effectifs(ref + "first_names_effectifs.tsv.gz")}
+    rares = sorted(n for n, e in effectifs(ref + "first_names_effectifs.tsv.gz")
+                   if e <= 30 and n.isalpha() and 4 <= len(n) <= 10)
+    prenoms = [(casse(n), "rare_insee") for n in alea.sample(rares, 60)]
+    inventes = set()
+    while len(inventes) < 60:
+        n = "".join(alea.sample(SYLLABES, alea.choice((2, 3)))).capitalize()
+        if n.upper() not in connus:
+            inventes.add(n)
+    prenoms += [(n, "invente") for n in sorted(inventes)]
+    places = list(PLACES)
+    docs = []
+    for i, (prenom, source) in enumerate(prenoms):
+        docs.append(("personne", source, places[i % 5], prenom, alea.choice(NOMS)))
+    for i, mot in enumerate(MOTS):
+        docs.append(("objet", "mot_francais", places[i % 5], mot, alea.choice(MARQUES)))
+    # Vingt logiciels ou gammes au nom inventé, à part.
+    for i in range(20):
+        mot = "".join(alea.sample(SYLLABES, 2)).capitalize() + "x"
+        docs.append(("objet", "mot_invente", places[i % 5], mot, alea.choice(MARQUES)))
+    with open(sortie, "w", encoding="utf-8") as f:
+        for i, (genre, source, place, premier, second) in enumerate(docs):
+            gabarit = PLACES[place]
+            texte = gabarit.replace("{X}", premier + " " + second)
+            debut = gabarit.index("{X}")
+            f.write(json.dumps({
+                "id": "p1457-%03d" % i, "text": texte, "genre": genre,
+                "source": source, "place": place,
+                "premier": [debut, debut + len(premier)],
+                "second": [debut + len(premier) + 1,
+                           debut + len(premier) + 1 + len(second)],
+            }, ensure_ascii=False) + "\n")
+
+
+def couvert(spans, debut, fin):
+    pris = set()
+    for _, a, b in spans:
+        pris.update(range(a, b))
+    return all(i in pris for i in range(debut, fin))
+
+
+def compte(avec, sans, corpus):
+    lire = lambda c: [json.loads(l) for l in open(c, encoding="utf-8") if l.strip()]
+    docs, a, s = lire(corpus), lire(avec), lire(sans)
+    assert len(docs) == len(a) == len(s), "fichiers de longueurs différentes"
+    for cle in ("defaut", "inclusion"):
+        print("== chemin", "Ecluse.redact" if cle == "defaut"
+              else "Ecluse.redact avec Dossier(inclusion)")
+        lignes = {}
+        for d, x, y in zip(docs, a, s):
+            px, py = x[cle], y[cle]
+            entiers = [couvert(p, *d["premier"]) and couvert(p, *d["second"])
+                       for p in (px, py)]
+            premiers = [couvert(p, *d["premier"]) for p in (px, py)]
+            for groupe in ((d["genre"], d["source"], "toutes"),
+                           (d["genre"], d["source"], d["place"]),
+                           (d["genre"], "tous", "toutes"),
+                           (d["genre"], "tous", d["place"])):
+                c = lignes.setdefault(groupe, [0] * 7)
+                c[0] += 1
+                c[1] += entiers[0]
+                c[2] += entiers[1]
+                c[3] += entiers[0] and not entiers[1]
+                c[4] += premiers[0]
+                c[5] += premiers[1]
+                c[6] += premiers[0] and not premiers[1]
+        print("genre source place total | paire entière avec, sans, gagnée |"
+              " premier mot avec, sans, gagné")
+        for (g, so, p), c in sorted(lignes.items()):
+            print(g, so, p, c[0], "|", c[1], c[2], c[3], "|", c[4], c[5], c[6])
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--compte":
+        compte(*sys.argv[2:5])
+    else:
+        genere(sys.argv[1])

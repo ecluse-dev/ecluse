@@ -494,6 +494,17 @@ final class _Open implements PdfOpenDocument {
   /// la nomme est refusée, et le document avec elle.
   final Set<CosDictionary> _type3Judged = Set.identity();
 
+  /// Polices Type3 faites de symboles en images, lues (P2-1544), et drapeau de
+  /// la page en cours : elle en porte une, donc des images non lues.
+  final Set<CosDictionary> _symbolFonts = Set.identity();
+  bool _symbolGlyphs = false;
+
+  /// Par procédure de glyphe, les noms qu'elle pose en images, ou `null` si
+  /// elle fait autre chose ; par table `/ToUnicode`, la police qui la lit.
+  /// Chaque flux n'est lu qu'une fois, même partagé par des milliers de polices.
+  final Map<CosStream, List<String>?> _imageProcs = Map.identity();
+  final Map<CosObject, PdfFontInfo> _symbolTables = Map.identity();
+
   /// Lexèmes de chaque procédure de glyphe Type3 mesurée (P2-555), pondérés
   /// par famille d'opérateurs, à la première exécution sur une page et aux
   /// suivantes ([glyphCost], P2-574), pour le
@@ -581,6 +592,7 @@ final class _Open implements PdfOpenDocument {
     final page = _doc.page(index);
     // Avant tout décodage par la bibliothèque : taille décodée mesurée avec
     // un plafond, flux par flux (P2-430).
+    _symbolGlyphs = false;
     _checkDecodedSize(page);
     _judgedPages.add(index);
     final content = page.contentBytes();
@@ -590,7 +602,7 @@ final class _Open implements PdfOpenDocument {
       hasDoubtfulColumns: _doubtfulPages.contains(index),
       hasSplitWords: _splitPages.contains(index),
       hasContent: content.any((b) => b > 0x20),
-      hasImage: _drawsImage(page, content),
+      hasImage: _drawsImage(page, content) || _symbolGlyphs,
       hasInvisibleText: montreTexteInvisible(content),
       hasTextOperators: montreTexte(content),
       // P2-587 : après le budget de la page, vérifié par [_checkDecodedSize].
@@ -904,6 +916,10 @@ final class _Open implements PdfOpenDocument {
     // prudence) n'est pas jugée : elle n'est dessinée que si un glyphe d'une
     // autre Type3 la cite, et cette Type3-là est refusée.
     void checkGlyphs(CosDictionary font) {
+      if (_symbolFonts.contains(font)) {
+        _symbolGlyphs = true;
+        return;
+      }
       // Déjà jugée sans citation pour le document (P2-516).
       if (_type3Judged.contains(font)) return;
       final procs = cos.resolve(font['CharProcs']);
@@ -926,7 +942,12 @@ final class _Open implements PdfOpenDocument {
           return scan(decoded.bytes);
         });
         if (cites == GlyphCitation.cites) {
-          type3CitesResource = true;
+          if (_isSymbolImageFont(font, procs)) {
+            _symbolFonts.add(font);
+            _symbolGlyphs = true;
+          } else {
+            type3CitesResource = true;
+          }
           return;
         }
       }
@@ -2021,6 +2042,96 @@ final class _Open implements PdfOpenDocument {
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
+  /// P2-1544 (spec P2-1512) : [font], police Type3 d'émojis en images, peut-elle
+  /// être lue sans rien perdre ? Oui quand **tout** ceci est vrai, sinon le
+  /// refus de P2-498 reste :
+  ///
+  /// - chaque procédure de `/CharProcs` ne fait que poser des images : aucun
+  ///   autre opérateur que `d0`, `d1`, `q`, `Q`, `cm`, `Do`, et chaque `Do`
+  ///   désigne un XObject `/Image` des ressources **propres** de la police ;
+  /// - chaque code qu'elle dessine a une entrée `/ToUnicode` faite seulement
+  ///   de symboles : une lettre ou un chiffre serait un mot en image donné
+  ///   pour un caractère.
+  bool _isSymbolImageFont(CosDictionary font, CosDictionary procs) {
+    final cos = _doc.cos;
+    final resources = cos.resolve(font['Resources']);
+    if (resources is! CosDictionary) return false;
+    final objects = cos.resolve(resources['XObject']);
+    if (objects is! CosDictionary) return false;
+    final codes = _type3CodeProcs(font);
+    if (codes.isEmpty) return false;
+
+    for (final entry in procs.entries.values) {
+      final proc = cos.resolve(entry);
+      if (proc is! CosStream) return false;
+      final names = _imageProcs.putIfAbsent(proc, () => _imagesPosees(proc));
+      if (names == null) return false;
+      for (final name in names) {
+        final image = cos.resolve(objects[name]);
+        if (image is! CosStream) return false;
+        final kind = cos.resolve(image.dictionary['Subtype']);
+        if (kind is! CosName || kind.value != 'Image') return false;
+      }
+    }
+
+    // La table seule, sans nom de police ni encodage : un code sans entrée
+    // retombe sur son propre numéro (ou sur rien), et se reconnaît ainsi.
+    final toUnicode = cos.resolve(font['ToUnicode']);
+    if (toUnicode is! CosStream) return false;
+    final table = _symbolTables.putIfAbsent(
+        toUnicode,
+        () => PdfFontInfo.load(
+            cos,
+            CosDictionary({
+              'Subtype': const CosName('Type3'),
+              'ToUnicode': font['ToUnicode']!,
+            })));
+    for (final code in codes.keys) {
+      final text = table.charFor(code);
+      if (text == String.fromCharCode(code) || !_onlySymbols.hasMatch(text)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Les noms que la procédure de glyphe [proc] pose par `Do`, ou `null` si
+  /// elle fait autre chose que poser des images, quatre au plus.
+  List<String>? _imagesPosees(CosStream proc) {
+    final decoded = decodeBounded(proc, _maxPerPage, resolve: _doc.cos.resolve);
+    _work?.ruleDecodedBytes += decoded.size;
+    final bytes = decoded.bytes;
+    if (bytes == null) return null;
+    final names = <String>[];
+    final cursor = ContentStreamParser.cursor(bytes);
+    try {
+      for (var op = cursor.nextOperator();
+          op != null;
+          op = cursor.nextOperator()) {
+        switch (op) {
+          case 'd0' || 'd1' || 'q' || 'Q' || 'cm':
+            cursor.takeOperation();
+          case 'Do':
+            final operands = cursor.takeOperation().operands;
+            if (operands.length != 1 || names.length == 4) return null;
+            final name = operands.single;
+            if (name is! CosName) return null;
+            names.add(name.value);
+          default:
+            return null;
+        }
+      }
+    } on Exception {
+      return null;
+    }
+    return names;
+  }
+
+  /// Symboles (catégorie `So`), sélecteurs de variante, liant et teintes.
+  static final RegExp _onlySymbols = RegExp(
+      r'^[\p{So}\u{FE0E}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]+$',
+      unicode: true);
+
   /// Code (0 à 255) → procédure de glyphe de la police Type3 [font], par
   /// `/Encoding /Differences` seulement, comme `pdf_graphics` 16.2.0
   /// (`PdfFontInfo._loadType3Procs`) : un code hors de `/Differences`
@@ -4189,6 +4300,23 @@ const double _ecartDeJustification = 0.2;
 /// Blanc, en hauteurs de fragment, qu'aucune justification courante n'atteint.
 const double _ecartSurementColonne = 3.0;
 
+/// Liste à tabulations (P2-1511) : blanc, en hauteurs de fragment, qu'au moins
+/// une rangée de la colonne doit atteindre. Il dépasse deux espaces ordinaires.
+const double _ecartDeTabulation = 0.7;
+
+/// Différence, en points, au-delà de laquelle les blancs d'une colonne sont
+/// inégaux : après un préfixe répété (« - », « Mme »), ils sont égaux.
+const double _inegaliteDeTabulation = 1.0;
+
+/// Lignes qu'il faut, en-tête comprise, pour prouver une colonne par le seul
+/// alignement.
+const int _rangeesAlignees = 3;
+
+/// Valeurs au plus sur une rangée prouvée par le seul alignement. Une ligne
+/// justifiée, écrite mot à mot, en a bien davantage : des mots s'y alignent
+/// par hasard, derrière des blancs étirés.
+const int _valeursAlignees = 4;
+
 /// Colonnes comptées au plus par ligne pour les cellules vides : borne le
 /// coût d'une ligne faite de milliers de fragments.
 const int _colonnesMax = 64;
@@ -4202,11 +4330,143 @@ const double _interligneDeCellule = 1.6;
 
 final _debutEnMinuscule = RegExp(r'\p{Ll}', unicode: true);
 
+final _lettreFinale = RegExp(r'\p{L}$', unicode: true);
+final _chiffreInitial = RegExp(r'\d');
+final _minusculeFinale = RegExp(r'\p{Ll}$', unicode: true);
+final _majusculeInitiale = RegExp(r'\p{Lu}', unicode: true);
+
 final _finDeMot = RegExp(r'\S+$');
 final _debutDeMot = RegExp(r'\S+');
 final _debutDeCourriel = RegExp(r'^[a-z0-9]+[._-][a-z0-9._-]*$');
 final _suiteDeCourriel = RegExp(r'^[a-z0-9._@-]+$');
 final _courrielEntier = RegExp(r'^[^@\s]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}$');
+
+/// Espace entre deux fragments d'une ligne : bord droit du premier, bord
+/// gauche du second.
+typedef _Espace = ({
+  int ligne,
+  int position,
+  double bord,
+  double gauche,
+  double hauteur,
+  // Aucune espace dans le texte : un chiffre suit une lettre, ou une majuscule
+  // une minuscule, d'un autre fragment que la tabulation a amené contre le nom.
+  bool colle,
+});
+
+/// Espaces de [espaces] qui sont des tabulations (P2-1511) : au moins
+/// [_rangeesAlignees] lignes voisines reprennent à la même abscisse, derrière
+/// des blancs inégaux dont un au moins est net. Un tri, puis un seul passage :
+/// le coût reste borné sur une page très longue.
+///
+/// Un nom plus long pousse sa valeur au taquet suivant : une ligne collée à la
+/// liste, à la même marge, dont la valeur est à ce taquet ou plus loin, la
+/// rejoint si un grand blanc ou une ligne proche le confirme.
+List<_Espace> _tabulationsAlignees(
+    List<_Espace> espaces, List<(int, double)?> premiers) {
+  final triees = [...espaces]..sort((a, b) => a.bord.compareTo(b.bord));
+  final preuves = <_Espace>[];
+  // Pour chaque ligne, le nombre de rangées possibles qui la précèdent.
+  final portent = {for (final e in espaces) e.ligne};
+  final rangs = List.filled(premiers.length + 1, 0);
+  for (var l = 0; l < premiers.length; l++) {
+    rangs[l + 1] = rangs[l] + (portent.contains(l) ? 1 : 0);
+  }
+  var debut = 0;
+  for (var i = 1; i <= triees.length; i++) {
+    // Deux dixièmes de point au plus entre les extrêmes d'une même colonne.
+    if (i < triees.length && triees[i].bord - triees[debut].bord <= 0.2) {
+      continue;
+    }
+    final colonne = triees.sublist(debut, i)
+      ..sort((a, b) => a.ligne.compareTo(b.ligne));
+    debut = i;
+    var tete = 0;
+    for (var j = 1; j <= colonne.length; j++) {
+      // Entre deux taquets qui se relaient, la liste continue tant que les
+      // lignes intermédiaires sont elles aussi des rangées.
+      if (j < colonne.length &&
+          (colonne[j].ligne - colonne[j - 1].ligne <= _voisinage ||
+              rangs[colonne[j].ligne] - rangs[colonne[j - 1].ligne] ==
+                  colonne[j].ligne - colonne[j - 1].ligne)) {
+        continue;
+      }
+      final rangees = colonne.sublist(tete, j);
+      tete = j;
+      var petit = double.infinity;
+      var grand = 0.0;
+      var net = false;
+      final lignes = <int>{};
+      for (final e in rangees) {
+        final blanc = e.bord - e.gauche;
+        petit = min(petit, blanc);
+        grand = max(grand, blanc);
+        net = net || blanc >= _ecartDeTabulation * e.hauteur;
+        lignes.add(e.ligne);
+      }
+      if (lignes.length >= _rangeesAlignees &&
+          net &&
+          grand - petit > _inegaliteDeTabulation) {
+        preuves.addAll(rangees);
+      }
+    }
+  }
+  if (preuves.isEmpty) return preuves;
+
+  final parLigne = <int, List<_Espace>>{};
+  for (final e in espaces) {
+    (parLigne[e.ligne] ??= []).add(e);
+  }
+  // Par ligne de la liste : la marge gauche et le nombre de valeurs.
+  final liste = <int, (double, int)>{};
+  for (final e in preuves) {
+    final premier = premiers[e.ligne];
+    if (premier != null) {
+      liste[e.ligne] = (premier.$2, parLigne[e.ligne]!.length);
+    }
+  }
+  // Descente puis montée : chaque ligne tient sa marge de la ligne de la liste
+  // qu'elle touche.
+  final depart = liste.keys.toList()..sort();
+  for (final (sens, lignes) in [(1, depart), (-1, depart.reversed)]) {
+    for (final origine in lignes) {
+      final (marge, valeurs) = liste[origine]!;
+      for (var l = origine + sens;
+          l >= 0 && l < premiers.length && !liste.containsKey(l);
+          l += sens) {
+        final premier = premiers[l];
+        final suite = parLigne[l];
+        // Une ligne de prose écrite mot à mot en a davantage.
+        if (premier == null ||
+            suite == null ||
+            (premier.$2 - marge).abs() > 1 ||
+            suite.length > valeurs) {
+          break;
+        }
+        liste[l] = (marge, valeurs);
+      }
+    }
+  }
+  // Collée au nom, la valeur n'est séparée qu'à un taquet que la liste montre
+  // ailleurs derrière une espace.
+  final taquets = {
+    for (final l in liste.keys)
+      for (final e in parLigne[l]!.take(_colonnesMax))
+        if (!e.colle) (e.bord * 10).round(),
+  };
+  bool auTaquet(_Espace e) {
+    final x = (e.bord * 10).round();
+    return taquets.contains(x) ||
+        taquets.contains(x - 1) ||
+        taquets.contains(x + 1);
+  }
+
+  return [
+    for (final l in liste.keys)
+      for (final e in parLigne[l]!)
+        if (!e.colle || auTaquet(e)) e,
+  ];
+}
 
 /// Le saut de ligne juste avant [debut] coupe-t-il une adresse de courriel ?
 /// Les lignes de [suites] déjà recollées font partie du mot.
@@ -4247,6 +4507,10 @@ bool _courrielCoupe(
 /// voisines, reçoit sa tabulation. Sans elle, la rangée a une colonne de moins
 /// que l'en-tête et l'envoi est refusé.
 ///
+/// Une tabulation d'un traitement de texte laisse parfois moins d'une hauteur
+/// de blanc (P2-1511) : la colonne est alors prouvée par l'alignement seul,
+/// voir [_tabulationsAlignees].
+///
 /// Colonnes centrées ou alignées à droite, rangée unique : rien ne confirme la
 /// frontière, le blanc reste une espace et les noms peuvent rester lisibles.
 /// `frontiereDouteuse` le signale (P2-1271) : un grand blanc d'une ligne non
@@ -4268,6 +4532,10 @@ bool _courrielCoupe(
   // Lignes qui portent un grand blanc, et un blanc très large.
   final espacees = <int>{};
   final larges = <int>{};
+  // Toute espace entre deux fragments disjoints (P2-1511).
+  final espaces = <_Espace>[];
+  // Lignes qui portent aussi plusieurs espaces de suite, écrites par l'auteur.
+  final doublees = <int>{};
   PdfExtractedRun? avant;
   var lu = 0;
   for (final run in page.runs) {
@@ -4293,12 +4561,41 @@ bool _courrielCoupe(
     if (avant != null &&
         debut == avant.startIndex + avant.text.length + 1 &&
         text.codeUnitAt(debut - 1) == 0x20 &&
-        blanc > _ecartDeColonne * hauteur) {
-      lignes.last.add((debut - 1, run.bounds.left, avant.bounds.right));
-      espacees.add(lignes.length - 1);
-      if (blanc > _ecartSurementColonne * hauteur) {
-        larges.add(lignes.length - 1);
+        blanc > _blancVisible) {
+      if (debut > 1 && text.codeUnitAt(debut - 2) == 0x20) {
+        doublees.add(lignes.length - 1);
       }
+      espaces.add((
+        ligne: lignes.length - 1,
+        position: debut - 1,
+        bord: run.bounds.left,
+        gauche: avant.bounds.right,
+        hauteur: hauteur,
+        colle: false,
+      ));
+      if (blanc > _ecartDeColonne * hauteur) {
+        lignes.last.add((debut - 1, run.bounds.left, avant.bounds.right));
+        espacees.add(lignes.length - 1);
+        if (blanc > _ecartSurementColonne * hauteur) {
+          larges.add(lignes.length - 1);
+        }
+      }
+    }
+    if (avant != null &&
+        debut > 0 &&
+        debut == avant.startIndex + avant.text.length &&
+        (_lettreFinale.hasMatch(avant.text) &&
+                _chiffreInitial.matchAsPrefix(run.text) != null ||
+            _minusculeFinale.hasMatch(avant.text) &&
+                _majusculeInitiale.matchAsPrefix(run.text) != null)) {
+      espaces.add((
+        ligne: lignes.length - 1,
+        position: debut,
+        bord: run.bounds.left,
+        gauche: avant.bounds.right,
+        hauteur: hauteur,
+        colle: true,
+      ));
     }
     if (premiers.last == null) {
       premiers.last = (debut, run.bounds.left);
@@ -4320,6 +4617,34 @@ bool _courrielCoupe(
       lignes[l] = const [];
     }
   }
+  // Les blancs étroits d'une colonne prouvée par l'alignement rejoignent les
+  // grands (P2-1511). Une ligne aux blancs égaux reste de la justification.
+  final completees = <int>{};
+  // Acquis sans la voisine au même bord que la règle des grands blancs exige.
+  final alignes = <int>{};
+  // Positions sans espace à remplacer : la tabulation s'ajoute.
+  final collees = <int>{};
+  final parLigne = List.filled(lignes.length, 0);
+  for (final e in espaces) {
+    parLigne[e.ligne]++;
+  }
+  final candidats = [
+    for (final e in espaces)
+      if (parLigne[e.ligne] <= _valeursAlignees && !doublees.contains(e.ligne))
+        e,
+  ];
+  for (final e in _tabulationsAlignees(candidats, premiers)) {
+    final (petit, grand, n) = blancs[e.ligne];
+    if (n > 1 && grand - petit <= _ecartDeJustification) continue;
+    alignes.add(e.position);
+    if (e.bord - e.gauche > _ecartDeColonne * e.hauteur) continue;
+    lignes[e.ligne].add((e.position, e.bord, e.gauche));
+    completees.add(e.ligne);
+    if (e.colle) collees.add(e.position);
+  }
+  for (final l in completees) {
+    lignes[l].sort((a, b) => a.$1.compareTo(b.$1));
+  }
   // Bords d'une ligne au dixième de point : les cellules d'une colonne alignée
   // à gauche commencent à la même abscisse, les mots d'un texte justifié
   // rarement. La recherche ne dépend pas du nombre de blancs d'une ligne.
@@ -4334,6 +4659,10 @@ bool _courrielCoupe(
       List.generate(lignes.length, (_) => <(int, double, double)>[]);
   for (var l = 0; l < lignes.length; l++) {
     for (final blanc in lignes[l]) {
+      if (alignes.contains(blanc.$1)) {
+        retenus[l].add(blanc);
+        continue;
+      }
       final x = (blanc.$2 * 10).round();
       for (var v = max(0, l - _voisinage);
           v <= min(lignes.length - 1, l + _voisinage);
@@ -4474,7 +4803,7 @@ bool _courrielCoupe(
       sortie
         ..write(text.substring(copie, position))
         ..write('\t' * (1 + sautees(l, gauche, bord)));
-      copie = position + 1;
+      copie = collees.contains(position) ? position : position + 1;
     }
     sortie
       ..write(text.substring(copie, fins[l]))

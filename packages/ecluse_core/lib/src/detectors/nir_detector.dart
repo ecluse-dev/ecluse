@@ -50,6 +50,13 @@ final class NirDetector implements EntityDetector {
     r'(?![0-9])',
   );
 
+  /// P2-1541 : un NIR corse écrit chiffre par chiffre (« … 2 A 1 2 … »). La
+  /// compaction des blancs ne traverse pas la lettre isolée ; la clé juste
+  /// reste exigée.
+  static final RegExp _candidateCorseEpele = RegExp(
+    r'(?<![0-9] ?)[12](?: [0-9]){4} 2 [ABab](?: [0-9]){8}(?! ?[0-9])',
+  );
+
   static final RegExp _separators = RegExp(r'[ .\-/]');
 
   /// Mêmes entités que [detect], mais **sans** l'écart d'un candidat qui finit
@@ -73,7 +80,10 @@ final class NirDetector implements EntityDetector {
         DigitCompaction(text, ecarteDevantDate: ecarteDevantDate);
 
     final results = <DetectedEntity>[];
-    for (final match in compaction.candidates(_candidate)) {
+    for (final match in [
+      ...compaction.candidates(_candidate, tiretsEspaces: true),
+      ...compaction.candidates(_candidateCorseEpele),
+    ]) {
       final start = match.start;
       final end = match.end;
       final raw = text.substring(start, end);

@@ -1,0 +1,93 @@
+// Mesure P2-1476 : les cent mots de tête de P2-1464 derrière une civilité,
+// « Mme Mot Nom ». Aucune correction. Chemin : `Ecluse.redact(texte)` seul (ce
+// que recevrait le LLM). Noms inventés, aucune graine (aucun tirage), aucun
+// réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1476-mesure.dart.txt /tmp/p2-1476.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1476.dart
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const mots = {
+  'impératif': 'Ajoute Appelle Contacte Préviens Vois Informe Relance Note '
+      'Inscris Retire Invite Rappelle Prévois Envoie Transmets Demande Joins '
+      'Accompagne Reçois Oriente Signale Vérifie Ajoutez Appelez Contactez '
+      'Prévenez Voyez Notez Merci Confirme Planifie Convoque Raye Mets Cite',
+  'préposition ou conjonction': 'Pour Avec Sans Chez Vers Selon Après Avant '
+      'Depuis Pendant Entre Contre Sous Sur Par Envers Malgré Parmi Devant '
+      'Derrière Comme Puis Et Ou Mais Car Donc Si Quand Lorsque',
+  'adverbe ou locution': 'Aussi Ensuite Enfin Demain Hier Aujourd’hui Ainsi '
+      'Alors Encore Déjà Bientôt Toujours Jamais Souvent Parfois Surtout '
+      'Seulement Seul Même Ici Là Peut-être Vraiment Également Notamment '
+      'Exceptionnellement Désormais Maintenant Autrement Cependant Pourtant '
+      'Finalement Vite Bien Voici',
+};
+
+const noms = ['Zorbavel', 'Quimerlo', 'Vaudrissel'];
+const places = <String>['', 'La fiche dit ', 'Suivi : ', '- ', 'Compte rendu du jour\n'];
+const casses = ['minuscules', 'capitale initiale', 'CAPITALES'];
+
+Future<void> main() async {
+  final clairs = List.filled(3, 0), avales = List.filled(3, 0);
+  final motsClairs = List.filled(3, 0), motsAvales = List.filled(3, 0);
+  final lignes = <String>[];
+  var total = 0;
+  for (final famille in mots.entries) {
+    for (final mot in famille.value.split(' ')) {
+      total++;
+      final cases = <String>[];
+      for (var c = 0; c < 3; c++) {
+        final code = StringBuffer();
+        var unClair = false, unAvale = false;
+        for (final place in places) {
+          var a = false, cl = false;
+          for (final nom in noms) {
+            var avant = '${place}Mme ', apres = ', à la réunion.';
+            var m = mot, p = nom;
+            if (c == 0) m = mot.toLowerCase();
+            if (c == 2) {
+              avant = avant.toUpperCase();
+              apres = apres.toUpperCase();
+              m = mot.toUpperCase();
+              p = nom.toUpperCase();
+            }
+            final r = await Ecluse.redact('$avant$m $p$apres');
+            final couverts = <int>{
+              for (final e in r.entities)
+                for (var k = e.start; k < e.end; k++) k,
+            };
+            final dm = avant.length, dn = dm + m.length + 1;
+            if (List.generate(m.length, (k) => dm + k).any(couverts.contains)) {
+              a = true;
+              avales[c]++;
+            }
+            if (List.generate(p.length, (k) => dn + k)
+                .any((k) => !couverts.contains(k))) {
+              cl = true;
+              clairs[c]++;
+            }
+          }
+          if (a) unAvale = true;
+          if (cl) unClair = true;
+          code.write(a ? (cl ? 'B' : 'A') : (cl ? 'c' : '.'));
+        }
+        if (unAvale) motsAvales[c]++;
+        if (unClair) motsClairs[c]++;
+        cases.add(code.toString());
+      }
+      lignes.add('| $mot | ${cases.join(' | ')} |');
+    }
+  }
+  stdout.writeln('Mots mesurés : $total ; essais par casse : ${total * places.length * noms.length}.\n');
+  stdout.writeln('| Casse | essais au nom en clair | essais au mot avalé | mots avec un nom en clair | mots avalés |');
+  stdout.writeln('|---|---:|---:|---:|---:|');
+  for (var c = 0; c < 3; c++) {
+    stdout.writeln('| ${casses[c]} | ${clairs[c]} | ${avales[c]} | ${motsClairs[c]} | ${motsAvales[c]} |');
+  }
+  stdout.writeln('\nCinq signes par case, dans l’ordre des places : tête, milieu, « : », tiret, ligne. '
+      '`A` : mot avalé ; `c` : nom en clair ; `B` : les deux ; `.` : ni l’un ni l’autre.\n');
+  stdout.writeln('| Mot | ${casses.join(' | ')} |');
+  stdout.writeln('|---|---|---|---|');
+  lignes.forEach(stdout.writeln);
+}

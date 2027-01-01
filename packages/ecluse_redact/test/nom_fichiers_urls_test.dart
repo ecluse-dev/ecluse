@@ -21,6 +21,10 @@ void main() {
     'Identifiant : pierre.dupont': ['dupont', 'pierre'],
     'login=pierre_dupont': ['dupont', 'pierre'],
     'https://www.linkedin.com/in/marie-martin-12345': ['marie', 'martin'],
+    // P2-1682 : « Petit » et « Grand » sont aussi des mots courants.
+    'Voir petit-julie-bilan.pdf': ['petit', 'julie'],
+    'Voir julie-petit.pdf': ['petit', 'julie'],
+    'grand-marc-bilan.docx': ['grand', 'marc'],
   };
   for (final MapEntry(key: texte, value: restes) in masques.entries) {
     test('masqué : $texte', () async {
@@ -54,6 +58,8 @@ void main() {
     'user_id=12345': 'user_id',
     'https://exemple.fr/a/b/c': 'https://exemple.fr/a/b/c',
     'version 1.2.3 de pierre.js': 'pierre.js',
+    'Voir petit-dejeuner-planning.pdf': 'petit-dejeuner-planning.pdf',
+    'Voir grand-pere-fiche.pdf': 'grand-pere-fiche.pdf',
   };
   for (final MapEntry(key: texte, value: reste) in intacts.entries) {
     test('intact : $texte', () async {

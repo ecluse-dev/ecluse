@@ -1,0 +1,19 @@
+# À lancer depuis packages/ecluse_redact d'une COPIE du dépôt, jamais à pousser :
+# remplace chaque « DetectedEntity(type: … » par « dt( », qui note la pile d'appel.
+#   cp ../../agent/specs/P2-1467-trace.dart.txt lib/src/trace_p1467.dart
+#   python3 ../../agent/specs/P2-1467-instrumenter.py.txt
+import glob
+import re
+
+MOTIF = r'(?<![\w<])(?<!const )DetectedEntity\((?=\s*type\s*:)'
+for f in glob.glob('lib/src/**/*.dart', recursive=True):
+    if f.endswith('trace_p1467.dart'):
+        continue
+    s = open(f).read()
+    if not re.search(MOTIF, s):
+        continue
+    s = re.sub(MOTIF, 'dt(', s)
+    m = re.search(r'^(import|export) ', s, re.M)
+    i = m.start() if m else 0
+    imp = "import '" + '../' * (f.count('/') - 2) + "trace_p1467.dart';\n"
+    open(f, 'w').write(s[:i] + imp + s[i:])

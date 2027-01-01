@@ -1,0 +1,127 @@
+// Mesure P2-1427 : les cent mots de P2-1383 devant un nom, selon la casse et la
+// place. Aucune correction. Chemin : `Ecluse.redact(texte)` seul (ce que recevrait
+// le LLM). Noms inventés, aucune graine (aucun tirage), aucun réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1427-mesure.dart.txt /tmp/p2-1427.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1427.dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+
+const mots = {
+  'impératif': 'Ajoute Appelle Contacte Préviens Vois Informe Relance Note '
+      'Inscris Retire Invite Rappelle Prévois Envoie Transmets Demande Joins '
+      'Accompagne Reçois Oriente Signale Vérifie Ajoutez Appelez Contactez '
+      'Prévenez Voyez Notez Merci Confirme Planifie Convoque Raye Mets Cite',
+  'préposition ou conjonction': 'Pour Avec Sans Chez Vers Selon Après Avant '
+      'Depuis Pendant Entre Contre Sous Sur Par Envers Malgré Parmi Devant '
+      'Derrière Comme Puis Et Ou Mais Car Donc Si Quand Lorsque',
+  'adverbe ou locution': 'Aussi Ensuite Enfin Demain Hier Aujourd’hui Ainsi '
+      'Alors Encore Déjà Bientôt Toujours Jamais Souvent Parfois Surtout '
+      'Seulement Seul Même Ici Là Peut-être Vraiment Également Notamment '
+      'Exceptionnellement Désormais Maintenant Autrement Cependant Pourtant '
+      'Finalement Vite Bien Voici',
+};
+
+const prenoms = ['Julie', 'Karim', 'Sophie'];
+const noms = ['Zorbavel', 'Quimerlo', 'Vaudrissel'];
+
+Future<void> main() async {
+  Map<String, int> effectifs(String fichier) {
+    final t = utf8.decode(gzip.decode(
+        File('packages/ecluse_reference/assets/$fichier').readAsBytesSync()));
+    return {
+      for (final l in const LineSplitter().convert(t))
+        normName(l.split('\t').first):
+            int.tryParse(l.split('\t').elementAtOrNull(1) ?? '') ?? 0,
+    };
+  }
+
+  final patronymes = effectifs('patronymes_effectifs.tsv.gz');
+  final prenomsInsee = effectifs('first_names_effectifs.tsv.gz');
+  final liste = effectifs('first_names.txt.gz');
+
+  String insee(String mot) {
+    final k = normName(mot);
+    return [
+      if (patronymes.containsKey(k)) 'nom ${patronymes[k]}',
+      if (prenomsInsee.containsKey(k)) 'prénom ${prenomsInsee[k]}',
+      if (liste.containsKey(k)) 'liste des prénoms',
+    ].join(', ');
+  }
+
+  // (libellé, gabarit où « M » est le mot et « N » le nom, casse appliquée)
+  String bas(String m) => m.toLowerCase();
+  String cap(String m) => m;
+  String haut(String m) => m.toUpperCase();
+  final formes = <(String, String, String, String Function(String), String Function(String))>[
+    ('T', '', ', à la réunion.', cap, cap),
+    ('mm', 'La fiche dit ', ' à la réunion.', bas, cap),
+    ('mC', 'La fiche dit ', ' à la réunion.', cap, cap),
+    ('KT', '', ', À LA RÉUNION.', haut, haut),
+    ('Km', 'LA FICHE DIT ', ' À LA RÉUNION.', haut, haut),
+  ];
+  // Par forme : mots avalés devant un prénom, devant prénom et nom, puis essais
+  // où le nom n'est pas masqué en entier (prénom seul, prénom et nom).
+  final avales = {for (final f in formes) f.$1: [0, 0]};
+  final clairs = {for (final f in formes) f.$1: [0, 0]};
+  final lignes = <String>[];
+  var total = 0;
+  for (final famille in mots.entries) {
+    for (final mot in famille.value.split(' ')) {
+      total++;
+      final cases = <String>[];
+      for (final (cle, avant, apres, casseMot, casseNom) in formes) {
+        final n = [0, 0];
+        for (var i = 0; i < 3; i++) {
+          for (final (nom, deux) in [
+            (prenoms[i], 0),
+            ('${prenoms[i]} ${noms[i]}', 1),
+          ]) {
+            final m = casseMot(mot), p = casseNom(nom);
+            final texte = '$avant$m $p$apres';
+            final r = await Ecluse.redact(texte);
+            final couverts = <int>{
+              for (final e in r.entities)
+                for (var k = e.start; k < e.end; k++) k,
+            };
+            final dm = avant.length, dn = dm + m.length + 1;
+            if (List.generate(m.length, (k) => dm + k).any(couverts.contains)) {
+              n[deux]++;
+            }
+            if (List.generate(p.length, (k) => k)
+                .any((k) => p[k] != ' ' && !couverts.contains(dn + k))) {
+              clairs[cle]![deux]++;
+            }
+          }
+        }
+        for (var d = 0; d < 2; d++) {
+          if (n[d] > 0) avales[cle]![d]++;
+        }
+        cases.add('${n[0]}·${n[1]}');
+      }
+      final f = insee(mot);
+      lignes.add('| $mot | ${cases.join(' | ')} | ${f.isEmpty ? 'absent' : f} |');
+    }
+  }
+  const libelles = {
+    'T': 'Tête de texte, capitale initiale (témoin, gabarit de P2-1383)',
+    'mm': 'Milieu de phrase, mot en minuscules',
+    'mC': 'Milieu de phrase, mot à capitale',
+    'KT': 'Capitales, en tête de texte',
+    'Km': 'Capitales, au milieu d’une phrase',
+  };
+  print('Mots mesurés : $total\n');
+  print('| Forme | Mots avalés devant un prénom | devant prénom et nom | Essais prénom seul au nom resté en clair | Essais prénom et nom |');
+  print('|---|---:|---:|---:|---:|');
+  for (final e in libelles.entries) {
+    print('| ${e.key} : ${e.value} | ${avales[e.key]![0]} | ${avales[e.key]![1]} | '
+        '${clairs[e.key]![0]} / ${total * 3} | ${clairs[e.key]![1]} / ${total * 3} |');
+  }
+  print('\n### Tous les mots (« a·b » : essais avalés sur 3 devant un prénom, puis devant prénom et nom)\n');
+  print('| Mot | T | mm | mC | KT | Km | Insee |');
+  print('|---|---:|---:|---:|---:|---:|---|');
+  lignes.forEach(print);
+}

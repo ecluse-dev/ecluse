@@ -28,6 +28,12 @@ final class JetonNonRestaure {
 
   const JetonNonRestaure(this.type, this.numero, {this.parRepli = false});
 
+  /// Pas un jeton (P2-1504) : la réponse était un JSON valide et ne l'est plus
+  /// une fois restaurée (une valeur porte un guillemet, une barre oblique
+  /// inverse ou un saut de ligne). Le texte rendu n'est pas modifié :
+  /// l'échappement revient à l'intégrateur. Ne porte aucune valeur.
+  static const reponseJsonInvalide = JetonNonRestaure('JSON', 'invalide');
+
   @override
   String toString() => '${type}_$numero';
 
@@ -47,8 +53,8 @@ final class JetonNonRestaure {
 /// **aucune autour du point**. Groupes 1 et 2 : crochets échappés ; 3 et 4 :
 /// forme ordinaire. Seul `NOM` a des variantes.
 final RegExp _varianteDeNom = RegExp(
-  r'^(?:\\\[\s*NOM(?:\\?[ _])*([0-9]+)\.([0-9]+)\s*\\\]'
-  r'|\[\s*NOM(?:\\?[ _])*([0-9]+)\.([0-9]+)\s*\\?\])$',
+  r'^(?:\\\[\s*NOM(?:\\?[ _\u00a0\u202f\u2009])*([0-9]+)\.([0-9]+)\s*\\\]'
+  r'|\[\s*NOM(?:\\?[ _\u00a0\u202f\u2009])*([0-9]+)\.([0-9]+)\s*\\?\])$',
   caseSensitive: false,
 );
 
@@ -126,7 +132,27 @@ const _segmentRestaure = '[]';
   final reste = text.substring(fin);
   restaure.write(reste);
   squelette.write(reste);
-  return (restaure.toString(), squelette.toString());
+  final rendu = restaure.toString();
+  if (replis != null &&
+      rendu != text &&
+      _estDuJson(text) &&
+      !_estDuJson(rendu)) {
+    replis.add(JetonNonRestaure.reponseJsonInvalide);
+  }
+  return (rendu, squelette.toString());
+}
+
+/// Vrai si [text], en entier, est un objet ou un tableau JSON.
+bool _estDuJson(String text) {
+  final debut = text.trimLeft();
+  if (!debut.startsWith('{') && !debut.startsWith('[')) return false;
+  try {
+    jsonDecode(text);
+    return true;
+  } on FormatException {
+    // Le message de l'exception cite le texte : jamais relayé.
+    return false;
+  }
 }
 
 /// Valeur de remplacement de [segment] (`[...]`, échappé ou non), ou `null`
@@ -217,6 +243,46 @@ final RegExp _formeJetonCrochetFermantPerdu = RegExp(
   '\\[($_libellesConnus)_([0-9]+(?:\\.[0-9]+)?)(?![\\w\\]]|[ \\t]*\\.[ \\t]*[0-9])',
 );
 
+/// Libellés d'un jeton, littéraux compris.
+final String _libellesEtLitteral = '$_libellesConnus|LITTERAL';
+
+/// Numéro écrit derrière un séparateur que rien ne tolère : `.`, `n°`, tiret
+/// long ou demi-long, `/`, virgule (`[NOM.1]`, `[NOM n°1]`). Signalé, jamais
+/// restauré (P2-1459, mesure P2-1441).
+final RegExp _formeJetonAutreSeparateur = RegExp(
+  '\\[($_libellesEtLitteral)'
+  '(?:\\.|[ \\t\\u00a0\\u202f_]*n[°º][ \\t\\u00a0\\u202f]*|[–—/]'
+  '|,[ \\t\\u00a0\\u202f]*)'
+  '([0-9]{1,6}(?:\\.[0-9]{1,6})?)\\]',
+);
+
+/// Jeton dont le numéro est perdu (P2-1459) : `[NOM_]`, `[NOM…]`, ou coupé
+/// net (`[NOM_`, `[NOM`). `[NOM]` seul, gabarit courant d'un courrier, n'est
+/// pas signalé. Coupé net : rien ne doit refermer le crochet sur la ligne, ni
+/// prolonger le libellé (« [NOM de famille] », « [NOM, ville »), ni un numéro
+/// suivre (les formes ci-dessus le signalent déjà).
+final RegExp _formeJetonSansNumero = RegExp(
+  '\\[($_libellesEtLitteral)'
+  // Fermé : « _ » ou des points de suspension à la place du numéro.
+  '(?:(?:_|_?(?:…|\\.\\.\\.))\\]'
+  // Coupé après « _ ».
+  '|(?:_(?![\\p{L}\\p{N}_\\]…]|[\\s\\u200B-\\u200D\\u2060_>\\\\]*[0-9%])'
+  // Coupé après le libellé.
+  '|(?![\\p{L}\\p{N}_\\]…]|[ \\t]+[\\p{L}\\p{N}(/,:\'-]|[.:,/–—-]'
+  '|[\\s\\u200B-\\u200D\\u2060>\\\\]*[0-9%_]))'
+  '(?![^\\[\\]\\r\\n]{0,80}\\]))',
+  unicode: true,
+);
+
+/// Étiquette mise au pluriel ou groupée par l'IA : `s` après le numéro
+/// (`[NOM_1s]`) ou `[NOMS_1 et 2]` (P2-1694, mesure P2-1653 : laissées sans
+/// signal). Libellés émis seulement, comme les autres déformations ; seul le
+/// premier numéro est rapporté, borné comme ci-dessous.
+final RegExp _formeJetonPluriel = RegExp(
+  '\\[((?:$_libellesEtLitteral))_([0-9]{1,6})s\\]'
+  '|\\[((?:$_libellesEtLitteral)S)_([0-9]{1,6}) et [0-9]{1,6}\\]',
+);
+
 /// Ce qui peut séparer les morceaux d'un jeton coupé ou encodé : tout blanc
 /// Unicode (insécables, tabulation, fin de ligne), les caractères de largeur
 /// nulle, le soulignement et sa forme encodée (`%5F`, `%20`), la barre oblique
@@ -253,11 +319,20 @@ List<JetonNonRestaure> _jetonsNonRestaures(String squelette) {
     _formeJetonCrochets,
     _formeJetonSeparateur,
     _formeJetonCrochetFermantPerdu,
+    _formeJetonAutreSeparateur,
   ]) {
     for (final m in motif.allMatches(squelette)) {
       trouves.add(JetonNonRestaure(m[1]!, m[2]!));
       vus.add(m);
     }
+  }
+  for (final m in _formeJetonPluriel.allMatches(squelette)) {
+    trouves.add(JetonNonRestaure((m[1] ?? m[3])!, (m[2] ?? m[4])!));
+    vus.add(m);
+  }
+  for (final m in _formeJetonSansNumero.allMatches(squelette)) {
+    trouves.add(JetonNonRestaure(m[1]!, ''));
+    vus.add(m);
   }
   for (final m in _formeJetonSansCrochets.allMatches(squelette)) {
     final sansCrochets = m[0]!;

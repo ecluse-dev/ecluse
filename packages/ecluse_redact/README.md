@@ -216,6 +216,13 @@ sans lien avec Écluse, serait aussi signalé. Un jeton correctement
 restauré — y compris `\[NOM_1]`, où la barre oblique est un séparateur
 de chemin conservé à dessein (P2-72) — n'apparaît jamais dans la liste.
 
+**La restauration remplace du texte brut.** Elle n'échappe rien : l'échappement
+JSON, CSV ou HTML revient à l'intégrateur. Une valeur qui porte un guillemet,
+une barre oblique inverse ou un saut de ligne peut casser une réponse
+structurée. Quand la réponse entière était un JSON valide et ne l'est plus,
+`restoreAvecRapport` ajoute `JetonNonRestaure.reponseJsonInvalide` à sa liste ;
+le texte rendu ne change pas.
+
 ## Aperçu avec validation (bibliothèque seulement)
 
 `Apercu` sépare la détection de l'application, pour qu'une interface puisse
@@ -223,12 +230,17 @@ montrer ce qui serait masqué et laisser l'utilisateur décider :
 
 ```dart
 // `EntityType` vient d'`ecluse_core`, installé avec `ecluse_redact`.
+import 'dart:math';
+
 import 'package:ecluse_core/ecluse_core.dart' show EntityType;
 import 'package:ecluse_redact/ecluse_redact.dart';
 
 Future<void> main() async {
   const texte = 'Mme Sophie Lambert, 06 12 34 56 78, salle Tilleul.';
-  final dossier = Dossier();
+  // Numérotation décalée : les jetons de ce dossier ne partent pas de 1, et
+  // la réponse venue d'un autre dossier n'est pas restaurée avec ses valeurs
+  // (voir « Numérotation décalée » plus bas).
+  final dossier = Dossier(numerotationDecalee: Random.secure());
 
   final proposition = await Apercu.propose(texte, dossier: dossier);
   for (final e in proposition.entites) {
@@ -248,7 +260,8 @@ Future<void> main() async {
     texteAEnvoyer: texte,
     dossier: dossier,
   );
-  print(r.maskedText);
+  // Le numéro change à chaque exécution : remplacé ici par « n » à l'affichage.
+  print(r.maskedText.replaceAll(RegExp(r'_[0-9]+\]'), '_n]'));
   dossier.fermer();
 }
 ```
@@ -258,7 +271,7 @@ Sortie :
 ```text
 0 nom : Mme Sophie Lambert
 1 telephone : 06 12 34 56 78
-[NOM_1], 06 12 34 56 78, salle [ETABLISSEMENT_1].
+[NOM_n], 06 12 34 56 78, salle [ETABLISSEMENT_n].
 ```
 
 Sans refus ni ajout, le résultat est identique à `Ecluse.redact`. Garde-fous :
@@ -268,3 +281,20 @@ secret ne peut ni être refusé ni ajouté ; refuser une entité à validation
 structurelle exige `autoriserRefusStructurel`. **Refuser une détection envoie
 la valeur en clair au tiers** (voir `LIMITES.md` § 6). Aucune interface n'est
 fournie.
+
+## Numérotation décalée d'un dossier
+
+Sans option, chaque `Dossier` numérote à partir de 1. Deux dossiers émettent
+alors les mêmes jetons : une réponse venue de l'un, restaurée dans l'autre,
+reçoit **la valeur d'une autre personne, sans signal**. Créez donc un dossier
+avec `Dossier(numerotationDecalee: Random.secure())` (`import 'dart:math';`) :
+les numéros partent d'un nombre tiré au hasard (`[NOM_4817]`), et le jeton d'un
+autre dossier est le plus souvent laissé tel quel et signalé par
+`restoreAvecRapport`. La protection est **probabiliste**, pas une garantie.
+
+L'option n'est pas activée par défaut : la bibliothèque ne tire aucun aléa
+d'elle-même. Avec elle, un dossier accepte au plus **999 identités distinctes
+par type** ; au-delà, le masquage lève `NumerotationEpuiseeException`, à
+attraper dans l'application (rien n'est à envoyer ; ouvrez un nouveau dossier).
+`Ecluse.redact` sans dossier repart de 1 à chaque appel et n'a pas l'option : ne
+restaurez une réponse qu'avec la table de son propre envoi.

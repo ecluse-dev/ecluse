@@ -157,7 +157,10 @@ void main() {
         body: jsonEncode({'text': '€' * 500000, 'instruction': 'x'}),
       ));
       expect(r.statusCode, 200);
-    });
+      // Environ 40 s sur 2 cœurs, avant comme après P2-1505. Avant, l'analyse
+      // bloquait aussi le minuteur du test : la limite de 30 s ne s'appliquait
+      // pas.
+    }, timeout: const Timeout(Duration(minutes: 3)));
   });
 
   group('6. fichier temporaire de LlmSettingsStore.save', () {

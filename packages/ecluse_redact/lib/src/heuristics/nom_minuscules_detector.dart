@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
@@ -10,9 +11,11 @@ import 'french_first_names.dart';
 import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
+import 'fonction_apres_tabulation.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
 import 'mot_courant.dart';
+import 'vocabulaire_ambigu.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
 /// **sans aucune minuscule** (texte en capitales, P2-123).
@@ -53,6 +56,7 @@ final class NomMinusculesDetector implements EntityDetector {
   const NomMinusculesDetector({
     this.knownSurnames = const {},
     this.formesVerbales = const {},
+    this.nomsDeListe = const {},
   });
 
   /// Formes verbales (minuscules, accents conservés) fournies par
@@ -67,6 +71,11 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Patronymes (minuscules) établis ailleurs que dans le texte, par les
   /// documents précédents d'un dossier (P2-14, P2-144).
   final Set<String> knownSurnames;
+
+  /// P2-1606 : noms (minuscules) de la liste de l'application. Une signature
+  /// dont un des deux mots en vient est masquée tout entière ; sans cela, la
+  /// signature se lit comme avant.
+  final Set<String> nomsDeListe;
 
   /// Patronyme qu'une entité rendue par ce détecteur établit, ou `null`.
   /// Civilité (confiance 0.7) : le dernier mot, s'il n'est ni un prénom ni la
@@ -130,6 +139,16 @@ final class NomMinusculesDetector implements EntityDetector {
   static const Set<String> _apresPrPour = {
     'toi', 'moi', 'eux', 'ça', 'prendre', 'info', 'repas', 'famille', 'rdv', //
   };
+
+  /// P2-1431 : « veux » et « peux » écrits comme on parle (« gauthier veux
+  /// sortir »). Tous deux sont au fichier des patronymes, d'où les gardes de
+  /// [_verbeCommeOnParle] : la sonde de P2-1336 a montré qu'un nom suivant
+  /// repartait en clair sans elles.
+  static const Set<String> _verbesCommeOnParle = {'veux', 'peux'};
+  static const Set<String> _negationsApresVerbe = {
+    'pas', 'plus', 'rien', 'jamais', //
+  };
+  static final RegExp _finDePhrase = RegExp(r'[ \t\u00A0\u202F]*[.!?…](?!\S)');
 
   /// Civilités de genre : masquées avec la mention (P2-343 ; hors de la mention
   /// avant, P2-145).
@@ -1612,11 +1631,13 @@ final class NomMinusculesDetector implements EntityDetector {
             'nomsMinuscules:${jsonEncode([
                   knownSurnames.toList(),
                   formesVerbales.toList(),
+                  nomsDeListe.toList(),
                 ])}',
             text,
-            () => _lus(text),
+            () => _avecSignature(text, _lus(text)),
             empreinte: (l) => [for (final e in l) '$e ${e.value}'].join(';')))
-          DetectedEntity(
+          // P2-1322.
+          sansFonctionApresTabulation(DetectedEntity(
             type: e.type,
             start: e.start,
             end: e.end,
@@ -1624,8 +1645,95 @@ final class NomMinusculesDetector implements EntityDetector {
             confidence: e.confidence,
             tier: e.tier,
             provenance: e.provenance,
-          ),
+          )),
       ];
+
+  /// P2-1508 : « Cordialement,⏎⏎prénom nom » en minuscules, en fin de message.
+  static final RegExp _signatureApresCordialement = RegExp(
+      r'(?<![^\n\r])[ \t\u00A0]*(?:(?:bien|très)[ \t\u00A0]+)?cordialement'
+      r'[ \t\u00A0]*,?[ \t\u00A0]*\r?\n(?:[ \t\u00A0]*\r?\n)*'
+      r"[ \t\u00A0]*(\p{Ll}+(?:['’-]\p{Ll}+)*)[ \t\u00A0]+"
+      r"(\p{Ll}+(?:['’-]\p{Ll}+)*)\s*$",
+      caseSensitive: true,
+      unicode: true);
+
+  /// La casse de la formule est libre, celle de la signature non : la
+  /// recherche se fait sur la ligne écrite en minuscules ou avec sa capitale.
+  static final RegExp _formuleEnCapitale =
+      RegExp(r'(?<![^\n\r])([ \t\u00A0]*)(Bien cordialement|Très cordialement|'
+          r'Cordialement)');
+
+  /// Ajoute à [lus] la signature en minuscules. Aucun des deux mots ne doit
+  /// être courant, et le second doit pouvoir être un nom : « bonne journée »
+  /// ou « affaire suivre » restent lisibles.
+  List<DetectedEntity> _avecSignature(String text, List<DetectedEntity> lus) {
+    // La fin du texte seule est relue : le motif est ancré au bout.
+    final debut = max(0, text.length - 120);
+    final queue = text.substring(debut).replaceAllMapped(
+        _formuleEnCapitale, (m) => '${m[1]}${m[2]!.toLowerCase()}');
+    final m = _signatureApresCordialement.firstMatch(queue);
+    if (m == null) return lus;
+    final premier = m.group(1)!, second = m.group(2)!;
+    if (_souhait.contains(premier) ||
+        ![premier, second].every(_motPeuCourant) ||
+        !_nomPossible(second)) {
+      return lus;
+    }
+    final fin = debut + queue.trimRight().length;
+    final commence = fin - second.length;
+    final ouvre = queue.lastIndexOf(premier, commence - debut - 1) + debut;
+    // Un prénom connu est déjà lu (« [prénom] nom ») : seul le reste encore
+    // en clair s'ajoute. Si un des deux mots vient de la liste de
+    // l'application, la reprise a pu lire l'un ou l'autre seul, en tête comme
+    // en fin : chaque portion restée en clair s'ajoute (sonde de P2-1606).
+    final parListe =
+        nomsDeListe.contains(premier) || nomsDeListe.contains(second);
+    final ajouts = <DetectedEntity>[];
+    void ajoute(int de, int a) {
+      while (de < a && text[de].trim().isEmpty) {
+        de++;
+      }
+      while (a > de && text[a - 1].trim().isEmpty) {
+        a--;
+      }
+      if (de >= a) return;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: de,
+        end: a,
+        value: text.substring(de, a),
+        confidence: 0.5,
+      ));
+    }
+
+    var reste = ouvre;
+    for (final e
+        in parListe ? ([...lus]..sort((a, b) => a.start - b.start)) : lus) {
+      if (e.start < fin && e.end > reste) {
+        if (e.start > reste) {
+          if (!parListe) return lus;
+          ajoute(reste, e.start);
+        }
+        reste = e.end;
+      }
+    }
+    ajoute(reste, fin);
+    if (ajouts.isEmpty) return lus;
+    return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  /// « bon courage », « bon weekend » : un souhait, pas une signature. Ces
+  /// mots sont au fichier des noms, `estMotCourant` ne les connaît donc pas.
+  static const Set<String> _souhait = {'bon', 'bonne', 'belle', 'beau'};
+
+  bool _motPeuCourant(String mot) {
+    final plat = normName(mot).toLowerCase();
+    return mot.length >= 3 &&
+        !_outil(mot) &&
+        !estMotNeutre(mot) &&
+        !estMotCourant(plat) &&
+        !motsOrdinairesAussiNoms.contains(plat);
+  }
 
   List<DetectedEntity> _lus(String original) {
     final text = _base(original);
@@ -1692,6 +1800,32 @@ final class NomMinusculesDetector implements EntityDetector {
               _prenom(suivant),
         _ => true,
       };
+    }
+
+    /// Le mot qui suit le prénom [i] est-il un « veux » ou « peux » lisible ?
+    /// Écrit tout en minuscules, derrière un prénom qui ouvre sa ligne (jamais
+    /// sous une civilité), et suivi d'un infinitif connu, d'une négation ou d'une ponctuation de fin de phrase.
+    /// La fin du texte ou de la ligne sans ponctuation ne suffit pas : c'est la
+    /// forme d'une signature.
+    bool verbeCommeOnParle(int i) {
+      final verbe = mots[i + 1];
+      if (!_verbesCommeOnParle
+          .contains(original.substring(verbe.start, verbe.end))) {
+        return false;
+      }
+      // P2-1477 : le prénom ouvre sa ligne. « mme quorvaux sophie veux » ou
+      // « melle sophie veux » passaient une garde sur le seul mot d'avant.
+      var debut = mots[i].start;
+      while (debut > 0 && text[debut - 1] != '\n') {
+        debut--;
+      }
+      if (text.substring(debut, mots[i].start).trim().isNotEmpty) return false;
+      // Une civilité seule sur la ligne du dessus.
+      if (i > 0 && _civilites.contains(mots[i - 1].group(0))) return false;
+      if (_finDePhrase.matchAsPrefix(text, verbe.end) != null) return true;
+      if (!contigu(i + 1, i + 2)) return false;
+      final apres = mots[i + 2].group(0)!;
+      return _negationsApresVerbe.contains(apres) || _infinitif(apres);
     }
 
     /// Le mot [i] suit-il un champ (« : », « , ») ou un mot qui introduit
@@ -1890,7 +2024,9 @@ final class NomMinusculesDetector implements EntityDetector {
         // Verbe conjugué (« sophie rappelle ») : seul le prénom est masqué, le
         // verbe reste lisible (P2-240). Pas de test de faux ami : le sujet
         // d'un verbe est une personne (« rose pousse » : « rose » seul).
-        if (estVerbeConjugue(suivant) || _motDeLaPhrase(suivant)) {
+        if (estVerbeConjugue(suivant) ||
+            _motDeLaPhrase(suivant) ||
+            verbeCommeOnParle(i)) {
           ajoute(i, i, 0.5);
           i += 2;
           continue;

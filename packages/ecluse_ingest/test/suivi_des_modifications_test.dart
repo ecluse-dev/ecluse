@@ -122,4 +122,39 @@ void main() {
       expect(t.text, 'Gardé.\n');
     });
   });
+
+  // P2-1442 : écarté, donc jamais envoyé ; mais l'utilisateur doit le savoir.
+  group('.docx : le texte écarté du suivi des modifications se signale', () {
+    const marque = 'w:id="1" w:author="Aline Quibrelot"';
+
+    test('texte supprimé (w:delText)', () {
+      final t = _docx('<w:p><w:del $marque><w:r><w:delText>Mme Claire Vasseur'
+          '</w:delText></w:r></w:del><w:r><w:t>Gardé.</w:t></w:r></w:p>');
+      expect(t.text, 'Gardé.\n');
+      expect(t.warnings, ['ignored_parts']);
+    });
+
+    test('texte déplacé (w:moveFrom), sans w:delText', () {
+      final t = _docx('<w:p><w:moveFrom $marque><w:r><w:t>Déplacé.</w:t></w:r>'
+          '</w:moveFrom></w:p><w:p><w:moveTo w:id="2"><w:r><w:t>Déplacé.</w:t>'
+          '</w:r></w:moveTo></w:p>');
+      expect(t.text, '\nDéplacé.\n');
+      expect(t.warnings, ['ignored_parts']);
+    });
+
+    test('insertion seule : visible, lue, aucun avertissement', () {
+      final t = _docx('<w:p><w:ins $marque><w:r><w:t>Ajout.</w:t></w:r></w:ins>'
+          '</w:p>');
+      expect(t.text, 'Ajout.\n');
+      expect(t.warnings, isEmpty);
+    });
+
+    test('suppression sans texte (marque, tabulation, blancs) : aucun', () {
+      final t = _docx('<w:p><w:pPr><w:rPr><w:del $marque/></w:rPr></w:pPr>'
+          '<w:del $marque><w:r><w:tab/><w:delText xml:space="preserve">  '
+          '</w:delText></w:r></w:del><w:r><w:t>Gardé.</w:t></w:r></w:p>');
+      expect(t.text, 'Gardé.\n');
+      expect(t.warnings, isEmpty);
+    });
+  });
 }

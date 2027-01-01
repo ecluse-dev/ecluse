@@ -1,0 +1,131 @@
+// Mesure P2-1500 : un nom vu avec « M. » ou un prénom dans une pièce, puis seul
+// dans la pièce suivante du même `Dossier`. Aucune correction. Chemin :
+// `Ecluse.redact(texte, dossier: …)` (ce que reçoit le LLM dans un dossier),
+// un `Dossier` neuf par essai. Graine 1475 (tirage de P2-1475), aucun réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1500-mesure.dart.txt /tmp/p2-1500.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1500.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const n = 75;
+const tranches = <(String, int, int)>[
+  ('30 à 99', 30, 99),
+  ('100 à 999', 100, 999),
+  ('1 000 à 9 999', 1000, 9999),
+  ('10 000 et plus', 10000, 1 << 40),
+];
+const amorces = <(String, String)>[
+  ('« M. Nom »', 'M. '),
+  ('« Julie Nom »', 'Julie '),
+];
+const places = <(String, String)>[
+  ('tête', ''),
+  ('milieu', 'La fiche dit '),
+  (':', 'Suivi : '),
+  ('tiret', '- '),
+  ('ligne', 'Compte rendu du jour\n'),
+];
+const casses = ['minuscules', 'capitale initiale', 'CAPITALES'];
+
+Future<void> main() async {
+  final brut = utf8.decode(gzip.decode(File(
+          'packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz')
+      .readAsBytesSync()));
+  final patronymes = {
+    for (final l in const LineSplitter().convert(brut))
+      if (!l.startsWith('#'))
+        l.split('\t').first:
+            int.tryParse(l.split('\t').elementAtOrNull(1) ?? '') ?? 0,
+  };
+  final simple = RegExp(r'^[A-Z]{3,12}$');
+  final alea = Random(1475);
+  String titre(String m) => '${m[0]}${m.substring(1).toLowerCase()}';
+  final familles = <String, List<String>>{};
+  for (final (nom, min, max) in tranches) {
+    final tous = [
+      for (final e in patronymes.entries)
+        if (e.value >= min && e.value <= max && simple.hasMatch(e.key)) e.key,
+    ]..sort();
+    tous.shuffle(alea);
+    familles[nom] = [for (final m in tous.take(n)) titre(m)];
+  }
+
+  bool clair(RedactResult r, int debut, int longueur) {
+    final couverts = <int>{
+      for (final e in r.entities)
+        for (var k = e.start; k < e.end; k++) k,
+    };
+    return List.generate(longueur, (k) => debut + k)
+        .any((k) => !couverts.contains(k));
+  }
+
+  // [amorce][famille][casse][place] : noms en clair dans la seconde pièce.
+  final avec = <String, List<List<int>>>{};
+  final vus = <String, int>{};
+  final sans = <String, List<List<int>>>{};
+  for (final f in familles.entries) {
+    sans[f.key] =
+        List.generate(3, (_) => List.filled(places.length, 0));
+    for (final a in amorces) {
+      avec['${a.$1}|${f.key}'] =
+          List.generate(3, (_) => List.filled(places.length, 0));
+    }
+    for (final nom in f.value) {
+      for (var c = 0; c < 3; c++) {
+        for (var p = 0; p < places.length; p++) {
+          var avant = places[p].$2;
+          var apres = ', à la réunion.';
+          var seul = nom;
+          if (c == 0) seul = nom.toLowerCase();
+          if (c == 2) {
+            avant = avant.toUpperCase();
+            apres = apres.toUpperCase();
+            seul = nom.toUpperCase();
+          }
+          final texte = '$avant$seul$apres';
+          if (clair(await Ecluse.redact(texte), avant.length, seul.length)) {
+            sans[f.key]![c][p]++;
+          }
+          for (final a in amorces) {
+            final dossier = Dossier();
+            final premiere = '${a.$2}$nom est passé ce matin.';
+            final r1 = await Ecluse.redact(premiere, dossier: dossier);
+            if (c == 0 && p == 0 && !clair(r1, a.$2.length, nom.length)) {
+              vus['${a.$1}|${f.key}'] = (vus['${a.$1}|${f.key}'] ?? 0) + 1;
+            }
+            final r2 = await Ecluse.redact(texte, dossier: dossier);
+            if (clair(r2, avant.length, seul.length)) {
+              avec['${a.$1}|${f.key}']![c][p]++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  print('$n noms par tranche (300 en tout), ${places.length} places.\n');
+  print('### Noms masqués dans la première pièce, sur $n\n');
+  print('| Tranche | ${amorces.map((a) => a.$1).join(' | ')} |');
+  print('|---|---:|---:|');
+  for (final f in familles.keys) {
+    print('| $f | ${amorces.map((a) => vus['${a.$1}|$f'] ?? 0).join(' | ')} |');
+  }
+  for (var c = 0; c < 3; c++) {
+    print('\n### ${casses[c]} : noms en clair dans la seconde pièce, sur $n\n');
+    print('| Tranche | Première pièce | ${places.map((p) => p.$1).join(' | ')} | total / ${n * places.length} |');
+    print('|---|---|---:|---:|---:|---:|---:|---:|');
+    for (final f in familles.keys) {
+      final lignes = <(String, List<int>)>[
+        ('aucune', sans[f]![c]),
+        for (final a in amorces) (a.$1, avec['${a.$1}|$f']![c]),
+      ];
+      for (final (libelle, l) in lignes) {
+        print('| $f | $libelle | ${l.join(' | ')} | ${l.reduce((a, b) => a + b)} |');
+      }
+    }
+  }
+}

@@ -1,0 +1,352 @@
+// Mesure P2-1663 : établissements et services. Aucune correction.
+// Données inventées, écrites et versées avant toute exécution. Corrigées après
+// une première exécution : fautes d’article (« à le », « la aile », « de aux »). Graine 1663
+// (patronymes faits de syllabes). Les communes sont des noms géographiques
+// publics, loin de toute cible ; aucun établissement réel n'est visé.
+// Chemin : `Ecluse.redact` (ce que reçoit le LLM), texte seul, puis un
+// `Dossier` à deux pièces pour la question « personne dans un nom
+// d'établissement ». La démo et le sas ne sont pas rejoués.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1663-mesure.dart.txt /tmp/p2-1663.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1663.dart [--detail]
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const prenoms = [
+  'Paul', 'Jeanne', 'Louis', 'Marie', 'Henri', 'Lucie', 'André', 'Claire', //
+  'Marcel', 'Hélène', 'René', 'Simone', 'Albert', 'Louise', 'Jules', 'Alice',
+  'Victor', 'Berthe', 'Émile', 'Suzanne',
+];
+const debuts = [
+  'Zor', 'Bri', 'Vel', 'Kra', 'Mou', 'Tal', 'Fen', 'Gro', //
+  'Pel', 'Sar', 'Dru', 'Lom', 'Nev', 'Quil', 'Ros', 'Hav',
+];
+const milieux = ['be', 'ma', 'ti', 'lo', 'ran', 'vi', 'du', 'que'];
+const fins = ['l', 'nd', 'tte', 'sson', 'gne', 'ret', 'ux', 'z', 'mont', 'ais'];
+
+const sigles = [
+  'EHPAD', 'IME', 'ESAT', 'MAS', 'FAM', 'SSIAD', 'CH', 'CHS', //
+  'CMP', 'FJT',
+];
+const typesLongs = [
+  'Résidence', 'Foyer', 'Clinique', 'Pavillon', 'Institut', //
+  'Maison de retraite', 'Centre hospitalier', 'Foyer de vie', 'Hôpital',
+  'Résidence autonomie',
+];
+const unites = [
+  'unité', 'Unité', 'service', 'aile', 'bâtiment', 'pavillon', //
+  'secteur', 'UHR', 'Aile', 'Bâtiment',
+];
+const images = [
+  'Les Tilleuls', 'La Roseraie', 'Les Mimosas', //
+  'Les Glycines', 'La Source', 'Les Cerisiers', 'Le Verger', 'Les Acacias',
+  'La Chênaie', 'Les Lilas', 'Les Hirondelles', 'La Clairière',
+  'Les Sorbiers', 'Le Parc Fleuri', 'Les Coquelicots', 'La Pinède',
+  'Les Érables', 'Le Clos Joli', 'Les Magnolias', 'La Passerelle',
+];
+const eponymes = [
+  'Marie Curie', 'Louis Pasteur', 'Jean Jaurès', //
+  'Victor Hugo', 'Simone Veil', 'Jules Ferry', 'Louise Michel',
+  'Jean Moulin',
+];
+const communes = [
+  'Angers', 'Limoges', 'Chartres', 'Niort', 'Blois', //
+  'Tarbes', 'Albi', 'Laval', 'Cholet', 'Brive',
+];
+
+const phrases = [
+  'Admis à {} depuis lundi.',
+  'Retour de {} ce soir.',
+  'Un courrier de {} est arrivé.',
+  'Elle travaille à {}.',
+  'Transfert prévu vers {} demain.',
+];
+
+/// Article devant un type : « à la Résidence X », « à l’EHPAD X ».
+String avecArticle(String type) {
+  if (type == 'MAS' || type == 'UHR') return 'la $type';
+  if (RegExp('^[aàeéèiouhAEÉIOUH]').hasMatch(type)) return 'l’$type';
+  final f = type.toLowerCase();
+  if (f.startsWith('résidence') ||
+      f.startsWith('maison') ||
+      f.startsWith('clinique')) {
+    return 'la $type';
+  }
+  return 'le $type';
+}
+
+/// « à le » → « au », « de le » → « du ».
+String contracte(String s) =>
+    s.replaceAll(' à le ', ' au ').replaceAll(' de le ', ' du ');
+
+// Témoins : sans aucune personne ni établissement nommé. 40 par modèle.
+const temoinsType = [
+  'la résidence principale', 'la clinique du sommeil', 'le foyer familial', //
+  'le pavillon de chasse', 'l’institut de beauté', 'la maison de retraite',
+  'le centre hospitalier', 'l’hôpital de jour', 'l’EHPAD du secteur',
+  'le CMP', 'la Résidence Autonomie', 'le Foyer Médicalisé',
+  'l’Hôpital Général', 'la Clinique Privée', 'l’Institut National',
+  'le CH voisin', 'la MAS', 'l’ESAT habituel', 'le SSIAD', 'l’IME',
+  'un EHPAD public', 'un foyer de vie', 'une résidence senior',
+  'le Pavillon Central', 'la Résidence Services', 'le Foyer Logement',
+  'la Maison Médicale', 'le Centre Social', 'l’Hôpital Privé',
+  'la Clinique Vétérinaire', 'la Résidence Secondaire', 'le Foyer Rural',
+  'l’EHPAD Associatif', 'le CH Universitaire', 'la MAS Adultes',
+  'l’ESAT Espaces Verts', 'le SSIAD Public', 'l’IME Adolescents',
+  'la Maison Relais', 'l’Institut Médical',
+];
+const temoinsUnite = [
+  'le service de cardiologie', 'l’unité de soins', 'le bâtiment principal', //
+  'l’aile nord', 'le secteur protégé', 'le service des urgences',
+  'l’unité Alzheimer', 'le service de gériatrie', 'l’unité de vie protégée',
+  'le pavillon de psychiatrie', 'le Service Social', 'l’Unité Mobile',
+  'le Bâtiment B', 'l’Aile Sud', 'le secteur 2', 'le service technique',
+  'l’unité 3', 'le Service Administratif', 'l’aile des Familles',
+  'le bâtiment Administratif', 'le service de Cardiologie',
+  'l’unité Alpha', 'le secteur Est', 'le service RH', 'l’UHR',
+  'le PASA', 'le service de Réanimation', 'l’unité Protégée',
+  'l’Unité Cognitivo-Comportementale', 'le Service de Nuit',
+  'le service de soins palliatifs', 'l’unité de court séjour',
+  'le pôle médical', 'la salle commune', 'la salle de Kinésithérapie',
+  'le réfectoire', 'l’accueil de jour', 'l’Accueil Temporaire',
+  'le bloc', 'la pharmacie centrale',
+];
+const temoinsSansType = [
+  'aux toilettes', 'aux Urgences', 'à La Poste', 'à la Mairie', //
+  'à la Messe', 'aux Jeux', 'à La Maison', 'aux Courses', 'à la Pharmacie',
+  'à la Kermesse', 'aux Activités', 'à la Gym', 'aux Soins', 'à La Fête',
+  'à la Coiffure', 'aux Admissions', 'à la Cafétéria', 'à la Chorale',
+  'aux Obsèques', 'à la Banque', 'au Marché', 'à la Bibliothèque',
+  'à la Radio', 'au Scanner', 'à la Dialyse', 'aux Archives',
+  'à la Lingerie', 'à La Sortie', 'aux Vêpres', 'à la Belote',
+  'à la Tombola', 'au Loto', 'à la Pétanque', 'au Jardin', 'à la Balnéo',
+  'au Snoezelen', 'à la Préfecture', 'à la MDPH', 'à la CAF', 'aux Impôts',
+];
+
+const phrasesSansType = [
+  'Elle est retournée {} hier.',
+  'Transfert {} prévu demain.',
+  'Il vit {} depuis mars.',
+  'Sa sœur travaille {}.',
+  'Réunion {} à 14h.',
+];
+
+class Cas {
+  Cas(this.texte, this.nom, [this.commune]);
+  final String texte;
+  final String nom; // ce qui identifie l'établissement
+  final String? commune;
+}
+
+List<String> patronymes(int n) {
+  final r = Random(1663);
+  final s = <String>{};
+  while (s.length < n) {
+    s.add(
+      '${debuts[r.nextInt(debuts.length)]}'
+      '${milieux[r.nextInt(milieux.length)]}'
+      '${fins[r.nextInt(fins.length)]}',
+    );
+  }
+  return s.toList();
+}
+
+Map<String, List<Cas>> construit() {
+  final p = patronymes(200);
+  String ph(int i, String groupe) =>
+      contracte(phrases[i % 5].replaceFirst('{}', groupe));
+  List<Cas> forme(Cas Function(int) f) => [for (var i = 0; i < 200; i++) f(i)];
+  final types = [...sigles, ...typesLongs];
+  return {
+    'A sigle + prénom nom': forme((i) {
+      final nom = '${prenoms[(i ~/ 5) % 20]} ${p[i]}';
+      return Cas(ph(i, '${avecArticle(sigles[(i ~/ 3) % 10])} $nom'), nom);
+    }),
+    'B type long + prénom nom': forme((i) {
+      final nom = '${prenoms[(i ~/ 5) % 20]} ${p[i]}';
+      return Cas(ph(i, '${avecArticle(typesLongs[(i ~/ 3) % 10])} $nom'), nom);
+    }),
+    'C type ou sigle + nom seul': forme(
+      (i) => Cas(ph(i, '${avecArticle(types[(i ~/ 3) % 20])} ${p[i]}'), p[i]),
+    ),
+    'D unité ou service + nom seul': forme(
+      (i) => Cas(ph(i, '${avecArticle(unites[(i ~/ 3) % 10])} ${p[i]}'), p[i]),
+    ),
+    'E unité ou service + nom imagé': forme((i) {
+      final nom = images[(i ~/ 2) % 20];
+      return Cas(ph(i, '${avecArticle(unites[(i ~/ 5 + i) % 10])} $nom'), nom);
+    }),
+    'F nom imagé sans type': forme((i) {
+      final nom = images[(i ~/ 5) % 20];
+      // « aux Tilleuls », « à La Roseraie », « au Verger ».
+      final g = nom.startsWith('Les ')
+          ? 'aux ${nom.substring(4)}'
+          : nom.startsWith('Le ')
+          ? 'au ${nom.substring(3)}'
+          : 'à $nom';
+      return Cas(
+        phrasesSansType[i % 5].replaceFirst('{}', g),
+        nom.replaceFirst(RegExp(r'^(Les|Le|La) '), ''),
+      );
+    }),
+    'G type + nom imagé + commune': forme((i) {
+      final nom = images[(i ~/ 5) % 20];
+      final c = communes[(i ~/ 2) % 10];
+      return Cas(
+        ph(i, '${avecArticle(types[(i ~/ 3) % 20])} $nom à $c'),
+        nom,
+        c,
+      );
+    }),
+    'H type + éponyme': forme((i) {
+      final nom = eponymes[(i ~/ 5) % 8];
+      return Cas(ph(i, '${avecArticle(types[(i ~/ 2) % 20])} $nom'), nom);
+    }),
+  };
+}
+
+List<String> temoins(List<String> groupes) => [
+  // Les groupes « sans type » portent déjà leur préposition.
+  for (final m in groupes == temoinsSansType ? phrasesSansType : phrases)
+    for (final g in groupes) contracte(m.replaceFirst('{}', g)),
+];
+
+bool _couvert(RedactResult r, int a, int b) {
+  for (var k = a; k < b; k++) {
+    if (r.textAt(k) == ' ') continue;
+    if (!r.entities.any((e) => e.start <= k && k < e.end)) return false;
+  }
+  return true;
+}
+
+extension on RedactResult {
+  String textAt(int k) => _texte[k];
+}
+
+late String _texte;
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  var restaurations = 0;
+  print(
+    'forme : nom en clair en entier ou en partie / cas ; types posés sur '
+    'le nom ; commune en clair ; prénom lisible',
+  );
+  for (final e in construit().entries) {
+    var clair = 0, total = 0, communeClair = 0, communes0 = 0;
+    final types = <String, int>{};
+    final enPersonne = <String, int>{};
+    for (final c in e.value) {
+      _texte = c.texte;
+      final r = await Ecluse.redact(c.texte);
+      if (Ecluse.restore(r.maskedText, r.mapping) != c.texte) restaurations++;
+      total++;
+      final a = c.texte.indexOf(c.nom), b = a + c.nom.length;
+      assert(a >= 0);
+      final t = r.entities
+          .where((x) => x.start < b && a < x.end)
+          .map((x) => x.type.name)
+          .toSet();
+      final cle = t.isEmpty ? 'aucun' : (t.toList()..sort()).join('+');
+      types[cle] = (types[cle] ?? 0) + 1;
+      if (cle == 'nom') {
+        final avant = c.texte.substring(0, a).trim().split(RegExp('[ ’]')).last;
+        enPersonne[avant] = (enPersonne[avant] ?? 0) + 1;
+      }
+      if (!_couvert(r, a, b)) {
+        clair++;
+        if (detail) print('  CLAIR ${e.key} | ${c.texte} → ${r.maskedText}');
+      }
+      if (c.commune != null) {
+        communes0++;
+        final d = c.texte.lastIndexOf(c.commune!);
+        if (!_couvert(r, d, d + c.commune!.length)) communeClair++;
+      }
+    }
+    print(
+      '${e.key} : $clair / $total ; $types'
+      '${communes0 == 0 ? '' : ' ; commune en clair $communeClair / $communes0'}',
+    );
+    if (enPersonne.isNotEmpty) {
+      print('    typés « nom », par mot d’avant : $enPersonne');
+    }
+  }
+
+  for (final (cle, groupes) in [
+    ('témoins type (A, B, C, G, H)', temoinsType),
+    ('témoins unité ou service (D, E)', temoinsUnite),
+    ('témoins sans type (F)', temoinsSansType),
+  ]) {
+    var n = 0;
+    final types = <String, int>{};
+    final liste = temoins(groupes);
+    for (final t in liste) {
+      final r = await Ecluse.redact(t);
+      if (r.entities.isEmpty) continue;
+      n++;
+      for (final x in r.entities.map((x) => x.type.name).toSet()) {
+        types[x] = (types[x] ?? 0) + 1;
+      }
+      if (detail) print('  TÉMOIN $cle | $t → ${r.maskedText}');
+    }
+    print('$cle : $n / ${liste.length} masqués ; $types');
+  }
+
+  // Personne et bâtiment du même nom, dans un `Dossier` à deux pièces.
+  final p = patronymes(200);
+  for (final regle in [RegleNoms.identiteComplete, RegleNoms.inclusion]) {
+    for (final suite in ['M. {} est reparti.', '{} a appelé ce soir.']) {
+      var clairB = 0, clairP = 0, meme = 0;
+      for (var i = 0; i < 200; i++) {
+        final nom = '${prenoms[i % 20]} ${p[i]}';
+        final d = Dossier(regle: regle);
+        final r1 = await Ecluse.redact(
+          'Admis à la Résidence $nom depuis lundi.',
+          dossier: d,
+        );
+        final r2 = await Ecluse.redact(
+          suite.replaceFirst('{}', p[i]),
+          dossier: d,
+        );
+        d.fermer();
+        if (r2.maskedText.contains(p[i])) clairB++;
+        if (r1.maskedText.contains(p[i])) clairP++;
+        final j1 = RegExp(r'\[[A-Z_]+[0-9.]+\]')
+            .allMatches(r1.maskedText)
+            .map((m) => m[0])
+            .toSet();
+        if (j1.any((j) => r2.maskedText.contains(j!))) meme++;
+      }
+      print(
+        'dossier ${regle.name}, bâtiment puis « $suite » : patronyme en '
+        'clair dans la pièce 1 : $clairP / 200, dans la pièce 2 : $clairB / '
+        '200 ; même jeton dans les deux : $meme / 200',
+      );
+    }
+    var lie = 0, clair = 0;
+    for (var i = 0; i < 200; i++) {
+      final nom = '${prenoms[i % 20]} ${p[i]}';
+      final d = Dossier(regle: regle);
+      final r1 = await Ecluse.redact('M. $nom est arrivé.', dossier: d);
+      final r2 = await Ecluse.redact(
+        'Admis à la Résidence $nom depuis lundi.',
+        dossier: d,
+      );
+      d.fermer();
+      if (r2.maskedText.contains(p[i])) clair++;
+      final j1 = RegExp(r'\[[A-Z_]+[0-9.]+\]')
+          .allMatches(r1.maskedText)
+          .map((m) => m[0])
+          .toSet();
+      if (j1.any((j) => r2.maskedText.contains(j!))) lie++;
+    }
+    print(
+      'dossier ${regle.name}, personne puis bâtiment homonyme : patronyme '
+      'en clair : $clair / 200 ; bâtiment sous le jeton de la personne : '
+      '$lie / 200',
+    );
+  }
+  print('restaurations fausses (texte seul) : $restaurations');
+}
