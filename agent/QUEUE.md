@@ -1705,7 +1705,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1638 | code | « Son BIC », « Son Compte », « Son RIB » ne sont pas des noms (mesure P2-1628) | - | abandonnée (décision 397) |
 | P2-1639 | code | Dossier : reprendre « particule + Nom » d’une personne déjà masquée (mesure P2-1632) | - | fusionnée |
 | P2-1640 | code | Fuite : PDF de plusieurs pages, des cases de naissance vides laissent les autres dates en clair (mesure P2-1630) | - | abandonnée (décision 392) |
-| P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | - | à faire |
+| P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | - | PR ouverte |
 | P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
 | P2-1643 | mesure | Sixième corpus à l’aveugle : 400 phrases neuves du soin, du social, des ressources humaines et du droit | - | fusionnée |
 | P2-1644 | mesure | Corpus à l’aveugle P2-1307 et P2-1358 : ce qui reste en clair sur `main`, forme par forme | - | fusionnée |

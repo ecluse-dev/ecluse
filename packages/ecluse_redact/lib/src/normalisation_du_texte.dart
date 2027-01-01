@@ -276,7 +276,8 @@ List<RegExpMatch> _coupuresDetectees(String vue) {
   final autres = <RegExpMatch>[];
   for (final m in coupures) {
     if (_ouvertureDeLigne.matchAsPrefix(vue, m.end) == null &&
-        !_entreLignesDeTableau(vue, m)) {
+        !_entreLignesDeTableau(vue, m) &&
+        !_courteSousTableau(vue, m)) {
       autres.add(m);
     } else if (temoin is _TemoinTableau) {
       signale<_TemoinTableau>(_cleTemoinTableau, (t) => t.appliquee = true);
@@ -296,6 +297,26 @@ bool _entreLignesDeTableau(String vue, RegExpMatch coupure) {
   final apres = vue.substring(saut + 1, fin);
   return const [';', '\t', '|', ',']
       .any((s) => avant.contains(s) && apres.contains(s));
+}
+
+/// Longueur au plus d'un pied de page (« 1/2 », « 8 résidents »).
+const _longueurDePied = 20;
+
+/// Vrai si [coupure] sépare une rangée de tableau d'une ligne courte sans
+/// séparateur (P2-1641) : recollé à la dernière case, un pied de page faisait
+/// d'une date de naissance un texte que la colonne ne lit plus. Comme pour
+/// [_entreLignesDeTableau], les deux lectures sont unies : un identifiant
+/// vraiment coupé là reste masqué par la première.
+bool _courteSousTableau(String vue, RegExpMatch coupure) {
+  final saut = vue.indexOf('\n', coupure.start);
+  var fin = vue.indexOf('\n', saut + 1);
+  if (fin == -1) fin = vue.length;
+  if (fin - saut - 1 > _longueurDePied) return false;
+  final apres = vue.substring(saut + 1, fin);
+  final avant =
+      vue.substring(saut == 0 ? 0 : vue.lastIndexOf('\n', saut - 1) + 1, saut);
+  const separateurs = [';', '\t', '|', ','];
+  return !separateurs.any(apres.contains) && separateurs.any(avant.contains);
 }
 
 final Object _cleTemoinTableau = Object();

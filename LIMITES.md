@@ -619,6 +619,9 @@ lignes recollées puis séparées, et les deux masquages sont réunis (P2-1223) 
 l'identifiant coupé reste masqué. **Coût** : un tel texte prend une lecture de
 plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 (« 08h00 Quorvaux : … », « 08 h 00 Quorvaux J. »).
+Même double lecture pour une ligne d'au plus 20 caractères, sans séparateur, sous une rangée de tableau (P2-1641 :
+un pied de page « 1/2 » faisait partir en clair la date de la dernière case). **Restent en clair** : un pied de page de plus
+de 20 caractères, ou qui porte lui-même un « ; », « | », « , » ou une tabulation.
 
 ## 2. Identifiants non couverts
 
