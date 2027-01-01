@@ -7795,3 +7795,8 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
 
 **Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
+
+**« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
+espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de
+`lettre_de_numero.dart`. La lecture n'ajoute que sur ce qui est encore en clair : l'adresse peut sortir en deux jetons
+autour d'un nom.

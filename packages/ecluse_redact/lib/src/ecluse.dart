@@ -10,6 +10,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'drapeaux.dart';
+import 'lettre_de_numero.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
 import 'heuristics/communes_grandes.dart';
@@ -544,9 +545,11 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
-    final entites = await _detecterAvecReprises(text, etat, detectors,
+    final lues = await _detecterAvecReprises(text, etat, detectors,
         supplementaires, formesVerbales, dateDeReference, budget);
-    if (detectors != null) return entites;
+    if (detectors != null) return lues;
+    // P2-1778 : en dernier, et sur ce qui est encore en clair seulement.
+    final entites = avecLettreDeNumero(text, lues);
     final initiales =
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
