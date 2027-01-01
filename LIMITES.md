@@ -7795,3 +7795,8 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
 
 **Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
+
+**Nom à trois mots en minuscules (P2-1773).** « vu avec mohamed ait ouarab » et « … julie le zelgof » sont masqués en
+entier. **Restent en clair** : un patronyme homonyme d'un mot courant, d'un métier ou d'un moment (« marie le
+boulanger »), « julie le … » sans autre indice quand le prénom n'est pas lu. **Masqué à tort** : un mot rare derrière
+un prénom et « ben » ou « le » (« marie le kinési »).

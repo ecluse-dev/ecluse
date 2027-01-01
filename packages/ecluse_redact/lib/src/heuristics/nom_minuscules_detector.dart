@@ -1637,16 +1637,94 @@ final class NomMinusculesDetector implements EntityDetector {
             () => _avecSignature(text, _lus(text)),
             empreinte: (l) => [for (final e in l) '$e ${e.value}'].join(';')))
           // P2-1322.
-          sansFonctionApresTabulation(DetectedEntity(
-            type: e.type,
-            start: e.start,
-            end: e.end,
-            value: e.value,
-            confidence: e.confidence,
-            tier: e.tier,
-            provenance: e.provenance,
-          )),
+          _avecTroisiemeMot(
+              text,
+              sansFonctionApresTabulation(DetectedEntity(
+                type: e.type,
+                start: e.start,
+                end: e.end,
+                value: e.value,
+                confidence: e.confidence,
+                tier: e.tier,
+                provenance: e.provenance,
+              ))),
       ];
+
+  /// P2-1773 : particules devant un patronyme. « le » ouvre aussi un complément
+  /// (« vu avec marie le matin ») : les mots courants n'y sont pas pris.
+  static final RegExp _finitParUneParticule = RegExp(
+      r'[ \t\u00A0\u202F](?:a[iï]t|el|al|ben|bin|ibn|da|di|van|von|del)$');
+
+  static final RegExp _motQuiSuit = RegExp(
+      r"[ \t\u00A0\u202F]+(\p{Ll}[\p{Ll}\p{M}'’-]*\p{Ll})"
+      r'(?![\p{L}\p{M}\p{N}_@.-]*[\p{L}\p{N}_@])',
+      unicode: true);
+
+  /// « vu avec marie le lendemain » : compléments et métiers que la liste des
+  /// mots courants ne porte pas (sans accent).
+  static const Set<String> _complementsApresLe = {
+    'lendemain', 'surlendemain', 'week-end', 'weekend', 'matin', 'midi', //
+    'podologue', 'pedicure', 'geriatre', 'gerontologue', 'ergotherapeute',
+    'psychomotricien', 'psychomotricienne', 'kinesitherapeute', 'kine',
+    'orthophoniste', 'orthoptiste', 'dieteticien', 'psychiatre', 'neurologue',
+    'cardiologue', 'pneumologue', 'nephrologue', 'urologue', 'dermatologue',
+    'rhumatologue', 'gastro-enterologue', 'diabetologue', 'oncologue',
+    'anesthesiste', 'stomatologue', 'ophtalmologue', 'addictologue',
+    'brancardier', 'ambulancier', 'veilleur', 'remplacant', 'stagiaire',
+    'interne', 'externe', 'aide-soignant', 'curateur', 'tuteur', 'mandataire',
+  };
+
+  static final RegExp _blanc = RegExp(r'[ \t\u00A0\u202F]');
+
+  static final RegExp _leNomQuiSuit = RegExp(
+      r'[ \t\u00A0\u202F]+le[ \t\u00A0\u202F]+'
+      r"(\p{Ll}[\p{Ll}\p{M}'’-]*\p{Ll})"
+      r'(?![\p{L}\p{M}\p{N}_@.-]*[\p{L}\p{N}_@])',
+      unicode: true);
+
+  /// « vu avec mohamed ait ouarab » : le nom s'arrêtait sur la particule, et le
+  /// patronyme restait lisible derrière un masque qui rassure. Le mot suivant
+  /// n'est pris que s'il est peu courant et peut être un nom.
+  DetectedEntity _avecTroisiemeMot(String text, DetectedEntity e) {
+    if (e.type != EntityType.nom) return e;
+    final RegExpMatch? m;
+    if (_finitParUneParticule.hasMatch(e.value)) {
+      m = _motQuiSuit.matchAsPrefix(text, e.end) as RegExpMatch?;
+    } else if (!_blanc.hasMatch(e.value)) {
+      // « marie le brirusset » : la lecture s'arrête au prénom.
+      m = _leNomQuiSuit.matchAsPrefix(text, e.end) as RegExpMatch?;
+    } else {
+      return e;
+    }
+    if (m == null) return e;
+    final mot = m[1]!;
+    // Pas de garde de verbe conjugué : « quorvaux » finit comme « vaux ». Les
+    // verbes d'usage sont des mots courants, écartés par [_motPeuCourant].
+    if (!_motPeuCourant(mot) ||
+        _civilites.contains(mot) ||
+        mot.endsWith('ment') ||
+        const {'oui', 'non', 'ouais'}.contains(mot) ||
+        _complementsApresLe.contains(_plie(mot)) ||
+        _motsApresParticule.contains(_plie(mot)) ||
+        _motsDeContacter.contains(_plie(mot)) ||
+        _motsDeContacterHomonymes.contains(_plie(mot)) ||
+        _motsDeDossier.contains(_plie(mot)) ||
+        _complementsSeuls.contains(_plie(mot)) ||
+        _motDeLaPhrase(mot) ||
+        formesVerbales.contains(mot) ||
+        _suffixeParticipe.hasMatch(mot)) {
+      return e;
+    }
+    return DetectedEntity(
+      type: e.type,
+      start: e.start,
+      end: m.end,
+      value: text.substring(e.start, m.end),
+      confidence: e.confidence,
+      tier: e.tier,
+      provenance: e.provenance,
+    );
+  }
 
   /// P2-1508 : « Cordialement,⏎⏎prénom nom » en minuscules, en fin de message.
   static final RegExp _signatureApresCordialement = RegExp(

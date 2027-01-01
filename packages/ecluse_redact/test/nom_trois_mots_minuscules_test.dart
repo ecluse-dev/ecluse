@@ -1,0 +1,38 @@
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// P2-1773 : « prénom + particule + patronyme » en minuscules. Noms inventés.
+void main() {
+  Future<String> masque(String texte) async {
+    final r = await Ecluse.redact(texte);
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    return r.maskedText;
+  }
+
+  test('aucun nom masqué à moitié', () async {
+    for (final amorce in ['vu avec', 'mme', 'appeler']) {
+      for (final prenom in ['mohamed', 'julie', 'karim', 'awa', 'lucie']) {
+        for (final part in ['ait', 'el', 'ben', 'da', 'van', 'le']) {
+          for (final nom in ['ouarab', 'zelgof', 'quorvaux', 'brirusset']) {
+            final texte = '$amorce $prenom $part $nom.';
+            final m = await masque(texte);
+            expect(m, isNot(contains(nom)), reason: '$texte => $m');
+            expect(m, isNot(contains(prenom)), reason: '$texte => $m');
+          }
+        }
+      }
+    }
+  });
+
+  test('un complément reste lisible', () async {
+    for (final suite in [
+      'et demain', 'ben demain', 'ben voilà', 'ben vite', 'el matin', //
+      'van jeudi', 'le matin', 'le soir', 'le lundi', 'le kiné',
+      'le lendemain', 'le podologue', 'le gériatre', 'le week-end',
+      'le généraliste', 'ben finalement', 'ben sinon',
+    ]) {
+      final m = await masque('vu avec marie $suite.');
+      expect(m, contains(suite.split(' ').last), reason: m);
+    }
+  });
+}
