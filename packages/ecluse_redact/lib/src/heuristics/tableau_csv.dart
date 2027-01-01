@@ -321,7 +321,68 @@ List<CelluleNom> _lecturesDeNoms(String text) => [
       ..._rolesADeuxPoints(text),
       ..._cellulesSansEntete(text),
       ..._nomsReplies(text),
+      ..._nomsEtiquetesSeuls(text),
     ];
+
+/// « Nom ; X » ou « | Nom | X | » : un libellé de nom et sa valeur. Le groupe 1
+/// est la valeur.
+final _ligneNomValeur = RegExp(
+    r'^[ \t\u00A0\u202F]*(?:\|[ \t\u00A0\u202F]*)?'
+    r'nom(?:[ \u00A0\u202F]+de[ \u00A0\u202F]+(?:famille|naissance)'
+    r"|[ \u00A0\u202F]+d['’]usage)?"
+    r'[ \t\u00A0\u202F]*[;|][ \t\u00A0\u202F]*([^;|\t]+?)'
+    r'[ \t\u00A0\u202F]*(?:[;|][ \t\u00A0\u202F]*)?$',
+    caseSensitive: false);
+
+/// En-têtes d'un tableau de matériel : « Nom;Désignation » sans rang n'est pas
+/// une saisie. Liste fermée, donc incomplète : un autre mot à majuscule est lu
+/// comme un nom.
+const _entetesDeMateriel = {
+  'designation', 'article', 'articles', 'prix', 'stock', 'code', 'marque', //
+  'modele', 'couleur', 'taille', 'libelle', 'produit', 'materiel',
+};
+
+/// P2-1798 : « Nom;Quorvaux » seul sur sa ligne. Un tableau demande au moins un
+/// rang et un formulaire deux lignes : la valeur restait en clair. Rien n'est
+/// lu si une ligne voisine porte le même séparateur (les deux autres lectures
+/// décident), ni si la valeur est un en-tête ou une réponse d'attente. Lecture
+/// **ajoutée**, qui n'apprend rien au dossier.
+List<CelluleNom> _nomsEtiquetesSeuls(String text) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
+    return const [];
+  }
+  final lignes = _lignes(text);
+  final sortie = <CelluleNom>[];
+  for (var i = 0; i < lignes.length; i++) {
+    final l = lignes[i];
+    // Borne avant toute expression : le coût reste linéaire.
+    if (l.end - l.start > 80) continue;
+    final ligne = text.substring(l.start, l.end);
+    final m = _ligneNomValeur.firstMatch(ligne);
+    if (m == null) continue;
+    final valeur = m[1]!;
+    final n = _normalise(valeur);
+    if (!_ligneDUnNom.hasMatch(valeur) ||
+        _estUnEntete(valeur) ||
+        _entetesDeMateriel.contains(n) ||
+        _sansValeur.contains(n) ||
+        _reponsesDAttente.contains(n) ||
+        !_peutEtreUnePersonne(valeur)) {
+      continue;
+    }
+    final sep = ligne.contains(';') ? ';' : '|';
+    if (i > 0 && _porte(text, lignes[i - 1], sep) ||
+        i + 1 < lignes.length && _porte(text, lignes[i + 1], sep)) {
+      continue;
+    }
+    final debut = l.start + ligne.indexOf(valeur, ligne.indexOf(sep) + 1);
+    sortie.add((start: debut, end: debut + valeur.length));
+  }
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
 
 /// Une ligne faite d'un nom seul : un à trois mots à majuscule, particules en
 /// minuscules admises devant eux.
