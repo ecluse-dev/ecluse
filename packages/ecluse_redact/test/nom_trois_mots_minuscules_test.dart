@@ -35,4 +35,25 @@ void main() {
       expect(m, contains(suite.split(' ').last), reason: m);
     }
   });
+
+  test('sonde : le patronyme de la personne suivante est toujours appris',
+      () async {
+    for (final premier in [
+      'vu avec karim ben julie zelgof',
+      'appeler karim ben julie zelgof',
+      'karim ben julie zelgof',
+      'référent : karim ben julie zelgof',
+      'présents : lucie, karim ben julie zelgof',
+      'vu avec karim ben julie\tzelgof',
+      'vu avec mohamed ben julie zelgof demain',
+      'vu avec karim el julie zelgof',
+      'vu avec karim da julie zelgof.',
+      'vu avec karim ben julie zelgof et paul quorvaux',
+    ]) {
+      final dossier = Dossier();
+      await Ecluse.redact(premier, dossier: dossier);
+      final r = await Ecluse.redact('zelgof va mieux', dossier: dossier);
+      expect(r.maskedText, isNot(contains('zelgof')), reason: premier);
+    }
+  });
 }

@@ -1663,8 +1663,9 @@ final class NomMinusculesDetector implements EntityDetector {
   static final RegExp _finitParUneParticule = RegExp(
       r'[ \t\u00A0\u202F](?:a[iï]t|el|al|ben|bin|ibn|da|di|van|von|del)$');
 
+  /// Des espaces seulement : une tabulation ouvre la colonne voisine.
   static final RegExp _motQuiSuit = RegExp(
-      r"[ \t\u00A0\u202F]+(\p{Ll}[\p{Ll}\p{M}'’-]*\p{Ll})"
+      r"[ \u00A0\u202F]+(\p{Ll}[\p{Ll}\p{M}'’-]*\p{Ll})"
       r'(?![\p{L}\p{M}\p{N}_@.-]*[\p{L}\p{N}_@])',
       unicode: true);
 
@@ -1680,12 +1681,19 @@ final class NomMinusculesDetector implements EntityDetector {
     'anesthesiste', 'stomatologue', 'ophtalmologue', 'addictologue',
     'brancardier', 'ambulancier', 'veilleur', 'remplacant', 'stagiaire',
     'interne', 'externe', 'aide-soignant', 'curateur', 'tuteur', 'mandataire',
+    'cas', 'doc', 'kinesi', 'semainier', 'rdv', 'stp', 'svp', 'ide', 'asap',
   };
+
+  /// Comme [_motQuiSuit], tabulation comprise.
+  static final RegExp _motApresBlancs = RegExp(
+      r"[ \t\u00A0\u202F]+(\p{Ll}[\p{Ll}\p{M}'’-]*\p{Ll})"
+      r'(?![\p{L}\p{M}\p{N}_@.-]*[\p{L}\p{N}_@])',
+      unicode: true);
 
   static final RegExp _blanc = RegExp(r'[ \t\u00A0\u202F]');
 
   static final RegExp _leNomQuiSuit = RegExp(
-      r'[ \t\u00A0\u202F]+le[ \t\u00A0\u202F]+'
+      r'[ \u00A0\u202F]+le[ \u00A0\u202F]+'
       r"(\p{Ll}[\p{Ll}\p{M}'’-]*\p{Ll})"
       r'(?![\p{L}\p{M}\p{N}_@.-]*[\p{L}\p{N}_@])',
       unicode: true);
@@ -1705,24 +1713,11 @@ final class NomMinusculesDetector implements EntityDetector {
       return e;
     }
     if (m == null) return e;
-    final mot = m[1]!;
-    // Pas de garde de verbe conjugué : « quorvaux » finit comme « vaux ». Les
-    // verbes d'usage sont des mots courants, écartés par [_motPeuCourant].
-    if (!_motPeuCourant(mot) ||
-        _civilites.contains(mot) ||
-        mot.endsWith('ment') ||
-        const {'oui', 'non', 'ouais'}.contains(mot) ||
-        _complementsApresLe.contains(_plie(mot)) ||
-        _motsApresParticule.contains(_plie(mot)) ||
-        _motsDeContacter.contains(_plie(mot)) ||
-        _motsDeContacterHomonymes.contains(_plie(mot)) ||
-        _motsDeDossier.contains(_plie(mot)) ||
-        _complementsSeuls.contains(_plie(mot)) ||
-        _motDeLaPhrase(mot) ||
-        formesVerbales.contains(mot) ||
-        _suffixeParticipe.hasMatch(mot)) {
-      return e;
-    }
+    if (!_peutProlonger(m[1]!)) return e;
+    // « karim ben julie zelgof » : « julie » ouvre une autre personne. La
+    // prendre laisserait son patronyme seul, que le dossier n'apprend plus.
+    final suivant = _motApresBlancs.matchAsPrefix(text, m.end) as RegExpMatch?;
+    if (suivant != null && _peutProlonger(suivant[1]!)) return e;
     return DetectedEntity(
       type: e.type,
       start: e.start,
@@ -1733,6 +1728,23 @@ final class NomMinusculesDetector implements EntityDetector {
       provenance: e.provenance,
     );
   }
+
+  // Pas de garde de verbe conjugué : « quorvaux » finit comme « vaux ». Les
+  // verbes d'usage sont des mots courants, écartés par [_motPeuCourant].
+  bool _peutProlonger(String mot) =>
+      _motPeuCourant(mot) &&
+      !_civilites.contains(mot) &&
+      !mot.endsWith('ment') &&
+      !const {'oui', 'non', 'ouais'}.contains(mot) &&
+      !_complementsApresLe.contains(_plie(mot)) &&
+      !_motsApresParticule.contains(_plie(mot)) &&
+      !_motsDeContacter.contains(_plie(mot)) &&
+      !_motsDeContacterHomonymes.contains(_plie(mot)) &&
+      !_motsDeDossier.contains(_plie(mot)) &&
+      !_complementsSeuls.contains(_plie(mot)) &&
+      !_motDeLaPhrase(mot) &&
+      !formesVerbales.contains(mot) &&
+      !_suffixeParticipe.hasMatch(mot);
 
   /// P2-1508 : « Cordialement,⏎⏎prénom nom » en minuscules, en fin de message.
   static final RegExp _signatureApresCordialement = RegExp(
