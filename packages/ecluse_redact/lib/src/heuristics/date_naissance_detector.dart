@@ -279,9 +279,26 @@ final class DateNaissanceDetector implements EntityDetector {
   /// Année d'une date dont le jour est en lettres : en chiffres, ou « mille
   /// neuf cent … » et « deux mille … ».
   static const String _anneeLettres = '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d)'
-      '|(?:mille$_tiretNombre+neuf${_tiretNombre}cents?'
-      '|deux${_tiretNombre}mille)'
-      '(?:$_tiretNombre$_ageLettres)?(?![\\wÀ-ÿ]))';
+      '|(?:mille${_tiretAnnee}neuf${_tiretAnnee}cents?'
+      '|deux${_tiretAnnee}mille)'
+      '(?:$_tiretAnnee(?:et$_tiretAnnee)?$_finAnnee)?(?![\\wÀ-ÿ]))';
+
+  /// Séparateur des mots d'une année en lettres : il admet **une** fin de
+  /// ligne (P2-1793), sinon la fin de l'année restait lisible après le jeton.
+  static const String _tiretAnnee = '(?:-|$_bl)';
+
+  /// De 1 à 99 à la fin d'une année (P2-1793) : comme [_ageLettres], plus
+  /// « septante », « octante », « huitante », « nonante » et « soixante et
+  /// douze ». Une forme non lue laissait la date masquée à moitié.
+  static const String _finAnnee =
+      '(?:quatre${_tiretAnnee}vingts?(?:$_tiretAnnee(?:et$_tiretAnnee)?'
+      '(?:$_unitesLettres|$_adolescents|$_dixAnnee))?'
+      '|soixante(?:$_tiretAnnee(?:et$_tiretAnnee)?'
+      '(?:$_dixAnnee|$_adolescents|$_unitesLettres))?'
+      '|(?:vingt|trente|quarante|cinquante|septante|octante|huitante|nonante)'
+      '(?:$_tiretAnnee(?:et$_tiretAnnee)?un|$_tiretAnnee(?:$_unitesLettres))?'
+      '|$_dixAnnee|$_adolescents|$_unitesLettres)';
+  static const String _dixAnnee = 'dix(?:$_tiretAnnee(?:sept|huit|neuf))?';
 
   /// Mois en chiffres romains, I à XII (P2-1756).
   static const String _moisRomain = '(?:XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)';
@@ -354,11 +371,17 @@ final class DateNaissanceDetector implements EntityDetector {
       // « 12.III.1950 », « 3 XII 1929 » (P2-1756).
       '|\\d{1,2}$_b*[\\/\\-.]$_b*$_moisRomain$_b*[\\/\\-.]$_b*'
       '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
-      '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
+      // « Poids de naissance : 3 V 2000 g » n'est pas une date (P2-1793).
+      '|(?<!$_poids$_sepContexte(?:$_jours)?)'
+      '\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
       // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
       // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
-      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_moisFrancais.join('|')})$_bl'
+      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_months.join('|')})\\.?$_bl'
       '$_anneeLettres';
+
+  /// Ce qui précède un poids : « Poids de naissance », « Poids à la
+  /// naissance ».
+  static const String _poids = 'poids$_b+(?:de|à$_b+la)$_b+naissance';
 
   /// Trait d'union, ou sa forme insécable et typographique.
   static const String _tiret = '[\\-\u2010\u2011]';
