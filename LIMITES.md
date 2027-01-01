@@ -126,7 +126,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   « Cours », « Voir », « Idem », « Préciser ». **Masqué à tort** : un autre mot à majuscule derrière l'initiale
   (« Patient : A. Diabétique », « Agent : B. Retraité »).
   **Patronyme en capitales derrière le mot (P2-1722)** : dans « Patient : J. Petit ZELGOF », le mot en capitales
-  qui suit, sur la même ligne, est masqué avec le reste s'il a quatre lettres au moins (ou un trait d'union). **Restent en
+  qui suit, sur la même ligne, est masqué à son tour, sans être appris, s'il a quatre lettres au moins (ou un trait d'union). **Restent en
   clair** : un patronyme de trois lettres (« J. Petit ROY »), le patronyme d'un deuxième nom d'une liste, et la reprise
   du patronyme plus loin dans le texte ou dans le dossier. **Masqué à tort** : une commune ou un établissement écrit là
   (« J. Petit VESOUL »), un sigle de quatre lettres absent des listes (« TDAH »).

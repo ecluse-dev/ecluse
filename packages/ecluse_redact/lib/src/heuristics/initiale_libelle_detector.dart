@@ -79,28 +79,36 @@ final class InitialeLibelleDetector implements EntityDetector {
   /// sigles de soin sont trop nombreux pour une liste (19 masqués sur 40).
   /// Sur la même ligne seulement.
   static final RegExp _capitalesDerriere = RegExp(
-      r"[ \t\u00A0\u202F]+(?:(?:DE[ \t]+LA|DE|DU|DES|LE|LA|VAN|VON)[ \t]+|[DL]['’])?"
-      "([A-ZÀ-ÖØ-ÞŒ]{2,}(?:[-'’][A-ZÀ-ÖØ-ÞŒ]{2,})+|[A-ZÀ-ÖØ-ÞŒ]{4,})"
-      r'(?![\p{L}\p{N}])',
+      r"[ \t\u00A0\u202F]+((?:(?:DE[ \t]+LA|DE|DU|DES|LE|LA|VAN|VON)[ \t]+|[DL]['’])?"
+      "([A-ZÀ-ÖØ-ÞŒ]{2,}(?:[-'’][A-ZÀ-ÖØ-ÞŒ]{2,})+|[A-ZÀ-ÖØ-ÞŒ]{4,}))"
+      // « ZELGOF@exemple.fr » appartient au courriel.
+      r'(?![\p{L}\p{N}@_]|[.+-][\p{L}\p{N}])',
       unicode: true);
 
-  /// Fin du patronyme en capitales qui suit [fin], ou [fin] : un sigle, un mot
-  /// courant ou une mention de formulaire reste lisible.
-  static int _avecCapitales(String text, int fin) {
+  /// Patronyme en capitales qui suit [fin] (début, valeur), ou `null` : un
+  /// sigle, une fonction, un mot courant ou une mention reste lisible.
+  ///
+  /// Rendu à part, jamais ajouté au nom qui précède : les gardes et la
+  /// résolution des chevauchements, qui écartent une détection entière,
+  /// emporteraient sinon ce qui était déjà masqué (« J. Petit MAIRE »).
+  static (int, String)? _enCapitalesDerriere(String text, int fin) {
     final m = _capitalesDerriere.matchAsPrefix(text, fin);
-    if (m == null) return fin;
-    final mot = m.group(1)!;
+    if (m == null) return null;
+    final mot = m.group(2)!;
     final minuscules = mot.toLowerCase();
     if (NameDetector.estSigleExclu(mot) ||
+        _motOutil(mot) ||
+        _fonctions.contains(minuscules) ||
         estMotCourant(minuscules, aussiEs: true) ||
         _classements.contains(minuscules) ||
         _mentions.contains(minuscules) ||
         _etiquettes.contains(minuscules) ||
         // « CHAMBRE », « AOÛT » : les listes fermées de P2-1231.
         MetierPatronymeDetector.estOrdinaireDerriereRole(minuscules)) {
-      return fin;
+      return null;
     }
-    return m.end;
+    final valeur = m.group(1)!;
+    return (m.end - valeur.length, valeur);
   }
 
   /// Étiquettes de fiche et sigles de soin ou d'aide de quatre lettres ou
@@ -388,6 +396,8 @@ final class InitialeLibelleDetector implements EntityDetector {
       }
     }
     final autres = <(int, String)>[..._placesDeCompteRendu(text)];
+    // Patronymes en capitales (P2-1722), rangés par début du nom qui précède.
+    final capitales = <int, (int, String)>{};
     for (final champ in [
       ..._champDeRole.allMatches(text),
       ..._champAutreRole.allMatches(text),
@@ -403,10 +413,9 @@ final class InitialeLibelleDetector implements EntityDetector {
         if (!_germesEtMaladies.contains(mot) &&
             !(autreRole && _mentions.contains(mot)) &&
             !_prenomDUnNom(text, fin - patronyme.length, fin)) {
-          autres.add((
-            base + m.start,
-            text.substring(base + m.start, _avecCapitales(text, fin)),
-          ));
+          autres.add((base + m.start, nom));
+          final suite = _enCapitalesDerriere(text, fin);
+          if (suite != null) capitales[base + m.start] = suite;
         }
       }
     }
@@ -447,6 +456,16 @@ final class InitialeLibelleDetector implements EntityDetector {
         value: nom,
         confidence: 0.6,
       ));
+      // Confiance 0,5 : masqué, jamais appris par le dossier.
+      if (capitales[debut] case (final suite, final valeur)) {
+        out.add(DetectedEntity(
+          type: EntityType.nom,
+          start: suite,
+          end: suite + valeur.length,
+          value: valeur,
+          confidence: 0.5,
+        ));
+      }
     }
     return out;
   }

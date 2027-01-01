@@ -56,6 +56,19 @@ void main() {
           endsWith(' AIT, à revoir.'));
     });
 
+    // Sonde de #2390 : le mot écarté emportait le nom déjà masqué.
+    test('une fonction ou un courriel derrière ne démasque rien', () async {
+      for (final mot in ['MAIRE', 'JUGE', 'GÉRANT', 'PRÉSIDENTE', 'CETTE']) {
+        final sortie = await masque('Patient : J. Petit $mot, chambre 12.');
+        expect(sortie, isNot(contains('J. Petit')));
+        expect(sortie, endsWith(' $mot, chambre 12.'));
+      }
+      expect(await masque('Patient : J. Petit DE MAIRE, chambre 12.'),
+          isNot(contains('Petit')));
+      expect(await masque('Patient : J. Petit ZELGOF@exemple.fr'),
+          isNot(anyOf(contains('Petit'), contains('ZELGOF'))));
+    });
+
     test('à la ligne suivante', () async {
       expect(await masque('Patient : J. Petit\nZELGOF'), endsWith('\nZELGOF'));
     });
