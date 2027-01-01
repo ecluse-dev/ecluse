@@ -219,7 +219,7 @@ class _TemoinAccents {
 /// Même coût qu'une entrée exacte (décision 375) : « Côté » sur la liste masque
 /// aussi « cote », et l'inverse.
 Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
-  if (noms.isEmpty || Zone.current[_cleSansAccents] == true) return const {};
+  if (noms.isEmpty || drapeau(_cleSansAccents) == true) return const {};
   // Le texte replié, et pour chacun de ses caractères sa position dans `vue`.
   final replie = StringBuffer();
   final positions = <int>[];
@@ -263,7 +263,7 @@ Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
     }
   }
   if (ecritures.isNotEmpty) {
-    (Zone.current[_cleTemoinAccents] as _TemoinAccents?)?.appliquee = true;
+    signale<_TemoinAccents>(_cleTemoinAccents, (t) => t.appliquee = true);
   }
   return ecritures;
 }
