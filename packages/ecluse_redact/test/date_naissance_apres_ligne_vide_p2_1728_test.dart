@@ -54,13 +54,10 @@ void main() {
   const tete = 'Nom;Prénom;Date de naissance;Chambre\n'
       'Zorvor;Julie;12/03/1950;101\n';
 
-  test('second tableau à en-tête : rien, même case d\'en-tête vide au rang',
-      () {
+  test('second tableau à en-tête : rien', () {
     expect(
         dates('$tete\nRéférence;Objet;Date de visite;Salle\n'
             'REF-1;Lit;05/02/2026;12\n'),
-        ['12/03/1950']);
-    expect(dates('$tete\nRéférence;Objet;;Salle\nREF-1;Lit;05/02/2026;12\n'),
         ['12/03/1950']);
     expect(
         dates('$tete\nVisites\nRéférence;Objet;Date;Salle\n'
@@ -68,11 +65,49 @@ void main() {
         ['12/03/1950']);
   });
 
-  test('« Besançon, 05/02/2026 » après un CSV à deux colonnes reste lisible',
+  // Une case vide au rang de la naissance ne dit pas si la rangée est un
+  // en-tête ou une personne : dans le doute, la suite est masquée.
+  test('rangée à case vide au rang : la suite reste masquée (sonde de #2416)',
       () {
-    const t = 'Nom,Date de naissance\nZorvor,12/03/1950\n\n'
-        'Besançon, 05/02/2026\n';
-    expect(dates(t), ['12/03/1950']);
+    for (final rangee in const [
+      'Patient;;Motif',
+      'Agent;;Poste',
+      'Lit;;Chambre',
+      'Total;;Service',
+      'Résident;;Salle',
+    ]) {
+      const csv = 'Nom;Date de naissance;Service\nZorvor;12/03/1950;Lit\n\n';
+      expect(dates('$csv$rangee\nQuelda;23/11/1937;Lit\n'),
+          ['12/03/1950', '23/11/1937'],
+          reason: rangee);
+    }
+  });
+
+  // « Tours » ou « Laval » sont des communes et des patronymes : sous un CSV à
+  // deux colonnes, « Besançon, 05/02/2026 » est donc masqué aussi.
+  test('patronyme qui est une grande commune (sonde de #2416)', () {
+    const csv = 'Nom,Date de naissance\nZorvor,12/03/1950\n\n';
+    for (final nom in const ['Tours', 'TOURS', 'Nice', 'Lyon', 'Paris']) {
+      expect(dates('$csv$nom, 23/11/1937\nTarvo,08/01/1941\n'),
+          ['12/03/1950', '23/11/1937', '08/01/1941'],
+          reason: nom);
+      expect(dates('$csv$nom, 23/11/1937\n'), ['12/03/1950', '23/11/1937'],
+          reason: nom);
+    }
+  });
+
+  test('mention d\'absence sur une rangée sans chiffre', () {
+    for (final v in const [
+      'Date manquante',
+      'manquante',
+      'absente',
+      'non communiqué(e)',
+      'Non renseigné(e)',
+    ]) {
+      expect(dates('$tete\nTarvo;Paul;$v;Lit\nQuelda;Hugo;23/11/1937;102\n'),
+          ['12/03/1950', '23/11/1937'],
+          reason: v);
+    }
   });
 
   test('une rangée sans date n\'est pas un en-tête (sonde de #2416)', () {
@@ -102,7 +137,6 @@ void main() {
         dates('Nom,Prénom,Date de naissance\nZorvor,Julie,12/03/1950\n\n'
             'Quelda, Hugo, 23/11/1937\n'),
         ['12/03/1950', '23/11/1937']);
-    expect(dates('${csv}Fait à Besançon, 05/02/2026\n'), ['12/03/1950']);
   });
 
   test('coût linéaire : intertitres et cases sans date', () {

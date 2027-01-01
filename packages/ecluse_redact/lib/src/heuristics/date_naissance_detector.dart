@@ -1,9 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reid/ecluse_reid.dart' show ReferenceDate;
-import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'adresse_detector.dart';
-import 'communes_grandes.dart';
 import 'etablissement_detector.dart';
 import 'mots_neutres.dart' show estMotNeutre;
 import 'name_detector.dart';
@@ -476,10 +474,6 @@ final class DateNaissanceDetector implements EntityDetector {
       final (:debut, fin: finAncre, :sep, :rang, :largeur) = a;
       final colonne = (sep, rang, largeur);
       if (debut < (parcouru[colonne] ?? 0)) continue;
-      // « Besançon, 05/02/2026 » sous un CSV écrit sans blanc après la
-      // virgule est une phrase, pas une rangée.
-      final virguleSerree =
-          sep == ',' && !text.substring(debut, finAncre).contains(', ');
       var fin = finAncre;
       var interrompu = false; // au moins une ligne vide ou un intertitre
       var coupure = false; // la ligne précédente en était une
@@ -508,14 +502,6 @@ final class DateNaissanceDetector implements EntityDetector {
           interrompu = coupure = true;
           fin = suivant;
           continue;
-        }
-        // Seule une grande commune devant le blanc fait une phrase : « Quelda,
-        // 23/11/1937 » reste une rangée.
-        if (virguleSerree &&
-            largeur == 2 &&
-            champs[1].startsWith(' ') &&
-            _estUneGrandeCommune(champs[0])) {
-          break;
         }
         final champ = champs[rang];
         var valeur = champ.trim();
@@ -573,28 +559,12 @@ final class DateNaissanceDetector implements EntityDetector {
     }
   }
 
-  static bool _estUneGrandeCommune(String champ) {
-    final nom = champ.trim().replaceFirst(_faitA, '');
-    return communesGrandes.contains(normName(nom).replaceAll('-', ' '));
-  }
-
-  static final RegExp _faitA = RegExp(r'^(?:fait )?à ', caseSensitive: false);
-
   /// Vrai si la rangée qui suit une ligne vide ou un intertitre ouvre un
   /// autre tableau. [valeur] est sa case au rang de la naissance.
   static bool _estUnEntete(List<String> champs, String valeur) {
-    if (valeur.isEmpty) {
-      // Toutes les autres cases sont remplies d'un intitulé exact, deux au
-      // moins : « Lit vacant;Chambre libre;; » est une rangée dont la date
-      // manque, pas un en-tête.
-      final autres = [
-        for (final c in champs)
-          if (c.trim().isNotEmpty) c.trim().toLowerCase(),
-      ];
-      return autres.length >= 2 &&
-          autres.length == champs.length - 1 &&
-          autres.every(_motsDEnTete.contains);
-    }
+    // Une case vide au rang ne dit rien : « Patient;;Motif » peut être un
+    // en-tête comme une rangée. Dans le doute, la suite est masquée.
+    if (valeur.isEmpty) return false;
     final v = valeur.toLowerCase();
     // « date inconnue » est une case de donnée, pas un intitulé.
     if (v.startsWith('date') && !_valeurManquante.hasMatch(v)) return true;
@@ -606,19 +576,11 @@ final class DateNaissanceDetector implements EntityDetector {
   static final RegExp _chiffre = RegExp(r'\d');
   static final RegExp _lettre = RegExp('[a-zà-ÿ]', caseSensitive: false);
 
-  static const _motsDEnTete = {
-    'nom', 'prénom', 'prenom', 'date', 'référence', 'reference', 'réf', //
-    'ref', 'objet', 'salle', 'chambre', 'lit', 'service', 'type', 'libellé',
-    'libelle', 'montant', 'statut', 'poste', 'code', 'numéro', 'numero', 'n°',
-    'heure', 'lieu', 'désignation', 'quantité', 'total', 'agent', 'patient',
-    'résident', 'facture', 'article', 'activité', 'motif', 'jour',
-    'fournisseur', 'marque', 'prix',
-  };
-
   /// Ce qu'écrit une case de naissance qui n'a pas la date.
   static final RegExp _valeurManquante = RegExp(
     r'^\(?(?:date )?(?:nc|n\.c\.|n/c|nd|n\.d\.|n/a|na|x+|inconnue?|néant|illisible|'
-    r'non (?:communiquée?|renseignée?|connue?|précisée?)|'
+    r'manquante?|absente?|'
+    r'non (?:communiqué|renseigné|connu|précisé)(?:e|\(e\))?|'
     r'à (?:compléter|vérifier|préciser|confirmer)|sans date|ne sait pas)\)?'
     r'\s*[?*.]*$',
   );
