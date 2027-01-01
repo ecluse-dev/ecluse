@@ -81,6 +81,42 @@ final class LibelleChampDetector implements EntityDetector {
     multiLine: true,
   );
 
+  /// « Nom ; Quorvaux » ou « Nom | Quorvaux », seul sur sa ligne (P2-1798) :
+  /// la même saisie que [_cellulesDeRang] sans les barres de bord, jugée par les
+  /// mêmes filtres. Le groupe 1 est la valeur.
+  static final RegExp _ligneNomValeur = RegExp(
+    '^$_h*(?:\\|$_h*)?nom(?:$_h+de$_h+(?:famille|naissance)|$_h+d[\'’]usage)?'
+    '$_h*[;|]$_h*([^;|*\\s][^;|*\\n\\r]{0,59}?)$_h*(?:[;|]$_h*)?\\r?\$',
+    caseSensitive: false,
+    multiLine: true,
+  );
+
+  /// « Matricule ; 48213 » : une autre saisie, pas le rang d'un tableau.
+  static final RegExp _ligneMatricule = RegExp(
+    '^$_h*(?:\\|$_h*)?matricule$_h*[;|]$_h*[A-Za-z0-9._/-]*[0-9]'
+    '[A-Za-z0-9._/-]*$_h*(?:[;|]$_h*)?\\r?\$',
+    caseSensitive: false,
+  );
+
+  /// Vrai si la ligne qui précède [debut] ou qui suit [fin] porte [sep] : c'est
+  /// un tableau, dont la lecture décide.
+  static bool _dansUnTableau(String text, int debut, int fin, String sep) {
+    bool rang(int a, int b) {
+      if (b - a > 200) return true;
+      final ligne = text.substring(a, b);
+      return ligne.contains(sep) && !_ligneMatricule.hasMatch(ligne);
+    }
+
+    if (debut > 1) {
+      final a = text.lastIndexOf('\n', debut - 2) + 1;
+      if (rang(a, debut - 1)) return true;
+    }
+    final saut = text.indexOf('\n', fin);
+    if (saut < 0) return false;
+    final suivant = text.indexOf('\n', saut + 1);
+    return rang(saut + 1, suivant < 0 ? text.length : suivant);
+  }
+
   /// « Patient : Quorvaux », « Résident : QUORVAUX » (P2-1252) : une seule
   /// valeur, qui remplit le champ. P2-55 n'en lisait que deux ou trois, « Patient
   /// : Oui » étant un état ; [vocabulaireCourant] et les listes d'états écartent
@@ -356,6 +392,17 @@ final class LibelleChampDetector implements EntityDetector {
       final v = cellule.replaceFirst(_civiliteEnTete, '');
       if (!_peutOuvrirUneCelluleDeNom(v)) continue;
       // La valeur est le seul groupe : son dernier emploi dans le rang.
+      final debut = m.start + m[0]!.lastIndexOf(cellule);
+      lire(m.start, debut + cellule.length - v.length, v, libre: true);
+    }
+    for (final m in _ligneNomValeur.allMatches(text)) {
+      final cellule = m.group(1)!;
+      final v = cellule.replaceFirst(_civiliteEnTete, '');
+      final sep = m[0]!.contains(';') ? ';' : '|';
+      if (!_peutOuvrirUneCelluleDeNom(v) ||
+          _dansUnTableau(text, m.start, m.end, sep)) {
+        continue;
+      }
       final debut = m.start + m[0]!.lastIndexOf(cellule);
       lire(m.start, debut + cellule.length - v.length, v, libre: true);
     }

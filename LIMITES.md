@@ -1031,10 +1031,14 @@ de 20 caractères, ou qui porte lui-même un « ; », « | », « , » ou une ta
   11 en partie → 0 ; avec U+2011, 195 en clair et 5 en partie → 0 ; ADELI et
   NIR à U+2011 : 200 en clair → 0. **Pas couvert** : l'IBAN garde le séparateur
   simple entre ses groupes (son corps admet des lettres) ; un tiret entouré
-  d'espaces, un demi-cadratin, une barre oblique entre les groupes ; un
-  **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
-  l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
-  colonne « RPPS » (P2-1380).
+  d'espaces, un demi-cadratin, une barre oblique entre les groupes.
+  **FINESS à clé fausse (P2-1799)** : derrière « FINESS » (avec ou sans
+  « géographique », « juridique », « ET », « EJ »), ou sous une colonne
+  « FINESS », il est masqué avec l'avertissement « à vérifier ». **Restent en
+  clair** : le même numéro sans libellé, sur la ligne sous son libellé, après
+  une autre tournure (« FINESS de l'établissement : … »), ou séparé du libellé
+  par « ; » ou « | » sur la même ligne. **Masqué à tort possible** : un autre
+  nombre de neuf chiffres écrit juste après « FINESS ».
   **Autres écritures du RPPS (P2-1518).** Derrière son libellé, un RPPS à clé
   fausse est aussi masqué quand le libellé est à la ligne précédente, quand le
   numéro est collé (« RPPS10… »), entre parenthèses, ou coupé par un retour à la
@@ -1124,7 +1128,8 @@ ou un IBAN lu avec des lettres d'OCR, dont la clé reste fausse une fois relu, �
 avec des séparateurs multiples (360 documents synthétiques, graine 42, par
 `Ecluse.redact`) : couverts NIR 20 → 120 / 120, RPPS 0 → 120 / 120, IBAN 63 →
 120 / 120, avec l'avertissement « identifiant à clé invalide masqué : à vérifier »
-(confiance 0,3). FINESS et SIREN gardent « clé juste ou rien » ; ADELI suit la règle
+(confiance 0,3). SIREN garde « clé juste ou rien » ; FINESS aussi à cette date (P2-1799
+l'a changé derrière son libellé) ; ADELI suit la règle
 du NIR et du RPPS. Aucun masquage à tort nouveau : témoin d'origine 0 / 400, témoin
 durci 14 / 450 (les mêmes 14) **à l'époque de P2-268** ; rejeu sur main le 18 décembre 2026
 (`bench/etat.sh`, `Ecluse.redact`) : **3 / 450** documents avec une prédiction (finess 1, iban 1, téléphone 1).
@@ -3610,6 +3615,15 @@ salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou ins�
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
 après la valeur.
 
+**En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
+naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
+plus. Cette lecture s'ajoute à la lecture ligne à ligne : elle ne démasque rien. Si elle refuse un tableau alors que la lecture
+ligne à ligne en a lu un autre, le refus est abandonné : le tableau à en-tête coupé reste alors non lu, sans motif. **Restent non lus** : un tel en-tête
+dont la rangée suivante n'a pas le même nombre de colonnes, sous une ligne qui porte déjà le séparateur, sur plus de
+quatre lignes, sans guillemets, ou suivi d'une ligne vide ; un séparateur final sur l'en-tête seul (le numéro reste en
+clair) ; un intitulé « Numéro⏎matricule » (le numéro reste en clair). Une case de **données** sur deux lignes reste
+refusée avec son motif.
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de
@@ -3754,6 +3768,14 @@ octet pour octet ; 962 tests. **Conséquence à connaître** : `Ecluse.redact` e
 silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, colonnes dont l'en-tête est une autre langue ou
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
+
+**« Nom » et « Matricule » seuls sur leur ligne (P2-1798).** « Nom ; Quorvaux » (ou « Nom | Quorvaux », « Nom de
+famille », « Nom d'usage », « Nom de naissance ») et « Matricule ; 48213 » sont masqués quand la ligne n'est pas un
+rang de tableau. La valeur est jugée comme dans « | Nom | Quorvaux | ». **Restent en clair** : la même ligne « Nom »
+avec une tabulation ou dans un `.docx`, ou à côté d'une autre ligne à « ; » qui n'est pas un « Matricule » ; un nom en
+minuscules ou qui est un mot courant ; un matricule sans chiffre. **Masqué à tort possible** : « Nom ; Prix » ou
+« Nom ; Lever » sont lus comme un nom, et le mot est alors repris dans le texte et par un `Dossier` (« Nom ; Lever »
+fait masquer « il ne faut pas la lever » dans la pièce suivante).
 
 **Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
 laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
@@ -7539,7 +7561,11 @@ virgule. **Masqué à tort** : ce qui n’est dans aucune liste (« Bonjour Bien
 un mot à capitale masquent ce mot ; la civilité reste lisible. **Restent en clair** : un patronyme homonyme d'une commune ou
 d'un mot courant (« mme Dole », « dr Garde »), sauf « Roux » et « Blanc » ; un nom coupé de la civilité par un saut de
 ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » (« pour ») ou « DR » (« rdv pr Doliprane »).
-Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
+Depuis P2-1769, le dossier apprend le nom derrière « dr », « DR », « mlle », « mme » et « mr », et le reprend avec sa
+capitale seulement. « dr » et « DR » n'apprennent que derrière « par », « avec », « au », « du », « le », « voir »,
+« appeler » ou en tête de phrase (« droit », « direction régionale »). Derrière « pr » et « m. », il ne l'apprend pas : écrit seul dans le document suivant, le nom reste en
+clair. **Coût** : un mot masqué à tort à la présentation (56 sur 102 mots hors liste, mesure P2-1747) l'est désormais aussi
+dans les pièces suivantes du dossier.
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
@@ -7812,3 +7838,13 @@ masque la date quand « Naissance » est à lui seul toute la case, en tête de 
 clair** : « Naissance 12/03/1951 » sans séparateur, et une case « Naissance » précédée d'une puce (« - Naissance ; … »).
 **Masqué à tort** : « naissance ; 12/03/2024 » en tête de ligne dans une phrase. Les autres étiquettes d'un formulaire
 à deux colonnes peuvent encore être masquées comme des noms (« Lieu de naissance » sous « Nom;… »).
+
+**« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
+espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de
+`lettre_de_numero.dart`. La lecture n'ajoute que sur ce qui est encore en clair : l'adresse peut sortir en deux jetons
+autour d'un nom.
+
+**« De : Zelgof », un seul mot (P2-1775).** Masqué seulement si la même ligne porte une adresse de courriel, ou si les
+deux lignes suivantes sont « Objet : » et « Date : » / « Envoyé : ». **Restent en clair** : toute autre disposition, un
+patronyme homonyme d'un mot courant, d'une commune ou d'un mot de la liste fermée, un nom tout en capitales.
+**Masqué à tort** : un mot rare hors de cette liste dans la même disposition.
