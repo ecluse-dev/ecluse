@@ -1849,7 +1849,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1782 | mesure | Dossier : un mot ordinaire appris à tort, combien de temps et où | - | à faire |
 | P2-1783 | mesure | PDF de plusieurs pages à cases de naissance vides : la fuite existe-t-elle encore ? | - | fusionnée |
 | P2-1784 | mesure | Revue de fuites des décisions 395 à 405 : exceptions, `toString`, journaux | - | PR ouverte |
-| P2-1785 | mesure | Excel et LibreOffice : deux tableaux côte à côte ou l’un sous l’autre | - | à faire |
+| P2-1785 | mesure | Excel et LibreOffice : deux tableaux côte à côte ou l’un sous l’autre | - | PR ouverte |
 | P2-1786 | code | Page de la démo : une revérification finie pendant la lecture d’un fichier rouvre la porte | P2-1761 | à faire |
 | P2-1787 | mesure | Déroulé de dix minutes rejoué en entier sur la page actuelle | - | fusionnée |
 | P2-1788 | code | Établissement : « Institut X », « FJT X », sans avaler l’étiquette suivante | - | à faire |
