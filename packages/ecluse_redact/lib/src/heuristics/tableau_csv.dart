@@ -2490,6 +2490,9 @@ List<CelluleNom> _cellulesSurLignes(
       if (cells == null) {
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
+      // P2-1830 : un total collé au tableau n'est pas un rang. La ligne est
+      // sautée sans clore le tableau : les rangs après un sous-total restent lus.
+      if (!html && _estUnPiedDeTotal(text, cells, nbColonnes)) continue;
       if (cells.length != nbColonnes) {
         // Une ligne sans séparateur est du texte qui suit le tableau, sauf un
         // nom seul suivi d'un rang juste : c'est un rang tronqué, et s'arrêter
@@ -2576,6 +2579,29 @@ List<CelluleNom> _cellulesSurLignes(
     i = j;
   }
   return sortie;
+}
+
+/// Mots qui ouvrent un pied de total (P2-1830). Liste fermée : le refus d'une
+/// ligne plus courte est prudent, on ne l'assouplit pas au-delà.
+final _motDePied =
+    RegExp(r'^(?:total|effectif)[ \u00A0\u202F]*:?$', caseSensitive: false);
+
+/// Un compte d'au plus quatre chiffres : un matricule en porte davantage.
+final _compte = RegExp(r'^[0-9]{1,4}$');
+
+/// Vrai pour « Total;20 » : plus courte que l'en-tête, ouverte par un mot de
+/// pied, puis des cellules vides ou des comptes, au moins un. « Zorvor;20 » et
+/// « Total;Vorlinet » n'en sont pas.
+bool _estUnPiedDeTotal(String text, List<CelluleNom> cells, int nbColonnes) {
+  if (cells.length < 2 || cells.length >= nbColonnes) return false;
+  String valeur(CelluleNom cellule) {
+    final c = _interieur(text, cellule);
+    return text.substring(c.start, c.end).trim();
+  }
+
+  if (!_motDePied.hasMatch(valeur(cells.first))) return false;
+  final reste = cells.skip(1).map(valeur).where((v) => v.isNotEmpty);
+  return reste.isNotEmpty && reste.every(_compte.hasMatch);
 }
 
 /// Vrai si toutes les cellules remplies du rang, au moins deux, sont des
