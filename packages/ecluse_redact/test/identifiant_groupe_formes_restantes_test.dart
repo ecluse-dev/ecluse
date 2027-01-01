@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
@@ -68,6 +69,30 @@ void main() {
       final r = await Ecluse.redact(texte);
       expect(r.maskedText, isNot(contains('806')));
       expect(r.maskedText, endsWith(reste));
+    }
+  });
+
+  test('sonde de #2467 : une unité après le numéro ne le démasque pas',
+      () async {
+    for (final texte in [
+      'IPP : 806 337 608 UI',
+      'IPP 806 337 608 UI de Mme Zorvelin',
+      'IEP 806 337 608 UI',
+      'IPP : 806 337 608 €',
+      'IPP 806 337 608\t€ 45,00',
+      'IPP : 806 337 608 euros',
+      'IPP 806 337 608  euros',
+      'N° d\'allocataire : 806 337 608 € 532',
+      'Numéro de salarié : 806 337 608 € 1500',
+      'Numéro de salarié : 482133 €',
+      'Numéro de salarié : 48213 €',
+      'Numéro de salarié 2026-2031',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(
+          r.entities.where((e) => e.type == EntityType.identifiant), isNotEmpty,
+          reason: texte);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     }
   });
 }

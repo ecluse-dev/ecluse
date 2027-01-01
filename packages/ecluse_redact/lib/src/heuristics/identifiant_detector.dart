@@ -1915,9 +1915,19 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// « 2026-2027 » : une période, pas un numéro.
-  static final RegExp _periode =
-      RegExp(r'^(?:19|20)[0-9]{2}[-/](?:19|20)[0-9]{2}$');
+  /// Un montant est rond (dernier groupe « 000 ») et suivi de son unité :
+  /// « IPP : 806 337 608 € » reste un numéro (sonde de #2467). Sous
+  /// « matricule », rien n'est rendu.
+  static bool _estUnMontantRond(String text, Match match, String valeur) =>
+      !match.group(0)!.toLowerCase().startsWith('matricule') &&
+      valeur.endsWith('000') &&
+      _uniteDeMontant.matchAsPrefix(text, match.end) != null;
+
+  /// « 2026-2027 » : deux années qui se suivent, pas un numéro.
+  static bool _periodeDe(String valeur) {
+    final m = RegExp(r'^(20[0-9]{2})[-/](20[0-9]{2})$').firstMatch(valeur);
+    return m != null && int.parse(m.group(2)!) == int.parse(m.group(1)!) + 1;
+  }
 
   static List<DetectedEntity> _groupesParTrois(String text) {
     final trouves = <DetectedEntity>[];
@@ -1929,11 +1939,8 @@ final class IdentifiantDetector implements EntityDetector {
       if (groupee == null && match.group(1) == null) continue;
       if (!_ressembleAUnIdentifiant(valeur) ||
           _formeDeDate.hasMatch(valeur) ||
-          _periode.hasMatch(valeur) ||
-          // Sous « matricule », rien n'est rendu : le numéro part entier,
-          // plutôt qu'à son seul premier groupe.
-          (!match.group(0)!.toLowerCase().startsWith('matricule') &&
-              _uniteDeMontant.matchAsPrefix(text, match.end) != null)) {
+          _periodeDe(valeur) ||
+          _estUnMontantRond(text, match, valeur)) {
         continue;
       }
       final debut = match.end - brute.length;
