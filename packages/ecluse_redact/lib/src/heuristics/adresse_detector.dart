@@ -576,7 +576,10 @@ final class AdresseDetector implements EntityDetector {
             !_civilitesDeVoie.contains(mots[1].cle) &&
             !_debutCodePostal.hasMatch(mots[1].cle) &&
             (_liensDeNomVoie.contains(premier) ||
-                _pointsCardinauxVoie.contains(mots[1].cle)));
+                _pointsCardinauxVoie.contains(mots[1].cle)) &&
+            // « Saint Saint-Aubin » : le nom composé peut être une personne
+            // que le `Dossier` doit apprendre.
+            !lu.substring(voie.end, mots.last.fin).contains('-'));
     return nomDeVoie ? mots.last.fin : voie.end;
   }
 

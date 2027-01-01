@@ -87,4 +87,15 @@ void main() {
     final r = await Ecluse.redact('9124b rue 25000 Besançon');
     expect(r.maskedText, isNot(contains('Besançon')), reason: r.maskedText);
   });
+
+  test('un nom de rue « Saint Saint-X » n’empêche pas le dossier d’apprendre',
+      () async {
+    final dossier = Dossier();
+    await Ecluse.redact('Mme Durand habite 12b rue Saint Saint-Aubin.',
+        dossier: dossier);
+    final suite =
+        await Ecluse.redact('Saint-Aubin a mal dormi.', dossier: dossier);
+    expect(suite.maskedText, isNot(contains('Aubin')));
+    dossier.fermer();
+  });
 }
