@@ -505,6 +505,12 @@ final class DateNaissanceDetector implements EntityDetector {
         }
         final champ = champs[rang];
         var valeur = champ.trim();
+        // Export CSV qui cite ses cases (P2-1749, mesure P2-1740).
+        if (valeur.length > 1 &&
+            valeur.startsWith('"') &&
+            valeur.endsWith('"')) {
+          valeur = valeur.substring(1, valeur.length - 1).trim();
+        }
         if (coupure && _estUnEntete(champs, valeur)) break;
         final renvoi = _dateAvecRenvoi.firstMatch(valeur);
         if (renvoi != null) valeur = renvoi.group(1)!;

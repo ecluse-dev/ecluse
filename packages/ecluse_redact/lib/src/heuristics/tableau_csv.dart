@@ -309,7 +309,8 @@ List<CelluleNom> _cellulesDeNomsLues(String text) => [
     ];
 
 List<CelluleNom> _lecturesDeNoms(String text) => [
-      ..._cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true),
+      ..._cellulesDeColonnes(text, _colonnesDeNoms.contains,
+          filtrerNoms: true, traverseVides: true),
       ..._cellulesDePersonnes(text),
       ..._cellulesSoudees(
           text, _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes)),
@@ -1238,6 +1239,7 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
         colonnes.contains,
         filtrerNoms: false,
         refuseEntete: _phraseAVirgules,
+        traverseVides: true,
       );
     } on TableauAmbiguException {
       return const [];
@@ -2249,6 +2251,8 @@ List<CelluleNom> _cellulesDeColonnes(
   // ce qu'elle lisait.
   bool refuseLargeur = true,
   bool Function(String ligne, String sep)? refuseEntete,
+  // P2-1749 : en « ; » et « , », poursuivre après des lignes vides.
+  bool traverseVides = false,
 }) {
   final lignes = _lignes(text);
   if (drapeau(_cleSansRefusDeLaFacade) == true) refuseLargeur = false;
@@ -2339,12 +2343,35 @@ List<CelluleNom> _cellulesDeColonnes(
     }
     final aRendre = <CelluleNom>[];
     var j = i + 1;
+    // Après une ligne vide, rien n'est refusé : ce qui ne prolonge pas le
+    // tableau le termine, comme avant P2-1749.
+    var repris = false;
+    var chiffres = false; // une rangée lue porte un chiffre
     for (; j < lignes.length; j++) {
       final l = lignes[j];
-      if (l.start == l.end) break; // ligne vide : fin du tableau
+      if (_blancs(text, l.start, l.end) ||
+          text.substring(l.start, l.end) == '\r') {
+        final k = traverseVides && (sep == ';' || sep == ',')
+            ? _repriseApresVide(
+                text, lignes, j, sep, nbColonnes, colonnes, chiffres)
+            : null;
+        if (k == null) {
+          if (l.start == l.end) break; // ligne vide : fin du tableau
+        } else {
+          repris = true;
+          j = k - 1;
+          continue;
+        }
+      }
       // Une ligne d'une seule cellule termine le tableau sans refus.
       final cells = _cellulesDeDonnees(text, l.start, l.end, sep, nbColonnes,
           refuse: (s) => s == null || s.length != 1);
+      if (repris &&
+          (cells == null ||
+              cells.length != nbColonnes ||
+              _suiteDePhrase(text, cells))) {
+        break;
+      }
       if (cells == null) {
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
@@ -2387,6 +2414,8 @@ List<CelluleNom> _cellulesDeColonnes(
           '${cells.length} colonnes au lieu de $nbColonnes',
         );
       }
+      chiffres =
+          chiffres || text.substring(l.start, l.end).contains(_unChiffre);
       for (final k in colonnes) {
         final c = _interieur(text, cells[k]);
         if (c.end <= c.start) continue;
@@ -2420,6 +2449,63 @@ List<CelluleNom> _cellulesDeColonnes(
     i = j;
   }
   return sortie;
+}
+
+/// Mots qui, sous une colonne lue, closent une liste au lieu de la prolonger
+/// (« Total;;12 », « Cordialement;; »). Liste courte : un mois ou un jour sont
+/// aussi des patronymes, et arrêter la reprise laisserait la suite en clair.
+const _piedsDeListe = {
+  'total', 'soustotal', 'cordialement', 'merci', 'bonjour', 'fin', 'page', //
+  'effectif',
+};
+
+/// Vrai si une cellule, la première exceptée, commence par un blanc puis une
+/// minuscule : de la prose à virgules (« Pour information, la réunion… »), pas
+/// une rangée. « Quorvaux, Julie » reste une rangée.
+bool _suiteDePhrase(String text, List<CelluleNom> cellules) => cellules
+    .skip(1)
+    .any((c) => _blancPuisMinuscule.hasMatch(text.substring(c.start, c.end)));
+
+final _blancPuisMinuscule = RegExp(r'^[ \t\u00A0\u202F]+[a-zà-ÿ]');
+
+/// Ligne où le tableau reprend après les lignes vides qui commencent en [j]
+/// (P2-1749), ou `null`. Dans un CSV, une ligne réellement vide au milieu d'une
+/// liste laissait la moitié des noms et des matricules en clair, sans refus.
+///
+/// La reprise exige une rangée de [nbColonnes] cellules qui n'est pas un
+/// en-tête : un en-tête porte un intitulé connu sous une colonne lue, ou n'a
+/// aucun chiffre et soit un intitulé connu ailleurs, soit toutes ses cases
+/// remplies sous un tableau dont les rangées ont des chiffres. Le coût reste
+/// linéaire : les lignes sautées ne sont pas relues.
+int? _repriseApresVide(String text, List<CelluleNom> lignes, int j, String sep,
+    int nbColonnes, List<int> colonnes, bool chiffres) {
+  var k = j;
+  while (k < lignes.length &&
+      text.substring(lignes[k].start, lignes[k].end).trim().isEmpty) {
+    k++;
+  }
+  if (k == lignes.length) return null;
+  final l = lignes[k];
+  final cellules = _sansVidesEnTrop(
+      text, _cellules(text, l.start, l.end, sep), sep, nbColonnes);
+  if (cellules == null ||
+      cellules.length != nbColonnes ||
+      _suiteDePhrase(text, cellules)) {
+    return null;
+  }
+  final valeurs = [
+    for (final brute in cellules)
+      text.substring(_interieur(text, brute).start, _interieur(text, brute).end)
+  ];
+  if (colonnes.any((c) =>
+      _estUnEntete(valeurs[c]) ||
+      _piedsDeListe.contains(_normalise(valeurs[c].split(_entreMots).first)))) {
+    return null;
+  }
+  if (valeurs.any(_unChiffre.hasMatch)) return k;
+  if (valeurs.any(_estUnEntete)) return null;
+  if (chiffres && !valeurs.any((v) => v.isEmpty)) return null;
+  return k;
 }
 
 /// Une saisie « libellé : valeur », puce et gras compris : deux-points entouré

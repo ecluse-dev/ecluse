@@ -4104,6 +4104,14 @@ ce qui suit une rangée sans aucun chiffre dont la case de naissance porte un te
 dossier ») : elle est prise pour un en-tête ; une date suivie d'un autre renvoi (« ° », « (1) ») ; l'année seule (« 1950 »)
 reste lisible.
 
+**CSV à « ; » ou « , » coupé d'une ligne vide (P2-1749).** Les colonnes de noms et d'identifiants continuent après la ligne
+vide quand la ligne suivante a autant de cellules et n'est pas un en-tête ; les dates entre guillemets aussi. Après une
+ligne vide, aucun refus nouveau : ce qui ne prolonge pas la liste la termine. **Masqué à tort possible** : un second tableau
+de même largeur dont l'en-tête n'a aucun intitulé connu et porte un chiffre, ou suit une liste sans aucun chiffre ; une
+ligne de même largeur sous une liste sans chiffre. **Restent en clair** : la suite après une rangée écrite avec un blanc
+puis une minuscule (« quorvaux, julie ») ; une rangée sans chiffre ni case vide en tête de reprise, sous une liste à
+chiffres ; une suite d'une autre largeur (une adresse citée qui contient une virgule, dans un CSV à « , », pour les dates).
+
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
 téléphone à côté, qui masquait les autres par hasard, 200 sans elle). Depuis P2-1391, « Date de⏎naissance » et

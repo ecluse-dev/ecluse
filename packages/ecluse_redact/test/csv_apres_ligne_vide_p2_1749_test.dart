@@ -57,4 +57,50 @@ void main() {
       });
     }
   }
+
+  const liste = 'Nom;Prénom;Matricule\nZorvor;Julie;BK12345\n';
+
+  test('second tableau à en-tête : pas masqué, pas de refus', () async {
+    for (final second in const [
+      'Référence;Désignation;Quantité\nREF-1;Fauteuil;4',
+      'Lot;Article;Stock\nL12;Matelas;8',
+      'Salle;Service;Étage\nBleue;Accueil;Deux',
+      'Objet;Quai\nDrap;Nord',
+      'Merci de votre retour.',
+      'Pour information, la réunion est reportée.',
+      'Cordialement;;;;\nLe service;des entrées',
+    ]) {
+      final t = '$liste\n$second\n';
+      final masque = (await Ecluse.redact(t)).maskedText;
+      expect(masque.substring(masque.indexOf('\n\n')), '\n\n$second\n',
+          reason: second);
+    }
+  });
+
+  test('liste sans chiffre : la suite est masquée', () async {
+    final masque =
+        (await Ecluse.redact('Nom;Prénom\nZorvor;Julie\n\n\nQuelda;Hugo\n'))
+            .maskedText;
+    expect(masque, isNot(contains('Quelda')));
+  });
+
+  test('coût linéaire : 3000 lignes vides alternées', () async {
+    final t = liste + '\nQuelda;Hugo;BK23456\n' * 3000;
+    final sw = Stopwatch()..start();
+    final masque = (await Ecluse.redact(t)).maskedText;
+    expect(masque, isNot(contains('Quelda')));
+    expect(sw.elapsed, lessThan(const Duration(seconds: 30)));
+  });
+
+  test('dates entre guillemets après la ligne vide (mesure P2-1740)', () async {
+    for (final sep in const [';', ',']) {
+      final r = ['"Nom"', '"Date de naissance"'].join(sep);
+      final t = '$r\n"Zorvor"$sep"12/03/1950"\n\n'
+          '"Quelda"$sep"23/11/1937"\n"Minvo"$sep"08/01/1941"\n';
+      final masque = (await Ecluse.redact(t)).maskedText;
+      for (final v in const ['Quelda', 'Minvo', '23/11/1937', '08/01/1941']) {
+        expect(masque, isNot(contains(v)), reason: '$sep $v');
+      }
+    }
+  });
 }
