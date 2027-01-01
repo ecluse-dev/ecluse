@@ -7745,3 +7745,11 @@ Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
 lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
 initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
+
+## Mot de tête de transmission avant « Prénom Nom » (P2-1748, partiel)
+
+« Vu », « Vue », « Revu », « Revue », « Reçu », « Reçue », « Appelé », « Appelée », « Rdv », « RDV », « Patient » et
+« Patiente » n'entrent plus dans le nom. Le patronyme reste **non appris** par le `Dossier`, donc lisible à sa seconde
+mention s'il est seul, quand le mot de tête est tout en capitales (« VU », convention « NOM Prénom »), quand le
+patronyme est aussi un prénom et n'est pas repris par ailleurs, et derrière d'autres mots (mesuré : « Rappelé »,
+« Résident », « Contacté », « Admis », « Transmis », « Examiné », 25 / 25 chacun).
