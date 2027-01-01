@@ -84,6 +84,102 @@ Iterable<Match> balisesXml(String xml) sync* {
   }
 }
 
+/// Repère, dans un tableau placé dans un autre tableau, une colonne de naissance
+/// datée (P2-1806).
+///
+/// Pourquoi refuser : un tableau imbriqué sort sur une seule ligne, l'en-tête
+/// « Date de naissance » ne vaut plus pour les rangées et 68 à 77 % des dates
+/// partaient en clair, noms masqués, donc avec un aperçu qui a l'air protégé
+/// (spec P2-1791). Réécrire la liste en rangées démasquait des noms (P2-1750).
+///
+/// Une fiche « étiquette | valeur » n'est pas visée : la date y est sur la
+/// rangée de son intitulé, et les détecteurs la lisent.
+final class GardeListeEncadree {
+  final List<_TableauLu> _tableaux = [];
+
+  /// Vrai dans un tableau imbriqué : ailleurs il n'y a rien à retenir.
+  bool get _imbrique => _tableaux.length > 1;
+
+  void ouvreTableau() => _tableaux.add(_TableauLu());
+
+  void fermeTableau() {
+    if (_tableaux.isNotEmpty) _tableaux.removeLast();
+  }
+
+  void ouvreCellule() {
+    if (_imbrique) _tableaux.last.cellule = StringBuffer();
+  }
+
+  /// [texte] de la cellule en cours, déjà décodé. Un blanc sépare deux
+  /// paragraphes ; les morceaux d'un même mot sont recollés.
+  void texte(String texte) {
+    if (_imbrique) _tableaux.last.cellule?.write(texte);
+  }
+
+  void fermeCellule() {
+    if (!_imbrique) return;
+    final tableau = _tableaux.last;
+    tableau.rangee.add(tableau.cellule?.toString().trim() ?? '');
+    tableau.cellule = null;
+  }
+
+  /// Lève [ListeEncadreeADates] dès qu'une rangée date la colonne de naissance
+  /// d'un en-tête lu plus haut.
+  void fermeRangee() {
+    if (!_imbrique) return;
+    final tableau = _tableaux.last;
+    final rangee = tableau.rangee;
+    final datees = [for (final c in rangee) _date.hasMatch(c)];
+    for (var i = 0; i < datees.length; i++) {
+      // Sous un en-tête sans aucune date, une date ailleurs que sous
+      // l'intitulé compte aussi : une fusion décale les colonnes.
+      if (datees[i] &&
+          (tableau.enTeteSansDate || tableau.colonnes.contains(i))) {
+        throw const ListeEncadreeADates();
+      }
+    }
+    for (var i = 0; i < rangee.length; i++) {
+      if (!datees[i] && _intituleDeNaissance(rangee[i])) {
+        tableau.colonnes.add(i);
+        if (!datees.contains(true)) tableau.enTeteSansDate = true;
+      }
+    }
+    rangee.clear();
+  }
+
+  static bool _intituleDeNaissance(String c) =>
+      c.length <= 60 && _naissance.hasMatch(c) && !_autreNaissance.hasMatch(c);
+
+  static final RegExp _naissance = RegExp(
+      r'(?<!\p{L})(?:naissance|ddn|d\.d\.n|dob|n[ée](?:\(e\)|e)?[\s\u00A0]+le)'
+      r'(?!\p{L})|^n[ée](?:\(e\)|e)?$',
+      caseSensitive: false,
+      unicode: true);
+
+  /// « Lieu de naissance », « Poids de naissance » : pas une colonne de dates.
+  static final RegExp _autreNaissance = RegExp(
+      r'(?<!\p{L})(?:lieu|ville|commune|pays|département|poids|taille)'
+      r'[\s\u00A0]+de[\s\u00A0]+naissance',
+      caseSensitive: false,
+      unicode: true);
+
+  /// « 13/01/1933 », « 1933-01-13 », « 12 mars 1950 », « 12.III.50 ».
+  static final RegExp _date = RegExp(
+      r'\d{1,2}\s?[./-]\s?(?:\d{1,2}|[IVX]{1,4})\s?[./-]\s?\d{2}'
+      r'|\d{4}-\d{2}-\d{2}'
+      r'|\d{1,2}(?:er)?\s+(?:janv|févr|fevr|mars|avr|mai|juin|juil|ao[uû]t|sept'
+      r'|oct|nov|déc|dec)\p{L}{0,6}\.?\s+\d{2}',
+      caseSensitive: false,
+      unicode: true);
+}
+
+final class _TableauLu {
+  final Set<int> colonnes = {};
+  final List<String> rangee = [];
+  StringBuffer? cellule;
+  bool enTeteSansDate = false;
+}
+
 /// Lève [ExtractedTextTooLong] si [brut], entités décodées, dépasse [reste]
 /// caractères, sans lire au-delà (P2-763).
 void verifieLongueur(String brut, int reste) {
@@ -152,6 +248,7 @@ String extractDocxPlainText(String documentXml,
   // ce texte, vide après un blanc.
   var image = false;
   var dernier = '';
+  final encadres = GardeListeEncadree();
 
   for (final match in balisesXml(documentXml)) {
     if (inTextRun && nonLuDepth == 0) {
@@ -173,6 +270,7 @@ String extractDocxPlainText(String documentXml,
         dernier = lu[lu.length - 1].trim().isEmpty ? '' : lu[lu.length - 1];
       }
       cible.write(lu);
+      encadres.texte(lu);
     }
 
     final tag = match.group(0)!;
@@ -197,7 +295,11 @@ String extractDocxPlainText(String documentXml,
       cursor = match.end;
       continue;
     }
-    if (_isOpeningTag(tag, 'w:t')) {
+    if (_isOpeningTag(tag, 'w:tbl')) {
+      encadres.ouvreTableau();
+    } else if (_isClosingTag(tag, 'w:tbl')) {
+      encadres.fermeTableau();
+    } else if (_isOpeningTag(tag, 'w:t')) {
       inTextRun = true;
     } else if (_isClosingTag(tag, 'w:t')) {
       inTextRun = false;
@@ -206,18 +308,22 @@ String extractDocxPlainText(String documentXml,
     } else if (nom == 'w:txbxContent') {
       zoneASeparer = !tag.startsWith('</') && !tag.endsWith('/>');
     } else if (_isStandaloneTag(tag, 'w:noBreakHyphen')) {
+      encadres.texte('-');
       (celluleDepth > 0 ? cellule : buffer).write('-');
       dernier = '-';
     } else if (_isStandaloneTag(tag, 'w:tab') ||
         _isStandaloneTag(tag, 'w:ptab')) {
+      encadres.texte(' ');
       (celluleDepth > 0 ? cellule : buffer)
           .write(celluleDepth > 0 ? ' ' : '\t');
       dernier = '';
     } else if (_isStandaloneTag(tag, 'w:br') || _isStandaloneTag(tag, 'w:cr')) {
+      encadres.texte(' ');
       (celluleDepth > 0 ? cellule : buffer)
           .write(celluleDepth > 0 ? ' ' : '\n');
       dernier = '';
     } else if (_isClosingTag(tag, 'w:p')) {
+      encadres.texte(' ');
       (celluleDepth > 0 ? cellule : buffer)
           .write(celluleDepth > 0 ? ' ' : '\n');
       dernier = '';
@@ -235,7 +341,9 @@ String extractDocxPlainText(String documentXml,
         cellule.clear();
         span = 1;
       }
+      encadres.ouvreCellule();
       if (vide) {
+        encadres.fermeCellule();
         if (celluleDepth == 0) tabsEnAttente = 1;
       } else {
         celluleDepth++;
@@ -245,6 +353,7 @@ String extractDocxPlainText(String documentXml,
           int.tryParse(RegExp(r'w:val="(\d+)"').firstMatch(tag)?[1] ?? '');
       if (n != null && n > 1) span = n > 64 ? 64 : n;
     } else if (_isClosingTag(tag, 'w:tc') && celluleDepth > 0) {
+      encadres.fermeCellule();
       if (celluleDepth == 1) {
         buffer.write(cellule.toString().replaceAll(_blancs, ' ').trim());
         tabsEnAttente = span;
@@ -253,6 +362,7 @@ String extractDocxPlainText(String documentXml,
       }
       celluleDepth--;
     } else if (_isClosingTag(tag, 'w:tr')) {
+      encadres.fermeRangee();
       if (celluleDepth > 0) {
         cellule.write(' ');
       } else {
