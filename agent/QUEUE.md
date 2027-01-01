@@ -1840,7 +1840,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1773 | code | Nom à trois mots en minuscules : « mohamed ait ouarab » masqué à moitié | - | à faire |
 | P2-1774 | code | Indices fermés : « Vve », « fratrie », « chez les » | - | à faire |
 | P2-1775 | code | En-tête de courriel : « De : Zelgof » suivi d’une adresse ou d’un « Objet : » | - | à faire |
-| P2-1776 | mesure | Formulaire à deux colonnes « Nom;Zelgof » : ce qui reste en clair | - | à faire |
+| P2-1776 | mesure | Formulaire à deux colonnes « Nom;Zelgof » : ce qui reste en clair | - | PR ouverte |
 | P2-1777 | mesure | Numéros RPPS, ADELI et FINESS : variantes d’écriture | - | PR ouverte |
 | P2-1778 | code | Adresse : « 12b rue », lettre minuscule derrière le numéro | P2-1752 | à faire |
 | P2-1779 | code | Signature en minuscules dans un message qui a une majuscule | - | à faire |
