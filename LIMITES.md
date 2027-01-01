@@ -145,6 +145,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   venue. », « dupré » reste en clair (`[NOM_1] dupré est venue.`) ; « Solène Dupré est venue. » est masqué
   (rejoué le 26 décembre 2026). Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Nom interpellé** (P2-1797) : « Durand, tu peux venir ? », « Vorlinet c'est bon » sont masqués. Restent en clair :
+  le nom en minuscules, un nom qui est aussi un mot courant (« Petit, tu peux »), une autre tournure (« Durand vous
+  pouvez », « Durand, merci »), et les autres mentions du même nom, dans le texte comme dans un `Dossier`. **Masqué à
+  tort** : un mot d'ouverture à majuscule absent de la liste fermée et du vocabulaire courant, devant ces mêmes
+  tournures (« Extra, tu peux venir ? ») : 106 mots sur 167 d'un jeu écrit après la liste.
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
