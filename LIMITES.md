@@ -3025,6 +3025,16 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Date de naissance à côté d'un âge (P2-1802).** « Patiente de 78 ans (12/03/48) », « Femme de 78 ans du 12/03/1948 »,
+« M. Zorvor, 12-03-1948, 78 ans » : la date est masquée sans mot de naissance et sans date de référence, quand au plus
+quelques signes la séparent de « N ans » (blancs, virgule, parenthèses, tiret, « du ») et que « année de la date + âge »
+tombe entre **2015 et 2036** (bornes fixes écrites dans le code : le détecteur ne lit pas l'horloge). Une date placée
+**avant** l'âge doit en plus ouvrir la phrase ou suivre une personne. Restent en clair : un mot entre la date et l'âge
+(« veuve »), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
+mots sans civilité avant la date, une date aux chiffres séparés par des blancs. Masqué à tort : la date d'un événement
+collée à un âge quand l'addition tombe dans les bornes (« Enfant Zorvor, 12/03/2022, 12 ans »), ou la date d'une durée
+dont le mot n'est pas dans les listes fermées (« Abonnement… » l'est, « Stage 20 ans (12/03/2006) » ne l'est pas).
+
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
 téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
