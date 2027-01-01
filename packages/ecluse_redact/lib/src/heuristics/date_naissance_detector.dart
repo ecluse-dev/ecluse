@@ -531,13 +531,15 @@ final class DateNaissanceDetector implements EntityDetector {
         }
         final champ = champs[rang];
         var valeur = champ.trim();
+        // L'en-tête se juge sur la case telle qu'écrite : sans ses guillemets,
+        // « "date ?" » passait pour un intitulé et arrêtait la colonne.
+        if (coupure && _estUnEntete(champs, valeur)) break;
         // Export CSV qui cite ses cases (P2-1749, mesure P2-1740).
         if (valeur.length > 1 &&
             valeur.startsWith('"') &&
             valeur.endsWith('"')) {
           valeur = valeur.substring(1, valeur.length - 1).trim();
         }
-        if (coupure && _estUnEntete(champs, valeur)) break;
         final renvoi = _dateAvecRenvoi.firstMatch(valeur);
         if (renvoi != null) valeur = renvoi.group(1)!;
         if (interrompu && _celluleDate.hasMatch(valeur)) {

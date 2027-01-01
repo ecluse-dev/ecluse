@@ -104,6 +104,37 @@ void main() {
     }
   });
 
+  // Sonde de #2470 : citée, une case sans date qui commence par « date » était
+  // prise pour un en-tête, et les dates suivantes repartaient en clair.
+  test('case citée « date … » après la ligne vide : la suite reste lue',
+      () async {
+    for (final sep in const [';', ',', '\t']) {
+      for (final mention in const [
+        'date ?',
+        'Date erronée',
+        'date illisible sur la copie',
+        'Date de naissance inconnue',
+        'date non communiquée par la famille',
+      ]) {
+        String l(List<String> c) => c.join(sep);
+        final tete = l(['Nom', 'Date de naissance', 'Matricule']);
+        final zorvor = l(['Zorvor', '12/03/1950', 'BK1']);
+        final suite = [
+          l(['Vormidan', '"$mention"', 'BK2']),
+          l(['Talnedon', '07/08/1939', 'BK3']),
+        ].join('\n');
+        for (final t in [
+          '$tete\n$zorvor\n\n$suite\n',
+          '$tete\n\n$suite\n',
+        ]) {
+          final masque = (await Ecluse.redact(t)).maskedText;
+          expect(masque, isNot(contains('07/08/1939')),
+              reason: '$sep $mention');
+        }
+      }
+    }
+  });
+
   // Sonde de #2470 : la reprise avalait l'en-tête du tableau suivant.
   for (final texte in [
     'Matricule;Chambre;Poste\n40317;101;AS\n\nLot 2;Créneau;Matricule\nMatin;Nuit;58261',

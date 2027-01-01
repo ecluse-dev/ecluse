@@ -4112,7 +4112,7 @@ rangée, dates abrégées sur deux chiffres d'année dans une colonne sans conte
 `.odt`, mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant
 que la ligne porte autant de cellules. Une case sans date (« NC », « inconnue », « ? », « 1950 »), une ligne vide juste sous
 l'en-tête, une ligne de blancs ou un intertitre court (« Étage 2 ») ne l'arrêtent plus ; une date suivie d'un renvoi
-(« 04/07/1948 * ») est masquée. **Masqué à tort possible** : un second tableau sans en-tête, de même largeur, avec des dates à
+(« 04/07/1948 * ») est masquée. Une date entre guillemets sous un second en-tête qui porte un chiffre peut être masquée comme une naissance. **Masqué à tort possible** : un second tableau sans en-tête, de même largeur, avec des dates à
 la même place, y compris derrière un titre court (« Visites ») ; un second en-tête qui porte un chiffre sans commencer par
 « Date », ou dont la case est vide à cette place (« Patient;;Motif » peut aussi être une rangée) ; une ligne « Besançon,
 05/02/2026 » après un CSV à deux colonnes (« Tours » ou « Laval » sont aussi des patronymes). **Restent en clair** : une
@@ -4123,7 +4123,7 @@ reste lisible.
 
 **CSV à « ; » ou « , » coupé d'une ligne vide (P2-1749).** Les colonnes de noms et d'identifiants continuent après la ligne
 vide quand la ligne suivante a autant de cellules et n'est pas un en-tête ; les dates entre guillemets aussi. Après une
-ligne vide, aucun refus nouveau : ce qui ne prolonge pas la liste la termine. **Masqué à tort possible** : un second tableau
+ligne vide, aucun refus nouveau : ce qui ne prolonge pas la liste la termine. Une date entre guillemets sous un second en-tête qui porte un chiffre peut être masquée comme une naissance. **Masqué à tort possible** : un second tableau
 de même largeur dont l'en-tête n'a aucun intitulé connu et porte un chiffre, ou suit une liste sans aucun chiffre ; une
 ligne de même largeur sous une liste sans chiffre. **Restent en clair** : la suite après une rangée écrite avec un blanc
 puis une minuscule (« quorvaux, julie ») ; une rangée sans chiffre ni case vide en tête de reprise, sous une liste à
