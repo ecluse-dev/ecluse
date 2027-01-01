@@ -49,7 +49,8 @@ void main() {
     final m = RegExp(r'<div[^>]*id="apercu-avertissement"[^>]*>')
         .firstMatch(html)!
         .group(0)!;
-    expect(m, contains('role="alert"'));
+    // P2-1800 : la ligne d'état l'annonce déjà, pas de seconde alerte.
+    expect(m, isNot(contains('role=')));
     expect(m, contains('hidden'));
   });
 
