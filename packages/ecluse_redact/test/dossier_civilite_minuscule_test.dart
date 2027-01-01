@@ -50,4 +50,33 @@ void main() {
       expect(await suite(presentation, texte), texte);
     }
   });
+
+  test('« dr » apprend derrière un mot qui annonce une personne', () async {
+    for (final avant in [
+      'Vu par ', 'Vu avec ', 'Écrire au ', 'Avis du ', 'Vu le ', //
+      'Voir ', 'Appeler ', '', 'Bien. ', 'Notes :\n- ',
+    ]) {
+      for (final civilite in ['dr', 'dr.', 'DR']) {
+        expect(await suite('$avant$civilite Zelgofat.', 'Zelgofat rappelle.'),
+            '[NOM] rappelle.',
+            reason: '$avant$civilite');
+      }
+    }
+  });
+
+  // Sonde : « dr » pour « droit », « DR » pour « direction régionale ».
+  test('« dr » et « DR » ailleurs n’apprennent rien', () async {
+    for (final mot in [
+      'Genou', 'Appui', 'Varus', 'Hallux', 'Méniscectomie', //
+    ]) {
+      expect(await suite('Douleur genou dr $mot depuis lundi.', '$mot gonflé.'),
+          '$mot gonflé.');
+    }
+    for (final region in ['Occitanie', 'Normandie', 'Bourgogne']) {
+      expect(
+          await suite(
+              'Courrier de la DR $region reçu.', 'Départ pour $region demain.'),
+          'Départ pour $region demain.');
+    }
+  });
 }

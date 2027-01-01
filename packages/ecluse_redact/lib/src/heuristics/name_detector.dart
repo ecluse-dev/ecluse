@@ -11224,11 +11224,17 @@ final class NameDetector implements EntityDetector {
           .hasMatch(text.substring(start > 80 ? start - 80 : 0, start));
 
   /// La civilité, des initiales puis au plus un premier mot du nom
-  /// (« mme Zelgof Quorvaux »).
+  /// (« mme Zelgof Quorvaux »). « dr » veut aussi dire « droit » et « DR »
+  /// « direction régionale » : ils n'apprennent que derrière un mot qui
+  /// annonce une personne, ou en tête de phrase.
   static final RegExp _civiliteApprise = RegExp(
-    r'(?<![\wÀ-ÿ.’/'
+    r'(?:(?<![\wÀ-ÿ.’/'
     r"'"
-    r'-])(?:dr\.?|DR|mlle|mme|mr)'
+    r'-])(?:mlle|mme|mr)|(?:(?<=(?:^|[\n.!?…])[ \t\u00A0\u202F]*(?:[-•*][ \t]*)?)'
+    r'|(?<=(?<![\wÀ-ÿ’'
+    r"'"
+    r'-])(?:[Pp]ar|[Aa]vec|[Aa]u|[Dd]u|[Ll]e|[Vv]oir|[Aa]ppeler)[ \t\u00A0\u202F]+))'
+    r'(?:dr\.?|DR))'
     '$_h+(?:$_initiales){0,3}(?:$_unite$_h+)?\$',
   );
 
