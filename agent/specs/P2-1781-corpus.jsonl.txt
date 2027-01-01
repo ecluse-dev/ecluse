@@ -1,0 +1,60 @@
+{"id": 1, "lot": 1, "texte": "Transmissions nuit. Mme {{Vorlinet}} ch 4 : réveillée 2h, cherche son sac. Rassurée, rendormie vers 3h."}
+{"id": 2, "lot": 1, "texte": "{{Vorlinet}} encore debout à 5h. {{Rilou}} l'a raccompagnée, pas de chute."}
+{"id": 3, "lot": 1, "texte": "M. {{Kerbazou}} : refus du change, agité ++, {{Sabrélie}} a repassé 20 min après, ok."}
+{"id": 4, "lot": 1, "texte": "Ch 7 RAS. Ch 8 {{Trimoullac}} douleur hanche, EVA 6, paracétamol 1g à 23h10, soulagé."}
+{"id": 5, "lot": 1, "texte": "{{Pimou}} pas mangé sa collation. Verre d'eau bu. À surveiller."}
+{"id": 6, "lot": 1, "texte": "{{Sabrélie}} + {{Ferdian}} : mobilisation {{Kerbazou}} 1h et 4h. Talon gauche rouge."}
+{"id": 7, "lot": 1, "texte": "Appel fille de Mme {{Vorlinet}} à 21h, {{Lucimène}} demande des nouvelles. Rappeler demain."}
+{"id": 8, "lot": 1, "texte": "Chute {{Trimoullac}} 4h15, au sol près du lit, conscient. Dr {{Pluvigneau}} prévenue. Constantes ok."}
+{"id": 9, "lot": 1, "texte": "{{Vivou}} calme. {{Pimou}} aussi. {{Vorlinet}} non, déambulation toute la nuit."}
+{"id": 10, "lot": 1, "texte": "Relève : {{Ferdian}} absent demain, remplacé par {{Jolvane}}. Clés dans le tiroir du poste."}
+{"id": 11, "lot": 2, "texte": "Coucou {{Tiphène}}, tu peux prendre ma nuit de jeudi ? {{Maëlric}} est malade. Bisous, {{Zélou}}"}
+{"id": 12, "lot": 2, "texte": "{{Zélou}} c'est bon pour jeudi mais vois avec {{Saulmier}} pour le planning stp"}
+{"id": 13, "lot": 2, "texte": "Pour info {{Maëlric}} reprend lundi. Merci à {{Tiphène}} et {{Zélou}} pour le dépannage."}
+{"id": 14, "lot": 2, "texte": "Plus de gants taille M en réserve. Commande à faire. Vu avec {{Saulmier}} ce matin."}
+{"id": 15, "lot": 2, "texte": "{{Nolwer}} tu as laissé tes chaussures au vestiaire, je les ai mises dans le casier de {{Fanouk}}."}
+{"id": 16, "lot": 2, "texte": "Bonjour à tous, réunion d'équipe mardi 14h salle du bas, présence de {{Gwenaric}} {{Brissonnet}}, cadre."}
+{"id": 17, "lot": 2, "texte": "{{Gwen}}, peux-tu signer la feuille d'heures de {{Nolwer}} avant vendredi ?"}
+{"id": 18, "lot": 2, "texte": "{{Fanouk}} dit que le chariot de nuit est encore cassé. Qui l'a utilisé en dernier ?"}
+{"id": 19, "lot": 2, "texte": "Merci {{Koko}} pour le gâteau, {{Maë}} te rend le plat mercredi."}
+{"id": 20, "lot": 2, "texte": "Bonne nuit les filles, {{Tiph}} je te dois un café. {{Zaza}}"}
+{"id": 21, "lot": 3, "texte": "Nuit calme côté B. Côté A, {{Hachemin}} sonne sans arrêt, angoissé, dit voir son frère {{Orvane}}."}
+{"id": 22, "lot": 3, "texte": "{{Hachemin}} : glycémie 0,62 à 6h, resucré, recontrôle 1,10. IDE de jour informée."}
+{"id": 23, "lot": 3, "texte": "Mme {{Drevannot}} et Mme {{Quillerot}} se sont disputées au salon vers 20h, {{Fanouk}} les a séparées."}
+{"id": 24, "lot": 3, "texte": "{{Quillerot}} pleure, réclame {{Josse}} son mari. Restée avec elle un moment."}
+{"id": 25, "lot": 3, "texte": "{{Drevannot}} pansement refait jambe dte, écoulement clair, pas d'odeur."}
+{"id": 26, "lot": 3, "texte": "{{Titouche}} et {{Bouli}} inséparables ce soir, couchés tard, RAS ensuite."}
+{"id": 27, "lot": 3, "texte": "{{Titouche}} toux grasse, T 38,2 à 1h. {{Bouli}} rien à signaler."}
+{"id": 28, "lot": 3, "texte": "Change {{Quillerot}} fait avec {{Jolvane}}, peau sèche, crème appliquée."}
+{"id": 29, "lot": 3, "texte": "Sonnette {{Hachemin}} débranchée, rebranchée par {{Ferdian}}."}
+{"id": 30, "lot": 3, "texte": "Vu {{Josse}} au téléphone, très inquiet pour sa femme, souhaite un RDV avec {{Gwenaric}}."}
+{"id": 31, "lot": 4, "texte": "Isolement contact ch 12 ({{Mazaudier}}). Prévenir {{Orlane}} et {{Bastelin}} de l'équipe du matin."}
+{"id": 32, "lot": 4, "texte": "{{Mazaudier}} arraché sa sonde 3h. Reposée par {{Orlane}}. Surveillance diurèse."}
+{"id": 33, "lot": 4, "texte": "Fils {{Mazaudier}} ({{Ludovan}}) passera à 11h, veut voir le médecin."}
+{"id": 34, "lot": 4, "texte": "Traitement du soir non pris par {{Feltrin}}, cachets dans la serviette. Noté."}
+{"id": 35, "lot": 4, "texte": "{{Feltrin}} a dit à {{Ysaline}} qu'il voulait rentrer chez lui. Surveillance porte d'entrée."}
+{"id": 36, "lot": 4, "texte": "Nuit du 12 : {{Ysaline}} {{Coudrac}} AS, {{Bérion}} IDE. Effectif réduit."}
+{"id": 37, "lot": 4, "texte": "{{Bérion}} tu peux rappeler le labo ? Bilan de {{Feltrin}} pas arrivé."}
+{"id": 38, "lot": 4, "texte": "{{Lulu}} et {{Féfé}} couchés, volets fermés, veilleuse allumée."}
+{"id": 39, "lot": 4, "texte": "Gros bisou de {{Lulu}} à toute l'équipe avant de dormir."}
+{"id": 40, "lot": 4, "texte": "{{Féfé}} réclame son doudou, trouvé sous le lit. Rendormi."}
+{"id": 41, "lot": 5, "texte": "Patiente ch 3 {{Aubrelle}} : insomnie, tisane, causé de ses chats, endormie 1h30."}
+{"id": 42, "lot": 5, "texte": "{{Aubrelle}}, {{Santerel}}, {{Valmire}} : changes faits à 5h, rien de particulier."}
+{"id": 43, "lot": 5, "texte": "{{Santerel}} escarre sacrum stade 2, matelas à air à demander à {{Perrine}} {{Valdoux}}."}
+{"id": 44, "lot": 5, "texte": "Qui a vu les lunettes de {{Valmire}} ? {{Zabelle}} les cherche depuis hier soir."}
+{"id": 45, "lot": 5, "texte": "{{Zabelle}} en pause, {{Corvin}} couvre l'étage. Bip sur le bureau."}
+{"id": 46, "lot": 5, "texte": "Ambulance 7h30 pour {{Santerel}}, consultation. Dossier prêt, à jeun."}
+{"id": 47, "lot": 5, "texte": "{{Corvin}} → {{Zabelle}} : frigo des collations en panne, jeter les yaourts."}
+{"id": 48, "lot": 5, "texte": "{{Odalys}} de garde ? Non, c'est {{Perrine}}. Numéro affiché près du téléphone."}
+{"id": 49, "lot": 5, "texte": "Petit mot pour {{Minouche}} : ton parapluie est resté à l'office."}
+{"id": 50, "lot": 5, "texte": "Salut {{Maïwenne}}, le fils de M. {{Rocheteux}} a appelé deux fois, très énervé, je lui ai dit de voir avec toi."}
+{"id": 51, "lot": 6, "texte": "{{Rocheteux}} : dort. Barrières mises. {{Maïwenne}} d'accord."}
+{"id": 52, "lot": 6, "texte": "Grand calme jusqu'à 2h puis {{Lanvry}} hurle, cauchemar, {{Ilario}} resté près de lui."}
+{"id": 53, "lot": 6, "texte": "{{Lanvry}} incontinence x2, draps changés. Peau intacte."}
+{"id": 54, "lot": 6, "texte": "{{Ilario}} et moi avons porté le plateau à {{Nanoul}}, ch 21. Refus."}
+{"id": 55, "lot": 6, "texte": "{{Nanoul}} : TA 16/9, céphalées, Dr {{Askelin}} avisé, à recontrôler."}
+{"id": 56, "lot": 6, "texte": "Passage famille {{Rocheteux}} demain 15h, prévoir salon. {{Maïwenne}} gère."}
+{"id": 57, "lot": 6, "texte": "{{Bastéo}} {{Orfeuil}} nouveau arrivant ch 22, désorienté, cherche la sortie."}
+{"id": 58, "lot": 6, "texte": "{{Orfeuil}} couché habillé, laissé ainsi. Inventaire des affaires à faire."}
+{"id": 59, "lot": 6, "texte": "Fin de poste. Bon courage aux collègues du jour, {{Ilario}} & {{Maïwenne}}."}
+{"id": 60, "lot": 6, "texte": "Pense-bête pour {{Zaza}} et {{Lulu}} : réunion reportée, voir affichage."}

@@ -42,7 +42,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté,
   et signalé par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
-- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi. Une date de naissance dictée en toutes lettres aussi (0 / 60) : voir « Date de naissance dictée en toutes lettres » dans [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
+- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi. Une date de naissance dictée en toutes lettres l'était aussi (0 / 60 à la mesure ; depuis P2-1756 un jour en lettres est lu derrière un libellé de naissance, mesure dictée non rejouée) : voir « Date de naissance dictée en toutes lettres » dans [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
 
 ### Ce qu'Écluse ne détecte pas (limites de détection)
 
@@ -3339,8 +3339,11 @@ Le contexte de naissance reste obligatoire : « Rendez-vous le mardi 12 mars 195
 Depuis P2-1575, « 12-mars-1950 » et « 12-sept.-1950 » sont lus derrière un libellé de naissance ou dans
 une colonne de naissance ; sans libellé, ils restent en clair. Les séparateurs mêlés (« 12/mars/1950 »,
 « 12-mars 1950 ») ne sont pas couverts par cette règle.
-**Restent non détectées** : les mois en chiffres romains (« 12.III.1950 »), une date
-écrite en toutes lettres (« douze mars mille neuf cent cinquante »), et une année seule.
+Depuis P2-1756, derrière un libellé de naissance ou dans une colonne de naissance, sont lus le mois en chiffres romains
+(« 12.III.1950 », « 3 XII 1929 ») et le jour en toutes lettres (« douze mars 1950 », « douze mars mille neuf cent
+cinquante ») : 0 date en clair sur 100 par étiquette, graines 1742 et 7, `Ecluse.redact` seul. **Restent non détectées** :
+ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou derrière « né en » ; un mois et une année
+seuls, ou une année seule.
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
 
@@ -7795,3 +7798,5 @@ Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
 lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
 initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
+
+**Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
