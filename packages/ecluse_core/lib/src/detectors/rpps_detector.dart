@@ -73,6 +73,26 @@ final class RppsDetector implements EntityDetector {
     r'(?<![A-Za-z0-9])[Ff][Rr][0-9]{2}(?:[ \-./]?[0-9A-Za-z]){23}(?![0-9A-Za-z])',
   );
 
+  /// P2-1841 : « 12/03/1948⇥934853⇥2 » (date, matricule, chambre d'un
+  /// tableau) compacté donne onze chiffres, une fois sur dix à clé juste, et la
+  /// rangée perdait deux cellules. La garde est étroite : le candidat commence
+  /// **dans** une date en chiffres à année 1900 à 2099 (à son jour, son mois ou
+  /// son année, selon le séparateur) qu'une tabulation suit, et il déborde
+  /// au-delà. Un RPPS coupé par une tabulation ailleurs reste lu ; un RPPS ne
+  /// commence pas au milieu d'une date.
+  static final RegExp _dateEnCellule =
+      RegExp(r'(?<![0-9])[0-9]{1,2}([/.\-])[0-9]{1,2}\1(?:19|20)[0-9]{2} *\t');
+
+  static bool _aChevalSurUneDate(String text, int start, int end) {
+    // L'année commence au plus six caractères après le jour : la recherche
+    // est bornée, le coût par candidat est constant.
+    for (var p = start < 6 ? 0 : start - 6; p <= start; p++) {
+      final date = _dateEnCellule.matchAsPrefix(text, p);
+      if (date != null && start < date.end && end > date.end) return true;
+    }
+    return false;
+  }
+
   /// Pas de garde « FINESS suivi d'une date » (P2-306). Neuf chiffres de Luhn
   /// juste, un blanc, deux chiffres puis une date ou « ans » se lisent comme
   /// un FINESS suivi du jour d'une date, mais aussi comme un RPPS écrit en deux
@@ -109,6 +129,7 @@ final class RppsDetector implements EntityDetector {
     ];
     bool recevable(int start, int end, String digits) {
       if (!isLuhnValid(digits)) return false;
+      if (_aChevalSurUneDate(text, start, end)) return false;
       return !ibanShapedRanges.any((r) => start < r.$2 && r.$1 < end);
     }
 
