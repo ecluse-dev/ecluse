@@ -384,9 +384,13 @@ final class DateNaissanceDetector implements EntityDetector {
   /// texte ou rendu par un tableur : « Naissance » est la case entière, la date
   /// la suivante. En tête de case seulement : « depuis la naissance ;
   /// 12/03/2024 » ne date personne.
+  /// Le mot d'abord, la tête de case ensuite (regard en arrière) : dans
+  /// l'autre ordre, chaque tabulation d'une longue suite repartait, et le coût
+  /// devenait quadratique.
   static final RegExp celluleNaissance = RegExp(
-    '(?:^|[\\r\\n;|\\t,])[ \\t\\u00A0\\u202F]*["\']?'
-    '(naissance)["\']?$_b*[;:|,\\t]$_b*["\']?(?:$_jours)?'
+    '(naissance)'
+    '(?<=(?:^|[\\r\\n;|\\t,])[ \\t\\u00A0\\u202F]*["\']?naissance)'
+    '["\']?[ \\u00A0\\u202F]*[;:|,\\t]$_b*["\']?(?:$_jours)?'
     '($_formesDeDate)',
     caseSensitive: false,
   );
