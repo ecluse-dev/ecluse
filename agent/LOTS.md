@@ -21,7 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1725, P2-1726, P2-1667, P2-1721, P2-1594
-NOTE DU PILOTE (décision 397) : #2346 (P2-1667) est acceptée, le pilote l’intègre. #2388 (P2-1721) et #2249 (P2-1594) attendent leur sonde. Une seule PR de code nouvelle par session.
+NOTE DU PILOTE (décision 397) : #2346 (P2-1667) : retirée par le pilote, l’adresse avale le nom qui suit et le dossier ne l’apprend plus (41 dossiers sur 12 000, exemple dans la PR) ; à corriger. #2388 (P2-1721) et #2249 (P2-1594) attendent leur sonde. Une seule PR de code nouvelle par session.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1706, P2-1713, P2-1708, P2-1685
-NOTE DU PILOTE (décision 397) : #2376 (P2-1692) est acceptée, le pilote l’intègre ; P2-1708 ensuite : vérifier d’abord sur `main` s’il reste une date de naissance en clair, sinon le dire et s’arrêter. #2389 (P2-1685) attend sa sonde.
+LOT : P2-1728, P2-1708, P2-1706, P2-1713, P2-1685
+NOTE DU PILOTE (décision 397) : P2-1692 est fusionnée. P2-1728 d’abord : c’est ce qui reste de la même fuite. P2-1708 ensuite : vérifier d’abord sur `main` s’il reste une date de naissance en clair, sinon le dire et s’arrêter. #2389 (P2-1685) attend sa sonde.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
@@ -122,7 +122,7 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1694, P2-1415, P2-1416, P2-1417, P2-1395
+LOT : P2-1415, P2-1416, P2-1417, P2-1395
 NOTE DU PILOTE (décision 392) : Lot inchangé.
 NOTE DU PILOTE (décision 347) : P2-1418 et P2-1419 sont fusionnées : la première montre une promesse trop forte, P2-1452 la retire.
 NOTE DU PILOTE (décision 332) : le mainteneur a répondu à tes deux blocages : P2-1335 et P2-1336 remplacent P2-1282 et P2-1283. La première sonde prend maintenant tes PR.
