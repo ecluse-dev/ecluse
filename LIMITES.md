@@ -3610,6 +3610,15 @@ salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou ins�
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
 après la valeur.
 
+**En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
+naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
+plus. Cette lecture s'ajoute à la lecture ligne à ligne : elle ne démasque rien. Si elle refuse un tableau alors que la lecture
+ligne à ligne en a lu un autre, le refus est abandonné : le tableau à en-tête coupé reste alors non lu, sans motif. **Restent non lus** : un tel en-tête
+dont la rangée suivante n'a pas le même nombre de colonnes, sous une ligne qui porte déjà le séparateur, sur plus de
+quatre lignes, sans guillemets, ou suivi d'une ligne vide ; un séparateur final sur l'en-tête seul (le numéro reste en
+clair) ; un intitulé « Numéro⏎matricule » (le numéro reste en clair). Une case de **données** sur deux lignes reste
+refusée avec son motif.
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de
