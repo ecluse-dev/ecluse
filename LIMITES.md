@@ -7885,6 +7885,12 @@ ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà 
 
 **Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
 
+**« Vve » et « fratrie » (P2-1774).** « Vve Pochet » et « la fratrie Delorgue » sont masqués. **Restent en clair** :
+« chez les Delorgue » (non lu : trop souvent un groupe, « chez les Aînés »), et derrière « fratrie » un nom homonyme
+d'un mot courant ou finissant en « -ée ». Derrière « Vve » comme derrière « fratrie », un mot courant, une réponse
+de formulaire ou un sigle n'est pas lu : un nom homonyme (« Vve Aide ») ou un patronyme en capitales sans voyelle
+reste en clair. **Masqué à tort** : un mot rare à capitale derrière ces deux indices (« Champagne Vve Clicquot »).
+
 **« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
 masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en
 clair** : « Naissance 12/03/1951 » sans séparateur, et une case « Naissance » précédée d'une puce (« - Naissance ; … »).
