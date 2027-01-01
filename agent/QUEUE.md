@@ -1756,9 +1756,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1689 | code | Page de la démo au clavier : parcourir les exemples n’efface rien, le focus ne se perd pas (mesure P2-1654) | P2-1620 | fusionnée |
 | P2-1690 | code | Déroulé de dix minutes : remplacer `SCENARIO-10-MIN.md` par le texte de la spec P2-1656 | - | à faire |
 | P2-1691 | spec | `ROADMAP.md` : ce qui est fait, en cours et gelé au 29 décembre, d’après les décisions 360 à 389 | - | fusionnée |
-| P2-1692 | code | Tableur et `.odt` : une ligne vide au milieu d’une liste ne fait plus perdre la colonne de naissance (mesure P2-1649) | - | PR ouverte |
+| P2-1692 | code | Tableur et `.odt` : une ligne vide au milieu d’une liste ne fait plus perdre la colonne de naissance (mesure P2-1649) | - | fusionnée |
 | P2-1693 | code | « Salle⇥Fournisseur » et « Salle » devant une case vide ne sont pas des noms (mesures P2-1649 et P2-1651) | - | à faire |
-| P2-1694 | code | Restauration : signaler une étiquette mise au pluriel ou groupée par l’IA (mesure P2-1653) | - | PR ouverte |
+| P2-1694 | code | Restauration : signaler une étiquette mise au pluriel ou groupée par l’IA (mesure P2-1653) | - | fusionnée |
 | P2-1695 | code | « J. Nom » derrière « Garde : », « Astreinte : », « Équipe de nuit : », « Sortants : », « Entrants : », « À voir : » (mesure P2-1647) | - | abandonnée (décision 394) |
 | P2-1696 | spec | Un patronyme seul dans une liste derrière un en-tête : signaler ou masquer ? (mesure P2-1647) | - | fusionnée |
 | P2-1697 | code | « Résident : ZELGOF J », « Usager : », « Salarié : », « Référent : », « Contact : », « Demandeur : » (mesure P2-1648) | P2-1695 | fusionnée |
@@ -1792,6 +1792,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1725 | code | « Bonjour Zelgof, » en tête de texte (mesure P2-1716) | - | à faire |
 | P2-1726 | code | « Zelgof née Tulvec », « ép. », « veuve » : masquer le mot qui précède (mesure P2-1715) | - | à faire |
 | P2-1727 | code | Mot à capitale suivi d’un âge ou d’une chambre : « Zelgof, 82 ans », « Zelgof (ch. 12) » (mesure P2-1717) | - | à faire |
+| P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10073,3 +10074,7 @@ Agent A. Tâche 1 de `agent/specs/P2-1715.md`. **Fini quand** : au plus 10 en cl
 ### P2-1727 (décision 397)
 
 Agent B. La tâche de `agent/specs/P2-1717.md`. **Fini quand** : au plus 10 en clair sur 200 par forme ; « Besançon, 82 ans de jumelage », « Scanner (ch. 12) » et deux cents témoins écrits avant la règle lisibles à 95 % au moins. Au plus 10 % de faux positifs nouveaux dans chaque famille de témoins (mots d’usage, communes, sigles, établissements, jours et mois, étiquettes) ; un mot masqué à tort n’est pas appris par le `Dossier`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` ; 0 nom démasqué, texte seul et dossiers ; sonde sans défaut bloquant avant fusion.
+
+### P2-1728 (décision 398)
+
+Agent C, en premier : fuite restante de P2-1692, relevée par la sonde de #2376 et rejouée par le pilote. Après une ligne vide, une seule case sans date (« NC », « inconnue », « ? », « 1950 », « 04/07/1948 * ») laisse en clair toutes les dates suivantes ; une ligne vide juste sous l’en-tête aussi, ainsi qu’une ligne de blancs et un intertitre de groupe (« Étage 2 »). Fichiers prévus : `packages/ecluse_redact/lib/src/heuristics/date_naissance_detector.dart`, son test, `LIMITES.md`. **Fini quand** : ces formes, en tabulation, « ; », « | » et « , », à 0 date de naissance en clair, ou refusées avec motif ; un second tableau qui a son en-tête n’est pas masqué, y compris quand sa case d’en-tête est vide à ce rang ; « Besançon, 05/02/2026 » après un CSV à deux colonnes reste lisible ; 0 nom démasqué, texte seul et dossiers ; témoin de 480 et indicateur inchangés ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.

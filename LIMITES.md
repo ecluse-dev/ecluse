@@ -4059,7 +4059,9 @@ rangée, dates abrégées sur deux chiffres d'année dans une colonne sans conte
 mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant que
 la ligne porte autant de cellules et, à la même place, une date ou rien. **Masqué à tort possible** : un second tableau sans
 en-tête, de même largeur, avec des dates à la même place ; un second en-tête dont la cellule est vide à cette place, ou porte
-elle-même une date. **Restent en clair** : une suite d'une autre largeur, ou derrière une ligne de texte.
+elle-même une date ; une ligne de texte de la forme « Besançon, 05/02/2026 » après un CSV à deux colonnes. **Restent en clair** : une suite d'une
+autre largeur, ou derrière une ligne de texte ; tout ce qui suit une case sans date (« NC », « inconnue », « 1950 ») placée après
+la ligne vide ; toute la colonne quand la ligne vide est juste sous l'en-tête (P2-1728).
 
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
