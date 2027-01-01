@@ -274,6 +274,15 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _capitaleInitiale = RegExp('^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]');
 
+  /// Mots qui ouvrent une phrase de transmission (P2-1748) : pris dans le nom
+  /// de « Vu Lucie Talnedon », ils empêchaient le `Dossier` d'apprendre
+  /// « Talnedon ». Comparés tels qu'écrits : ce sont aussi des patronymes, et
+  /// « VU » ou « PATIENT » en capitales suit la convention « NOM Prénom ».
+  static const Set<String> _tetesDeTransmission = {
+    'Vu', 'Vue', 'Revu', 'Revue', 'Reçu', 'Reçue', 'Appelé', 'Appelée', //
+    'Rdv', 'RDV', 'Patient', 'Patiente',
+  };
+
   /// Étiquettes de cellule (actes et rôles) qu'une tabulation sépare d'un nom
   /// (P2-990). Liste fermée, **aucune n'est un patronyme** de l'INSEE : une
   /// colonne « Nom » devant une colonne « Prénom » n'est donc pas touchée.
@@ -293,6 +302,13 @@ final class NameDetector implements EntityDetector {
     if (_prepositionsDeTete.contains(mot)) return true;
     final suite = _matchNextCapitalizedWord(text, prenom.end);
     if (suite == null) return false;
+    // Un prénom derrière le prénom (« Patient Julie Marie ») ne dit pas où est
+    // le patronyme : le mot de tête reste masqué. Une tabulation en fait une
+    // cellule, donc un nom possible.
+    if (_tetesDeTransmission.contains(text.substring(avant.start, avant.end))) {
+      return !_estUnPrenom(text.substring(suite.start, suite.end)) &&
+          !text.substring(avant.end, suite.start).contains('\t');
+    }
     if (_prepositionsHomonymes.contains(mot)) {
       // Le mot de derrière doit s'écrire comme un patronyme à capitale
       // initiale : « POUR MARIE EST LÀ » garde « POUR », qui peut être un nom.
