@@ -1868,7 +1868,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | à faire |
 | P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | à faire |
 | P2-1803 | spec | Date ancienne collée à un nom : « Mme Zorvor (12/03/1948) » | - | fusionnée |
-| P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | à faire |
+| P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | PR ouverte |
 | P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | à faire |
 | P2-1806 | code | FUITE : Word et LibreOffice, refuser une liste d’encadré à dates de naissance restée aplatie | - | à faire |
 | P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | à faire |

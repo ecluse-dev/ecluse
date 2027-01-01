@@ -3610,6 +3610,12 @@ en-tête). **Restent en clair** : « Contrat » ou « Allocataire » seuls en en
 en-têtes est masqué, comme un médicament quand « IPP » veut dire « inhibiteur de la pompe à protons » (« oméprazole 20 mg »,
 P2-1768).
 
+**Autres colonnes d'une personne (P2-1804).** « ID », « identifiant » ou « code » + patient ou résident, « code » +
+usager, agent, salarié, client, « N° » + usager, résident, client, NDA, INS, Sécu, mutuelle, CAF, MDPH, « IPP patient »,
+« NIP », « NDA », « N° séj. », « Mat. », « INS » et « Badge » sont lus quand la valeur porte trois chiffres de suite.
+**Restent en clair** : un numéro plus court ou espacé chiffre à chiffre, et sous « Référence », « Dossier », « Contrat »,
+« Séjour », « Id », « Agent » ou « Adhérent » seuls.
+
 **Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
 salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
