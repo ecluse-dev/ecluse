@@ -1,0 +1,57 @@
+// Mesure P2-1789. Lancer depuis la racine :
+//   cp agent/specs/P2-1789-mesure.dart.txt /tmp/p2-1789.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1789.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// Écrits avant la première exécution. Lettre : forme de la valeur
+// (n : 7 chiffres, a : lettre et 6 chiffres, s : 13 chiffres, t : « 2027-00123 »).
+const intitules = <String, String>{
+  'N° patient': 'n', 'Numéro patient': 'n', 'ID patient': 'n', 'Id': 'n',
+  'ID': 'a', 'Identifiant': 'a', 'Identifiant patient': 'n', 'IPP': 'n',
+  'IPP patient': 'n', 'N° IPP': 'n', 'IEP': 'n', 'NIP': 'n', 'NDA': 'n',
+  'N° NDA': 'n', 'N° séjour': 'n', 'Numéro de séjour': 'n', 'N° séj.': 'n',
+  'Séjour': 'n', 'N° dossier': 't', 'Dossier': 't', 'Numéro de dossier': 't',
+  'N° de dossier': 't', 'Réf. dossier': 't', 'Code agent': 'a',
+  'N° agent': 'n', 'Agent': 'a', 'Matricule': 'a', 'Mat.': 'a',
+  'Matricule agent': 'a', 'N° salarié': 'n', 'Code salarié': 'a',
+  'N° SS': 's', 'N° Sécu': 's', 'Numéro de sécu': 's', 'N° sécurité sociale': 's',
+  'NIR': 's', 'INS': 's', 'N° INS': 's', 'N° adhérent': 'n', 'Adhérent': 'n',
+  'N° mutuelle': 'n', 'N° allocataire': 'n', 'N° CAF': 'n', 'N° MDPH': 'n',
+  'N° usager': 'n', 'Code usager': 'a', 'Code patient': 'a',
+  'N° résident': 'n', 'Code résident': 'a', 'N° admission': 'n',
+  'N° d’admission': 'n', 'N° inscription': 'n', 'N° client': 'a',
+  'Code client': 'a', 'N° de contrat': 'a', 'Contrat': 'a', 'Badge': 'a',
+  'N° badge': 'n', 'Login': 'a', 'Référence': 'a',
+};
+
+Future<void> main() async {
+  final alea = Random(1789);
+  String chiffres(int n) =>
+      [for (var i = 0; i < n; i++) i == 0 ? 1 + alea.nextInt(9) : alea.nextInt(10)]
+          .join();
+  String valeur(String forme) => switch (forme) {
+        'a' => '${'ABCDEFGHJK'[alea.nextInt(10)]}${chiffres(6)}',
+        's' => chiffres(13),
+        't' => '2027-0${chiffres(4)}',
+        _ => chiffres(7),
+      };
+  var i = 0;
+  print('| intitulé | CSV « ; » | tableur (tabulation) |\n|---|---:|---:|');
+  for (final MapEntry(key: titre, value: forme) in intitules.entries) {
+    i++;
+    final clairs = <int>[];
+    for (final sep in [';', '\t']) {
+      var enClair = 0;
+      for (var k = 0; k < 50; k++) {
+        final v = valeur(forme);
+        final r = await Ecluse.redact('Nom$sep$titre\nZorvor$sep$v');
+        if (r.maskedText.contains(v)) enClair++;
+      }
+      clairs.add(enClair);
+    }
+    print('| $titre | ${clairs[0]} | ${clairs[1]} |');
+  }
+  print('intitulés : $i');
+}
