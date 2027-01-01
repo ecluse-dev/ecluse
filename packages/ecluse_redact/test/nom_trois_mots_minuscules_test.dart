@@ -56,4 +56,23 @@ void main() {
       expect(r.maskedText, isNot(contains('zelgof')), reason: premier);
     }
   });
+
+  test('sonde : « Particule Nom » reste reconnu dans la pièce suivante',
+      () async {
+    for (final (premier, suite, nom) in [
+      (
+        'vu avec julie van gofrou.',
+        'Compte rendu : Van Gofrou, autonome.',
+        'Gofrou'
+      ),
+      ('appeler karim ben zelbri.', 'Courrier de Ben Zelbri reçu.', 'Zelbri'),
+      ('appeler paul ait talfarhou.', 'Ait Talfarhou est sorti.', 'Talfarhou'),
+      ('appeler paul ait talfarhou.', 'AIT TALFARHOU sort.', 'TALFARHOU'),
+    ]) {
+      final dossier = Dossier();
+      await Ecluse.redact(premier, dossier: dossier);
+      final r = await Ecluse.redact(suite, dossier: dossier);
+      expect(r.maskedText, isNot(contains(nom)), reason: r.maskedText);
+    }
+  });
 }

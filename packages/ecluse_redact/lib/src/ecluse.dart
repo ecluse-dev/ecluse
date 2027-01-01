@@ -3149,6 +3149,14 @@ final RegExp _finAParticule = RegExp(
     r'(\p{Lu}[\p{L}\p{M}’\x27-]+(?:\s+\p{Lu}[\p{L}\p{M}’\x27-]+)?)\s*$',
     unicode: true);
 
+/// P2-1773 : « julie van gofrou », entièrement en minuscules, désormais masqué
+/// d'un seul tenant. Sans cette lecture, « Van Gofrou » dans la pièce suivante
+/// ne serait plus reconnu.
+final RegExp _finAParticuleMinuscule = RegExp(
+    r'^\p{Ll}[\p{L}\p{M}’\x27-]*\s(a[iï]t|el|al|ben|bin|ibn|da|di|van|von|del|le)\s+'
+    r'(\p{Ll}[\p{Ll}\p{M}’\x27-]+)$',
+    unicode: true);
+
 const _pasUnNomSeul = {
   'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'ben', //
   'el',
@@ -3166,7 +3174,8 @@ String _enTitre(String mot) => mot.toLowerCase().replaceAllMapped(
 List<DetectedEntity> _reprisesAParticule(String vue, Iterable<String> valeurs) {
   final formes = <String>{};
   for (final valeur in valeurs) {
-    final m = _finAParticule.firstMatch(valeur);
+    final minuscules = _finAParticuleMinuscule.firstMatch(valeur);
+    final m = minuscules ?? _finAParticule.firstMatch(valeur);
     // « Anne DE LA », valeur coupée devant son nom : « LA » n'est pas un nom.
     if (m == null ||
         m[2]!.toLowerCase().split(RegExp(r'\s+')).any(_pasUnNomSeul.contains)) {
@@ -3181,7 +3190,9 @@ List<DetectedEntity> _reprisesAParticule(String vue, Iterable<String> valeurs) {
             .map((c) => '[${c.toUpperCase()}${c.toLowerCase()}]')
             .join());
     final nom = {
-      mots(m[2]!, RegExp.escape),
+      // En minuscules dans la source : la reprise en minuscules reste aux
+      // règles ordinaires.
+      if (minuscules == null) mots(m[2]!, RegExp.escape),
       mots(_enTitre(m[2]!), RegExp.escape),
       mots(m[2]!.toUpperCase(), RegExp.escape),
     }.join('|');

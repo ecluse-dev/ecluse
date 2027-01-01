@@ -7849,6 +7849,7 @@ entier. **Restent en clair** : un patronyme homonyme d'un mot courant, d'un mét
 boulanger »), « julie le … » sans autre indice quand le prénom n'est pas lu. **Masqué à tort** : un mot rare derrière
 un prénom et « ben » ou « le » (matériel, métier ou sigle hors de la liste). Le mot n'est pas pris non plus quand un
 autre mot rare le suit (« karim ait ouarab zelgof ») ou derrière une tabulation : il reste comme avant.
+Dans un dossier, « Van Gofrou » est reconnu après « julie van gofrou » ; « Van » ou « gofrou » seuls ne le sont pas.
 
 **« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
 espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de
