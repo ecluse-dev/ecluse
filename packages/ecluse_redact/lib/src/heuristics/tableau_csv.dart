@@ -1200,20 +1200,36 @@ final _colonnesDIdentifiants = <String>{
     'matricule$p',
     'identifiant$p',
   ],
-  // P2-1754 : les colonnes d'un export de logiciel de soin. « N° », « no »,
-  // « num » ou « numéro », avec ou sans « de » : liste fermée.
-  'ipp', 'iep',
-  for (final n in const ['n', 'no', 'num', 'numero']) ...[
-    '${n}ipp',
-    '${n}iep',
+  ..._colonnesDeSoin,
+};
+
+/// P2-1754 : les colonnes d'un export de logiciel de soin. « N° », « no »,
+/// « num » ou « numéro », avec ou sans « de » : liste fermée.
+final _colonnesDeSoin = <String>{
+  'ipp',
+  'iep',
+  for (final n in const ['n', 'no', 'num', 'numero'])
     for (final d in const ['', 'd', 'de']) ...[
+      '$n${d}ipp',
+      '$n${d}iep',
       '$n${d}allocataire',
       '$n${d}contrat',
       '$n${d}salarie',
       '$n${d}salariee',
     ],
-  ],
 };
+
+/// P2-1768 : « oméprazole 20 mg », « 12 % », « CDD 6 mois » sous une colonne de
+/// soin ne sont pas un numéro : un mot au plus, un nombre court et son unité,
+/// une parenthèse au plus. « Zorvor 12 », sans unité, reste masqué.
+final _doseTauxOuDuree = RegExp(
+  r'^(?:\p{L}[\p{L}\p{M}’\x27-]*[ \u00A0\u202F]+)?'
+  r'\d{1,4}(?:[.,]\d{1,3})?[ \u00A0\u202F]?'
+  r'(?:mg|g|ml|µg|μg|UI|%|h|mois|ans?|jours?|semaines?)'
+  r'(?:[ \u00A0\u202F]*\([^()]{0,30}\))?$',
+  unicode: true,
+  caseSensitive: false,
+);
 
 /// Colonnes dont la valeur est un identifiant même sans chiffre.
 const _colonnesDeConnexion = {'login', 'nomutilisateur', 'nomdutilisateur'};
@@ -1245,8 +1261,12 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
   }
 
   return [
-    for (final c in lit(_colonnesDIdentifiants))
+    for (final c in lit(_colonnesDIdentifiants.difference(_colonnesDeSoin)))
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
+    for (final c in lit(_colonnesDeSoin))
+      if (_unChiffre.hasMatch(text.substring(c.start, c.end)) &&
+          !_doseTauxOuDuree.hasMatch(text.substring(c.start, c.end).trim()))
+        c,
     for (final c in lit(_colonnesDeConnexion))
       if (!_etatsDeConnexion
               .contains(_normalise(text.substring(c.start, c.end))) &&
