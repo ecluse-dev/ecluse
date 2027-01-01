@@ -7833,3 +7833,8 @@ ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà 
 espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de
 `lettre_de_numero.dart`. La lecture n'ajoute que sur ce qui est encore en clair : l'adresse peut sortir en deux jetons
 autour d'un nom.
+
+**« De : Zelgof », un seul mot (P2-1775).** Masqué seulement si la même ligne porte une adresse de courriel, ou si les
+deux lignes suivantes sont « Objet : » et « Date : » / « Envoyé : ». **Restent en clair** : toute autre disposition, un
+patronyme homonyme d'un mot courant, d'une commune ou d'un mot de la liste fermée, un nom tout en capitales.
+**Masqué à tort** : un mot rare hors de cette liste dans la même disposition.

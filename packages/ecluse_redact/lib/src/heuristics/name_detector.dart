@@ -2343,28 +2343,85 @@ final class NameDetector implements EntityDetector {
         final mots = name.split(_ecart);
         if (mots.every((m) => m == m.toUpperCase())) continue;
         final sansCapitales = mots.every((m) => m != m.toUpperCase());
-        final horsNom = mots.any((mot) {
-          final bas = mot.toLowerCase();
-          final plat = _foldAccents(bas);
-          return _motsDeService.contains(plat) ||
-              estMotCourant(plat, aussiEs: true) ||
-              _isExcludedAcronym(mot) ||
-              _siglesDeStructure.contains(mot) ||
-              _motsStructure.any((s) => s.toLowerCase() == bas) ||
-              _estStatut(mot) ||
-              estMotNeutre(bas) ||
-              _motsDeContexteNonNoms.contains(bas) ||
-              _estMotDeRole(mot) ||
-              _estMotDEtablissement(mot) ||
-              (sansCapitales && communesGrandes.contains(_cleCommune(mot)));
-        });
-        if (horsNom ||
-            mots.every((mot) =>
-                _marquesEtServices.contains(_foldAccents(mot.toLowerCase())))) {
-          continue;
-        }
+        if (_horsCorrespondant(mots, sansCapitales)) continue;
         yield (debut + morceau.indexOf(name), name);
       }
+    }
+  }
+
+  static bool _horsCorrespondant(List<String> mots, bool sansCapitales) =>
+      mots.any((mot) {
+        final bas = mot.toLowerCase();
+        final plat = _foldAccents(bas);
+        return _motsDeService.contains(plat) ||
+            estMotCourant(plat, aussiEs: true) ||
+            _isExcludedAcronym(mot) ||
+            _siglesDeStructure.contains(mot) ||
+            _motsStructure.any((s) => s.toLowerCase() == bas) ||
+            _estStatut(mot) ||
+            estMotNeutre(bas) ||
+            _motsDeContexteNonNoms.contains(bas) ||
+            _estMotDeRole(mot) ||
+            _estMotDEtablissement(mot) ||
+            (sansCapitales && communesGrandes.contains(_cleCommune(mot)));
+      }) ||
+      mots.every((mot) =>
+          _marquesEtServices.contains(_foldAccents(mot.toLowerCase())));
+
+  /// P2-1775 : un seul mot (« De : Zelgof »). Reprise étroite de P2-1732 : un
+  /// mot seul n'est un nom que si la même ligne porte une adresse de courriel,
+  /// ou si les deux lignes suivantes sont « Objet : » et « Date : » ou
+  /// « Envoyé : ». Le groupe 1 est le mot.
+  static final RegExp _correspondantEtAdresse = RegExp(
+    '^$_h*($_unite)$_h+[(\\[]?(?:mailto:)?[^\\s<>;@]+@[^\\s<>;@]+\\.\\p{L}{2,}[)\\]]?'
+    '$_h*\$',
+    unicode: true,
+  );
+
+  /// Ce qu'on écrit seul derrière « De : » ou « À : » sans nommer personne
+  /// (sonde de #2410) : transmissions, lieux, moments, logiciels. Sans accent.
+  static const Set<String> _motsSeulsDEnTete = {
+    'oui', 'non', 'ok', 'demain', 'hier', 'domicile', 'dialyse', 'lit', //
+    'fauteuil', 'brancard', 'douche', 'hydratation', 'repos', 'lever', //
+    'reassurance', 'isolement', 'bandage', 'agitation', 'transfert', //
+    'toilette', 'repas', 'sieste', 'gouter', 'chambre', 'salon', 'jardin', //
+    'atelier', 'sortie', 'admission', 'animation', 'taxi', 'ambulance', //
+    'labo', 'radio', 'scanner', 'psy', 'ergo', 'ehpad', 'esat', 'clin', //
+    'cvs', 'geronto', 'paques', 'noel', 'toussaint', 'mars', 'octobre', //
+    'minjoz', 'titan', 'orbis',
+  };
+
+  /// « Cardiologie », « Pédiatrie », « Kinésithérapie » : un service.
+  static final RegExp _disciplineDeSoin =
+      RegExp(r'(?:logie|iatrie|therapie|mation)$');
+
+  static final RegExp _motSeulEnEntete = RegExp('^$_h*($_unite)$_h*\$');
+
+  static final RegExp _objetEtDate = RegExp(
+    r'\r?\n[ \t>]*(?:Objet[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*'
+    r'(?:Date|Envoyé)|(?:Date|Envoyé)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*Objet)'
+    r'[ \t\u00A0\u202F]*:',
+  );
+
+  static Iterable<(int, String)> _correspondantsDUnMot(String text) sync* {
+    for (final ligne in _enteteSansAdresse.allMatches(text)) {
+      final reste = ligne.group(1)!;
+      var lu = _correspondantEtAdresse.firstMatch(reste);
+      if (lu == null) {
+        if (_objetEtDate.matchAsPrefix(text, ligne.end) == null) continue;
+        lu = _motSeulEnEntete.firstMatch(reste);
+        if (lu == null) continue;
+      }
+      final name = lu.group(1)!;
+      if (name == name.toUpperCase()) continue;
+      // Une commune ne correspond pas avec nous, quelle que soit sa casse.
+      if (_horsCorrespondant([name], true)) continue;
+      final plat = _foldAccents(name.toLowerCase());
+      if (_motsSeulsDEnTete.contains(plat) ||
+          _disciplineDeSoin.hasMatch(plat)) {
+        continue;
+      }
+      yield (ligne.end - reste.length + reste.indexOf(name), name);
     }
   }
 
@@ -9725,7 +9782,10 @@ final class NameDetector implements EntityDetector {
     }
 
     // Correspondant sans adresse derrière un en-tête de courriel (P2-1309).
-    for (final (start, name) in _correspondantsSansAdresse(text)) {
+    for (final (start, name) in [
+      ..._correspondantsSansAdresse(text),
+      ..._correspondantsDUnMot(text),
+    ]) {
       final end = start + name.length;
       if (claimed.overlaps(start, end)) continue;
       results.add(
