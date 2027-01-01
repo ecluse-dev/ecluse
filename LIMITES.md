@@ -4349,7 +4349,8 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   (« LA ROCHE est glissante » après « Mme La Roche »).
 - **« Salle⇥Fournisseur »** (P2-1693) : « Salle » et l'intitulé qui la suit ne
   sont lus comme deux colonnes que sur une ligne d'en-tête : au moins trois cases
-  séparées par des tabulations, toutes parmi « Référence », « Désignation »,
+  séparées par des tabulations, la première « Référence » ou « Désignation »,
+  toutes parmi « Référence », « Désignation »,
   « Date de contrôle », « Livré le », « Échéance », « Salle », « Fournisseur ».
   **Reste masqué à tort** : « Salle⇥Fournisseur » seul, tout autre en-tête, les
   mêmes mots séparés par une espace, ou « Salle » seule sur sa ligne (c'est aussi

@@ -959,7 +959,7 @@ final class PrenomInseeDetector implements EntityDetector {
   /// « Salle⇥Fournisseur » seul ne dit lequel des deux on lit (deux sondes,
   /// « J⇥Salle », « Salle⇥Responsable, née le … »). La paire n'est donc écartée
   /// que sur une ligne d'en-tête : au moins trois cases, toutes des intitulés
-  /// connus (P2-1693). Un nom, une initiale ou un numéro sur la ligne, et le
+  /// connus, la première « Référence » ou « Désignation » (P2-1693). Un nom, une initiale ou un numéro sur la ligne, et le
   /// masquage reste.
   static const Set<String> _intitulesDEnTete = {
     'reference', 'designation', 'date de controle', 'livre le', 'echeance', //
@@ -974,9 +974,16 @@ final class PrenomInseeDetector implements EntityDetector {
     final cases = [
       for (final c
           in text.substring(avant, apres < 0 ? text.length : apres).split('\t'))
-        if (c.trim().isNotEmpty) _plie(c.trim())
+        if (c.trim().isNotEmpty) c.trim().toLowerCase()
     ];
-    return cases.length >= 3 && cases.every(_intitulesDEnTete.contains);
+    // La ligne commence par « Référence » ou « Désignation » : « Salle » en
+    // tête de ligne reste une personne, « Sallé » compris, même quand son
+    // accent séparé n'arrive pas jusqu'ici.
+    return cases.length >= 3 &&
+        const {'reference', 'designation'}.contains(_plie(cases.first)) &&
+        cases.every((c) =>
+            _intitulesDEnTete.contains(_plie(c)) &&
+            (_plie(c) != 'salle' || c == 'salle'));
   }
 
   /// « France Travail », « Ange Gardien » ([pairesExclues], P2-150).

@@ -47,4 +47,12 @@ void main() {
       }
     }
   });
+
+  // Sonde de #2364 : « Sallé » est un patronyme, pas l’intitulé « Salle ».
+  test('« Sallé » reste masqué sur une ligne d’intitulés', () async {
+    for (final nom in ['Sallé', 'Salle\u0301']) {
+      final t = '$nom\tFournisseur\tÉchéance';
+      expect(await masque(t), isNot(contains(nom)), reason: t);
+    }
+  });
 }
