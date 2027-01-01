@@ -109,14 +109,30 @@ void main() {
         'référence du dossier DOSS-2024-001',
         'référence du dossier [IDENTIFIANT_1]'
       ),
-      (
-        'contrat de séjour n° 4512bis',
-        'contrat de séjour n° [IDENTIFIANT_1]bis'
-      ),
+      ('contrat de séjour n° 4512bis', 'contrat de séjour n° [IDENTIFIANT_1]'),
       ('numéro de minute 2022/12', 'numéro de minute [IDENTIFIANT_1]'),
     ]) {
       expect((await Ecluse.redact(texte)).maskedText, attendu, reason: texte);
     }
+  });
+
+  test('suffixe collé : aucun chiffre en clair (sonde de #2521)', () async {
+    for (final valeur in [
+      '2026-0457a', '2026-0457bis', 'A-45812bis', '24510ter', '22/0193bis',
+      '45812e', '2451a', 'CS-0931-B', //
+    ]) {
+      for (final libelle in [
+        'numéro de minute : ',
+        'référence du dossier : ',
+        'contrat de séjour n° ',
+      ]) {
+        final r = await Ecluse.redact('$libelle$valeur, à classer.');
+        expect(r.maskedText, '$libelle[IDENTIFIANT_1], à classer.',
+            reason: '$libelle$valeur');
+      }
+    }
+    expect((await Ecluse.redact('contrat de séjour CS-0931-B')).maskedText,
+        'contrat de séjour [IDENTIFIANT_1]');
   });
 
   test('pages, lois, décrets, dates et rangs restent lisibles', () async {
@@ -134,6 +150,14 @@ void main() {
       'référence du dossier page 245',
       'contrat de séjour numéro du 12/03/2026',
       'CONTRAT DE SÉJOUR DU 12/03/2026',
+      'Contrat de séjour : 1250 € par mois.',
+      'Évènement indésirable : 125 signalements en 2026.',
+      'Évènement indésirable grave : 112 appelés.',
+      'Contrat de séjour 100% signé.',
+      'Événement indésirable : 250 mg administrés au lieu de 25.',
+      'Contrat de séjour : 180 jours.',
+      'Évènement indésirable : SAMU 115.',
+      'Évènement indésirable grave : ARS 2026-2028.',
       'RÉFÉRENCE DU DOSSIER DU 12/03/2026',
     ]) {
       expect((await Ecluse.redact(texte)).maskedText, texte, reason: texte);

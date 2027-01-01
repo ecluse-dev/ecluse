@@ -1637,8 +1637,23 @@ final class IdentifiantDetector implements EntityDetector {
     '(?!(?:DU|DE|AU|LE|LA|EN|ET|OU)(?![A-Za-z]))'
     '(?:[A-Z]{1,8}$_h?|[A-Za-z]{1,8}[\\-./_]|(?:rc|cs|ei)$_h)?'
     '[0-9]+(?:$_h?/$_h?[0-9]+'
-    '|[\\-._](?:[A-Z0-9]{1,12}(?![a-zà-ÿ])|[a-z](?![A-Za-zÀ-ÿ]))'
-    '|$_h(?!$_pasUnGroupe)[0-9]{3,6}(?![0-9A-Za-z]|[.,/][0-9]|$_h?€))*',
+    // Des chiffres d'abord : jamais raccourcis devant « bis ».
+    '|[\\-._](?:[0-9][A-Z0-9]*|[A-Z]+[0-9]*(?![a-zà-ÿ])'
+    '|[a-z](?![A-Za-zÀ-ÿ]))'
+    '|$_h(?!$_pasUnGroupe)[0-9]{3,6}(?![0-9A-Za-z]|[.,/][0-9]|$_h?€))*'
+    // « 2026-0457bis », « 2451a » : le suffixe collé part avec le numéro.
+    '(?:(?:bis|ter|quater|[a-z])(?![A-Za-zÀ-ÿ0-9]))?',
+  );
+
+  /// Sans « n° », « contrat de séjour » et « évènement indésirable » sont aussi
+  /// des titres (« : 1250 € », « : 180 jours ») : seule la forme d'une référence
+  /// est alors lue (« CS-0931-B », « 2026/0457 »).
+  static final RegExp _titreDeJustice =
+      RegExp('contrat|ind[ée]sirable', caseSensitive: false);
+  static final RegExp _annonceDeNumero =
+      RegExp(r'n[°º]|no\.|num', caseSensitive: false);
+  static final RegExp _formeDeReference = RegExp(
+    r'^(?:[A-Za-z]{1,8}[\-./_]|[0-9]{2,4}[\-/])[0-9]{3}',
   );
 
   static final RegExp _lettresDeTete = RegExp(r'^[A-Za-z]+[^0-9]*');
@@ -1655,7 +1670,15 @@ final class IdentifiantDetector implements EntityDetector {
       final lu = _valeurDeJustice.matchAsPrefix(text, libelle.end);
       if (lu == null) continue;
       final valeur = lu.group(0)!;
-      if (_chiffres.allMatches(valeur).length < 3 ||
+      final annonce = libelle.group(0)!;
+      if (_titreDeJustice.hasMatch(annonce) &&
+          !_annonceDeNumero.hasMatch(annonce) &&
+          (!_formeDeReference.hasMatch(valeur) ||
+              _plageDAnnees.hasMatch(valeur))) {
+        continue;
+      }
+      if (_suiteDeMontant.matchAsPrefix(text, lu.end) != null ||
+          _chiffres.allMatches(valeur).length < 3 ||
           _annee.hasMatch(valeur) ||
           // La date se juge sans ses lettres de tête (« LE12/03/2026 »).
           _dateEntiere.hasMatch(valeur.replaceFirst(_lettresDeTete, ''))) {
