@@ -65,7 +65,7 @@ void main() {
 
   for (final type in [
     'nir', 'rpps', 'iban', 'nom', 'datenaissance', 'adresse', 'telephone',
-    'email', 'etablissement' //
+    'email', 'etablissement', 'ins', 'maladierare', 'cartebancaire' //
   ]) {
     test('4,5 au moins : la valeur surlignée $type', () {
       expect(contraste(vars, '--tag-$type-fg', '--tag-$type-bg'),

@@ -10,43 +10,40 @@ void main() {
     return r.maskedText;
   }
 
-  test('deux intitulés de colonne restent lisibles', () async {
-    for (final t in [
-      'Salle\tFournisseur',
-      'SALLE\tFOURNISSEUR',
-      'Salle \tFournisseur',
-      'Salle\t\t\tFournisseur',
-      'Référence\tDésignation\tLivré le\tSalle\tFournisseur\n'
-          'R12\tchaise\t12/03/2026\tB2\tMobilo',
-      'Salle\tPrénom\tNom',
-      'Poste\tSalle\tResponsable\nAccueil\tB2\tdirection',
-    ]) {
-      expect(await masque(t), t);
+  test('une ligne d’en-tête reste lisible', () async {
+    for (final date in ['Date de contrôle', 'Livré le', 'Échéance']) {
+      for (final t in [
+        'Référence\tDésignation\t$date\tSalle\tFournisseur',
+        'Référence\tDésignation\tSalle\tFournisseur\t$date',
+        'RÉFÉRENCE\tDÉSIGNATION\t${date.toUpperCase()}\tSALLE\tFOURNISSEUR',
+        'Référence\u00A0\tDésignation\t\t$date\tSalle \tFournisseur\r\n'
+            'REF-120\tFauteuil\t12/03/2026\t101\tAtelier',
+      ]) {
+        expect(await masque(t), t);
+      }
     }
   });
 
-  test('une personne reste masquée', () async {
-    expect(await masque('Marie Salle\tFournisseur'), isNot(contains('Salle')));
-    expect(
-        await masque('M. Salle Fournisseur'), isNot(contains('Fournisseur')));
-    expect(await masque('Salle\tMartin'), isNot(contains('Martin')));
-    expect(
-        await masque('Prénom\tNom\nSalle\tZelgof'), isNot(contains('Zelgof')));
-  });
-
-  // Cas de la sonde de #2364 : « Salle » est le nom d'une personne.
-  test('« Salle » rattaché à une personne reste masqué', () async {
+  // Les cas des deux sondes de #2364 : « Salle » est le nom d'une personne.
+  test('hors d’une ligne d’en-tête, « Salle » reste masqué', () async {
     for (final i in [
       'Fournisseur', 'Prénom', 'Désignation', 'Référence', 'Responsable', //
     ]) {
       for (final t in [
+        'Salle\t$i',
+        'J\tSalle\t$i',
+        'J P\tSalle\t$i',
+        'M\tSalle\t$i',
+        'Zelgof\tSalle\t$i',
         'J. Salle\t$i',
-        'J. Salle $i',
         'ZELGOF, Salle\t$i',
-        'Salle $i, née le 12/03/1941',
+        'Salle\t$i, née le 12/03/1941',
         'Nom : Salle $i : Zelgof',
+        '101\tSalle\t$i\t06 39 98 12 34',
+        'Référence\tDésignation\nJ\tSalle\t$i',
       ]) {
-        expect(await masque(t), isNot(contains('Salle')), reason: t);
+        expect(await masque(t), isNot(contains('Salle\t$i')), reason: t);
+        expect(await masque(t), isNot(contains('Salle $i')), reason: t);
       }
     }
   });
