@@ -39,16 +39,46 @@ final class ListeSousIntituleDetector implements EntityDetector {
   /// retour en arrière, une longue suite coûtait le carré de sa longueur.
   static final RegExp _separateur = RegExp(r'[,;]|(?<![ \t])[ \t]+et[ \t]+');
 
-  static const String _mot = r'(?:[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+|[A-ZÀ-ÖØ-Þ]{2,})'
+  static const String _mot = r"(?:(?:[DLO]['’]|Mc|Mac)(?=[A-ZÀ-ÖØ-ÞŒ]))?"
+      r'(?:[A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ]+|[A-ZÀ-ÖØ-ÞŒ]{2,})'
       r"(?:[-'’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*";
+
+  /// Un prénom et un nom, ou un nom à particule : trois mots au plus (P2-1835).
+  static const String _nom =
+      '(?:(?:Le|LE|La|LA|de|DE|du|DU|El|EL|Da|DA|Di|DI|Van|VAN|Von|VON)'
+      '[ \\t]+)?$_mot(?:[ \\t]+$_mot){0,2}';
+
+  static const String _puce = r'^(?:[-–•*][ \t]*)?';
+
+  static const String _annotation =
+      r'(?:\.$|$|[ \t]*\([^()\n]*\)$|[ \t]+(?:ch\.?|chambre)[ \t]*\d+$'
+      r'|[ \t]+\d{1,3} ans$|[ \t]*(?::|[ \t]-|–).*$'
+      r'|[ \t]+(?:absente?|excusée?|sortie?|présente?)$)';
 
   /// Un élément en forme de nom, avec au plus une annotation derrière. Lu sur
   /// un élément rogné : aucun blanc libre en tête ni en fin.
-  static final RegExp _element = RegExp('^(?:[-–•*][ \\t]*)?'
-      '((?:(?:Le|LE|La|LA|de|DE|du|DU|El|EL)[ \\t]+)?$_mot)'
-      r'(?:\.$|$|[ \t]*\([^()\n]*\)$|[ \t]+(?:ch\.?|chambre)[ \t]*\d+$'
-      r'|[ \t]+\d{1,3} ans$|[ \t]*(?::|[ \t]-|–).*$'
-      r'|[ \t]+(?:absente?|excusée?|sortie?|présente?)$)');
+  static final RegExp _element = RegExp('$_puce($_nom)$_annotation');
+
+  /// « Mme Durand » : la civilité la fait masquer ailleurs, mais la liste ne
+  /// s'arrête pas à elle (P2-1835).
+  static final RegExp _elementCivil = RegExp(
+      '$_puce(?:Mme|Mlle|M\\.|MM\\.|Mr\\.?|Madame|Monsieur|Mademoiselle|Dr\\.?)'
+      '[ \\t]*$_nom$_annotation');
+
+  /// « Lovenox : 1 par jour » sous la liste : une fréquence de traitement, et
+  /// rien d'autre derrière le nom, n'est pas la ligne d'une personne. Étroit à
+  /// dessein : « Zorvor : 1 g à midi » reste masqué.
+  static final RegExp _frequence = RegExp(
+      r'(?::|[ \t]-|–)[ \t]*\d+[ \t]*(?:x[ \t]*|fois[ \t]+)?(?:par[ \t]+|/[ \t]*)'
+      r'(?:jour|j|semaine)[ \t]*\.?$');
+
+  /// Intitulés de colonne qui suivent un titre sur une rangée sans rien dessous.
+  static const Set<String> _colonnes = {
+    'chambre', 'total', 'gir', 'nom', 'prenom', 'date', 'heure', 'lieu', //
+    'observation', 'observations', 'commentaire', 'commentaires', 'remarques',
+    'visa', 'signature', 'etage', 'unite', 'service', 'motif', 'poste',
+    'fonction', 'horaire', 'regime', 'age',
+  };
 
   /// Ce qu'une liste de service porte sous ces intitulés sans être une
   /// personne et que le vocabulaire courant ne contient pas : beaucoup de ces
@@ -106,26 +136,38 @@ final class ListeSousIntituleDetector implements EntityDetector {
       final nue = ligne.trim();
       if (ligne.contains('\t')) {
         final cellules = _cellules(position, ligne);
-        final colonne =
-            cellules.indexWhere((c) => _titreCellule.hasMatch(c.$2));
-        if (colonne < 0) {
+        final colonnes = [
+          for (var k = 0; k < cellules.length; k++)
+            if (_titreCellule.hasMatch(cellules[k].$2)) k,
+        ];
+        if (colonnes.isEmpty) {
           i++;
           continue;
         }
         // « Titre ⇥ a ⇥ b » sans rangée dessous : la rangée est la liste.
-        if (colonne == 0 &&
+        if (colonnes.first == 0 &&
             (i + 1 >= lignes.length || !lignes[i + 1].$2.contains('\t'))) {
-          _prend(cellules.skip(1), sortie);
+          _prend(
+              cellules.skip(1).where((c) =>
+                  !_titreCellule.hasMatch(c.$2) &&
+                  !_colonnes.contains(_plat(c.$2))),
+              sortie);
           i++;
           continue;
         }
         var j = i + 1;
-        final dessous = <(int, String)>[];
+        final rangees = <List<(int, String)>>[];
         for (; j < lignes.length && lignes[j].$2.contains('\t'); j++) {
-          final c = _cellules(lignes[j].$1, lignes[j].$2);
-          if (colonne < c.length) dessous.add(c[colonne]);
+          rangees.add(_cellules(lignes[j].$1, lignes[j].$2));
         }
-        _prend(dessous, sortie);
+        // Chaque colonne titrée (P2-1835) ; une case vide ne la ferme pas :
+        // deux colonnes voisines sont rarement de même hauteur.
+        for (final colonne in colonnes) {
+          _prend([
+            for (final r in rangees)
+              if (colonne < r.length && r[colonne].$2.isNotEmpty) r[colonne],
+          ], sortie);
+        }
         i = j;
         continue;
       }
@@ -149,7 +191,7 @@ final class ListeSousIntituleDetector implements EntityDetector {
           final e = _rogne(lignes[j].$1, lignes[j].$2);
           // La première ligne sans forme de nom ferme la liste ; elle est
           // relue : ce peut être l'intitulé suivant.
-          if (!_element.hasMatch(e.$2) ||
+          if (!(_element.hasMatch(e.$2) || _elementCivil.hasMatch(e.$2)) ||
               _titreSeul.hasMatch(e.$2) ||
               lignes[j].$2.contains('\t')) {
             break;
@@ -186,6 +228,9 @@ final class ListeSousIntituleDetector implements EntityDetector {
     final pris = <(int, String)>[];
     var formes = 0;
     for (final (position, element) in elements) {
+      if (_elementCivil.hasMatch(element) || _frequence.hasMatch(element)) {
+        continue;
+      }
       final m = _element.firstMatch(element);
       if (m == null) break;
       formes++;
