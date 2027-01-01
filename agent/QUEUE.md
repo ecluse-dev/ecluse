@@ -1481,7 +1481,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1413 | code | Heures (masquage étendu) : posologies lisibles, reprise de P2-1384 (décision 340) | - | abandonnée (décision 355) |
 | P2-1414 | mesure | Signature sans téléphone, à prénom absent de la liste courte (décision 340) | - | fusionnée |
 | P2-1415 | code | Fuite : « Référent : X » au-dessus de « Tél. : », « Portable : » ou « Mail : » (décision 343) | - | fusionnée |
-| P2-1416 | code | Longs textes : rendre à la prose son temps d’avant P2-1223, reprise de P2-1394 (décision 343) | - | à faire |
+| P2-1416 | code | Longs textes : rendre à la prose son temps d’avant P2-1223, reprise de P2-1394 (décision 343) | - | abandonnée (décision 409) |
 | P2-1417 | code | Sur-masquage : « Contentieux », « Guichet Unique » sous un formulaire prouvé (décision 343) | - | abandonnée (décision 406) |
 | P2-1418 | spec | Score de ré-identification : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 343) | - | fusionnée |
 | P2-1419 | spec | Date de naissance déduite d’un âge : ce qu’il reste à faire (décision 343) | - | fusionnée |
@@ -1814,8 +1814,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1747 | mesure | Nom présenté seulement dans une case « Occupant », après « Bonjour » ou « mme » : le reprendre ailleurs | - | fusionnée |
 | P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | fusionnée |
 | P2-1749 | code | FUITE : CSV « ; » ou « , », une ligne vide fait perdre noms et matricules (mesure P2-1706) | P2-1728 | à faire |
-| P2-1750 | code | FUITE : tableau dans un tableau, Word et LibreOffice, dates de naissance en clair (mesure P2-1739) | - | à faire |
-| P2-1751 | code | FUITE : CSV, en-tête entre guillemets sur deux lignes (mesure P2-1740) | - | à faire |
+| P2-1750 | code | FUITE : tableau dans un tableau, Word et LibreOffice, dates de naissance en clair (mesure P2-1739) | - | abandonnée (décision 409) |
+| P2-1751 | code | FUITE : CSV, en-tête entre guillemets sur deux lignes (mesure P2-1740) | - | fusionnée |
 | P2-1752 | code | Adresse et établissement : s’arrêter devant une civilité (mesure P2-1736) | - | à faire |
 | P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | abandonnée (décision 404) |
 | P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | fusionnée |
@@ -1826,7 +1826,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | à faire |
 | P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | fusionnée |
 | P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | fusionnée |
-| P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | à faire |
+| P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | fusionnée |
 | P2-1763 | mesure | Démo : le septième corpus à l’aveugle passé par la route de la page | - | fusionnée |
 | P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | fusionnée |
 | P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | fusionnée |
@@ -1855,7 +1855,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1788 | code | Établissement : « Institut X », « FJT X », sans avaler l’étiquette suivante | - | à faire |
 | P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | fusionnée |
 | P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | fusionnée |
-| P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | à faire |
+| P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | fusionnée |
 | P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | à faire |
 | P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
 | P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | à faire |
@@ -1863,13 +1863,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-1796 | spec | Transmissions : le nom en tête de phrase suivi d’un état de soin | P2-1795 | à faire |
 | P2-1797 | code | Nom interpellé : « Durand, tu peux venir ? » | - | à faire |
 | P2-1798 | code | « Matricule » et « Nom » derrière « ; » ou « \| », une ligne par étiquette | - | à faire |
-| P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | à faire |
+| P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | fusionnée |
 | P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | à faire |
 | P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | à faire |
 | P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | à faire |
 | P2-1803 | spec | Date ancienne collée à un nom : « Mme Zorvor (12/03/1948) » | - | à faire |
 | P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | à faire |
 | P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | à faire |
+| P2-1806 | code | FUITE : Word et LibreOffice, refuser une liste d’encadré à dates de naissance restée aplatie | - | à faire |
+| P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10463,3 +10465,11 @@ Agent E. Tâche de `agent/specs/P2-1789.md` : 35 intitulés sur 60 en clair. Seu
 ### P2-1805 (décision 408)
 
 Agent C. `agent/specs/P2-1785.md` : colonnes dans un autre ordre, 183 noms et 200 matricules sur 200 en clair ; une seconde mesure indépendante (#2474) y trouve 100 dates de naissance sur 100. **Fini quand** : 0 nom, 0 date et 0 matricule en clair sur cette forme, `.xlsx`, `.ods` et texte ; les cinq autres formes à deux en-têtes inchangées ; une ligne de données qui contient le mot « Nom » n’est pas prise pour un en-tête. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1806 (décision 409)
+
+Agent F. Tâche 1 de `agent/specs/P2-1791.md`, **avant toute autre**. Remplace P2-1750 : 68 à 77 % des dates de naissance en clair sans refus. Le motif du refus dit quoi faire (sortir la liste de l’encadré) et ne cite aucune valeur. **Fini quand** : les sept formes à dates et l’encadré simple refusés en `.docx` et `.odt` ; les douze autres formes de P2-1739 et tout document sans tableau imbriqué à l’identique ; sonde sans défaut bloquant.
+
+### P2-1807 (décision 409)
+
+Agent F. Tâche 3 de `agent/specs/P2-1791.md` : 72 à 75 % des noms en clair. **Fini quand** : un tableau par intitulé (« Résidents », « Présents », « Équipe », « Absents », « Participants ») et par forme de nom, avec les témoins (« Courses », « Salles »). Rien n’est corrigé.
