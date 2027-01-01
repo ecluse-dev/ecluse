@@ -5436,6 +5436,14 @@ l'application déclenche en la fournissant :
   21 novembre). Mesure : 265 phrases de leurres, chacune seule dans son dossier,
   sont masquées à tort 265 fois quand la liste contient le mot, 0 fois sinon.
   Aucun budget de faux positifs ne tient pour un mot courant fourni comme nom.
+- **La liste ignore les accents (P2-1827).** « Maelric » est masqué quand la
+  liste porte « Maëlric », et l'inverse. Le coût suit celui des homonymes :
+  « Côté » sur la liste masque aussi « cote », et « Cote » sur la liste masque
+  aussi « côté » (« à côté »), partout, minuscules comprises ; de même
+  « Marie » et « marié », « Marché » et « marche ». Un mot grammatical ou une
+  particule (« le », « de », « ne ») n'est jamais pris pour l'écriture d'un nom
+  (« Lê », « Dé », « Né »). Ne sont pas
+  repliés : « œ », « æ » et les lettres hors de l'alphabet français courant.
 - **La liste amorce aussi les minuscules (P2-1606, décision 375).** « vu
   verdier » est masqué. **Coût accepté** : le mot ordinaire homonyme d'un nom de
   la liste est masqué partout (« un petit effort » quand la liste contient
