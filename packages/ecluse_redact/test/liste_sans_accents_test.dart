@@ -63,6 +63,43 @@ void main() {
     expect(d.restore(b.maskedText), 'Maelric a mangé.');
   });
 
+  // Sonde de #2516 : l'écriture ajoutée coupait la lecture du nom qui suit.
+  // Tout caractère masqué sans elle doit le rester.
+  for (final (liste, texte, jamaisEnClair) in const [
+    ('Zélou Quervaz', 'Zelou Quervaz de La Fontaine', ['Quervaz', 'Fontaine']),
+    ('Zélou Quervaz', 'ZELOU QUERVAZ DE LA TOUR', ['QUERVAZ', 'TOUR']),
+    ('Zélou Quervaz', 'Zelou Quervaz Le Gall', ['Quervaz', 'Gall']),
+    ('Maëlric Quervaz', 'Maelric Quervaz de La Fontaine', ['Fontaine']),
+    ('Lê Thanh', 'LE THANH de La Fontaine', ['THANH', 'Fontaine']),
+  ]) {
+    for (final commeLaPage in [false, true]) {
+      test('additif : « $texte », ${commeLaPage ? 'page' : 'Dossier seul'}',
+          () async {
+        final (masque, restaure) =
+            await _masque(texte, [liste], commeLaPage: commeLaPage);
+        for (final mot in jamaisEnClair) {
+          expect(masque, isNot(contains(mot)));
+        }
+        expect(restaure, texte);
+      });
+    }
+  }
+
+  for (final (liste, texte) in const [
+    ('Lê', 'Le repas est servi.'),
+    ('Lê Thanh', 'Le repas est servi.'),
+    ('Dé', 'Prise de sang.'),
+    ('Né', 'Ne pas oublier.'),
+  ]) {
+    test('un mot grammatical n\'est pas l\'écriture de « $liste »', () async {
+      for (final commeLaPage in [false, true]) {
+        final (masque, _) =
+            await _masque(texte, [liste], commeLaPage: commeLaPage);
+        expect(masque, texte);
+      }
+    });
+  }
+
   test('sans liste, rien ne change', () async {
     const texte = 'Le sac est à côté, la cote est bonne.';
     final r = await Ecluse.redact(texte, dossier: Dossier());

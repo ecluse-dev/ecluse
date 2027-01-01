@@ -201,6 +201,15 @@ final class PatronymesConnus {
   String toString() => 'PatronymesConnus($length nom${length > 1 ? 's' : ''})';
 }
 
+/// Clés de zone : le témoin, mis quand une écriture sans accent a été ajoutée,
+/// et l'extinction de la règle (seconde lecture de l'union, P2-1827).
+final Object _cleTemoinAccents = Object();
+final Object _cleSansAccents = Object();
+
+class _TemoinAccents {
+  bool appliquee = false;
+}
+
 /// P2-1827 : les écritures de [vue], en minuscules, qui ne diffèrent d'une
 /// entrée de [noms] que par les accents (« Maelric » pour « Maëlric », et
 /// l'inverse). Elles sont ensuite traitées comme l'entrée elle-même, par les
@@ -210,7 +219,7 @@ final class PatronymesConnus {
 /// Même coût qu'une entrée exacte (décision 375) : « Côté » sur la liste masque
 /// aussi « cote », et l'inverse.
 Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
-  if (noms.isEmpty) return const {};
+  if (noms.isEmpty || Zone.current[_cleSansAccents] == true) return const {};
   // Le texte replié, et pour chacun de ses caractères sa position dans `vue`.
   final replie = StringBuffer();
   final positions = <int>[];
@@ -244,8 +253,17 @@ Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
       // Les diacritiques qui suivent la dernière lettre en font partie.
       final fin = bout < texte.length ? positions[bout] : vue.length;
       final ecrit = vue.substring(positions[i], fin).toLowerCase();
-      if (ecrit != nom) ecritures.add(ecrit);
+      // « le » n'est pas une écriture de « Lê », ni « de » de « Dé » : un mot
+      // grammatical serait masqué partout.
+      if (ecrit != nom &&
+          !NameDetector.estGrammatical(ecrit) &&
+          !PatronymesConnus._particules.contains(ecrit)) {
+        ecritures.add(ecrit);
+      }
     }
+  }
+  if (ecritures.isNotEmpty) {
+    (Zone.current[_cleTemoinAccents] as _TemoinAccents?)?.appliquee = true;
   }
   return ecritures;
 }

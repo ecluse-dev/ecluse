@@ -587,9 +587,33 @@ abstract final class Ecluse {
 
   static final RegExp _blancDeLigne = RegExp(r'^[ \t\u00A0\u202F]+$');
 
+  /// P2-1827 : la lecture avec les écritures sans accent de la liste est
+  /// additive sur le RÉSULTAT. « Zelou Quervaz » reconnu d'après « Zélou
+  /// Quervaz » coupait la lecture de « Quervaz de La Fontaine » : si une
+  /// écriture a été ajoutée, seconde lecture sans elle, puis union. Tout
+  /// caractère masqué sans la règle reste masqué.
+  static Future<List<DetectedEntity>> _detecterAvecReprises(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    Future<List<DetectedEntity>> lecture() => _lectureAvecReprises(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference, budget);
+    final temoin = _TemoinAccents();
+    final tete =
+        await runZoned(lecture, zoneValues: {_cleTemoinAccents: temoin});
+    if (!temoin.appliquee) return tete;
+    final sans = await runZoned(lecture, zoneValues: {_cleSansAccents: true});
+    return unionAdditive(sans, tete, texteNoms: text);
+  }
+
   /// Lecture de [_detecterSansMinuscules], puis les noms déjà masqués repris
   /// écrits tout en minuscules (P2-1279), additifs.
-  static Future<List<DetectedEntity>> _detecterAvecReprises(
+  static Future<List<DetectedEntity>> _lectureAvecReprises(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
