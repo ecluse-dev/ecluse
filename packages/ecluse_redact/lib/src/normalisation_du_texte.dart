@@ -318,6 +318,8 @@ const _longueurDePied = 20;
 /// les sépare ne fait qu'ajouter au résultat des autres : rien de ce qu'elles
 /// masquent ne repart, et son refus éventuel est ignoré.
 bool _courteSousTableau(String vue, RegExpMatch coupure) {
+  // « 212 : repos » a déjà sa lecture séparée (P2-1223) : pas une de plus.
+  if (_ouvertureDeLigne.matchAsPrefix(vue, coupure.end) != null) return false;
   final saut = vue.indexOf('\n', coupure.start);
   var fin = vue.indexOf('\n', saut + 1);
   if (fin == -1) fin = vue.length;
