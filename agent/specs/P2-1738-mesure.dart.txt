@@ -1,0 +1,119 @@
+// Mesure P2-1738 : listes de noms, séparateurs et coupures. Aucune
+// correction. Chemin : `Ecluse.redact` seul (ce que reçoit le LLM).
+// Patronymes inventés, graine 1738.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1738-mesure.dart.txt /tmp/p2-1738.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1738.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const separateurs = {
+  '« , » (référence)': ', ',
+  '« , » sans espace': ',',
+  '« ; »': ' ; ',
+  '« / »': ' / ',
+  '« / » sans espace': '/',
+  '« - »': ' - ',
+  '« & »': ' & ',
+  '« et »': ' et ',
+  '« , et »': ', et ',
+  '« + »': ' + ',
+  'deux espaces': '  ',
+  'tabulation': '\t',
+  'fin de ligne': '\n',
+  'virgule puis fin de ligne': ',\n',
+  'puces « - »': '\n- ',
+  'puces « • »': '\n• ',
+};
+const prenoms = ['Lucie', 'Julie', 'Paul', 'Hugo', 'Nadia', 'Marc'];
+const temoins = [
+  'Kiné', 'Ergo', 'Toilette', 'Repas', 'Lundi', 'Mardi', 'Chambre', 'Linge',
+  'Pharmacie', 'Animation', 'Accueil', 'Lingerie', 'Bilan', 'Courrier',
+  'Transport', 'Matin', 'Soir', 'Douche', 'Sieste', 'Planning', //
+];
+
+List<String> patronymes(int n) {
+  final r = Random(1738);
+  const a = ['Zel', 'Quor', 'Vau', 'Bri', 'Mor', 'Tal', 'Gue', 'Fal', 'Ker'];
+  const b = ['ga', 'va', 'tre', 'li', 'mo', 'du', 'ne', 'ro'];
+  const c = ['f', 'ux', 'lin', 'rc', 'nec', 'zat', 'val', 'don'];
+  final s = <String>{};
+  while (s.length < n) {
+    s.add('${a[r.nextInt(9)]}${b[r.nextInt(8)]}${c[r.nextInt(8)]}');
+  }
+  return s.toList();
+}
+
+Future<void> main() async {
+  final noms = patronymes(90);
+  const tetes = ['Présents : ', 'Réunion avec ', ''];
+  const listes = {
+    'civilité devant le premier': 0,
+    'prénom + nom partout': 1,
+    'patronymes seuls': 2,
+  };
+  var restauration = 0;
+  print('## Personnes avec un mot en clair, par rang (30 listes de 3, '
+      '3 amorces)\n');
+  print('| Séparateur | ${listes.keys.map((k) => '$k : 1er / 2e / 3e').join(' | ')} |');
+  print('|---|${'---:|' * listes.length}');
+  for (final s in separateurs.entries) {
+    final cols = <String>[];
+    for (final forme in listes.values) {
+      final rang = [0, 0, 0];
+      for (var i = 0; i < 30; i++) {
+        final p = [
+          for (var k = 0; k < 3; k++)
+            switch (forme) {
+              0 => k == 0 ? 'Mme ${noms[i * 3]}' : noms[i * 3 + k],
+              1 => '${prenoms[(i + k) % 6]} ${noms[i * 3 + k]}',
+              _ => noms[i * 3 + k],
+            },
+        ];
+        for (final tete in tetes) {
+          final t = '$tete${p.join(s.value)}.';
+          final r = await Ecluse.redact(t);
+          if (Ecluse.restore(r.maskedText, r.mapping) != t) restauration++;
+          for (var k = 0; k < 3; k++) {
+            final mots = p[k].split(' ').where((w) => w != 'Mme');
+            if (mots.any(r.maskedText.contains)) rang[k]++;
+          }
+        }
+      }
+      cols.add('${rang[0]} / ${rang[1]} / ${rang[2]}');
+    }
+    print('| ${s.key} | ${cols.join(' | ')} |');
+  }
+
+  print('\n## Témoins : mot ordinaire masqué en entité nom\n');
+  print('| Séparateur | après « Mme Nom » | liste de mots seuls |');
+  print('|---|---:|---:|');
+  for (final s in separateurs.entries) {
+    var apres = 0, seuls = 0, n = 0;
+    for (var i = 0; i < 20; i++) {
+      for (final tete in tetes) {
+        final w = temoins[i], w2 = temoins[(i + 7) % 20];
+        n += 2;
+        for (final (texte, liste) in [
+          ('${tete}Mme ${noms[i]}${s.value}$w${s.value}$w2.', false),
+          ('$tete$w${s.value}$w2.', true),
+        ]) {
+          final r = await Ecluse.redact(texte);
+          for (final m in [w, w2]) {
+            final a = texte.lastIndexOf(m);
+            if (r.entities.any(
+              (e) =>
+                  e.type.name == 'nom' && e.start < a + m.length && e.end > a,
+            )) {
+              liste ? seuls++ : apres++;
+            }
+          }
+        }
+      }
+    }
+    print('| ${s.key} | $apres / $n | $seuls / $n |');
+  }
+  print('\nRestaurations fausses : $restauration.');
+}
