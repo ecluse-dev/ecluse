@@ -1812,7 +1812,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | fusionnée |
 | P2-1746 | code | Derrière « pr » (« pour »), le mot masqué n’est plus repris dans tout le texte | - | à faire |
 | P2-1747 | mesure | Nom présenté seulement dans une case « Occupant », après « Bonjour » ou « mme » : le reprendre ailleurs | - | fusionnée |
-| P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | à faire |
+| P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | fusionnée |
 | P2-1749 | code | FUITE : CSV « ; » ou « , », une ligne vide fait perdre noms et matricules (mesure P2-1706) | P2-1728 | PR ouverte |
 | P2-1750 | code | FUITE : tableau dans un tableau, Word et LibreOffice, dates de naissance en clair (mesure P2-1739) | - | à faire |
 | P2-1751 | code | FUITE : CSV, en-tête entre guillemets sur deux lignes (mesure P2-1740) | - | à faire |
@@ -1831,7 +1831,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | fusionnée |
 | P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | fusionnée |
 | P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | fusionnée |
-| P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | à faire |
+| P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | fusionnée |
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | à faire |
 | P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | à faire |
@@ -1848,13 +1848,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-1781 | mesure | Huitième corpus à l’aveugle : transmissions de nuit et messages entre collègues | - | fusionnée |
 | P2-1782 | mesure | Dossier : un mot ordinaire appris à tort, combien de temps et où | - | à faire |
 | P2-1783 | mesure | PDF de plusieurs pages à cases de naissance vides : la fuite existe-t-elle encore ? | - | fusionnée |
-| P2-1784 | mesure | Revue de fuites des décisions 395 à 405 : exceptions, `toString`, journaux | - | à faire |
-| P2-1785 | mesure | Excel et LibreOffice : deux tableaux côte à côte ou l’un sous l’autre | - | à faire |
+| P2-1784 | mesure | Revue de fuites des décisions 395 à 405 : exceptions, `toString`, journaux | - | fusionnée |
+| P2-1785 | mesure | Excel et LibreOffice : deux tableaux côte à côte ou l’un sous l’autre | - | fusionnée |
 | P2-1786 | code | Page de la démo : une revérification finie pendant la lecture d’un fichier rouvre la porte | P2-1761 | à faire |
 | P2-1787 | mesure | Déroulé de dix minutes rejoué en entier sur la page actuelle | - | fusionnée |
 | P2-1788 | code | Établissement : « Institut X », « FJT X », sans avaler l’étiquette suivante | - | à faire |
-| P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | à faire |
-| P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | à faire |
+| P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | fusionnée |
+| P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | fusionnée |
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | à faire |
 | P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | à faire |
 | P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
@@ -1866,6 +1866,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | à faire |
 | P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | à faire |
 | P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | à faire |
+| P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | à faire |
+| P2-1803 | spec | Date ancienne collée à un nom : « Mme Zorvor (12/03/1948) » | - | à faire |
+| P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | à faire |
+| P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10443,3 +10447,19 @@ Agent D. Les trois tâches de `agent/specs/P2-1764.md`, en une PR. Entrée lance
 ### P2-1801 (décision 407)
 
 Agent D. `agent/specs/P2-1763.md` : « rh-07 », « social-10 », « juridique-08 », « juridique-04 », « petite_enfance-03 ». Les proposer comme exemples à coller dans `SCENARIO-10-MIN.md`, avec ce que chacun montre et ce qui reste lisible. Dire en une phrase que les transmissions en style télégraphique ne sont pas protégées aujourd’hui (P2-1781). **Fini quand** : chaque document rejoué par la route de la page, ses comptes vérifiés par un test.
+
+### P2-1802 (décision 408)
+
+Agent C. Tâche 1 de `agent/specs/P2-1790.md`, **avant toute autre** : 11 formes, 50 sur 50 en clair. Une date entière proche de « N ans » dont l’année est compatible avec l’âge. La bibliothèque ne lit pas l’horloge : l’écart se juge entre l’âge, l’année de la date et les autres années du texte, ou, à défaut, une borne fixe écrite dans le code et dans `LIMITES.md`. **Fini quand** : 0 en clair sur les 11 formes ; 0 témoin masqué sur 1 000 ; « 3 ans de suivi, 12/03/2024 » et « opéré à 54 ans (12/03/2002) » inchangés ou leur coût mesuré. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1803 (décision 408)
+
+Agent C. Tâche 2 de `agent/specs/P2-1790.md`, 8 formes, 50 sur 50 en clair. Écrire d’abord cent antécédents datés (« Mme Zorvor (12/03/1998) : prothèse »), puis simuler la règle. **Fini quand** : gain et coût par borne d’année, et une recommandation.
+
+### P2-1804 (décision 408)
+
+Agent E. Tâche de `agent/specs/P2-1789.md` : 35 intitulés sur 60 en clair. Seulement ceux qui désignent une personne (« ID patient », « Code résident », « NDA », « INS », « N° Sécu », « N° CAF »…). « Référence », « Dossier », « Contrat », « Séjour », « Id », « Agent » et « Adhérent » seuls restent hors de la tâche. Après P2-1768. **Fini quand** : 0 en clair sur 50 par intitulé ajouté ; un tableau de matériel inchangé. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1805 (décision 408)
+
+Agent C. `agent/specs/P2-1785.md` : colonnes dans un autre ordre, 183 noms et 200 matricules sur 200 en clair ; une seconde mesure indépendante (#2474) y trouve 100 dates de naissance sur 100. **Fini quand** : 0 nom, 0 date et 0 matricule en clair sur cette forme, `.xlsx`, `.ods` et texte ; les cinq autres formes à deux en-têtes inchangées ; une ligne de données qui contient le mot « Nom » n’est pas prise pour un en-tête. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
