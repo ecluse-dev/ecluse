@@ -7835,7 +7835,9 @@ ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà 
 
 **« Vve » et « fratrie » (P2-1774).** « Vve Pochet » et « la fratrie Delorgue » sont masqués. **Restent en clair** :
 « chez les Delorgue » (non lu : trop souvent un groupe, « chez les Aînés »), et derrière « fratrie » un nom homonyme
-d'un mot courant ou finissant en « -ée ». **Masqué à tort** : un mot rare à capitale derrière « fratrie ».
+d'un mot courant ou finissant en « -ée ». Derrière « Vve » comme derrière « fratrie », un mot courant, une réponse
+de formulaire ou un sigle n'est pas lu : un nom homonyme (« Vve Aide ») ou un patronyme en capitales sans voyelle
+reste en clair. **Masqué à tort** : un mot rare à capitale derrière ces deux indices (« Champagne Vve Clicquot »).
 
 **« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
 espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de

@@ -603,8 +603,6 @@ final class NameDetector implements EntityDetector {
     return _reponsesApresVveFratrie.contains(cle) || estMotCourant(cle);
   }
 
-  static final RegExp _chiffreAccole = RegExp(r'[ \t]*[:°]?[ \t]?\d');
-
   /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
   /// (P2-1280). Un prénom absent des listes devant un patronyme inconnu partait
   /// en entier en clair. Le déterminant est exigé, et chacun des deux mots doit
@@ -10339,9 +10337,7 @@ final class NameDetector implements EntityDetector {
       // Tutelle » : le second mot n'est pas pris avec le nom.
       if (mots.length > 1 &&
           (_joursSemaine.contains(mots.last) ||
-              _motSansNomApresVveFratrie(mots.last) ||
-              (mots.last == mots.last.toUpperCase() &&
-                  _chiffreAccole.matchAsPrefix(text, match.end) != null))) {
+              _motSansNomApresVveFratrie(mots.last))) {
         name = name.substring(0, name.length - mots.last.length).trimRight();
         mots = mots.sublist(0, mots.length - 1);
       }
