@@ -5,6 +5,7 @@ import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'tableau_csv.dart';
+import 'vocabulaire_courant.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
 /// démonstration**.
@@ -384,10 +385,29 @@ final class EtablissementDetector implements EntityDetector {
   static final RegExp _patternTypesSuivisDUnNom = RegExp(
     r'(?<![\wÀ-ÿ])'
     r'(?:[Ii]nstitut|[Pp]avillon|FJT|[Cc]entre[ \t\u00A0\u202F]+hospitalier)'
-    r'[ \t\u00A0\u202F]+'
-    r"(?:((?:[Ll]es|[Ll]a|[Ll]e)[ \t\u00A0\u202F]+|[Ll]['’]))?"
-    '($_word(?:[ \\t]+$_segment)*)',
+    // Jamais à travers une tabulation : « Pavillon⇥Chambre⇥Lit » est un
+    // en-tête de colonnes.
+    r'[ \u00A0\u202F]+'
+    r"(?:((?:[Ll]es|[Ll]a|[Ll]e)[ \u00A0\u202F]+|[Ll]['’]))?"
+    '($_word(?:[ ]+$_segment)*)',
   );
+
+  /// Ce qui fait du mot précédent une étiquette : « : », une tabulation ou un
+  /// nombre (« Pavillon Effectif : 12 », « Pavillon Capacité 20 »). Un code
+  /// postal, à cinq chiffres, n'en fait pas une.
+  static final RegExp _suiteDEtiquette =
+      RegExp(r'[ \u00A0\u202F]*(?::|\t|\d{1,4}(?!\d))');
+
+  /// Mois et qualificatifs (formes normalisées) qui suivent ces types sans
+  /// les nommer, et que le vocabulaire courant ne porte pas tous.
+  static const Set<String> _motsQuiNeNommentPasUnLieu = {
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre',
+    'temoin', 'administratif', 'hospitalisation', 'ferme', 'complet',
+    'protege', 'mixte', 'intercommunal', 'admission', 'transfert', 'retour',
+    'facture', 'effectif', 'regime', 'capacite', 'visite', 'chambre', 'renove',
+    'renovee',
+  };
 
   /// Têtes (formes normalisées) qui situent ou décrivent le lieu sans le
   /// nommer : « Pavillon Nord », « Pavillon Central », « Institut Supérieur ».
@@ -428,7 +448,18 @@ final class EtablissementDetector implements EntityDetector {
           _jourOuQualificatif.contains(cle) ||
           _qualificatifsDeType.contains(cle) ||
           _qualificatifsGeneriques.contains(cle) ||
-          _fonctionsDeCentre.contains(cle)) {
+          _fonctionsDeCentre.contains(cle) ||
+          _suiteDEtiquette.matchAsPrefix(
+                  text, match.end - match.group(2)!.length + tete.length) !=
+              null) {
+        continue;
+      }
+      // Sans article, un mot courant ne nomme rien : « Pavillon Témoin ».
+      // Avec, il peut : « Pavillon Les Coquelicots ».
+      if (match.group(1) == null &&
+          (_motsQuiNeNommentPasUnLieu.contains(cle) ||
+              estMotNeutre(tete.toLowerCase()) ||
+              vocabulaireCourant.contains(cle))) {
         continue;
       }
       if (match.group(1) != null

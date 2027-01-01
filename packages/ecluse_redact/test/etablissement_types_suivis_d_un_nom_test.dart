@@ -42,4 +42,30 @@ void main() {
           reason: texte);
     }
   });
+
+  test('renvoi du pilote : mot courant, mois, étiquette', () async {
+    for (final texte in [
+      'Pavillon Effectif : 12',
+      'Pavillon Régime : mixé',
+      'Pavillon Capacité : 20',
+      'Pavillon Visite : 14 h',
+      'Pavillon Chambre : 12',
+      'Pavillon\tChambre\tLit',
+      'Service\tPavillon\tChambre 4',
+      for (final mot in const [
+        'Témoin', 'Administratif', 'Hospitalisation', 'Fermé', 'Complet', //
+        'Protégé', 'Mixte',
+      ])
+        'Le Pavillon $mot est fermé.',
+      for (final mot in const [
+        'Facture', 'Intercommunal', 'Fermé', 'Complet', 'Admission', //
+        'Transfert', 'Retour',
+      ])
+        'Centre hospitalier $mot',
+      'Pavillon Mars 2026',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, texte);
+    }
+  });
 }
