@@ -455,7 +455,7 @@ final class RedactService {
   /// Journal d'audit de la session (P2-418) ; sans lui, rien n'est journalisé.
   final SessionAudit? audit;
 
-  /// Aperçus en attente de décision (mode « Vérifier avant d'envoyer »).
+  /// Aperçus en attente de décision (« Vérifier ce qui part »).
   final ApercuStore apercus;
 
   RareDiseaseCatalog? get _rares {
