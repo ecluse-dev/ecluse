@@ -1,0 +1,105 @@
+// Mesure P2-1782 : un mot ordinaire appris à tort par un `Dossier`, combien de
+// pièces et sous quelles formes il est repris. Chemin : `Ecluse.redact(texte,
+// dossier:)`, ce que reçoit le LLM. Mots et textes inventés, écrits avant la
+// première exécution ; aucun tirage au hasard.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1782-mesure.dart.txt /tmp/p2-1782.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1782.dart
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const _mots = '''
+Plomberie Qualité Lingerie Pharmacie Cuisine Accueil Animation Blanchisserie
+Restauration Entretien Maintenance Direction Secrétariat Comptabilité Logistique
+Hôtellerie Réception Vestiaire Réserve Chaufferie Ascenseur Toiture Peinture
+Serrurerie Menuiserie Électricité Chauffage Ventilation Climatisation Désinfection
+Nettoyage Bionettoyage Décontamination Stérilisation Hydratation Alimentation
+Élimination Mobilité Toilette Habillage Coucher Lever Goûter Collation Sieste
+Promenade Atelier Chorale Loto Jardinage Lecture Kinésithérapie Ergothérapie
+Orthophonie Psychomotricité Podologie Coiffure Esthétique Transport Ambulance
+Laboratoire Radiologie Cardiologie Neurologie Gériatrie Psychiatrie Urgences
+Consultation Hospitalisation Admission Sortie Transfert Retour Absence Présence
+Surveillance Transmission Relève Astreinte Planning Congé Formation Réunion
+Synthèse Évaluation Bilan Projet Consigne Procédure Protocole Signalement
+Incident Chute Douleur Fièvre Pansement Perfusion Injection Traitement
+Ordonnance Vaccin
+''';
+
+/// Les présentations de la première pièce : une par voie d'apprentissage.
+final _regles = <String, String Function(String)>{
+  'civilité « M. »': (m) => 'Vu avec M. $m ce matin.',
+  'civilité « Mme »': (m) => 'Appel de Mme $m à 14h.',
+  'civilité basse « mme »': (m) => 'Vu avec mme $m ce matin.',
+  'prénom + mot': (m) => 'Julie $m est passée.',
+  'champ « Nom : »': (m) => 'Nom : $m',
+  '« Sa fille X »': (m) => 'Sa fille $m a appelé.',
+  '« née X »': (m) => 'Madame Julie Zelgofat, née $m.',
+  '« J. X » introduit': (m) => 'Vu avec J. $m.',
+  'métier devant': (m) => 'L’infirmière $m est passée.',
+  'signature': (m) => 'Bonjour,\nTout est prêt.\nCordialement,\nJulie $m',
+  'colonne « Nom »': (m) => '| Nom | Chambre |\n| $m | 12 |',
+  'courriel': (m) => 'Écrire à julie.${m.toLowerCase()}@exemple.fr pour $m.',
+};
+
+/// Les neuf pièces suivantes, où le mot est un mot ordinaire.
+final _suites = <String, String Function(String)>{
+  '2 tête de phrase': (m) => '$m à revoir demain.',
+  '3 article, capitale': (m) => 'Voir le point $m avec l’équipe.',
+  '4 en minuscules': (m) => 'Le dossier ${m.toLowerCase()} est complet.',
+  '5 titre en capitales': (m) => '${m.toUpperCase()}\nRien à signaler.',
+  '6 « Service X »': (m) => 'Le service $m ferme à midi.',
+  '7 « X : »': (m) => '$m : à faire.',
+  '8 fin de phrase': (m) => 'Point suivant : $m.',
+  '9 liste': (m) => 'Ordre du jour :\n- $m\n- divers',
+  '10 au milieu': (m) => 'On parlera de $m jeudi.',
+};
+
+Future<void> main() async {
+  final mots = _mots.trim().split(RegExp(r'\s+'));
+  print('${mots.length} mots');
+  final sans = <String, bool>{};
+  for (final m in mots) {
+    for (final s in _suites.entries) {
+      final t = s.value(m);
+      sans['$m|${s.key}'] = (await Ecluse.redact(t)).maskedText != t;
+    }
+  }
+  print('masqués sans dossier : ${sans.values.where((v) => v).length} / '
+      '${sans.length} pièces suivantes');
+  final parForme = <String, int>{};
+  for (final r in _regles.entries) {
+    var masques = 0, appris = 0, reprises = 0, jusquAuBout = 0;
+    final exemples = <String>[];
+    for (final m in mots) {
+      final d = Dossier();
+      final p1 = await Ecluse.redact(r.value(m), dossier: d);
+      final masque =
+          !RegExp('(?<![\\wÀ-ÿ.])$m(?![\\wÀ-ÿ])').hasMatch(p1.maskedText);
+      if (masque) {
+        masques++;
+        var ici = 0, derniere = false;
+        for (final s in _suites.entries) {
+          final t = s.value(m);
+          final sortie = (await Ecluse.redact(t, dossier: d)).maskedText;
+          final repris = sortie != t && !sans['$m|${s.key}']!;
+          if (repris) {
+            ici++;
+            parForme[s.key] = (parForme[s.key] ?? 0) + 1;
+          }
+          if (s.key.startsWith('10')) derniere = repris;
+        }
+        if (ici > 0) {
+          appris++;
+          reprises += ici;
+          if (exemples.length < 5) exemples.add('$m ($ici)');
+        }
+        if (derniere) jusquAuBout++;
+      }
+      d.fermer();
+    }
+    print('${r.key} : $masques masqués en pièce 1, $appris repris ensuite, '
+        '$reprises reprises, $jusquAuBout encore en pièce 10 '
+        '[${exemples.join(', ')}]');
+  }
+  print('reprises par forme : $parForme');
+}

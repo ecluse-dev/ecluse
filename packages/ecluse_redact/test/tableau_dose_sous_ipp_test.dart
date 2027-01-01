@@ -107,6 +107,9 @@ void main() {
       'A 4512 h', 'B 1204 g', 'IPP 4512 h', 'no 4512 g', 'MAT 4512 g',
       '8004 AN', '1951 ans', '8004 MG', '2041\u00A0h', '2041\u202Fg',
       'oméprazole 8004 g',
+      // Seconde sonde : codes de un à trois chiffres.
+      '007H', '412G', '042 g', '482 h', 'CDI 451 g', 'CDD 482 H', 'CDI 451 H',
+      'ipp 042 g', 'IPP 482 h', 'Pariet 412 h', '804,12 h', '451.20 g', '41G',
     ];
     final enClair = <String>[];
     for (final v in cases) {

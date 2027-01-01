@@ -2343,28 +2343,85 @@ final class NameDetector implements EntityDetector {
         final mots = name.split(_ecart);
         if (mots.every((m) => m == m.toUpperCase())) continue;
         final sansCapitales = mots.every((m) => m != m.toUpperCase());
-        final horsNom = mots.any((mot) {
-          final bas = mot.toLowerCase();
-          final plat = _foldAccents(bas);
-          return _motsDeService.contains(plat) ||
-              estMotCourant(plat, aussiEs: true) ||
-              _isExcludedAcronym(mot) ||
-              _siglesDeStructure.contains(mot) ||
-              _motsStructure.any((s) => s.toLowerCase() == bas) ||
-              _estStatut(mot) ||
-              estMotNeutre(bas) ||
-              _motsDeContexteNonNoms.contains(bas) ||
-              _estMotDeRole(mot) ||
-              _estMotDEtablissement(mot) ||
-              (sansCapitales && communesGrandes.contains(_cleCommune(mot)));
-        });
-        if (horsNom ||
-            mots.every((mot) =>
-                _marquesEtServices.contains(_foldAccents(mot.toLowerCase())))) {
-          continue;
-        }
+        if (_horsCorrespondant(mots, sansCapitales)) continue;
         yield (debut + morceau.indexOf(name), name);
       }
+    }
+  }
+
+  static bool _horsCorrespondant(List<String> mots, bool sansCapitales) =>
+      mots.any((mot) {
+        final bas = mot.toLowerCase();
+        final plat = _foldAccents(bas);
+        return _motsDeService.contains(plat) ||
+            estMotCourant(plat, aussiEs: true) ||
+            _isExcludedAcronym(mot) ||
+            _siglesDeStructure.contains(mot) ||
+            _motsStructure.any((s) => s.toLowerCase() == bas) ||
+            _estStatut(mot) ||
+            estMotNeutre(bas) ||
+            _motsDeContexteNonNoms.contains(bas) ||
+            _estMotDeRole(mot) ||
+            _estMotDEtablissement(mot) ||
+            (sansCapitales && communesGrandes.contains(_cleCommune(mot)));
+      }) ||
+      mots.every((mot) =>
+          _marquesEtServices.contains(_foldAccents(mot.toLowerCase())));
+
+  /// P2-1775 : un seul mot (« De : Zelgof »). Reprise étroite de P2-1732 : un
+  /// mot seul n'est un nom que si la même ligne porte une adresse de courriel,
+  /// ou si les deux lignes suivantes sont « Objet : » et « Date : » ou
+  /// « Envoyé : ». Le groupe 1 est le mot.
+  static final RegExp _correspondantEtAdresse = RegExp(
+    '^$_h*($_unite)$_h+[(\\[]?(?:mailto:)?[^\\s<>;@]+@[^\\s<>;@]+\\.\\p{L}{2,}[)\\]]?'
+    '$_h*\$',
+    unicode: true,
+  );
+
+  /// Ce qu'on écrit seul derrière « De : » ou « À : » sans nommer personne
+  /// (sonde de #2410) : transmissions, lieux, moments, logiciels. Sans accent.
+  static const Set<String> _motsSeulsDEnTete = {
+    'oui', 'non', 'ok', 'demain', 'hier', 'domicile', 'dialyse', 'lit', //
+    'fauteuil', 'brancard', 'douche', 'hydratation', 'repos', 'lever', //
+    'reassurance', 'isolement', 'bandage', 'agitation', 'transfert', //
+    'toilette', 'repas', 'sieste', 'gouter', 'chambre', 'salon', 'jardin', //
+    'atelier', 'sortie', 'admission', 'animation', 'taxi', 'ambulance', //
+    'labo', 'radio', 'scanner', 'psy', 'ergo', 'ehpad', 'esat', 'clin', //
+    'cvs', 'geronto', 'paques', 'noel', 'toussaint', 'mars', 'octobre', //
+    'minjoz', 'titan', 'orbis',
+  };
+
+  /// « Cardiologie », « Pédiatrie », « Kinésithérapie » : un service.
+  static final RegExp _disciplineDeSoin =
+      RegExp(r'(?:logie|iatrie|therapie|mation)$');
+
+  static final RegExp _motSeulEnEntete = RegExp('^$_h*($_unite)$_h*\$');
+
+  static final RegExp _objetEtDate = RegExp(
+    r'\r?\n[ \t>]*(?:Objet[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*'
+    r'(?:Date|Envoyé)|(?:Date|Envoyé)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*Objet)'
+    r'[ \t\u00A0\u202F]*:',
+  );
+
+  static Iterable<(int, String)> _correspondantsDUnMot(String text) sync* {
+    for (final ligne in _enteteSansAdresse.allMatches(text)) {
+      final reste = ligne.group(1)!;
+      var lu = _correspondantEtAdresse.firstMatch(reste);
+      if (lu == null) {
+        if (_objetEtDate.matchAsPrefix(text, ligne.end) == null) continue;
+        lu = _motSeulEnEntete.firstMatch(reste);
+        if (lu == null) continue;
+      }
+      final name = lu.group(1)!;
+      if (name == name.toUpperCase()) continue;
+      // Une commune ne correspond pas avec nous, quelle que soit sa casse.
+      if (_horsCorrespondant([name], true)) continue;
+      final plat = _foldAccents(name.toLowerCase());
+      if (_motsSeulsDEnTete.contains(plat) ||
+          _disciplineDeSoin.hasMatch(plat)) {
+        continue;
+      }
+      yield (ligne.end - reste.length + reste.indexOf(name), name);
     }
   }
 
@@ -3655,14 +3712,99 @@ final class NameDetector implements EntityDetector {
     final avecSignature = signature == null
         ? avecDeux
         : ([...avecDeux, signature]..sort((a, b) => a.start - b.start));
+    final interpelles = _nomsInterpelles(text, avecSignature);
+    final avecInterpelles = interpelles.isEmpty
+        ? avecSignature
+        : ([...avecSignature, ...interpelles]
+          ..sort((a, b) => a.start - b.start));
     // P2-1598 : seul un empan entièrement dans les lettres de jours est écarté.
     final jours = _enTeteDeJours.allMatches(text).toList();
     return [
-      for (final e in avecSignature)
+      for (final e in avecInterpelles)
         if (!_etiquetteRefSousUnePartie(text, e) &&
             !jours.any((m) => m.start <= e.start && e.end <= m.end))
           e,
     ];
+  }
+
+  /// Un mot à majuscule au début d'une phrase, d'une ligne ou après une
+  /// virgule, suivi d'une adresse à la deuxième personne.
+  /// La majuscule est exigée avant de regarder en arrière : sans cette garde,
+  /// une longue suite de blancs serait relue à chaque position.
+  static final RegExp _interpelle = RegExp(
+    '(?=[$_majuscules])(?<=(?:^|[.!?…,\\n])$_h*)($_cap)(?='
+    // « X, tu … », « X, peux-tu … », « X, c'est bon », « X, je te … ».
+    '(?:$_h*,$_h*tu|$_h+tu$_h+(?:peux|pourras|pourrais|veux|voudrais|sais|as|'
+    'es|vas|dois|devrais)|$_h*,?$_h*(?:peux|pourrais|pourras|veux|sais|as|es)'
+    "-tu|$_h*,?$_h*c['’]est$_h+(?:bon|ok|noté|fait)|$_h*,?$_h*je$_h+te)"
+    r'(?![\wÀ-ÿ]))',
+    unicode: true,
+  );
+
+  /// Mots qui ouvrent un message et que ni le vocabulaire courant ni les mots
+  /// écartés ne portent. Liste fermée, donc incomplète : un mot d'ouverture
+  /// absent est masqué à tort devant « tu » (`LIMITES.md`).
+  static const Set<String> _jamaisInterpelles = {
+    'absolument', 'accueil', 'agenda', 'agent', 'allez', 'allo', 'allô', //
+    'ami', 'amie', 'apparemment', 'appel', 'assez', 'attention', 'avant', //
+    'aïe', 'bah', 'beaucoup', 'beh', 'beurk', 'bien', 'bienvenue', 'bilan', //
+    'bises', 'bisous', 'bof', 'bon', 'bonne', 'bordel', 'bravo', 'bref', //
+    'bureau', 'cahier', 'calme', 'car', 'carrément', 'certain', 'certes', //
+    'chut', 'chéri', 'chérie', 'clairement', 'clé', 'comme', 'comment', //
+    'compte', 'congé', 'contre', 'cool', 'copine', 'coucou', 'courage', //
+    'courrier', 'cuisine', 'côté', 'dehors', 'depuis', 'dernier', 'dis', //
+    'docteur', 'dommage', 'dont', 'doucement', 'déjà', 'désolé', 'désolée', //
+    'ergo', 'euh', 'fait', 'feu', 'feuille', 'fiche', 'fini', 'flûte', //
+    'franchement', 'félicitations', 'garde', 'globalement', 'grand', 'grave', //
+    'gros', 'génial', 'hello', 'heureusement', 'hop', 'hourra', 'hum', 'ici', //
+    'idéalement', 'impec', 'jamais', 'juré', 'juste', 'labo', 'logiquement', //
+    'lol', 'madame', 'mail', 'maintenant', 'mais', 'mal', 'malheureusement', //
+    'mdr', 'merde', 'message', 'miam', 'midi', 'mieux', 'moi', 'monsieur', //
+    'mouais', 'même', 'nan', 'navré', 'nickel', 'niveau', 'nope', 'note', //
+    'noté', 'nouvelle', 'noël', 'ok', 'okay', 'ouais', 'ouf', 'parce', //
+    'pardon', 'parfait', 'partout', 'patience', 'pause', 'pendant', //
+    'personnellement', 'petit', 'peu', 'pire', 'pis', 'plus', 'poste', //
+    'pourquoi', 'premier', 'promis', 'prêt', 'psy', 'punaise', 'putain', //
+    'pâques', 'quoi', 'rappel', 'repos', 'rien', 'salut', 'second', 'selon', //
+    'semaine', 'sincèrement', 'sinon', 'sms', 'souvent', 'stop', 'stp', //
+    'super', 'svp', 'sérieux', 'tableau', 'tantôt', 'techniquement', //
+    'théoriquement', 'tiens', 'toi', 'ton', 'top', 'toutefois', 'tranquille', //
+    'très', 'tél', 'urgent', 'veilleur', 'vite', 'vivement', 'voici', //
+    'vraisemblablement', 'waouh', 'weekend', 'wow', 'yes', 'youpi', 'zut', //
+    'évaluation', 'évidemment', //
+  };
+
+  /// P2-1797 : « Durand, tu peux venir ? » restait en clair quand « Julie, … »
+  /// était masqué (mesure P2-1781). La seule preuve est l'adresse directe : le
+  /// mot ne doit être ni courant, ni écarté ailleurs. La confiance 0.6 le
+  /// garde hors des noms qu'un `Dossier` reprend : un mot pris à tort ne se
+  /// propage pas aux autres pièces.
+  List<DetectedEntity> _nomsInterpelles(
+      String text, List<DetectedEntity> base) {
+    final ajouts = <DetectedEntity>[];
+    for (final m in _interpelle.allMatches(text)) {
+      final mot = m.group(1)!;
+      final bas = mot.toLowerCase();
+      if (mot.length < 3 ||
+          _jamaisInterpelles.contains(bas) ||
+          bas.endsWith('ment') ||
+          _estMotEcarte(mot) ||
+          estMotNeutre(bas) ||
+          estMotCourant(_foldAccents(bas)) ||
+          _isExcludedAcronym(mot.toUpperCase()) ||
+          _estMotDEtablissement(mot) ||
+          base.any((e) => e.start < m.end && e.end > m.start)) {
+        continue;
+      }
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: m.start,
+        end: m.end,
+        value: mot,
+        confidence: 0.6,
+      ));
+    }
+    return ajouts;
   }
 
   /// Une ligne réduite à un mot à majuscule initiale (ou en capitales).
@@ -9725,7 +9867,10 @@ final class NameDetector implements EntityDetector {
     }
 
     // Correspondant sans adresse derrière un en-tête de courriel (P2-1309).
-    for (final (start, name) in _correspondantsSansAdresse(text)) {
+    for (final (start, name) in [
+      ..._correspondantsSansAdresse(text),
+      ..._correspondantsDUnMot(text),
+    ]) {
       final end = start + name.length;
       if (claimed.overlaps(start, end)) continue;
       results.add(
@@ -11246,8 +11391,36 @@ final class NameDetector implements EntityDetector {
         _precedeUnNom(text, end)) {
       return null;
     }
-    return _estSurUneVoie(text, start, end) ? nom : null;
+    return _estSurUneVoie(text, start, end) ||
+            _estDerriereCiviliteBasDeCasse(text, start, dernier)
+        ? nom
+        : null;
   }
+
+  /// P2-1769 : « mme X » est repris dans le même texte par
+  /// [_nomsDerriereBasDeCasse] ; le dossier l'apprend aussi, sinon la pièce
+  /// suivante l'enverrait en clair. Mêmes gardes que la lecture : il n'apprend
+  /// que ce qu'elle reprend. « pr » veut aussi dire « pour » : écarté.
+  static bool _estDerriereCiviliteBasDeCasse(
+          String text, int start, String nom) =>
+      _nomDerriereBasDeCasse(nom) &&
+      _civiliteApprise
+          .hasMatch(text.substring(start > 80 ? start - 80 : 0, start));
+
+  /// La civilité, des initiales puis au plus un premier mot du nom
+  /// (« mme Zelgof Quorvaux »). « dr » veut aussi dire « droit » et « DR »
+  /// « direction régionale » : ils n'apprennent que derrière un mot qui
+  /// annonce une personne, ou en tête de phrase.
+  static final RegExp _civiliteApprise = RegExp(
+    r'(?:(?<![\wÀ-ÿ.’/'
+    r"'"
+    r'-])(?:mlle|mme|mr)|(?:(?<=(?:^|[\n.!?…])[ \t\u00A0\u202F]*(?:[-•*][ \t]*)?)'
+    r'|(?<=(?<![\wÀ-ÿ’'
+    r"'"
+    r'-])(?:[Pp]ar|[Aa]vec|[Aa]u|[Dd]u|[Ll]e|[Vv]oir|[Aa]ppeler)[ \t\u00A0\u202F]+))'
+    r'(?:dr\.?|DR))'
+    '$_h+(?:$_initiales){0,3}(?:$_unite$_h+)?\$',
+  );
 
   /// P2-1208 : rend X quand [value] est « X I. » (un seul mot, puis une
   /// initiale) et que X peut être un patronyme : sans quoi « Quorvaux J. :
