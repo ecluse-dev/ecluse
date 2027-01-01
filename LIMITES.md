@@ -2946,6 +2946,21 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **Le nom qui précède « née », « ép. », « veuve » (P2-1726).** Sans civilité, le mot à capitale collé devant, si un mot
+  à capitale suit la tournure, est masqué (« Zelgof née Tulvec »). **Restent en clair** : devant « épouse » ou
+  « divorcée » ; un patronyme homonyme d’un mot courant ou d’une commune, sauf quelques patronymes très portés
+  (« Bernard », « Roux ») ; un nom en deux mots sans trait d’union (seul le second est lu). **Masqué à tort** : un mot
+  à capitale d’aucune liste devant « née X ». Le dossier n’apprend pas ce nom : seul, il reste en clair dans la suite.
+
+- **Prénom en tête devant un verbe de personne (P2-1712).** « Julie a mal dormi », « Karim refuse » : le prénom reconnu
+  est masqué devant une liste fermée de verbes (dormir, refuser, réclamer, pleurer, crier, déambuler, « va mieux »,
+  « a chuté », « est agité »…). **Restent en clair** : un autre verbe ; un prénom absent de la table ou qui est aussi un
+  mot ; un patronyme seul (« Zorbel a mal dormi »).
+
+- **« Appeler AS Zelgof avant midi » (P2-1734).** Le nom derrière « AS », « Psy » et les autres métiers abrégés est lu
+  aussi quand « avant » ou « après » le suit, derrière une tournure de personne (« Appeler », « Vu avec »). **Restent en
+  clair** : un nom en deux mots sans prénom derrière « AS » (« AS Zelgof Tulvec avant midi ») ; la même phrase sans
+  tournure de personne ni verbe.
 - **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
   minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
   quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :
@@ -7322,7 +7337,9 @@ une civilité ou une seconde mention établie, le nom est masqué. Rapport :
 
 **Libellés de rôle d'un formulaire (P2-1093).** Derrière « Tuteur », « Curateur », « Médecin traitant », « Référent », « Personne de
 confiance », « Conjoint », « Père », « Mère »…, dans un formulaire qui porte un code postal, un courriel, un téléphone ou une date de
-naissance, le nom est masqué. **Restent en clair** : une valeur toute en minuscules sans titre (« Tuteur ; drouvier ») ; un nom qui est
+naissance, le nom est masqué. Dans un bloc « libellé : valeur » (pas dans un tableau), « Tél. : », « Portable : » et « Mail : » suivis d'un numéro
+ou d'un courriel comptent aussi (P2-1415, décision 343) ; les valeurs ordinaires que « Téléphone : » masque déjà à tort le sont alors de même
+(« Contact : Pédiatrie »). « Gsm : » ne compte pas, ni un numéro écrit sur la ligne du rôle. **Restent en clair** : une valeur toute en minuscules sans titre (« Tuteur ; drouvier ») ; un nom qui est
 aussi un métier, un état ou un mot grammatical des listes fermées (« Juge », « Absent », « Sans ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
 la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville »).
 
