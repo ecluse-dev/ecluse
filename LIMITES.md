@@ -619,6 +619,9 @@ lignes recollées puis séparées, et les deux masquages sont réunis (P2-1223) 
 l'identifiant coupé reste masqué. **Coût** : un tel texte prend une lecture de
 plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 (« 08h00 Quorvaux : … », « 08 h 00 Quorvaux J. »).
+Même double lecture pour une ligne d'au plus 20 caractères, sans séparateur, sous une rangée de tableau (P2-1641 :
+un pied de page « 1/2 » faisait partir en clair la date de la dernière case). **Restent en clair** : un pied de page de plus
+de 20 caractères, ou qui porte lui-même un « ; », « | », « , » ou une tabulation.
 
 ## 2. Identifiants non couverts
 
@@ -3592,6 +3595,13 @@ tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Resten
 libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
 sinistre matériel) écrit ainsi est masqué.
 
+**Colonnes d'un export de soin (P2-1754).** Sous un en-tête « IPP », « IEP », ou « N° / numéro (de) » suivi d'IPP, IEP,
+allocataire, contrat ou salarié, une case qui porte un chiffre est masquée (`;`, tabulation et les autres tableaux à
+en-tête). **Restent en clair** : « Contrat » ou « Allocataire » seuls en en-tête ; un en-tête abrégé (« N° alloc. »,
+« N° sal. ») ou suivi d'un autre mot. À l'inverse, un « contrat » commercial ou un taux d'IPP (incapacité) écrit sous ces
+en-têtes est masqué, comme un médicament quand « IPP » veut dire « inhibiteur de la pompe à protons » (« oméprazole 20 mg »,
+P2-1768).
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de
@@ -4368,6 +4378,14 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   élidées (« d' »), une personne masquée sous « Nom Prénom » seulement.
   **Masqués à tort** : le même mot à majuscule derrière la même particule
   (« LA ROCHE est glissante » après « Mme La Roche »).
+- **« Salle⇥Fournisseur »** (P2-1693) : « Salle » et l'intitulé qui la suit ne
+  sont lus comme deux colonnes que sur une ligne d'en-tête : au moins trois cases
+  séparées par des tabulations, la première « Référence » ou « Désignation »,
+  toutes parmi « Référence », « Désignation »,
+  « Date de contrôle », « Livré le », « Échéance », « Salle », « Fournisseur ».
+  **Reste masqué à tort** : « Salle⇥Fournisseur » seul, tout autre en-tête, les
+  mêmes mots séparés par une espace, ou « Salle » seule sur sa ligne (c'est aussi
+  la forme d'une liste d'un nom par ligne).
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
