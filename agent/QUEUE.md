@@ -1882,7 +1882,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | fusionnée |
 | P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | fusionnée |
 | P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | fusionnée |
-| P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
+| P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | PR ouverte |
 | P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | fusionnée |
 | P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | fusionnée |
 | P2-1821 | code | Page de la démo : le numéro d’une personne ne change plus quand on masque un mot | - | à faire |
