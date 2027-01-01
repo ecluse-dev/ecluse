@@ -2389,13 +2389,59 @@ final class NameDetector implements EntityDetector {
     'labo', 'radio', 'scanner', 'psy', 'ergo', 'ehpad', 'esat', 'clin', //
     'cvs', 'geronto', 'paques', 'noel', 'toussaint', 'mars', 'octobre', //
     'minjoz', 'titan', 'orbis',
-    // P2-1808 : mots et sigles relevés par la sonde de #2481.
-    'vu', 'merci', 'cuisine', 'bonjour', 'urgent', 'inconnu', 'moi', 'rien',
-    'faire', 'signer', 'rappel', 'retour', 'note', 'qualite', 'codir', 'drh',
-    'mecs', 'spip', 'udaf', 'surveillante', 'coordonnatrice', 'syndic',
-    'aidants', 'osiris', 'edf', 'ameli', 'pronote', 'ide', 'asd', 'ash', 'cse',
-    'chsct', 'rh', 'qvt', 'caf', 'cpam', 'mdph', 'aj', 'had', 'samu', 'smur',
-    'usld', 'uhr', 'pasa', 'cantou', 'excel', 'zimbra',
+  };
+
+  /// P2-1808 : mots et sigles relevés par la sonde de #2481, écartés des seules
+  /// dispositions nouvelles. Ailleurs ils restent masqués : certains sont aussi
+  /// des patronymes.
+  static const Set<String> _motsSeulsNouveaux = {
+    'vu',
+    'merci',
+    'cuisine',
+    'bonjour',
+    'urgent',
+    'inconnu',
+    'moi',
+    'rien',
+    'faire',
+    'signer',
+    'rappel',
+    'retour',
+    'note',
+    'qualite',
+    'codir',
+    'drh',
+    'mecs',
+    'spip',
+    'udaf',
+    'surveillante',
+    'coordonnatrice',
+    'syndic',
+    'aidants',
+    'osiris',
+    'edf',
+    'ameli',
+    'pronote',
+    'ide',
+    'asd',
+    'ash',
+    'cse',
+    'chsct',
+    'rh',
+    'qvt',
+    'caf',
+    'cpam',
+    'mdph',
+    'aj',
+    'had',
+    'samu',
+    'smur',
+    'usld',
+    'uhr',
+    'pasa',
+    'cantou',
+    'excel',
+    'zimbra',
   };
 
   /// « Cardiologie », « Pédiatrie », « Kinésithérapie » : un service.
@@ -2409,23 +2455,39 @@ final class NameDetector implements EntityDetector {
     '(?:$_h*\\([^()\r\n@]{1,40}\\))?$_h*\$',
   );
 
-  /// P2-1808 : Outlook écrit « De, Envoyé, À, Cc, Objet » : les lignes de
-  /// destinataires séparent la date de l'objet.
   static final RegExp _objetEtDate = RegExp(
     r'\r?\n[ \t>]*(?:Objet[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*'
-    r'(?:Date|Envoyé)|(?:Date|Envoyé)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n'
-    r'(?:[ \t>]*(?:[ÀA]|Cc|Cci)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n){0,3}'
-    r'[ \t>]*Objet)[ \t\u00A0\u202F]*:',
+    r'(?:Date|Envoyé)|(?:Date|Envoyé)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*Objet)'
+    r'[ \t\u00A0\u202F]*:',
   );
 
-  static Iterable<(int, String)> _correspondantsDUnMot(String text) sync* {
+  /// P2-1808 : Outlook écrit « De, Envoyé, À, Cc, Objet » : les lignes de
+  /// destinataires séparent la date de l'objet.
+  static final RegExp _ordreOutlook = RegExp(
+    r'\r?\n[ \t>]*(?:Date|Envoyé)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n'
+    r'(?:[ \t>]*(?:[ÀA]|Cc|Cci)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n){1,3}'
+    r'[ \t>]*Objet[ \t\u00A0\u202F]*:',
+  );
+
+  static final RegExp _motSansEntourage = RegExp('^$_h*$_unite$_h*\$');
+
+  static Iterable<(int, String, bool)> _correspondantsDUnMot(
+      String text) sync* {
     for (final ligne in _enteteSansAdresse.allMatches(text)) {
       final reste = ligne.group(1)!;
       var lu = _correspondantEtAdresse.firstMatch(reste);
+      // Avec une adresse : l'en-tête seul, rien de nouveau.
+      var repris = false;
+      var nouveau = false;
       if (lu == null) {
-        if (_objetEtDate.matchAsPrefix(text, ligne.end) == null) continue;
+        final ancien = _objetEtDate.matchAsPrefix(text, ligne.end) != null;
+        if (!ancien && _ordreOutlook.matchAsPrefix(text, ligne.end) == null) {
+          continue;
+        }
         lu = _motSeulEnEntete.firstMatch(reste);
         if (lu == null) continue;
+        repris = true;
+        nouveau = !ancien || !_motSansEntourage.hasMatch(reste);
       }
       final name = lu.group(1)!;
       if (name == name.toUpperCase()) continue;
@@ -2433,10 +2495,11 @@ final class NameDetector implements EntityDetector {
       if (_horsCorrespondant([name], true)) continue;
       final plat = _foldAccents(name.toLowerCase());
       if (_motsSeulsDEnTete.contains(plat) ||
+          (nouveau && _motsSeulsNouveaux.contains(plat)) ||
           _disciplineDeSoin.hasMatch(plat)) {
         continue;
       }
-      yield (ligne.end - reste.length + reste.indexOf(name), name);
+      yield (ligne.end - reste.length + reste.indexOf(name), name, repris);
     }
   }
 
@@ -9802,11 +9865,12 @@ final class NameDetector implements EntityDetector {
       // P2-1808 : un patronyme seul n'est repris dans le corps, et appris par
       // le dossier, qu'à la confiance d'une civilité. Une commune ou un mois ne
       // masque que l'en-tête : repris, il ferait disparaître un lieu ou une date.
-      for (final (d, n) in _correspondantsDUnMot(text))
+      for (final (d, n, repris) in _correspondantsDUnMot(text))
         (
           d,
           n,
-          estUneCommune(n) ||
+          !repris ||
+                  estUneCommune(n) ||
                   _avantVirguleNonNom.contains(_foldAccents(n.toLowerCase()))
               ? 0.6
               : 0.9,

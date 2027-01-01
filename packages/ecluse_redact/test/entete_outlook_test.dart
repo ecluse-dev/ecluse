@@ -52,4 +52,23 @@ void main() {
         'De : Vesoul\nObjet : Point\nDate : 12 mars\n\nRéunion à Vesoul.');
     expect(m, contains('Réunion à Vesoul.'), reason: m);
   });
+
+  test('sonde : un patronyme homonyme reste masqué comme avant', () async {
+    for (final mot in ['Cantou', 'Vu', 'Merci', 'Syndic', 'Excel', 'Samu']) {
+      for (final texte in [
+        'De : $mot o.nom@exemple.fr\n\nBien à vous.',
+        'De : $mot\nObjet : x\nDate : 12 mars\n\nBien à vous.',
+      ]) {
+        final m = await masque(texte);
+        expect(m.split('\n').first, isNot(contains(mot)), reason: m);
+      }
+    }
+  });
+
+  test('sonde : avec une adresse, le mot n’est pas repris', () async {
+    final dossier = Dossier();
+    await masque('De : Compta contact@exemple.fr\n\nBonjour.', dossier);
+    const suite = 'la compta est close. Voir la compta.';
+    expect(await masque(suite, dossier), suite);
+  });
 }
