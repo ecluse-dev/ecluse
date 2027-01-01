@@ -7466,6 +7466,11 @@ absent de la liste fermée (« | Nom | Kubernetes | »).
 **Titre de fonction (P2-1238).** « Mme la Présidente Quorvaux » : le nom est masqué. **Reste en clair** : un nom à particule (« M. le Président
 de Montrévault »).
 
+**« Bonjour Zelgof, » (P2-1725).** « Bonjour » ou « Bonsoir » qui ouvre le texte, un mot à capitale et une virgule : le
+mot est masqué. **Restent en clair** : un patronyme homonyme d’un mot courant ou d’une commune (« Fontaine », « Boyer »,
+« Roche »), sauf « Roux » et « Blanc » ; un nom en capitales ; la salutation plus bas dans le texte ; la salutation sans
+virgule. **Masqué à tort** : ce qui n’est dans aucune liste (« Bonjour Bienvenue, »). Le dossier n’apprend pas ce nom.
+
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
 
