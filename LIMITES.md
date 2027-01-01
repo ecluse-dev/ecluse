@@ -3605,10 +3605,11 @@ en-tête). **Restent en clair** : « Contrat » ou « Allocataire » seuls en en
 en-têtes est masqué, comme un médicament quand « IPP » veut dire « inhibiteur de la pompe à protons » (« oméprazole 20 mg »,
 P2-1768).
 
-**Dose, taux, durée sous ces colonnes (P2-1768).** Une case faite d'un mot au plus suivi d'un nombre d'un à quatre
-chiffres et d'une unité (mg, g, ml, µg, UI, %, h, mois, ans, jours, semaines) reste lisible (« oméprazole 20 mg »,
-« CDD 6 mois »). À l'inverse, un numéro écrit ainsi y resterait en clair. **Encore masqués** : « GIR 2 », « MMSE 24 »,
-« 8 résidents », une posologie de plusieurs mots (« oméprazole 20 mg le soir »).
+**Dose, taux, durée sous ces colonnes (P2-1768).** Une case reste lisible seulement si c'est un nombre de trois chiffres
+au plus et son unité (mg, g, ml, µg, UI, %, h, mois, ans, jours, semaines), seule ou derrière un mot d'une liste fermée
+(oméprazole, ésoméprazole, pantoprazole, lansoprazole, rabéprazole, Inexium, Mopral, Inipomp, Lanzor, Pariet, IPP, CDD,
+CDI), avec au plus « (AT|CDD|CDI|matin|midi|soir|nuit [année]) ». **Encore masqués** : tout autre mot de tête, une autre
+molécule, quatre chiffres (« 1000 mg »), « GIR 2 », « MMSE 24 », « 8 résidents », « oméprazole 20 mg le soir ».
 
 **Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
 salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro

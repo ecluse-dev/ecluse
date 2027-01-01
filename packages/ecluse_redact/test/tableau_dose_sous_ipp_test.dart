@@ -89,4 +89,34 @@ void main() {
     final r = await Ecluse.redact('Nom;Matricule\nZorvor;AB 20 g');
     expect(r.maskedText, isNot(contains('AB 20 g')));
   });
+
+  test('sonde de #2468 : nom, numéro ou date ne passent pas par la dose',
+      () async {
+    const cases = [
+      // Mot de tête qui n'est ni un médicament ni un contrat.
+      'Zelgof 12 ans', 'BALZUC 12 ans', 'D’Aubrac 12 ans', 'karim 12 ans',
+      'Ait-Ouarab 12 ans', 'Zelgof 8 h', 'Morvaux 45 g', 'Oustry 3 mois',
+      'DUPRAT 4512 H', 'Balzuc 82ans', 'Quertin 12 %', 'Zelgof 4 jours',
+      // Parenthèse libre.
+      'oméprazole 20 mg (Morvaux)', 'oméprazole 20 mg (né Talnedon)',
+      'oméprazole 20 mg (fille Zelgof)', 'oméprazole 20 mg (ch. 214 Oustry)',
+      'oméprazole 20 mg (8004512)', 'oméprazole 20 mg (n° 482133)',
+      'oméprazole 20 mg (12/03/51)', '12 h (Balzuc)',
+      // Numéro suivi d'une lettre d'unité.
+      '8004 g', '4512 G', '1234 H', '0512 h', '8004,512 g', '7745 UI',
+      'A 4512 h', 'B 1204 g', 'IPP 4512 h', 'no 4512 g', 'MAT 4512 g',
+      '8004 AN', '1951 ans', '8004 MG', '2041\u00A0h', '2041\u202Fg',
+      'oméprazole 8004 g',
+    ];
+    final enClair = <String>[];
+    for (final v in cases) {
+      for (final entete in ['IPP', 'N° de contrat', 'N° salarié']) {
+        final texte = 'Nom;$entete\nVaudrin;$v';
+        final r = await Ecluse.redact(texte);
+        if (r.maskedText.contains(v)) enClair.add(v);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      }
+    }
+    expect(enClair, isEmpty);
+  });
 }

@@ -1220,13 +1220,16 @@ final _colonnesDeSoin = <String>{
 };
 
 /// P2-1768 : « oméprazole 20 mg », « 12 % », « CDD 6 mois » sous une colonne de
-/// soin ne sont pas un numéro : un mot au plus, un nombre court et son unité,
-/// une parenthèse au plus. « Zorvor 12 », sans unité, reste masqué.
+/// soin ne sont pas un numéro. Cette règle DÉMASQUE, donc tout y est fermé : le
+/// mot de tête (un patronyme convenait, sonde de #2468), le nombre (trois
+/// chiffres au plus : « 8004 g » est un numéro) et la parenthèse.
 final _doseTauxOuDuree = RegExp(
-  r'^(?:\p{L}[\p{L}\p{M}’\x27-]*[ \u00A0\u202F]+)?'
-  r'\d{1,4}(?:[.,]\d{1,3})?[ \u00A0\u202F]?'
+  '^(?:(?:oméprazole|ésoméprazole|pantoprazole|lansoprazole|rabéprazole|'
+  'inexium|mopral|inipomp|lanzor|pariet|IPP|CDD|CDI)[ \u00A0\u202F]+)?'
+  r'\d{1,3}(?:[.,]\d{1,2})?[ \u00A0\u202F]?'
   r'(?:mg|g|ml|µg|μg|UI|%|h|mois|ans?|jours?|semaines?)'
-  r'(?:[ \u00A0\u202F]*\([^()]{0,30}\))?$',
+  '(?:[ \u00A0\u202F]*\\((?:AT|CDD|CDI|matin|midi|soir|nuit)'
+  r'(?: 20\d\d)?\))?$',
   unicode: true,
   caseSensitive: false,
 );
