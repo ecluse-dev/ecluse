@@ -421,6 +421,23 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// « Naissance;12/03/1951 » (P2-1794), formulaire à deux colonnes lu en
+  /// texte ou rendu par un tableur : « Naissance » est la case entière, la date
+  /// la suivante. En tête de case seulement : « depuis la naissance ;
+  /// 12/03/2024 » ne date personne.
+  /// Le mot d'abord, la tête de case ensuite (regard en arrière) : dans
+  /// l'autre ordre, chaque tabulation d'une longue suite repartait, et le coût
+  /// devenait quadratique.
+  static final RegExp celluleNaissance = RegExp(
+    '(naissance)'
+    '(?<=(?:^|[\\r\\n;|\\t,])[ \\t\\u00A0\\u202F]*["\']?naissance)'
+    // `(?!$_b)` : la date n'est essayée qu'au bout des blancs, jamais à chaque
+    // retour arrière (un regard en arrière des dates en lettres les relit).
+    '["\']?[ \\u00A0\\u202F]*[;:|,\\t]$_b*(?!$_b)["\']?(?:$_jours)?(?!$_b)'
+    '($_formesDeDate)',
+    caseSensitive: false,
+  );
+
   /// Cellule entière qui est une date (colonne « Date de naissance », P2-78).
   static final RegExp _celluleDate = RegExp(
     '^(?:$_formesDeDate)\$',
@@ -464,9 +481,23 @@ final class DateNaissanceDetector implements EntityDetector {
         ),
       );
     }
+    for (final match in celluleNaissance.allMatches(text)) {
+      final group = match.group(2)!;
+      final start = match.end - group.length;
+      if (results.any((r) => r.start < match.end && r.end > start)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: start,
+          end: match.end,
+          value: group,
+          confidence: 0.7,
+        ),
+      );
+    }
     // Colonne « Date de naissance » d'un tableau à en-tête (P2-78) : l'en-tête
     // est le contexte, la cellule doit être une date entière.
-    final deja = [...results];
+    final deja = [...results]..sort((a, b) => a.start - b.start);
     final prises = <int>{};
     final colonnes = [
       ...cellulesDeNaissance(text),

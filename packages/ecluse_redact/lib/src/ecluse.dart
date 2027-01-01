@@ -29,6 +29,7 @@ import 'heuristics/initiale_libelle_detector.dart';
 import 'heuristics/initiales_de_personne.dart';
 import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
+import 'heuristics/liste_sous_intitule_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/mot_courant.dart';
@@ -48,13 +49,15 @@ import 'heuristics/tableau_csv.dart'
         TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
+        avecTemoinSecondEntete,
         avecTemoinSoudees,
         patronymesDeTableau,
         cellulesDeNoms,
         cellulesDIdentifiants,
         sansColonnesDePersonnes,
         sansColonnesSoudees,
-        sansRefusDeRang;
+        sansRefusDeRang,
+        sansSecondEntete;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/verbes_conjugues.dart';
@@ -554,8 +557,33 @@ abstract final class Ecluse {
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
-    if (identical(complet, entites)) return entites;
-    final avant = {...entites};
+    if (!identical(complet, entites)) {
+      final avant = {...entites};
+      for (final ajout in complet) {
+        if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
+    }
+    return _avecListesSousIntitule(text, complet);
+  }
+
+  /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
+  /// seuls passages encore en clair. Marqués : ni le texte ni le dossier ne les
+  /// apprennent.
+  static List<DetectedEntity> _avecListesSousIntitule(
+      String text, List<DetectedEntity> lues) {
+    final (vue, positions) = _vueDeDetection(text);
+    // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 » suivi
+    // d'une rangée), qui couperaient la liste ; elle seule lit les accents
+    // décomposés et les caractères invisibles.
+    final listes = [
+      ...const ListeSousIntituleDetector().detect(text),
+      if (!identical(vue, text))
+        for (final e in const ListeSousIntituleDetector().detect(vue))
+          _auTexte(e, text, positions),
+    ];
+    if (listes.isEmpty) return lues;
+    final complet = _complete(text, lues, listes);
+    final avant = {...lues};
     for (final ajout in complet) {
       if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
     }
@@ -1089,11 +1117,21 @@ abstract final class Ecluse {
     // P2-1045 (décision 286) : même règle pour « Nom_Abonné », un étage
     // au-dessus. La lecture sans ces en-têtes est celle d'avant, colonnes de
     // personnes comprises.
-    Future<List<DetectedEntity>> avecColonnes() async {
+    Future<List<DetectedEntity>> avecSoudees(_BudgetDictes? budget) async {
       final soudees = TemoinPersonnes();
       final tete = await avecTemoinSoudees(soudees, () => colonnes(budget));
       if (!soudees.appliquee) return tete;
       final avant = await sansColonnesSoudees(() => colonnes(null));
+      return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+
+    // P2-1805 : même règle pour un second en-tête collé sous un tableau.
+    Future<List<DetectedEntity>> avecColonnes() async {
+      final second = TemoinPersonnes();
+      final tete =
+          await avecTemoinSecondEntete(second, () => avecSoudees(budget));
+      if (!second.appliquee) return tete;
+      final avant = await sansSecondEntete(() => avecSoudees(null));
       return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
     }
 
