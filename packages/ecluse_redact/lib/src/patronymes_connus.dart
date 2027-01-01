@@ -224,11 +224,17 @@ Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
   }
   final texte = replie.toString();
   final ecritures = <String>{};
+  // Les suites de lettres du texte : une entrée dont la première n'y est pas
+  // ne peut pas s'y trouver, le texte n'est alors pas parcouru pour elle (une
+  // liste compte parfois des milliers de noms).
+  final presentes = {for (final m in _suiteDeLettres.allMatches(texte)) m[0]!};
   for (final nom in noms) {
     final cle =
         [for (var i = 0; i < nom.length; i++) _replieAccent(nom[i])].join();
     // Sans accent d'un côté ni de l'autre, seule l'écriture exacte existe.
     if (cle.isEmpty || (!accentue && cle == nom)) continue;
+    final tete = _suiteDeLettres.firstMatch(cle)?[0];
+    if (tete != null && !presentes.contains(tete)) continue;
     for (var i = texte.indexOf(cle); i >= 0; i = texte.indexOf(cle, i + 1)) {
       final bout = i + cle.length;
       if ((i > 0 && _lettreDeListe.hasMatch(texte[i - 1])) ||
@@ -245,6 +251,7 @@ Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
 }
 
 final RegExp _lettreDeListe = RegExp(r'\p{L}', unicode: true);
+final RegExp _suiteDeLettres = RegExp(r'\p{L}+', unicode: true);
 
 /// [caractere] (une unité de code) en minuscule et sans accent ; vide pour un
 /// diacritique combinant (texte décomposé).
