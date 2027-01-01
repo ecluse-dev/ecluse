@@ -274,15 +274,6 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _capitaleInitiale = RegExp('^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]');
 
-  /// Mots qui ouvrent une phrase de transmission (P2-1748) : pris dans le nom
-  /// de « Vu Lucie Talnedon », ils empêchaient le `Dossier` d'apprendre
-  /// « Talnedon ». Comparés tels qu'écrits : ce sont aussi des patronymes, et
-  /// « VU » ou « PATIENT » en capitales suit la convention « NOM Prénom ».
-  static const Set<String> _tetesDeTransmission = {
-    'Vu', 'Vue', 'Revu', 'Revue', 'Reçu', 'Reçue', 'Appelé', 'Appelée', //
-    'Rdv', 'RDV', 'Patient', 'Patiente',
-  };
-
   /// Étiquettes de cellule (actes et rôles) qu'une tabulation sépare d'un nom
   /// (P2-990). Liste fermée, **aucune n'est un patronyme** de l'INSEE : une
   /// colonne « Nom » devant une colonne « Prénom » n'est donc pas touchée.
@@ -302,13 +293,6 @@ final class NameDetector implements EntityDetector {
     if (_prepositionsDeTete.contains(mot)) return true;
     final suite = _matchNextCapitalizedWord(text, prenom.end);
     if (suite == null) return false;
-    // Un prénom derrière le prénom (« Patient Julie Marie ») ne dit pas où est
-    // le patronyme : le mot de tête reste masqué. Une tabulation en fait une
-    // cellule, donc un nom possible.
-    if (_tetesDeTransmission.contains(text.substring(avant.start, avant.end))) {
-      return !_estUnPrenom(text.substring(suite.start, suite.end)) &&
-          !text.substring(avant.end, suite.start).contains('\t');
-    }
     if (_prepositionsHomonymes.contains(mot)) {
       // Le mot de derrière doit s'écrire comme un patronyme à capitale
       // initiale : « POUR MARIE EST LÀ » garde « POUR », qui peut être un nom.
@@ -7581,6 +7565,8 @@ final class NameDetector implements EntityDetector {
       if (dernier != null && dernier.end > debut) continue;
       // P2-1311 : « Cc : » est une étiquette d'en-tête, jamais un patronyme.
       if (_etiquetteCopie.matchAsPrefix(text, debut) != null) continue;
+      // P2-1666 : « Julie⏎DDN : … », « DDN » n'est pas son patronyme.
+      if (_estSigleJamaisNom(mot)) continue;
       if (!_peutOuvrirLaLigne(text, mot, fin - mot.length)) continue;
       ajouts.add(DetectedEntity(
         type: EntityType.nom,
@@ -8318,7 +8304,9 @@ final class NameDetector implements EntityDetector {
       // ont la forme d'une date, faisait du sigle un nom. Seul « RPPS » seul
       // est écarté : à côté d'un autre mot, particule comprise (« Ben RPPS »),
       // l'ensemble garde sa lecture.
-      if (mots.every((w) => w.toUpperCase() == 'RPPS')) continue;
+      // P2-1666 : de même « DDN : 28/08/1972 », où « DDN » passait pour le nom
+      // suivi de sa date de naissance.
+      if (mots.every(_estSigleJamaisNom)) continue;
       // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
       // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
       // était lu « nom » : 49 documents du corpus « identifiant suivi »).
@@ -8373,6 +8361,10 @@ final class NameDetector implements EntityDetector {
       ...ajouts,
     ]..sort((a, b) => a.start - b.start);
   }
+
+  /// Sigles de formulaire qui, seuls devant une date, ne sont pas un nom.
+  static bool _estSigleJamaisNom(String mot) =>
+      const {'RPPS', 'DDN'}.contains(mot.toUpperCase());
 
   List<DetectedEntity> _detectSansTete(String text) {
     try {
@@ -11112,6 +11104,44 @@ final class NameDetector implements EntityDetector {
         sousCivilite: confidence == 0.9);
   }
 
+  /// Mots qui ouvrent une phrase de transmission (P2-1748). Comparés tels
+  /// qu'écrits : « VU » en capitales suit la convention « NOM Prénom ».
+  static const Set<String> _tetesDeTransmission = {
+    'Vu', 'Vue', 'Revu', 'Revue', 'Reçu', 'Reçue', 'Appelé', 'Appelée', //
+    'Rdv', 'RDV', 'Patient', 'Patiente',
+  };
+
+  /// P2-1748 : « Vu Lucie Talnedon » est un seul nom, dont rien n'établissait
+  /// le patronyme. Le troisième mot est repris, sans rien démasquer : « Vu »
+  /// est aussi un patronyme. Un mot d'usage derrière le prénom (« Vu Julie
+  /// Infirmière ») n'est jamais repris.
+  static String? _apresMotDeTete(double confidence, List<String> mots) {
+    if (confidence != 0.6 || mots.length != 3) return null;
+    if (!_tetesDeTransmission.contains(mots[0])) return null;
+    final nom = mots[2];
+    if (!_looksLikeKnownFirstName(mots[1]) || _looksLikeKnownFirstName(nom)) {
+      return null;
+    }
+    final plat = _plat(nom);
+    if (_estMotEcarte(nom) ||
+        _estMotDeService(nom) ||
+        estMotCourant(plat) ||
+        nomsCommunsSujet.contains(plat) ||
+        _suitesDeTransmission.contains(plat) ||
+        communesGrandes.contains(nom.toUpperCase()) ||
+        communesGrandes.contains(plat.toUpperCase())) {
+      return null;
+    }
+    return repriseEcartee(nom) ? null : nom;
+  }
+
+  /// Ce qui suit souvent le prénom dans une transmission sans être son nom, et
+  /// qu'aucune liste ci-dessus ne connaît. Sans accent.
+  static const Set<String> _suitesDeTransmission = {
+    'present', 'presente', 'ne', 'nee', 'retour', 'midi', 'domicile', //
+    'batiment', 'cardiologie', 'pediatrie',
+  };
+
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
   /// sans ambiguïté, ou `null` (P2-14). Sert à amorcer les documents suivants
   /// d'un dossier. [value] peut commencer par une civilité de genre
@@ -11167,6 +11197,7 @@ final class NameDetector implements EntityDetector {
       final aParticule = _patronymeAParticuleCapitales(words);
       if (aParticule != null) return _cleDEtat(aParticule, value);
     }
+    if (_apresMotDeTete(confidence, words) case final nom?) return nom;
     if (confidence == 0.6 && words.length == 2) {
       final firstIsFirstName = _looksLikeKnownFirstName(words[0]);
       final secondIsFirstName = _looksLikeKnownFirstName(words[1]);
@@ -11709,6 +11740,7 @@ final class NameDetector implements EntityDetector {
     final words = value.trim().split(RegExp(r'\s+'));
     final aParticule = _patronymeAParticuleCapitales(words);
     if (aParticule != null) return aParticule;
+    if (_apresMotDeTete(confidence, words) case final nom?) return nom;
     if (words.length == 1) {
       // Un seul mot : fiable uniquement depuis la civilité (confiance
       // 0.9), où le mot qui suit « Dr »/« Mme »/etc. est conventionnellement
