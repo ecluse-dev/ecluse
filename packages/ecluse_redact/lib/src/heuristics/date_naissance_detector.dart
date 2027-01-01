@@ -580,7 +580,8 @@ final class DateNaissanceDetector implements EntityDetector {
       return intitules >= 2 && !champs.any(_chiffre.hasMatch);
     }
     final v = valeur.toLowerCase();
-    if (v.startsWith('date')) return true;
+    // « date inconnue » est une case de donnée, pas un intitulé.
+    if (v.startsWith('date') && !_valeurManquante.hasMatch(v)) return true;
     return !champs.any(_chiffre.hasMatch) &&
         _lettre.hasMatch(v) &&
         !_valeurManquante.hasMatch(v);
@@ -601,7 +602,7 @@ final class DateNaissanceDetector implements EntityDetector {
 
   /// Ce qu'écrit une case de naissance qui n'a pas la date.
   static final RegExp _valeurManquante = RegExp(
-    r'^\(?(?:nc|n\.c\.|n/c|nd|n\.d\.|n/a|na|x+|inconnue?|néant|illisible|'
+    r'^\(?(?:date )?(?:nc|n\.c\.|n/c|nd|n\.d\.|n/a|na|x+|inconnue?|néant|illisible|'
     r'non (?:communiquée?|renseignée?|connue?|précisée?)|'
     r'à (?:compléter|vérifier|préciser|confirmer)|sans date|ne sait pas)\)?'
     r'\s*[?*.]*$',

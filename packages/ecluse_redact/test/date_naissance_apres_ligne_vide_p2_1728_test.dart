@@ -26,6 +26,7 @@ void main() {
         '?',
         '1950',
         '04/07/1948 *',
+        'date inconnue',
       ]) {
         test('une case « $v » n\'arrête pas la suite', () {
           final t = '$tete$un\n${r(['Tarvo', 'Paul', v, '104'])}$suite';
