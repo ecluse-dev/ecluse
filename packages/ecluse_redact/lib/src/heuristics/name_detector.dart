@@ -1022,9 +1022,16 @@ final class NameDetector implements EntityDetector {
   /// restent intacts.
   static final RegExp _initialeIntroduite = RegExp(
     '(?<![\\wÀ-ÿ\'’-])(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|[Rr]eçue?|'
-    '[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer)'
+    '[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer|[Ee]nvers)'
     '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
   );
+
+  /// Ce qu'on lit derrière « envers A. » sans que ce soit quelqu'un (P2-1810).
+  /// Liste fermée ; au pluriel là où le singulier est un patronyme (« Voisin »).
+  static const Set<String> _groupesApresEnvers = {
+    'personnel', 'soignants', 'soignantes', 'aidants', 'collègues', //
+    'voisins', 'résidents', 'résidentes',
+  };
 
   /// Initiale et patronyme sans mot introducteur, **sujet d'un verbe de
   /// personne** (P2-957) : « J. Marchetti a rappelé », « A. Marchetti est
@@ -10208,6 +10215,13 @@ final class NameDetector implements EntityDetector {
       ajouteListeDInitiales(fin);
     }
     for (final match in _initialeIntroduite.allMatches(text)) {
+      // « envers A. Personnel soignant » (P2-1810) : ne retire rien aux autres
+      // tournures, cet introducteur est le seul à écarter ces mots.
+      if ((match.group(0)!.startsWith('envers') ||
+              match.group(0)!.startsWith('Envers')) &&
+          _groupesApresEnvers.contains(match.group(1)!.toLowerCase())) {
+        continue;
+      }
       if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
     }
     for (final match in _initialeSujet.allMatches(text)) {
