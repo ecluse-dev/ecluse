@@ -43,7 +43,7 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1769, P2-1748, P2-1766, P2-1767, P2-1779, P2-1780, P2-1781, P2-1782
+LOT : P2-1769, P2-1748, P2-1767, P2-1779, P2-1780, P2-1781, P2-1782
 NOTE DU PILOTE (décision 406) : **avant toute tâche neuve, corrige sur leur branche tes PR arrêtées par une sonde** : #2435 (P2-1748, fuite d’une phrase ordinaire : en premier). Chaque cas de la sonde devient un test. Deux essais au plus, puis dis-le dans la PR.
 NOTE DU PILOTE (décision 399) : Tes trois PR de code attendent leur sonde : prends les mesures. Le septième corpus d’abord.
 NOTE DU PILOTE (décision 332) : P2-1324 est débloquée par le mainteneur, pour cinq mots seulement.
@@ -84,7 +84,7 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1761, P2-1762, P2-1763, P2-1764, P2-1786, P2-1787
+LOT : P2-1762, P2-1763, P2-1764, P2-1786, P2-1787
 NOTE DU PILOTE (décision 399) : **P2-1690 : reprends la branche existante**, remise sur `main` (la page a changé de style et d’étapes).
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
@@ -125,7 +125,7 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1770, P2-1750, P2-1756, P2-1759, P2-1416, P2-1791, P2-1792
+LOT : P2-1770, P2-1750, P2-1759, P2-1416, P2-1791, P2-1792, P2-1793
 NOTE DU PILOTE (décision 406) : **avant toute tâche neuve, corrige sur leur branche tes PR arrêtées par une sonde** : #2432 (P2-1750). Chaque cas de la sonde devient un test. Deux essais au plus, puis dis-le dans la PR.
 NOTE DU PILOTE (décision 399) : **P2-1415, P2-1416, P2-1417 et P2-1395 : reprends les branches existantes**, une PR par tâche (P2-1395 avec P2-1415). P2-1415 d’abord : c’est une fuite. P2-1416 : gain de 42 s à 21 s accepté sans attendre la spec P2-1707. Ton dernier compte rendu a rendu le blocage clair, merci.
 NOTE DU PILOTE (décision 347) : P2-1418 et P2-1419 sont fusionnées : la première montre une promesse trop forte, P2-1452 la retire.

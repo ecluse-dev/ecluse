@@ -1820,17 +1820,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | abandonnée (décision 404) |
 | P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | fusionnée |
 | P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | fusionnée |
-| P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | PR ouverte |
+| P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | fusionnée |
 | P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
 | P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | à faire |
 | P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | fusionnée |
-| P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | PR ouverte |
+| P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | fusionnée |
 | P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | à faire |
 | P2-1763 | mesure | Démo : le septième corpus à l’aveugle passé par la route de la page | - | à faire |
 | P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | à faire |
 | P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | fusionnée |
-| P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | PR ouverte |
+| P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | fusionnée |
 | P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | à faire |
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | à faire |
@@ -1857,6 +1857,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | à faire |
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | à faire |
 | P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | à faire |
+| P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10398,3 +10399,7 @@ Agent F. Les formes que P2-1750 laisse aplaties (« Résidents » : 195 noms sur
 ### P2-1792 (décision 406)
 
 Agent F. Mémoire au plus haut pour prose et tableau de 16 000, 48 000 et 64 000 caractères, et pour un classeur de 5 000 lignes par la route des fichiers. **Fini quand** : un tableau, et la fonction en cause si un cas dépasse 500 Mo. Rien n’est corrigé ; commande, graine et chemin mesuré donnés. Données inventées.
+
+### P2-1793 (décision 407)
+
+Agent F. Sonde de #2441 : la date est masquée et la fin de l’année reste lisible (« septante »), ce qui rassure à tort ; année coupée par un retour à la ligne ; mois abrégé derrière un jour en lettres. **Fini quand** : 0 date masquée à moitié sur les formes de la sonde ; « Poids de naissance : 3 V 2000 g » lisible. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
