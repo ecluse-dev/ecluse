@@ -7795,3 +7795,8 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
 
 **Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
+
+**« De : Zelgof », un seul mot (P2-1775).** Masqué seulement si la même ligne porte une adresse de courriel, ou si les
+deux lignes suivantes sont « Objet : » et « Date : » / « Envoyé : ». **Restent en clair** : toute autre disposition, un
+patronyme homonyme d'un mot courant, d'une commune ou d'un mot de la liste fermée, un nom tout en capitales.
+**Masqué à tort** : un mot rare hors de cette liste dans la même disposition.
