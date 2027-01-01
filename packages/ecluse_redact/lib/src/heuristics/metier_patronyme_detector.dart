@@ -530,11 +530,12 @@ final class MetierPatronymeDetector implements EntityDetector {
   static final RegExp _finDeLigne = RegExp('(?:$_h)?\\.?(?:$_h)?(?=\r?\n|\$)');
 
   /// Fin de la proposition derrière le nom, ou complément de temps ou de but
-  /// (« ce soir », « à 14 h », « pour le linge ») : admis seulement après
-  /// [_personneAvant].
+  /// (« ce soir », « à 14 h », « pour le linge », « avant midi ») : admis
+  /// seulement après [_personneAvant]. « avant » et « après » : P2-1734,
+  /// « Appeler AS Zelgof avant midi. » restait en clair.
   static final RegExp _finDeProposition = RegExp(
     '(?:$_h)?(?:\$|[\\r\\n.,;:!?()\\[\\]/|«»"+&–—-])'
-    '|$_h(?:à|ce|cet|cette|pour|demain|hier|vers)(?![\\wÀ-ÿ])',
+    '|$_h(?:à|ce|cet|cette|pour|demain|hier|vers|avant|apr[èe]s)(?![\\wÀ-ÿ])',
     caseSensitive: false,
     unicode: true,
   );

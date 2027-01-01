@@ -2065,6 +2065,17 @@ bool _prouveUnFormulaire(String libelle, String valeur) {
       _uneDate.hasMatch(valeur);
 }
 
+/// Preuves propres aux blocs « libellé : valeur » (P2-1415) : « Tél. : »,
+/// « Portable : » et « Mail : » peuvent être des patronymes dans un tableau,
+/// mais suivis d'un deux-points et d'un numéro ou d'une adresse, ce sont des
+/// lignes de saisie. Sans elles, « Référent : Quorvaux » restait en clair.
+bool _prouveUnBlocADeuxPoints(String libelle, String valeur) {
+  if (libelle == 'tel' || libelle == 'portable') {
+    return _unTelephone.hasMatch(valeur);
+  }
+  return libelle == 'mail' && _unCourriel.hasMatch(valeur);
+}
+
 final _unCodePostal = RegExp(r'^[0-9]{5}$');
 final _unCourriel = RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$');
 final _unTelephone = RegExp(
@@ -2187,7 +2198,8 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
         _estLibelleDePersonne(libelle) ||
         libelle == 'nometprenom' ||
         libelle == 'prenometnom' ||
-        _prouveUnFormulaire(libelle, valeur);
+        _prouveUnFormulaire(libelle, valeur) ||
+        _prouveUnBlocADeuxPoints(libelle, valeur);
     if (role && !_reponsesDAttente.contains(_normalise(valeur))) {
       // `.*` va jusqu'au bout de la ligne : la valeur la termine.
       roles.add((start: l.end - m[2]!.length, end: l.end));
