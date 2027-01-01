@@ -15,7 +15,7 @@ autre navigateur, ni le contenu du dossier de preuve.
   précédent ne doit rester.
 - Vérifier la pastille « Réponse simulée » en haut à droite.
 - Avoir sur le bureau : le tableur d'exemple fourni avec la démo, et une image inventée.
-- Avoir le courrier, la demande et le cas d'un risque prêts à coller.
+- Avoir le courrier, la demande et le cas d'un risque prêts à coller ; au besoin, l'exemple du métier de la personne.
 - Relire [les limites à dire et les questions d'une référente RGPD](QUESTIONS-RGPD.md), avec la liste des fichiers.
 
 <details>
@@ -57,6 +57,90 @@ Résume ce courrier pour Madame Quorvaux et prépare la réponse.
 
 ```
 Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour une maladie de Parkinson et un diabète. Son médecin traitant est le Dr Paul Giraud.
+```
+
+## D'autres exemples, selon le métier de la personne (P2-1801)
+
+À coller à la place du courrier, avec la demande « Fais une synthèse claire de ce texte. » : cinq textes inventés,
+rejoués par les routes de la page. Les étiquettes remplacent des noms et des établissements, pas le reste.
+
+**Ne pas coller de transmissions en style télégraphique** (« Durand sonne », « Durand : dort ») : elles ne sont pas
+protégées de façon fiable aujourd’hui (P2-1781 : sans liste des personnes du service, 75 mots de noms sur 114 restaient
+lisibles).
+
+### Feuille de présence (ressources humaines)
+
+- **Compte attendu** : « 11 protégés » : les onze personnes, colonnes « Nom » et « Prénom » comprises.
+- **Reste lisible, à dire** : l'intitulé de la formation et sa date.
+
+```
+Feuille de présence – Formation gestes et postures – 9 janvier
+Nom	Prénom	Signature
+AZOULAI	Myriam	
+BRETONNEAU	Loïc	
+DIALLO	Fatoumata	
+SZYMCZAK	Piotr	
+VAN DER HEYDE	Joris	
+Formatrice : Clémence Aubertot
+```
+
+### Courriel d’arrivée (social)
+
+- **Compte attendu** : « 7 protégés » : « M. Anselme Crouzillat » puis « M. Crouzillat » sont la même personne (« Personne 1 » et « Personne 1.2 ») ; le foyer est un « Établissement ».
+- **Reste lisible, à dire** : « allergie aux fruits à coque » (une donnée de santé), « Son frère », « Coordinatrice ».
+
+```
+Objet : accueil de jour – arrivée de M. Anselme Crouzillat
+Bonjour à tous,
+Nous accueillons lundi M. Crouzillat, orienté par le foyer de vie des Aulnes.
+Référente : Maëlys Jourdren. Remplaçant : Fabio Santangelo.
+Attention allergie aux fruits à coque, voir protocole.
+Son frère Lucien reste la personne à prévenir.
+Cordialement
+P. Vasseur-Holm
+Coordinatrice
+```
+
+### Tableau de contentieux (juridique)
+
+- **Compte attendu** : « 6 protégés » : les parties, les avocats et le référent.
+- **Reste lisible, à dire** : les dates d'audience, les montants, « sans avocat », « prud'homaux ».
+
+```
+Service juridique – suivi des contentieux prud'homaux
+Demandeur	Conseil adverse	Audience	Provision
+Sabrina Koskas	Me Delorme-Faucher	12/03	8 000
+T. Wieczorek	Me Abitbol	04/04	15 500
+Jean-Baptiste d'Orval	sans avocat	22/05	3 200
+Référent interne : Amandine Sechet.
+```
+
+### Visite de tutelle (juridique)
+
+- **Compte attendu** : « 6 protégés » : le majeur protégé (repris par son prénom), sa résidence, l'infirmière, la nièce, le mandataire.
+- **Reste lisible, à dire** : « Tutelle », la date de visite, « infirmière », « nièce », la somme de 600 euros.
+
+```
+Tutelle – compte rendu de visite
+Majeur protégé : M. Gaspard Lemoigne, résidence Les Tilleuls Blancs.
+Visite du 3 septembre en présence de l'infirmière, Mme Rakotomalala.
+Gaspard va bien, demande un nouveau poste de radio et des chaussons.
+Sa nièce Aline passe un dimanche sur deux.
+À faire : requête au juge pour le déblocage de 600 euros.
+Mandataire : H. Vanterpool
+```
+
+### Matinée d’un relais petite enfance
+
+- **Compte attendu** : « 6 protégés » : les cinq personnes, et « Yamina » reconnue quand son prénom revient seul.
+- **Reste lisible, à dire** : le métier (« Assistantes maternelles »), le jour et l'activité.
+
+```
+Relais petite enfance – matinée d'éveil du jeudi
+Assistantes maternelles inscrites : Corinne Passelègue, Yamina Belkacem, Mme Trouvé, Rosa Pinheiro
+Animatrice : Élodie Charvaz
+Thème : transvasement et semoule.
+Prévoir des bâches, Yamina apporte les bacs.
 ```
 
 ## Le déroulé (10 minutes)
