@@ -991,7 +991,7 @@ abstract final class Ecluse {
   ]) async {
     // P2-1011 : la lecture d'un tableau sans recoller ses lignes est additive
     // sur le RÉSULTAT FINAL, comme l'adresse coupée ci-dessous.
-    final temoin = _TemoinTableau(text);
+    final temoin = _TemoinTableau();
     Future<List<DetectedEntity>> lecture(_BudgetDictes? b) =>
         _detecterAvecAdresses(text, etat, detectors, supplementaires,
             formesVerbales, dateDeReference, b);
@@ -1014,12 +1014,7 @@ abstract final class Ecluse {
       }
     }
     var resultat = avant;
-    if (temoin.appliquee &&
-        (avant == null ||
-            temoin.toutRelire ||
-            detectors != null ||
-            !await _relectureInutile(text, temoin.coupures, avant, etat,
-                supplementaires, formesVerbales, dateDeReference))) {
+    if (temoin.appliquee) {
       final tete = await runZoned(() => lecture(null),
           zoneValues: {_cleLignesSeparees: true});
       resultat = avant == null
@@ -1037,85 +1032,6 @@ abstract final class Ecluse {
       return resultat!;
     }
   }
-
-  /// P2-1416 : vrai si relire tout [text] sans recoller ses lignes
-  /// n'ajouterait rien à [avant]. Les deux vues ne diffèrent qu'aux
-  /// [coupures] : seules leurs lignes et leurs voisines sont relues. Au moindre
-  /// doute (séparateur de tableau, fenêtre refusée, caractère de plus, valeur
-  /// lue restée en clair ailleurs), la réponse est fausse et le texte entier
-  /// est relu comme avant.
-  static Future<bool> _relectureInutile(
-    String text,
-    Set<int> coupures,
-    List<DetectedEntity> avant,
-    _Etat etat,
-    List<Detector> supplementaires,
-    Set<String> formesVerbales,
-    ReferenceDate? dateDeReference,
-  ) async {
-    if (coupures.isEmpty) return false;
-    // Deux lignes avant la coupure, deux après.
-    final fenetres = <(int, int)>[];
-    var total = 0;
-    for (final p in coupures.toList()..sort()) {
-      var debut = p;
-      for (var i = 0; i < 3 && debut > 0; i++) {
-        debut = debut < 2 ? 0 : text.lastIndexOf('\n', debut - 2) + 1;
-      }
-      var fin = p;
-      for (var i = 0; i < 2 && fin < text.length; i++) {
-        final saut = text.indexOf('\n', fin);
-        fin = saut == -1 ? text.length : saut + 1;
-      }
-      if (fenetres.isNotEmpty && debut <= fenetres.last.$2) {
-        final (d, f) = fenetres.removeLast();
-        total -= f - d;
-        debut = d;
-        if (f > fin) fin = f;
-      }
-      fenetres.add((debut, fin));
-      total += fin - debut;
-    }
-    // Au-delà du quart du texte, les fenêtres coûtent ce qu'elles épargnent.
-    if (total * 4 > text.length) return false;
-
-    bool couvert(int debut, int fin) {
-      for (var k = debut; k < fin; k++) {
-        if (!_aUneLettreOuUnChiffre.hasMatch(text[k])) continue;
-        if (!avant.any((e) => e.start <= k && k < e.end)) return false;
-      }
-      return true;
-    }
-
-    final vus = <String>{};
-    for (final (debut, fin) in fenetres) {
-      final morceau = text.substring(debut, fin);
-      if (_separateurDeColonnes.hasMatch(morceau)) return false;
-      final List<DetectedEntity> lus;
-      try {
-        lus = await runZoned(
-            () => _detecterAvecAdresses(morceau, etat, null, supplementaires,
-                formesVerbales, dateDeReference, null),
-            zoneValues: {_cleLignesSeparees: true});
-      } on TableauAmbiguException {
-        return false;
-      }
-      for (final e in lus) {
-        if (!couvert(debut + e.start, debut + e.end)) return false;
-        // Lu à cet endroit, un nom est aussi repris ailleurs.
-        final valeur = morceau.substring(e.start, e.end);
-        if (!vus.add(valeur)) continue;
-        for (var i = text.indexOf(valeur);
-            i != -1;
-            i = text.indexOf(valeur, i + valeur.length)) {
-          if (!couvert(i, i + valeur.length)) return false;
-        }
-      }
-    }
-    return true;
-  }
-
-  static final RegExp _separateurDeColonnes = RegExp('[;\t|\u001E\u001F]');
 
   static Future<List<DetectedEntity>> _detecterAvecAdresses(
     String text,

@@ -290,19 +290,7 @@ List<RegExpMatch> _coupuresDetectees(String vue) {
         !_entreLignesDeTableau(vue, m)) {
       autres.add(m);
     } else if (temoin is _TemoinTableau) {
-      final tableau = _entreLignesDeTableau(vue, m);
-      final fin = m.end;
-      signale<_TemoinTableau>(_cleTemoinTableau, (t) {
-        t.appliquee = true;
-        // P2-1416 : la vue ne remplace des caractères qu'un pour un ; une
-        // autre longueur est une autre lecture, où la position ne se situe pas.
-        // Alors, ou dans un tableau, tout le texte est relu.
-        if (tableau || vue.length != t.texte.length) {
-          t.toutRelire = true;
-        } else {
-          t.coupures.add(fin);
-        }
-      });
+      signale<_TemoinTableau>(_cleTemoinTableau, (t) => t.appliquee = true);
     }
   }
   return separees ? autres : coupures;
@@ -351,14 +339,7 @@ final Object _clePiedsSepares = Object();
 /// Témoin : mis à vrai quand une coupure recollée est entre deux lignes d'un
 /// possible tableau.
 class _TemoinTableau {
-  _TemoinTableau(this.texte);
-
-  final String texte;
   bool appliquee = false;
-
-  /// P2-1416 : positions dans [texte] des lignes à relire sans recollement.
-  final Set<int> coupures = {};
-  bool toutRelire = false;
 
   /// Vrai quand une ligne courte sous un tableau a été recollée (P2-1641).
   bool pied = false;

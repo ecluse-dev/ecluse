@@ -1,9 +1,10 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
-/// P2-1416 : la lecture sans recollement des lignes (P2-1223) n'est faite sur
-/// tout le texte que si les lignes voisines des coupures y gagnent quelque
-/// chose. Données synthétiques.
+/// P2-1416 : restreindre aux coupures la lecture sans recollement (P2-1223)
+/// laissait partir des noms, repérés par les sondes de #2018 et #2460. La
+/// restriction est abandonnée ; ces cas gardent toute nouvelle tentative.
+/// Données synthétiques.
 void main() {
   Future<String> masque(String texte) async {
     final r = await Ecluse.redact(texte);
@@ -65,5 +66,35 @@ void main() {
     }
     expect(total, greaterThanOrEqualTo(10));
     expect(clairs, 0);
+  });
+
+  test('sonde de #2460 : patronyme appris loin d\'une coupure', () async {
+    final p = List.filled(12, 'Nuit calme, rien à signaler.').join('\n');
+    const cas = [
+      ('M. boucher dort.', 'EHPAD Saint-Roch.', '212 : J. boucher', 'boucher'),
+      ('Dr petit est passé.', 'EHPAD Saint-Roch.', '212 : J. petit', 'petit'),
+      ('M. roux dort.', 'EHPAD Saint-Roch.', '212 : J. roux', 'roux'),
+      ('M. lebon dort.', 'EHPAD Saint-Roch.', '212 : J. lebon', 'lebon'),
+      (
+        'Dr marchand est passé.',
+        'EHPAD Saint-Roch.',
+        '212 : J. marchand',
+        'marchand'
+      ),
+      (
+        'M. boucher dort.',
+        'Tél : 06 11 22 33 44.',
+        '3. J. boucher, Jean',
+        'boucher'
+      ),
+      ('Fille de Mme Odile roux.', 'Vu à 9.', '212 : J. roux Odile', 'roux'),
+    ];
+    for (final (mention, avant, ligne, nom) in cas) {
+      final sortie = await masque('$mention\n$p\n$avant\n$ligne\n$p');
+      // « roux » de la mention « Mme Odile roux. » reste en clair sur `main`
+      // aussi : seule la ligne sondée est jugée.
+      final lue = sortie.split('\n')[14];
+      expect(lue, isNot(contains(nom)), reason: ligne);
+    }
   });
 }
