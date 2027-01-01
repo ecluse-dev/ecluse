@@ -3577,6 +3577,11 @@ tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Resten
 libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
 sinistre matériel) écrit ainsi est masqué.
 
+**En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
+naissance" ») est lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au plus.
+**Restent non lus** : un tel en-tête sous une ligne qui porte déjà le séparateur, sur plus de quatre lignes, ou sans
+guillemets. Une case de **données** sur deux lignes reste refusée avec son motif.
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de

@@ -2213,7 +2213,46 @@ List<CelluleNom> _lignes(String text) {
     lignes.add((start: debut, end: e));
     debut = fin + 1;
   }
-  return lignes;
+  return text.contains('"') ? _enTetesRecolles(text, lignes) : lignes;
+}
+
+const _separateursDEntete = [';', '\t', '|', ','];
+
+/// P2-1751 : un en-tête entre guillemets qui passe à la ligne (« "Date de⏎
+/// naissance" ») ne fait qu'une ligne : coupé, ses colonnes étaient perdues et
+/// les dates restaient en clair. Seule la tête d'un bloc est recollée (début du
+/// texte, ou sous une ligne sans le séparateur), sur quatre lignes et 400
+/// caractères au plus : une case de données sur deux lignes reste refusée.
+List<CelluleNom> _enTetesRecolles(String text, List<CelluleNom> lignes) {
+  bool ouverte(int debut, int fin, String sep) =>
+      _cellules(text, debut, fin, sep, seulsLitteraux: true) == null;
+  final sortie = <CelluleNom>[];
+  var i = 0;
+  while (i < lignes.length) {
+    var ligne = lignes[i];
+    var suivante = i + 1;
+    for (var j = i + 1; j < lignes.length && j < i + 4; j++) {
+      final fin = lignes[j].end;
+      if (fin - ligne.start > 400) break;
+      final entier = text.substring(ligne.start, fin);
+      final sep = _separateursDEntete.where(entier.contains).firstOrNull;
+      if (sep == null) continue;
+      if (!ouverte(ligne.start, lignes[i].end, sep) ||
+          (i > 0 &&
+              text
+                  .substring(lignes[i - 1].start, lignes[i - 1].end)
+                  .contains(sep))) {
+        break;
+      }
+      if (ouverte(ligne.start, fin, sep)) continue;
+      ligne = (start: ligne.start, end: fin);
+      suivante = j + 1;
+      break;
+    }
+    sortie.add(ligne);
+    i = suivante;
+  }
+  return sortie;
 }
 
 List<CelluleNom> _cellulesDeColonnes(
