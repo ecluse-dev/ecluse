@@ -1786,12 +1786,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-1719 | code | Page de la démo : graphisme clair, cartes empilées, police Outfit servie par le serveur | P2-1718 | fusionnée |
 | P2-1720 | code | Tableau : « Occupant » et « Qui » comme en-têtes de personne (mesure P2-1703) | - | fusionnée |
 | P2-1721 | code | Civilité en minuscules ou « DR » devant un mot à capitale : « mme Zelgof », « dr Zelgof » (mesure P2-1714) | - | fusionnée |
-| P2-1722 | code | Au champ « Rôle : J. Mot NOM », masquer aussi le patronyme en capitales (mesure P2-1705) | - | à faire |
-| P2-1723 | code | Démo, serveur : deux ajouts séparés par un blanc laissent partir un nom de la consigne (fuite, mesure P2-1688) | - | PR ouverte |
-| P2-1724 | code | Démo, page : reprises après le style Aurore | - | PR ouverte |
+| P2-1722 | code | Au champ « Rôle : J. Mot NOM », masquer aussi le patronyme en capitales (mesure P2-1705) | - | abandonnée (décision 401) |
+| P2-1723 | code | Démo, serveur : deux ajouts séparés par un blanc laissent partir un nom de la consigne (fuite, mesure P2-1688) | - | fusionnée |
+| P2-1724 | code | Démo, page : reprises après le style Aurore | - | fusionnée |
 | P2-1725 | code | « Bonjour Zelgof, » en tête de texte (mesure P2-1716) | - | fusionnée |
 | P2-1726 | code | « Zelgof née Tulvec », « ép. », « veuve » : masquer le mot qui précède (mesure P2-1715) | - | à faire |
-| P2-1727 | code | Mot à capitale suivi d’un âge ou d’une chambre : « Zelgof, 82 ans », « Zelgof (ch. 12) » (mesure P2-1717) | - | à faire |
+| P2-1727 | code | Mot à capitale suivi d’un âge ou d’une chambre : « Zelgof, 82 ans », « Zelgof (ch. 12) » (mesure P2-1717) | - | abandonnée (décision 401) |
 | P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | à faire |
 | P2-1729 | mesure | Longs textes : quelles fonctions prennent le temps (profil) | - | à faire |
 | P2-1730 | mesure | RPPS et ADELI : variantes d’écriture | - | à faire |
@@ -1806,10 +1806,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-1739 | mesure | Word : listes et tableaux à trous (ligne vide, case « NC », tableau dans un tableau, cellule fusionnée) | - | fusionnée |
 | P2-1740 | mesure | CSV : guillemets, retour à la ligne dans une case, BOM, Windows-1252, séparateur annoncé (« sep=; ») | - | fusionnée |
 | P2-1741 | mesure | Page de la démo : gestes simultanés, rien ne part sans ce qui est montré | - | à faire |
-| P2-1742 | mesure | Dates de naissance : écritures non lues | - | PR ouverte |
-| P2-1743 | mesure | Identifiants de dossier : IPP, IEP, numéro de séjour, d’allocataire, de contrat, de salarié | - | PR ouverte |
-| P2-1744 | mesure | Adresses : formes non lues | - | PR ouverte |
-| P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | PR ouverte |
+| P2-1742 | mesure | Dates de naissance : écritures non lues | - | fusionnée |
+| P2-1743 | mesure | Identifiants de dossier : IPP, IEP, numéro de séjour, d’allocataire, de contrat, de salarié | - | fusionnée |
+| P2-1744 | mesure | Adresses : formes non lues | - | fusionnée |
+| P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | fusionnée |
 | P2-1746 | code | Derrière « pr » (« pour »), le mot masqué n’est plus repris dans tout le texte | - | à faire |
 | P2-1747 | mesure | Nom présenté seulement dans une case « Occupant », après « Bonjour » ou « mme » : le reprendre ailleurs | - | à faire |
 | P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | à faire |
@@ -1818,6 +1818,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1751 | code | FUITE : CSV, en-tête entre guillemets sur deux lignes (mesure P2-1740) | - | à faire |
 | P2-1752 | code | Adresse et établissement : s’arrêter devant une civilité (mesure P2-1736) | - | à faire |
 | P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | à faire |
+| P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | à faire |
+| P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | à faire |
+| P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | à faire |
+| P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
+| P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10203,3 +10208,23 @@ Agent A. Tâche 2 de `agent/specs/P2-1736.md`. « vu au 12 rue des Lilas Mme Tal
 ### P2-1753 (décision 400)
 
 Agent E. Tâche 3 de `agent/specs/P2-1739.md`. **Fini quand** : 0 jeton `TELEPHONE` sur les témoins ; aucun numéro écrit avec des barres ni aucun numéro du corpus ne repart en clair. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1754 (décision 401)
+
+Agent E. Tâche 1 de `agent/specs/P2-1743.md` : 172 à 200 sur 200 en clair, et c’est la forme d’un export de logiciel de soin. **Fini quand** : 0 sur 200 en « ; » et en tabulation. Témoins du script pas plus masqués ; témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1755 (décision 401)
+
+Agent E. Tâche 2 de `agent/specs/P2-1743.md`. **Fini quand** : aucun masque partiel (« Matricule : [IDENTIFIANT_1] 241 535 ») et 0 sur 25 sur « groupé ». Témoins du script pas plus masqués ; témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1756 (décision 401)
+
+Agent F. Tâches 1 et 2 de `agent/specs/P2-1742.md`, deux commits. **Fini quand** : 0 sur 100 sur « né le », « Date de naissance : », « DDN » et « colonne » ; « chapitre 12.III.2 » lisible. Témoins du script pas plus masqués ; témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1757 (décision 401)
+
+Agent A. Tâches 1 et 2 de `agent/specs/P2-1744.md`, sans la forme « chez X ». **Fini quand** : 0 sur 100 sur « Adresse : » et « colonne » pour ces formes ; « Bâtiment C : chauffage en panne » et « Le lieu-dit figure sur la carte » lisibles. Témoins du script pas plus masqués ; témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1758 (décision 401)
+
+Agent E. Tâche 1 de `agent/specs/P2-1745.md`. **Fini quand** : 0 sur 100 dans les trois contextes ; « Voir p. 3 . jean@example.fr » ne masque pas « Voir p. ». Témoins du script pas plus masqués ; témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.

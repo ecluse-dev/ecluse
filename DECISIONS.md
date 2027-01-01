@@ -3915,3 +3915,8 @@ restent révisables par le mainteneur.
     5. **Mesures** : P2-1677 (page de la démo, 16 défauts corrigés sur 18), P2-1713 (« RTT » au-dessus d’un code pris pour un mot coupé). La tâche de code proposée en P2-1713 est refusée : elle laisserait lisible la lettre d’un matricule. P2-1657 reportée : Firefox et WebKit absents des sessions.
     6. **Septième corpus à l’aveugle** (P2-1735, soixante documents, autres domaines) : 27 mots de noms en clair sur 303 (8,9 %), 40 mots ordinaires masqués à tort sur 2 161 (1,9 %), mesurés avant cette décision. Un bémol de l’agent : les auteurs des documents avaient la description du Projet sous les yeux.
     7. **Quatre fuites mesurées sur `main`**, fiches en tête de file : « Vu Lucie Talnedon. Talnedon a mal dormi. » (P2-1748) ; CSV à ligne vide (P2-1749) ; tableau dans un tableau (P2-1750) ; en-tête de CSV sur deux lignes (P2-1751). Autres mesures : P2-1737 (minuscules), P2-1738 (listes), P2-1739 (Word), P2-1740 (CSV).
+
+401. **1er janvier, 4 h 20 (décision du pilote, révisable par le mainteneur).** Deux corrections de la démo, quatre mesures. Sans code de bibliothèque.
+    1. **P2-1723** (#2396), fuite du serveur de démo par requête directe : corrigée. **P2-1724** (#2399) : reprises de la page. Sondes « rien de bloquant » sur la version exacte des deux.
+    2. **Mesures de l’agent E**, prises sur ses branches, le plafond l’ayant empêché d’ouvrir ses PR : dates de naissance (P2-1742), identifiants de dossier (P2-1743), adresses (P2-1744), téléphones et courriels (P2-1745). Cinq fiches, P2-1754 à P2-1758 ; les colonnes « IPP » et « IEP » d’abord.
+    3. **Abandonnées**, trop de mots ordinaires masqués : P2-1727 (#2397, jusqu’à 71 % d’une famille de témoins) et P2-1722 (#2390, 72 % des communes).
