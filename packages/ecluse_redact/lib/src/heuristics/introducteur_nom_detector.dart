@@ -2,6 +2,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'metier_patronyme_detector.dart';
+import 'mot_courant.dart';
 import 'communes_par_departement.dart';
 import 'libelle_champ_detector.dart';
 import 'mots_neutres.dart';
@@ -893,9 +894,64 @@ final class IntroducteurNomDetector implements EntityDetector {
 
   static bool _capitale(String mot) => mot[0] != mot[0].toLowerCase();
 
+  /// P2-1732 : « De : Zelgof », « À : Zelgof », « Cc : Zelgof » d'un courriel
+  /// collé laissaient le nom en clair (199 sur 200 patronymes inventés,
+  /// `agent/specs/P2-1716.md`). Le nom est seul sur sa ligne (une fonction
+  /// entre parenthèses admise) et une ligne « Objet : » ou « Date : » suit
+  /// dans le même en-tête, sans ligne vide, à cinq lignes au plus.
+  static final RegExp _enTeteCourriel = RegExp(
+    '^$_h*(?:De|À|A|Cc|CC|Cci)$_h*:$_h*'
+    "((?:\\p{Lu}['’])?\\p{Lu}\\p{Ll}+(?:-\\p{Lu}\\p{Ll}+)*)"
+    '(?=$_h*(?:\\([^()\\r\\n]{1,60}\\)$_h*)?\\r?\\n'
+    '(?:[^\\r\\n]*\\S[^\\r\\n]*\\r?\\n){0,4}?$_h*(?:Objet|Date)$_h*:)',
+    multiLine: true,
+    unicode: true,
+  );
+
+  /// Services, fonctions et destinataires collectifs d'un en-tête, en
+  /// minuscules sans accent. Liste écrite avant la règle.
+  static final Set<String> _enTeteSansNom = ('accueil direction secretariat '
+          'equipe comptabilite infirmerie cuisine lingerie animation pharmacie '
+          'standard administration coordination maintenance qualite formation '
+          'astreinte planning internat entretien directeur directrice cadre '
+          'infirmiere medecin psychologue psychiatre ergotherapeute kine '
+          'animatrice educateur gouvernante econome gestionnaire tresorier '
+          'president vaguemestre dieteticienne orthophoniste assistante tous '
+          'toutes collegues familles residents personnel soignants benevoles '
+          'stagiaires veilleurs moi destinataire expediteur anonyme vous liste '
+          'diffusion voir urgent copie objet date nom prenom service motif '
+          'intendance blanchisserie logistique mediation aumonier jardinier '
+          'cuisinier adjoint inspecteur gouvernance veilleur gouvernant '
+          'neant aucun idem confidentiel mairie tribunal prefecture creche '
+          'ecole college clinique hopital foyer residence ehpad samu urgences '
+          'lundi mardi mercredi jeudi vendredi samedi dimanche janvier fevrier '
+          'mars avril mai juin juillet aout septembre octobre novembre decembre')
+      .split(' ')
+      .toSet();
+
+  static Iterable<DetectedEntity> _enTete(String text) sync* {
+    for (final m in _enTeteCourriel.allMatches(text)) {
+      final mot = m.group(1)!;
+      final cle = _sansAccent(mot.toLowerCase());
+      // « À : Besançon » reste lisible ; « Roux » et « Blanc » sont masqués.
+      if (cle != 'roux' &&
+          cle != 'blanc' &&
+          (_ecarte(mot) ||
+              _enTeteSansNom.contains(cle) ||
+              estMotCourant(cle) ||
+              nomsCommunsSujet.contains(mot.toLowerCase()) ||
+              _communes.contains(cle.toUpperCase().replaceAll('-', ' ')))) {
+        continue;
+      }
+      // Confiance 0,6 : un mot pris à tort n'est pas appris par le dossier.
+      yield _entite(text, m.end - mot.length, m.end);
+    }
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final sortie = <DetectedEntity>[
+      ..._enTete(text),
       ..._derriereChambre(text),
       ..._derriereCle(text),
       ..._derrierePaire(text),

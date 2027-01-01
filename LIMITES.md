@@ -2940,6 +2940,11 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **« De : Zelgof » d'un courriel collé (P2-1732).** « De : », « À : », « Cc : », « Cci : » suivis d'un seul mot à
+  capitale sur la ligne, une ligne « Objet : » ou « Date : » dans les cinq suivantes sans ligne vide : le mot est masqué.
+  **Restent en clair** : une liste de destinataires (« À : Zelgof ; Tulvec ») ; un nom en capitales ; un en-tête sans
+  « Objet : » ni « Date : » ; un patronyme homonyme d'un mot courant ou d'une commune (sauf « Roux » et « Blanc ») ;
+  « From: ». **Masqué à tort** : un service ou une fonction absent des listes. Le dossier n'apprend pas ce nom.
 - **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
   minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
   quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :
