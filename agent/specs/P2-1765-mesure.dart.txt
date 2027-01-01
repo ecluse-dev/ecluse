@@ -1,0 +1,40 @@
+// Mesure P2-1765 : état de `main` sur les trois corpus neufs des tâches
+// proposées. Chemin : `Ecluse.redact(texte)`, ce que reçoit le LLM, sans
+// dossier. Le nom à masquer est entre doubles accolades.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1765-mesure.dart.txt /tmp/p2-1765.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1765.dart \
+//     agent/specs/P2-1765-corpus-indices.jsonl.txt
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main(List<String> args) async {
+  final clair = <String, int>{}, total = <String, int>{};
+  var temoins = 0, touches = 0;
+  for (final l in File(args.first).readAsLinesSync()) {
+    final d = jsonDecode(l) as Map<String, dynamic>;
+    final brut = d['texte'] as String;
+    final noms = <String>[
+      for (final m in RegExp(r'\{\{(.*?)\}\}').allMatches(brut)) m[1]!,
+    ];
+    final texte = brut.replaceAll('{{', '').replaceAll('}}', '');
+    final r = await Ecluse.redact(texte);
+    if (d['forme'] == 'temoin') {
+      temoins++;
+      if (r.entities.any((e) => e.type.name == 'nom')) touches++;
+      continue;
+    }
+    final f = d['forme'] as String;
+    for (final n in noms) {
+      total[f] = (total[f] ?? 0) + 1;
+      if (r.maskedText.contains(n)) clair[f] = (clair[f] ?? 0) + 1;
+    }
+  }
+  for (final f in total.keys) {
+    print('$f : ${clair[f] ?? 0} noms en clair sur ${total[f]}');
+  }
+  print('témoins avec une entité « nom » : $touches sur $temoins');
+}
