@@ -128,6 +128,13 @@ console.log(JSON.stringify(sorties));
     expect(trois, {...deux, 'Quorvaux': 'Personne 4'});
   });
 
+  test('deux écritures d\'un même nom gardent leurs numéros', () async {
+    const texte = '$cle M. Anselme Crouzillat vient. M. Crouzillat part.';
+    final [avant, apres] = await joue(texte, ['Tassvaux']);
+    expect(avant.values.toSet(), {'Personne 1', 'Personne 1.2'});
+    expect(apres, {...avant, 'Tassvaux': 'Personne 2'});
+  });
+
   test('une nouvelle vérification repart de 1', () {
     expect(fonction('ouvrirApercu'), contains('numerosMontres = null;'));
   });
