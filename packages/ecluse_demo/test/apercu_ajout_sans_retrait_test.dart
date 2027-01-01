@@ -136,6 +136,42 @@ void main() {
     expect(espion.consigne, isNot(contains('demain')));
   });
 
+  // P2-1723 (mesure P2-1688) : deux ajouts qui ne partagent qu'un blanc de
+  // bordure passaient pour chevauchants ici, mais pas pour le composant, qui
+  // retire ces blancs : le premier remplaçait alors le nom détecté.
+  for (final type in [
+    'adresse',
+    'telephone',
+    'email',
+    'dateNaissance',
+    'etablissement',
+    'maladieRare',
+  ]) {
+    for (final inverse in [false, true]) {
+      test(
+          'deux ajouts « $type » qui ne partagent qu\'un blanc, '
+          '${inverse ? 'ordre inversé' : 'dans l\'ordre'} : le nom reste masqué',
+          () async {
+        const texte = 'Compte rendu : M. Tassvaux absent ce matin. '
+            'Tassvaux dort encore.';
+        const consigne = 'Que fait Tassvaux ?';
+        final a = await apercu(texte, consigne);
+        final deux = [
+          ajout(texte, 'M. Tassvaux absent ', type),
+          ajout(texte, ' ce', type),
+        ];
+        final r = await envoie(a, texte, consigne,
+            ajouts: inverse ? deux.reversed.toList() : deux);
+        expect(r['error'], isNull);
+        expect(espion.texte, isNot(contains('Tassvaux')));
+        expect(espion.consigne, isNot(contains('Tassvaux')));
+        // Le reste des deux passages désignés est masqué aussi.
+        expect(espion.texte, isNot(contains('absent')));
+        expect(espion.texte, isNot(contains(' ce ')));
+      });
+    }
+  }
+
   test('deux ajouts qui se chevauchent restent refusés', () async {
     final a = await apercu(_texte, _consigne);
     final r = await envoie(a, _texte, _consigne, ajouts: [
