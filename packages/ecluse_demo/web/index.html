@@ -1289,8 +1289,11 @@
   const FORME_JETON = '\\[([A-Z_]+)_(\\d+(?:\\.\\d+)?)\\]';
 
   // Les numéros des jetons partent d'un nombre tiré au hasard : à l'écran, ils
-  // sont recomptés à partir de 1, par sorte, dans l'ordre du texte.
+  // sont recomptés à partir de 1, par sorte, dans l'ordre du texte. Après un
+  // mot ajouté, les numéros déjà montrés restent (P2-1821, `numerosMontres`).
   function numerotation(masque) {
+    const gardes = typeof numerosMontres !== 'undefined' && numerosMontres &&
+      numerosMontres.masque === masque ? numerosMontres.rangs : null;
     const rangs = new Map();
     for (const [, prefixe, numero] of jetonsDuTexte(masque)) {
       if (!rangs.has(prefixe)) rangs.set(prefixe, new Map());
@@ -1302,9 +1305,69 @@
       const mot = ETIQUETTES_EN_MOTS[prefixe] || 'Masqué';
       if (!numero) return mot;
       const [base, variante] = numero.split('.');
+      const rang = (gardes && gardes.get(prefixe + '_' + numero)) ||
+        rangs.get(prefixe).get(base) + (variante ? '.' + variante : '');
       // Espace insécable : le numéro ne passe pas seul à la ligne.
-      return mot + '\u00A0' + rangs.get(prefixe).get(base) + (variante ? '.' + variante : '');
+      return mot + '\u00A0' + rang;
     };
+  }
+
+  // Numéros de la vérification en cours : { masque, rangs }. Des jetons et des
+  // numéros seulement, aucune valeur.
+  let numerosMontres = null;
+
+  // Un mot ajouté refait le masquage, avec d'autres jetons : une valeur déjà
+  // montrée, reconnue à sa place dans le texte, garde son numéro ; une nouvelle
+  // prend un numéro jamais montré.
+  function gardeLesNumeros(avant, apres) {
+    const poses = (etat) => {
+      const jetons = jetonsDuTexte(etat.masque).filter((m) => m[1] !== 'LITTERAL');
+      const triees = [...etat.retenues].sort((a, b) => a.start - b.start);
+      // Places introuvables : la page recompte, comme sans ajout.
+      return jetons.length === triees.length ? jetons.map((m, i) => (
+        { sorte: m[1], numero: m[2], place: m[1] + ':' + triees[i].start })) : [];
+    };
+    const montre = numerotation(avant.masque);
+    const anciens = new Map(), dernier = new Map(), variantes = new Map();
+    for (const p of poses(avant)) {
+      const rang = montre(p.sorte, p.numero).split('\u00A0')[1];
+      anciens.set(p.place, rang);
+      const [base, variante] = rang.split('.').map(Number);
+      dernier.set(p.sorte, Math.max(base, dernier.get(p.sorte) || 0));
+      const cle = p.sorte + '_' + base;
+      variantes.set(cle, Math.max(variante || 1, variantes.get(cle) || 1));
+    }
+    const rangs = new Map(), bases = new Map(), pris = new Set();
+    const nouveaux = poses(apres);
+    for (const p of nouveaux) {
+      const jeton = p.sorte + '_' + p.numero;
+      const rang = anciens.get(p.place);
+      if (!rang || rangs.has(jeton) || pris.has(p.sorte + '_' + rang)) continue;
+      rangs.set(jeton, rang);
+      pris.add(p.sorte + '_' + rang);
+      bases.set(p.sorte + '_' + p.numero.split('.')[0], rang.split('.')[0]);
+    }
+    for (const p of nouveaux) {
+      const jeton = p.sorte + '_' + p.numero;
+      if (rangs.has(jeton)) continue;
+      const deLaBase = p.sorte + '_' + p.numero.split('.')[0];
+      let base = bases.get(deLaBase), rang;
+      if (base === undefined) {
+        base = String((dernier.get(p.sorte) || 0) + 1);
+        dernier.set(p.sorte, Number(base));
+        bases.set(deLaBase, base);
+        rang = base;
+        variantes.set(p.sorte + '_' + base, 1);
+      } else {
+        // Autre écriture d'une personne déjà numérotée.
+        const suivante = (variantes.get(p.sorte + '_' + base) || 1) + 1;
+        variantes.set(p.sorte + '_' + base, suivante);
+        rang = pris.has(p.sorte + '_' + base) ? base + '.' + suivante : base;
+      }
+      rangs.set(jeton, rang);
+      pris.add(p.sorte + '_' + rang);
+    }
+    numerosMontres = { masque: apres.masque, rangs };
   }
 
   // Les jetons posés par le moteur, dans l'ordre du texte. Un crochet d'une
@@ -2490,6 +2553,7 @@
       return;
     }
     fermerApercu();
+    numerosMontres = null;
     const vue = revision;
     setBusy(true);
     setStatus('Analyse en cours…');
@@ -2637,6 +2701,8 @@
         return false;
       }
       vise.id = data.apercuId;
+      gardeLesNumeros({ masque: vise.masque, retenues: vise.retenues },
+        { masque: data.maskedText, retenues: data.entities });
       vise.masque = data.maskedText;
       vise.retenues = data.entities;
       renderApercu();

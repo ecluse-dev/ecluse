@@ -1885,7 +1885,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
 | P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | fusionnée |
 | P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | à faire |
-| P2-1821 | code | Page de la démo : le numéro d’une personne ne change plus quand on masque un mot | - | à faire |
+| P2-1821 | code | Page de la démo : le numéro d’une personne ne change plus quand on masque un mot | - | PR ouverte |
 | P2-1822 | code | Page de la démo : citer la profession dans les « Indices restés visibles » | - | à faire |
 | P2-1823 | mesure | Page de la démo : chaque refus dit-il quoi faire ? | - | à faire |
 | P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | à faire |
