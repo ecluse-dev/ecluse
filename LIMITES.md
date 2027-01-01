@@ -1562,7 +1562,7 @@ Limites propres au PDF :
   cellules porte une date sous un en-tête de naissance qui ne la couvre pas :
   libellé fondu avec son voisin, ou rangée d'un autre nombre de colonnes.
   Passent encore : une rangée de deux cellules, des rangées sans tabulation,
-  une page suivante séparée par une ligne vide, un en-tête qui n'écrit que
+  une page suivante séparée par une ligne vide (hors le cas P2-1708, ci-dessous), un en-tête qui n'écrit que
   « Naissance », « DN » ou « DOB » au milieu d'une cellule soudée. Refusé à
   tort : un tableau lisible dont une rangée datée a un autre nombre de
   colonnes que l'en-tête. Mesuré sur 120 plannings PDF inventés (graines 1523
@@ -1573,8 +1573,8 @@ Limites propres au PDF :
 - **Cases de naissance vides au changement de page** (P2-1708). Quand la
   colonne reste vide sur plusieurs rangées d'affilée, sa case disparaît du
   texte extrait et la page suivante perd son en-tête. Le document est alors
-  **refusé**, sans recollage, si une rangée d'une autre largeur sépare la
-  dernière date lue de la page suivante, et que celle-ci a la même largeur (à
+  **refusé**, sans recollage, si une rangée d'une autre largeur (un pied de
+  page compris) sépare la dernière date lue de la page suivante, et que celle-ci a la même largeur (à
   cette case près), aucune colonne qui passe de chiffres à du texte et une date
   en chiffres à la place de la naissance. **Passent encore** : une suite séparée
   par une page blanche, une page qui commence par autre chose qu'une rangée
