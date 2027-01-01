@@ -398,15 +398,12 @@ final class EtablissementDetector implements EntityDetector {
   static final RegExp _suiteDEtiquette =
       RegExp(r'[ \u00A0\u202F]*(?::|\t|\d{1,4}(?!\d))');
 
-  /// Mois et qualificatifs (formes normalisées) qui suivent ces types sans
-  /// les nommer, et que le vocabulaire courant ne porte pas tous.
-  static const Set<String> _motsQuiNeNommentPasUnLieu = {
+  /// Mois et quelques qualificatifs que le vocabulaire courant ne porte pas
+  /// (il écarte les mots qui sont aussi des patronymes).
+  static const Set<String> _motsApresUnTypeSansNom = {
     'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
     'septembre', 'octobre', 'novembre', 'decembre',
-    'temoin', 'administratif', 'hospitalisation', 'ferme', 'complet',
-    'protege', 'mixte', 'intercommunal', 'admission', 'transfert', 'retour',
-    'facture', 'effectif', 'regime', 'capacite', 'visite', 'chambre', 'renove',
-    'renovee',
+    'temoin', 'ferme', 'intercommunal', 'retour',
   };
 
   /// Têtes (formes normalisées) qui situent ou décrivent le lieu sans le
@@ -457,7 +454,7 @@ final class EtablissementDetector implements EntityDetector {
       // Sans article, un mot courant ne nomme rien : « Pavillon Témoin ».
       // Avec, il peut : « Pavillon Les Coquelicots ».
       if (match.group(1) == null &&
-          (_motsQuiNeNommentPasUnLieu.contains(cle) ||
+          (_motsApresUnTypeSansNom.contains(cle) ||
               estMotNeutre(tete.toLowerCase()) ||
               vocabulaireCourant.contains(cle))) {
         continue;

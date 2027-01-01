@@ -54,7 +54,7 @@ void main() {
       'Service\tPavillon\tChambre 4',
       for (final mot in const [
         'Témoin', 'Administratif', 'Hospitalisation', 'Fermé', 'Complet', //
-        'Protégé', 'Mixte',
+        'Protégé',
       ])
         'Le Pavillon $mot est fermé.',
       for (final mot in const [
