@@ -1597,6 +1597,22 @@ abstract final class Ecluse {
         : const <String>{};
     // P2-902 : un marqueur qu'une autre source établit reste un nom.
     marqueurs.removeAll({...deTableau, ...patronymes, ...etat.fournis._noms});
+    // P2-1840 : un nom de la liste tapé avec une faute (« Zelggof », « Zeglof »)
+    // vaut, pour ce seul appel, comme le nom lui-même.
+    final variantes = detectors == null
+        ? _variantesAUneFaute(vue, etat.fournis._noms)
+        : const <String, Set<String>>{};
+    final fournis = variantes.isEmpty
+        ? etat.fournis._noms
+        : {...etat.fournis._noms, ...variantes.keys};
+    // La règle des noms « déjà masqués » (P2-1279) suit le nom déformé.
+    final dejaMasques = variantes.isEmpty
+        ? etat.nomsDejaMasques
+        : {
+            ...etat.nomsDejaMasques,
+            for (final v in variantes.entries)
+              if (v.value.every(etat.nomsDejaMasques.contains)) v.key,
+          };
     final base = detectors ??
         (patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
@@ -1607,7 +1623,7 @@ abstract final class Ecluse {
             : _sansMarqueursSeuls(
                 _detecteursAvecPatronymes(
                     {...patronymes, ...deTableau, ...marqueurs},
-                    etat.fournis._noms,
+                    fournis,
                     formesVerbales,
                     // P2-902 : un objet d'une cellule (« Gants ») n'est pas
                     // rattrapé en minuscules ; il le reste avec sa capitale.
@@ -1619,8 +1635,7 @@ abstract final class Ecluse {
                     {
                       // Un prénom qui s'écrit aussi comme un sigle clinique
                       // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
-                      for (final n in etat.fournis._noms
-                          .difference(etat.nomsDejaMasques))
+                      for (final n in fournis.difference(dejaMasques))
                         if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));
