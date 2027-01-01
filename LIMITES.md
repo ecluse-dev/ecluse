@@ -3366,6 +3366,12 @@ Depuis P2-1756, derrière un libellé de naissance ou dans une colonne de naissa
 cinquante ») : 0 date en clair sur 100 par étiquette, graines 1742 et 7, `Ecluse.redact` seul. **Restent non détectées** :
 ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou derrière « né en » ; un mois et une année
 seuls, ou une année seule.
+Depuis P2-1793, l'année en lettres est lue aussi avec « septante », « octante », « huitante », « nonante » et « soixante
+et douze », coupée par une fin de ligne, et un jour en lettres accepte un mois abrégé (« douze sept. 1950 »).
+**Masqué à tort** : « Poids de naissance : 3 V 2000 g », et un mot-nombre en minuscules qui ouvre la ligne suivante (« deux chutes »). Un mot-nombre à
+majuscule en début de ligne (« Deux chutes ») n'est pas pris pour la fin de l'année. **Restent en clair** : « mil neuf cent »,
+« dix-neuf cent cinquante », « de l'an deux mille », une année à deux chiffres dite (« douze mars cinquante ») et
+« douze-mars-1950 ».
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
 
