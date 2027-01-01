@@ -11164,6 +11164,44 @@ final class NameDetector implements EntityDetector {
         sousCivilite: confidence == 0.9);
   }
 
+  /// Mots qui ouvrent une phrase de transmission (P2-1748). Comparés tels
+  /// qu'écrits : « VU » en capitales suit la convention « NOM Prénom ».
+  static const Set<String> _tetesDeTransmission = {
+    'Vu', 'Vue', 'Revu', 'Revue', 'Reçu', 'Reçue', 'Appelé', 'Appelée', //
+    'Rdv', 'RDV', 'Patient', 'Patiente',
+  };
+
+  /// P2-1748 : « Vu Lucie Talnedon » est un seul nom, dont rien n'établissait
+  /// le patronyme. Le troisième mot est repris, sans rien démasquer : « Vu »
+  /// est aussi un patronyme. Un mot d'usage derrière le prénom (« Vu Julie
+  /// Infirmière ») n'est jamais repris.
+  static String? _apresMotDeTete(double confidence, List<String> mots) {
+    if (confidence != 0.6 || mots.length != 3) return null;
+    if (!_tetesDeTransmission.contains(mots[0])) return null;
+    final nom = mots[2];
+    if (!_looksLikeKnownFirstName(mots[1]) || _looksLikeKnownFirstName(nom)) {
+      return null;
+    }
+    final plat = _plat(nom);
+    if (_estMotEcarte(nom) ||
+        _estMotDeService(nom) ||
+        estMotCourant(plat) ||
+        nomsCommunsSujet.contains(plat) ||
+        _suitesDeTransmission.contains(plat) ||
+        communesGrandes.contains(nom.toUpperCase()) ||
+        communesGrandes.contains(plat.toUpperCase())) {
+      return null;
+    }
+    return repriseEcartee(nom) ? null : nom;
+  }
+
+  /// Ce qui suit souvent le prénom dans une transmission sans être son nom, et
+  /// qu'aucune liste ci-dessus ne connaît. Sans accent.
+  static const Set<String> _suitesDeTransmission = {
+    'present', 'presente', 'ne', 'nee', 'retour', 'midi', 'domicile', //
+    'batiment', 'cardiologie', 'pediatrie',
+  };
+
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
   /// sans ambiguïté, ou `null` (P2-14). Sert à amorcer les documents suivants
   /// d'un dossier. [value] peut commencer par une civilité de genre
@@ -11219,6 +11257,7 @@ final class NameDetector implements EntityDetector {
       final aParticule = _patronymeAParticuleCapitales(words);
       if (aParticule != null) return _cleDEtat(aParticule, value);
     }
+    if (_apresMotDeTete(confidence, words) case final nom?) return nom;
     if (confidence == 0.6 && words.length == 2) {
       final firstIsFirstName = _looksLikeKnownFirstName(words[0]);
       final secondIsFirstName = _looksLikeKnownFirstName(words[1]);
@@ -11761,6 +11800,7 @@ final class NameDetector implements EntityDetector {
     final words = value.trim().split(RegExp(r'\s+'));
     final aParticule = _patronymeAParticuleCapitales(words);
     if (aParticule != null) return aParticule;
+    if (_apresMotDeTete(confidence, words) case final nom?) return nom;
     if (words.length == 1) {
       // Un seul mot : fiable uniquement depuis la civilité (confiance
       // 0.9), où le mot qui suit « Dr »/« Mme »/etc. est conventionnellement
