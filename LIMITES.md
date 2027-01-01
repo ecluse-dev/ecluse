@@ -3631,6 +3631,12 @@ salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou ins�
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
 après la valeur.
 
+**Numéro groupé, écritures ajoutées (P2-1771).** La valeur en groupes de trois est aussi lue derrière « IPP n° », « IPP
+- », à la ligne sous l'étiquette, avec deux espaces ou des tabulations entre les groupes. Un montant rond (« 100 000 », « 150 000 000 » : des
+groupes « 000 » écrits séparés après le premier, suivis de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
+(« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
+chiffres en tête de la ligne suivante part avec le numéro.
+
 **En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
 naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
 plus. Cette lecture s'ajoute à la lecture ligne à ligne : elle ne démasque rien. Si elle refuse un tableau alors que la lecture
