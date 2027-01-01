@@ -147,7 +147,7 @@ const int maxCaracteresTexte = 500000;
 
 /// Motif de ce refus. Fixe : ni extrait, ni longueur reçue.
 const String messageTexteTropLong =
-    'Texte ou consigne de plus de 500 000 caractères : refusé en entier, '
+    'Texte ou demande de plus de 500 000 caractères : refusé en entier, '
     'rien n\'a été envoyé. Envoyez le document en plusieurs parties, coupées '
     'entre deux paragraphes.';
 
@@ -556,7 +556,7 @@ Future<Response> _handleProcess(
     return _jsonResponse({'error': 'Aucun texte à traiter.'});
   }
   if (instruction is! String || instruction.trim().isEmpty) {
-    return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
+    return _jsonResponse({'error': 'Écrivez votre demande à l\'IA.'});
   }
   final tropLong = await _refusSiTropLong(text, instruction, redactService);
   if (tropLong != null) return tropLong;
@@ -601,12 +601,12 @@ Future<Response> _handleProcess(
     if (requested == null) {
       choice = llms.defaultChoice;
       if (choice == null) {
-        return _errorResponse(400, 'Aucun LLM cible configuré sur ce serveur.');
+        return _errorResponse(400, 'Aucune IA configurée sur ce serveur.');
       }
     } else if (requested is String) {
       choice = llms.byId(requested);
       if (choice == null) {
-        return _errorResponse(400, 'LLM cible inconnu sur ce serveur.');
+        return _errorResponse(400, 'IA inconnue sur ce serveur.');
       }
     } else {
       return _errorResponse(400, 'Champ « llm » illisible.');
@@ -861,7 +861,7 @@ Future<Response> _handleApercu(
     return _jsonResponse({'error': 'Aucun texte à traiter.'});
   }
   if (instruction is! String || instruction.trim().isEmpty) {
-    return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
+    return _jsonResponse({'error': 'Écrivez votre demande à l\'IA.'});
   }
   final tropLong = await _refusSiTropLong(text, instruction, redactService);
   if (tropLong != null) return tropLong;
@@ -1339,7 +1339,7 @@ Object? _encodeRisque(RiskReport? r, {EcluseReference? expliqueAvec}) {
 /// permet pas de refaire le calcul : la page le dit, le résultat reste servi.
 String _explication(RiskReport r, EcluseReference reference) {
   try {
-    final recit = r.expliquer(reference);
+    final recit = _enMotsCourants(r.expliquer(reference));
     if (r.suggestionsPathologie.isEmpty) return recit;
     // Le récit ne traite que des indices chiffrés ; le panneau compte aussi
     // les généralisations de pathologie. Sans cette précision, « Rien à
@@ -1349,4 +1349,38 @@ String _explication(RiskReport r, EcluseReference reference) {
   } on StateError {
     return 'Explication indisponible : le calcul n\'a pas pu être refait.';
   }
+}
+
+/// P2-1762 : le récit d'`ecluse_reid` parle au DPO (« F ≈ 656019.00 », « QI »).
+/// À la page, le même calcul en mots courants : F y est dit en nombre entier de
+/// personnes. Seules les tournures fixes du récit sont réécrites.
+String _enMotsCourants(String recit) => recit
+    .replaceFirstMapped(
+        RegExp(r'Combinaison \[(.*)\] : F ≈ ([\d.]+), risque (\S+)\.'),
+        (m) => 'Indices [${m[1]}] : environ ${_personnes(m[2]!)} '
+            '${double.parse(m[2]!) < 2 ? 'partage' : 'partagent'} ces '
+            'indices, risque ${m[3]!.toLowerCase()}.')
+    .replaceAllMapped(RegExp(r'F ≥ seuil visé (\d+)'),
+        (m) => 'au moins ${m[1]} personnes, le seuil visé')
+    .replaceAllMapped(
+        RegExp(r'F : ([\d.]+) -> ([\d.]+), risque devient (\S+?)\)'),
+        (m) => 'de ${_personnes(m[1]!)} à ${_personnes(m[2]!)}, '
+            'le risque devient ${m[3]!.toLowerCase()})')
+    .replaceAll('Généralisation suggérée : ', 'Pour rester plus vague : ')
+    .replaceAll('F = ', 'nombre de personnes = ')
+    .replaceAll('QI bloquants', 'Indices qui bloquent')
+    .replaceAll(RegExp(r'\ble QI\b'), 'l\'indice')
+    .replaceAll(RegExp(r'\bQI\b'), 'indice')
+    .replaceAll('pathologie rattachée', 'maladie rattachée')
+    .replaceAll('pathologies rattachées', 'maladies rattachées');
+
+/// « 656019.00 » devient « 656 019 personnes partagent », arrondi et accordé
+/// comme la carte au-dessus (entier dès 1 000, sinon une décimale).
+String _personnes(String f) {
+  final v = double.parse(f);
+  var n = v >= 1000 ? '${v.round()}' : v.toStringAsFixed(1);
+  if (n.endsWith('.0')) n = n.substring(0, n.length - 2);
+  n = n.replaceFirst('.', ',').replaceAllMapped(
+      RegExp(r'(?<!,\d*)\B(?=(\d{3})+(?!\d))'), (_) => '\u202f');
+  return v < 2 ? '$n personne' : '$n personnes';
 }
