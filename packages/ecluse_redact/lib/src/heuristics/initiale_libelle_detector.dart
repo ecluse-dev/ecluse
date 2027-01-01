@@ -81,7 +81,8 @@ final class InitialeLibelleDetector implements EntityDetector {
   static final RegExp _capitalesDerriere = RegExp(
       r"[ \t\u00A0\u202F]+(?:(?:DE[ \t]+LA|DE|DU|DES|LE|LA|VAN|VON)[ \t]+|[DL]['’])?"
       "([A-ZÀ-ÖØ-ÞŒ]{2,}(?:[-'’][A-ZÀ-ÖØ-ÞŒ]{2,})+|[A-ZÀ-ÖØ-ÞŒ]{4,})"
-      r'(?![\p{L}\p{N}])',
+      // Le début d'une adresse n'est pas un patronyme : « ZELGOF@exemple.fr ».
+      r'(?![\p{L}\p{N}@_]|[.+-][\p{L}\p{N}._+-]*@)',
       unicode: true);
 
   /// Fin du patronyme en capitales qui suit [fin], ou [fin] : un sigle, un mot
@@ -91,7 +92,13 @@ final class InitialeLibelleDetector implements EntityDetector {
     if (m == null) return fin;
     final mot = m.group(1)!;
     final minuscules = mot.toLowerCase();
-    if (NameDetector.estSigleExclu(mot) ||
+    // Un mot que la fin de [detect] écarte derrière un nom de deux mots ne doit
+    // pas entrer dans l'entité : elle serait rejetée entière, et « J. Petit
+    // JUGE » repartait en clair.
+    if (_fonctions.contains(minuscules) ||
+        _motOutil(mot) ||
+        MetierPatronymeDetector.pasUnNom.contains(minuscules) ||
+        NameDetector.estSigleExclu(mot) ||
         estMotCourant(minuscules, aussiEs: true) ||
         _classements.contains(minuscules) ||
         _mentions.contains(minuscules) ||
@@ -107,6 +114,7 @@ final class InitialeLibelleDetector implements EntityDetector {
   /// plus, en capitales derrière un nom : « J. Petit RPPS ».
   static const Set<String> _etiquettes = {
     'rpps', 'mail', 'chambre', 'sexe', 'motif', 'aomi', 'dnid', 'mapa', //
+    'finess', 'siret', 'iban', 'cedex', //
   };
 
   static final RegExp _champDeRole = _champ(_rolesDeLaPersonne);

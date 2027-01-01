@@ -60,4 +60,33 @@ void main() {
       expect(await masque('Patient : J. Petit\nZELGOF'), endsWith('\nZELGOF'));
     });
   });
+
+  // Relevé par la sonde : le mot ajouté faisait rejeter l'entité entière.
+  test('une fonction en capitales derrière le nom ne démasque rien', () async {
+    for (final suite in [
+      'JUGE', 'MAIRE', 'GÉRANT', 'GÉRANTE', 'PRÉSIDENT', 'PRÉSIDENTE', //
+      'GREFFIER', 'TRÉSORIER', 'TRÉSORIÈRE', 'CETTE', 'DE MAIRE',
+    ]) {
+      for (final nom in ['Petit', 'Zelgof', 'Lyon']) {
+        final sortie =
+            (await Ecluse.redact('Patient : J. $nom $suite, chambre 12.'))
+                .maskedText;
+        expect(sortie, isNot(contains(nom)), reason: '$nom $suite');
+        expect(sortie, contains(suite), reason: '$nom $suite');
+      }
+    }
+  });
+
+  test('le début d’une adresse n’est pas pris pour le patronyme', () async {
+    for (final adresse in [
+      'ZELGOF@exemple.fr',
+      'ZELGOF.JEAN@exemple.fr',
+    ]) {
+      final sortie =
+          (await Ecluse.redact('Patient : J. Petit $adresse')).maskedText;
+      expect(sortie, isNot(contains('Petit')), reason: adresse);
+      expect(sortie, isNot(contains('J.')), reason: adresse);
+      expect(sortie, isNot(contains('exemple.fr')), reason: adresse);
+    }
+  });
 }
