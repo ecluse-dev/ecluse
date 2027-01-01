@@ -543,6 +543,18 @@ final class NameDetector implements EntityDetector {
     '($_cap(?:$_h+$_unite)?)',
   );
 
+  /// Indices fermés (P2-1774) : « Vve Pochet », « la fratrie Delorgue ». « Vve »
+  /// désigne une personne ; derrière « fratrie » peut venir un participe
+  /// (« fratrie Placée »), écarté à la lecture. « chez les » n'est pas lu :
+  /// trop souvent un groupe (« chez les Aînés »).
+  static final RegExp _cueVveFratrie = RegExp(
+    '(?<![\\wÀ-ÿ])(Vve\\.?|VVE|[Ff]ratrie)'
+    '$_h+'
+    '(?!(?:${etablissementKeywords.join('|')})\\b)'
+    '(?!(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
+    '($_cap(?:$_h+$_unite)?)',
+  );
+
   /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
   /// (P2-1280). Un prénom absent des listes devant un patronyme inconnu partait
   /// en entier en clair. Le déterminant est exigé, et chacun des deux mots doit
@@ -9570,6 +9582,31 @@ final class NameDetector implements EntityDetector {
       final name = match.group(1)!;
       final start = match.end - name.length;
       if (claimed.overlaps(start, match.end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: match.end,
+          value: name,
+          confidence: 0.7,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(start, match.end);
+    }
+
+    for (final match in _cueVveFratrie.allMatches(text)) {
+      final name = match.group(2)!;
+      final start = match.end - name.length;
+      if (claimed.overlaps(start, match.end)) continue;
+      if (!match[1]!.startsWith(RegExp('[Vv]'))) {
+        final mot = name.split(_blancDansNom).first;
+        if (RegExp(r'(?:ée|és|ées)$').hasMatch(mot) ||
+            const {'Au', 'Aux', 'En', 'Et', 'Avec', 'Sans'}.contains(mot) ||
+            estMotCourant(normName(mot).toLowerCase())) {
+          continue;
+        }
+      }
       results.add(
         DetectedEntity(
           type: EntityType.nom,

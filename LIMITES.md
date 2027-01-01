@@ -7795,3 +7795,7 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
 
 **Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
+
+**« Vve » et « fratrie » (P2-1774).** « Vve Pochet » et « la fratrie Delorgue » sont masqués. **Restent en clair** :
+« chez les Delorgue » (non lu : trop souvent un groupe, « chez les Aînés »), et derrière « fratrie » un nom homonyme
+d'un mot courant ou finissant en « -ée ». **Masqué à tort** : un mot rare à capitale derrière « fratrie ».
