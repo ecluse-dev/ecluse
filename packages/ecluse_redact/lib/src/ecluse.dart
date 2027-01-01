@@ -10,6 +10,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'drapeaux.dart';
+import 'heuristics/vocabulaire_ambigu.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
 import 'heuristics/communes_grandes.dart';
@@ -2102,6 +2103,13 @@ abstract final class Ecluse {
       if (_nomApresPrenomEtDe(valeur) case final nom?) {
         etat.patronymes.add(nom);
       }
+      // P2-1733 : « Mme A B » n'apprenait que B, et « A dort. » partait en
+      // clair dans la pièce suivante (`agent/specs/P2-1715.md`).
+      if (entity.confidence == 0.9) {
+        for (final nom in _autresMotsDuNom(valeur, patronyme)) {
+          etat.patronymes.add('$_marqueMetier$nom');
+        }
+      }
       // P2-1183 : « M. X EST LÀ. » : X seul, tel quel.
       if (NameDetector.patronymeDevantSuite(valeur, entity.confidence)
           case final nom?) {
@@ -3218,6 +3226,37 @@ bool _motCourantDeCellule(String mot) {
 final _motDeCellule = RegExp(
     r"\p{Lu}[\p{L}\p{M}]{2,}(?:['’-]\p{L}[\p{L}\p{M}]*)*",
     unicode: true);
+
+/// P2-1733 : les mots d'un nom de deux ou trois mots derrière une civilité,
+/// hors [appris], prénoms et mots courants. Écrits à capitale, et repris tels
+/// quels seulement.
+Iterable<String> _autresMotsDuNom(String valeur, String? appris) sync* {
+  var mots = valeur.trim().split(RegExp(r'\s+'));
+  if (mots.length > 1 && NameDetector.estCiviliteDeGenre(mots.first)) {
+    mots = mots.sublist(1);
+  }
+  if (mots.length < 2 || mots.length > 3) return;
+  for (final mot in mots) {
+    if (!_motDeNomEcrit.hasMatch(mot) ||
+        (appris?.split(RegExp(r'[^\p{L}-]', unicode: true)).contains(mot) ??
+            false) ||
+        NameDetector.estPrenomConnu(mot.toLowerCase()) ||
+        _motCourantDeCellule(mot) ||
+        estMotCourant(_sansAccent(mot.toLowerCase()), aussiEs: true) ||
+        motsOrdinairesAussiNoms.contains(_sansAccent(mot.toLowerCase())) ||
+        _objetsDeCellule.contains(mot.toLowerCase()) ||
+        const {'petit', 'accueil', 'hydratation'}.contains(mot.toLowerCase()) ||
+        estMotNeutre(mot.toLowerCase()) ||
+        nomsCommunsSujet.contains(mot.toLowerCase()) ||
+        NameDetector.estGrammatical(mot)) {
+      continue;
+    }
+    yield mot;
+  }
+}
+
+final _motDeNomEcrit =
+    RegExp(r'^\p{Lu}[\p{Ll}\p{Lu}]{2,}(?:-\p{L}+)*$', unicode: true);
 
 const _objetsDeCellule = {
   'gants', 'insuline', 'compresses', 'seringues', 'pansements', 'lingettes', //

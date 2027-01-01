@@ -2940,6 +2940,10 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **Premier mot de « Mme A B » repris par le dossier (P2-1733).** Derrière une civilité, les autres mots à capitale d'un
+  nom de deux ou trois mots sont aussi appris. **Restent en clair** dans la pièce suivante : un premier mot qui est un
+  prénom ou un mot courant (« Petit », « Blanc ») ; un nom de quatre mots ou plus. **Masqué à tort** : un mot ordinaire
+  absent des listes écrit derrière une civilité (« Mme Lit Médicalisé » apprend « Lit »).
 - **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
   minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
   quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :

@@ -1797,7 +1797,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1730 | mesure | RPPS et ADELI : variantes d’écriture | - | à faire |
 | P2-1731 | mesure | Heures (masquage étendu) : d’où viennent les faux positifs | - | à faire |
 | P2-1732 | code | En-tête de courriel : « De : », « À : », « Cc : » suivi d’un seul mot à capitale (mesure P2-1716) | - | à faire |
-| P2-1733 | code | Dossier : apprendre aussi le premier mot de « Mme A B » (mesure P2-1715) | - | à faire |
+| P2-1733 | code | Dossier : apprendre aussi le premier mot de « Mme A B » (mesure P2-1715) | - | PR ouverte |
 | P2-1734 | code | « Appeler AS Zelgof », « Appeler Psy Zelgof » (mesure P2-1714) | - | à faire |
 | P2-1735 | mesure | Septième corpus à l’aveugle : soixante documents écrits sans lire les détecteurs | - | à faire |
 | P2-1736 | mesure | Un nom avalé par une adresse ou un établissement n’est pas appris par le `Dossier` | - | à faire |
