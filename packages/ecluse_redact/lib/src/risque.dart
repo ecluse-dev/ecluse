@@ -172,10 +172,12 @@ const List<String> limitesSansNer = [
 /// référence ou de l'estimation devient un statut « non évaluable » avec son
 /// motif, pour qu'un problème d'estimation ne fasse jamais échouer la
 /// pseudonymisation (règle 4 : ni exception qui perd le texte, ni silence).
-RiskReport evaluerRisque(EcluseReference reference, String texteMasque) {
+RiskReport evaluerRisque(EcluseReference reference, String texteMasque,
+    {ReferenceDate? dateDeReference}) {
   Evaluation evaluation;
   try {
-    evaluation = evaluateText(reference, texteMasque);
+    evaluation =
+        evaluateText(reference, texteMasque, dateDeReference: dateDeReference);
   } catch (e) {
     evaluation = Evaluation(
       statut: EvaluationStatut.nonEvaluable,

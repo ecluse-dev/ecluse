@@ -6,6 +6,10 @@
 /// jamais. Le journal d'audit et le client LLM, eux, restent au fil principal :
 /// la clé d'API ne passe pas ici, et arrêter un fil ne peut pas effacer une
 /// entrée.
+///
+/// Un fil peut être préparé d'avance (P2-1581, `agent/specs/P2-1556.md`) : les
+/// tables de référence y sont copiées et une analyse d'un texte inventé les
+/// chauffe, avant qu'une requête arrive. Il ne sert qu'**une** requête.
 library;
 
 import 'dart:async';
@@ -35,12 +39,17 @@ final class ContexteAnalyse {
     this.dateDeReference,
     this.graineTexte,
     this.graineConsigne,
+    this.connus,
   });
 
   final EcluseReference? reference;
   final (int, int, int)? dateDeReference;
   final int? graineTexte;
   final int? graineConsigne;
+
+  /// Personnes connues fournies avec la demande (P2-1561). Les dossiers du fil
+  /// en gardent leur copie, effacée avec lui.
+  final PatronymesConnus? connus;
 }
 
 /// Ce que la page montre d'une proposition. La `Proposition` elle-même est
@@ -219,8 +228,17 @@ final class OrdreRisque extends Ordre<RiskReport?> {
           riskReference: reference,
           dossier: etat.dossierConsigne);
     }
-    return Apercu.risque(etat.texte!,
-        decision: decision, riskReference: reference, dossier: etat.dossier);
+    // Le dossier du texte est déjà appliqué (P2-1718) : la proposition n'y
+    // vaut plus. Le risque se recalcule sur un dossier neuf, mêmes positions.
+    final neuf = etat.dossierNeuf();
+    final proposition = await Apercu.propose(etat.texte!.texte,
+        dossier: neuf,
+        riskReference: reference,
+        maladiesRares: etat.rares,
+        prenomsInsee: etat.prenoms,
+        etendu: etat.texte!.etendu);
+    return Apercu.risque(proposition,
+        decision: decision, riskReference: reference, dossier: neuf);
   }
 }
 
@@ -260,15 +278,36 @@ final class FilAnalyse {
   /// Vrai après [fermer] : le fil et sa table de correspondance ont disparu.
   bool get estFerme => _ferme;
 
-  static Future<FilAnalyse> ouvre(ContexteAnalyse contexte) async {
+  static Future<FilAnalyse> ouvre(ContexteAnalyse contexte) =>
+      _demarre(contexte, reserve: false);
+
+  /// Un fil de réserve, sans requête : rendu une fois chauffé. Il attend son
+  /// contexte ([sert]) avant tout ordre, et ne retient pas le processus.
+  static Future<FilAnalyse> prepare(EcluseReference? reference) =>
+      _demarre(ContexteAnalyse(reference: reference), reserve: true);
+
+  /// Donne à un fil de [prepare] le contexte de sa requête : ses dossiers sont
+  /// créés là. La référence, déjà dans le fil, n'est pas recopiée : celle de
+  /// [contexte] doit être absente.
+  Future<void> sert(ContexteAnalyse contexte) async {
+    assert(contexte.reference == null);
+    if (_ferme) throw const FilInterrompuException();
+    _port.keepIsolateAlive = true;
+    (await _pret.future).send(contexte);
+  }
+
+  static Future<FilAnalyse> _demarre(ContexteAnalyse contexte,
+      {required bool reserve}) async {
     final fil = FilAnalyse._();
     fil._port.handler = fil._recoit;
     try {
       // `onError` et `onExit` sur le même port : tout ce qui n'est pas une
       // réponse annonce la mort du fil. Le détail de l'erreur n'est pas lu.
-      fil._isolate = await Isolate.spawn(_corps, (fil._port.sendPort, contexte),
+      fil._isolate = await Isolate.spawn(
+          _corps, (fil._port.sendPort, contexte, reserve),
           onError: fil._port.sendPort, onExit: fil._port.sendPort);
       await fil._pret.future;
+      if (reserve) fil._port.keepIsolateAlive = false;
     } catch (_) {
       fil._meurt(const FilInterrompuException());
       throw const FilInterrompuException();
@@ -279,13 +318,18 @@ final class FilAnalyse {
   /// Exécute [ordre] dans le fil. Les entrées que la bibliothèque a voulu
   /// écrire au journal sont recopiées dans [journal] **avant** que le résultat
   /// (ou le refus) soit rendu : rien ne part vers le LLM sans sa trace.
-  Future<T> demande<T>(Ordre<T> ordre, {JournalAudit? journal}) async {
+  ///
+  /// [retenues] : les entrées sont gardées là au lieu d'être écrites (la
+  /// vérification d'avant envoi, P2-1718) ; [recopie] les écrira à l'envoi.
+  Future<T> demande<T>(Ordre<T> ordre,
+      {JournalAudit? journal, List<AuditEntry>? retenues}) async {
     if (_ferme) throw const DossierFermeException();
     final id = _suivant++;
     final attente = _attentes[id] = Completer<_Reponse>();
     (await _pret.future).send((id, ordre));
     final r = await attente.future;
-    if (journal != null) await _recopie(r.entrees, journal);
+    retenues?.addAll(r.entrees);
+    if (journal != null) await recopie(r.entrees, journal);
     final refus = r.refus;
     if (refus != null) throw refus;
     return r.valeur as T;
@@ -318,7 +362,7 @@ final class FilAnalyse {
     }
   }
 
-  static Future<void> _recopie(
+  static Future<void> recopie(
       List<AuditEntry> entrees, JournalAudit journal) async {
     for (final e in entrees) {
       switch (e.op) {
@@ -348,8 +392,8 @@ final class _Reponse {
 
 /// État gardé par le fil.
 final class _Etat {
-  _Etat(ContexteAnalyse c)
-      : reference = c.reference,
+  _Etat(ContexteAnalyse c, this.reference)
+      : contexte = c,
         dossier = _dossier(c, c.graineTexte),
         dossierConsigne = _dossier(c, c.graineConsigne);
 
@@ -357,9 +401,11 @@ final class _Etat {
         regle: RegleNoms.inclusion,
         dateDeReference: c.dateDeReference,
         numerotationDecalee: graine == null ? null : Random(graine),
+        patronymesConnus: c.connus,
       );
 
   final EcluseReference? reference;
+  final ContexteAnalyse contexte;
   final Dossier dossier;
   final Dossier dossierConsigne;
   Proposition? texte;
@@ -378,6 +424,9 @@ final class _Etat {
     return n;
   }
 
+  /// Dossier vide, réglé comme celui du texte.
+  Dossier dossierNeuf() => _dossier(contexte, contexte.graineTexte);
+
   RareDiseaseCatalog? get rares {
     final c = reference?.rareDiseases;
     return c != null && c.isLoaded ? c : null;
@@ -389,16 +438,43 @@ final class _Etat {
   }
 }
 
-void _corps((SendPort, ContexteAnalyse) depart) {
-  final (principal, contexte) = depart;
-  final etat = _Etat(contexte);
+/// Texte inventé de la chauffe : un nom, une date, une adresse, un téléphone.
+const String _texteDeChauffe =
+    'Mme Julie Quorvaux, née le 02/03/1950, 74 ans, habite 3 rue des Lilas à '
+    'Vesoul. Le Dr Paul Zelgof la suit. Tél. 06 39 98 41 27.';
+
+/// Une analyse à blanc, dans un dossier jeté et sans journal : rien n'en reste
+/// pour la requête que le fil servira.
+Future<void> _chauffe(EcluseReference? reference) async {
+  final rares = reference?.rareDiseases;
+  final prenoms = reference?.firstNameFrequencies;
+  final jete = Dossier(regle: RegleNoms.inclusion);
+  await Ecluse.redact(_texteDeChauffe,
+      dossier: jete,
+      riskReference: reference,
+      maladiesRares: rares != null && rares.isLoaded ? rares : null,
+      prenomsInsee:
+          prenoms != null && prenoms.isLoaded ? PrenomsInsee(prenoms) : null);
+  jete.fermer();
+}
+
+Future<void> _corps((SendPort, ContexteAnalyse, bool) depart) async {
+  final (principal, contexte, reserve) = depart;
+  var etat = reserve ? null : _Etat(contexte, contexte.reference);
+  if (reserve) await _chauffe(contexte.reference);
   final recoit = RawReceivePort();
   recoit.handler = (Object? message) async {
+    // Les messages arrivent dans l'ordre : le contexte précède tout ordre.
+    if (message is ContexteAnalyse) {
+      etat ??= _Etat(message, contexte.reference);
+      return;
+    }
     final (id, ordre) = message as (int, Ordre<Object?>);
+    final courant = etat!;
     Object? valeur;
     Exception? refus;
     try {
-      valeur = await ordre._execute(etat);
+      valeur = await ordre._execute(courant);
     } on ApercuException catch (e) {
       refus = e;
     } on DossierFermeException catch (e) {
@@ -413,7 +489,7 @@ void _corps((SendPort, ContexteAnalyse) depart) {
       // Code fermé : ni message ni pile, qui pourraient citer le document.
       refus = const FilInterrompuException();
     }
-    principal.send(_Reponse(id, valeur, refus, etat.nouvellesEntrees()));
+    principal.send(_Reponse(id, valeur, refus, courant.nouvellesEntrees()));
   };
   principal.send(recoit.sendPort);
 }

@@ -3,23 +3,17 @@ import 'dart:math';
 
 import 'package:test/test.dart';
 
-/// Compte, refus de dépôt et boutons survolés restent lisibles dans les deux
-/// thèmes (P2-1484). Calculé depuis les variables de `web/index.html`, sans
+/// Compte, refus de dépôt et boutons survolés restent lisibles (P2-1484),
+/// avec le seul thème de la page depuis P2-1616. Calculé depuis les variables de `web/index.html`, sans
 /// navigateur ; la mesure sur la page rendue est celle de
 /// `agent/specs/P2-1443.md`.
 void main() {
   final html = File('web/index.html').readAsStringSync();
-  final sombre = html.indexOf('@media (prefers-color-scheme: dark)');
-  final finSombre = html.indexOf('* { box-sizing', sombre);
   final declarations = RegExp(r'(--[a-z0-9-]+):\s*([^;]+);');
-
-  Map<String, String> lis(String bloc) =>
-      {for (final m in declarations.allMatches(bloc)) m[1]!: m[2]!.trim()};
-
-  final clairVars = lis(html.substring(0, sombre));
-  final themes = {
-    'clair': clairVars,
-    'sombre': {...clairVars, ...lis(html.substring(sombre, finSombre))},
+  final vars = {
+    for (final m in declarations
+        .allMatches(html.substring(0, html.indexOf('* { box-sizing'))))
+      m[1]!: m[2]!.trim()
   };
 
   List<double> couleur(Map<String, String> v, String expr) {
@@ -58,23 +52,24 @@ void main() {
     return (max(a, b) + 0.05) / (min(a, b) + 0.05);
   }
 
-  for (final theme in themes.entries) {
-    for (final (nom, texte, fond) in [
-      ('le compte', '--counter-fg', '--teal-light'),
-      ('le refus de dépôt', '--teal-dark', '--panel-bg'),
-      ('le refus de dépôt sur le fond', '--teal-dark', '--bg'),
-      ('un bouton survolé', '--teal-dark', '--panel-bg'),
-    ]) {
-      test('4,5 au moins, thème ${theme.key} : $nom', () {
-        expect(contraste(theme.value, texte, fond), greaterThanOrEqualTo(4.5));
-      });
-    }
+  for (final (nom, texte, fond) in [
+    ('le compte', '--counter-fg', '--teal-light'),
+    ('le refus de dépôt', '--alerte', '--alerte-bg'),
+    ('un message d\'erreur', '--alerte', '--status-bg'),
+    ('un bouton survolé', '--teal-dark', '--panel-bg'),
+  ]) {
+    test('4,5 au moins : $nom', () {
+      expect(contraste(vars, texte, fond), greaterThanOrEqualTo(4.5));
+    });
   }
 
-  test('le bouton actif de la molette garde sa couleur au survol', () {
-    expect(
-        html,
-        contains('.dial-stop.active:hover:not(:disabled) '
-            '{ color: var(--accent-contrast); }'));
-  });
+  for (final type in [
+    'nir', 'rpps', 'iban', 'nom', 'datenaissance', 'adresse', 'telephone',
+    'email', 'etablissement', 'ins', 'maladierare', 'cartebancaire' //
+  ]) {
+    test('4,5 au moins : la valeur surlignée $type', () {
+      expect(contraste(vars, '--tag-$type-fg', '--tag-$type-bg'),
+          greaterThanOrEqualTo(4.5));
+    });
+  }
 }

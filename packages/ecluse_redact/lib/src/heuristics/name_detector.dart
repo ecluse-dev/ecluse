@@ -3331,6 +3331,12 @@ final class NameDetector implements EntityDetector {
     'et', 'ou', 'de', 'du', 'la', 'le', 'en', 'au', 'aux', 'un', 'sa', 'son', //
   };
 
+  /// P2-1682 (mesure `agent/specs/P2-1646.md`) : « petit » et « grand », mots
+  /// courants, sont aussi des patronymes fréquents. Collés à un prénom dans un
+  /// nom de fichier (« petit-julie-bilan.pdf »), ils font partie du nom. Devant
+  /// une extension seulement : une adresse web reste lue comme avant.
+  static const _motsAussiPatronymes = {'petit', 'grand'};
+
   static final RegExp _slug =
       RegExp(r'(?<![\w.\-])([a-zà-ÿ]{2,}(?:[._-][a-zà-ÿ]{2,}){1,3})(?![\w@])');
 
@@ -3380,7 +3386,10 @@ final class NameDetector implements EntityDetector {
           for (final j in [i - 1, i, i + 1])
             if (j >= 0 &&
                 j < parties.length &&
-                (j == i || !_motsCourants.contains(parties[j].group(0)!)))
+                (j == i ||
+                    !_motsCourants.contains(parties[j].group(0)!) ||
+                    extension &&
+                        _motsAussiPatronymes.contains(parties[j].group(0)!)))
               j
         ];
         for (final j in voisines) {
@@ -3448,6 +3457,16 @@ final class NameDetector implements EntityDetector {
     }
     return (tete: tete, plancher: plancher, compose: true);
   }
+
+  /// P2-1598 : les sept lettres d'une semaine, entières et dans l'ordre (« L Ma
+  /// Me J V S D » en tête d'un planning). « Me » y est mercredi, pas « Maître »
+  /// devant des initiales. Rien de plus court n'est écarté : « Me J. Vordu » et
+  /// « L Ma Me J V S Dupont » restent lus.
+  static final RegExp _enTeteDeJours = RegExp(
+      r'(?<![\p{L}\p{N}.])L[ \t\u00A0\u202F]+Ma[ \t\u00A0\u202F]+Me'
+      r'[ \t\u00A0\u202F]+J[ \t\u00A0\u202F]+V[ \t\u00A0\u202F]+S'
+      r'[ \t\u00A0\u202F]+D(?![\p{L}\p{N}.])',
+      unicode: true);
 
   /// P2-973 : « œ » et « Œ » sont hors de la classe de lettres des motifs :
   /// « le dossier de Œstreval » laissait le patronyme en clair. Le texte est
@@ -3522,14 +3541,94 @@ final class NameDetector implements EntityDetector {
     final tout = derriere.isEmpty
         ? avecTroisiemes
         : ([...avecTroisiemes, ...derriere]..sort((a, b) => a.start - b.start));
-    final signature = _prenomSeulEnDerniereLigne(text, tout);
-    final avecSignature = signature == null
+    final deux = _nomsSurDeuxLignes(text, tout);
+    final avecDeux = deux.isEmpty
         ? tout
-        : ([...tout, signature]..sort((a, b) => a.start - b.start));
+        : ([...tout, ...deux]..sort((a, b) => a.start - b.start));
+    final signature = _prenomSeulEnDerniereLigne(text, avecDeux);
+    final avecSignature = signature == null
+        ? avecDeux
+        : ([...avecDeux, signature]..sort((a, b) => a.start - b.start));
+    // P2-1598 : seul un empan entièrement dans les lettres de jours est écarté.
+    final jours = _enTeteDeJours.allMatches(text).toList();
     return [
       for (final e in avecSignature)
-        if (!_etiquetteRefSousUnePartie(text, e)) e,
+        if (!_etiquetteRefSousUnePartie(text, e) &&
+            !jours.any((m) => m.start <= e.start && e.end <= m.end))
+          e,
     ];
+  }
+
+  /// Une ligne réduite à un mot à majuscule initiale (ou en capitales).
+  static final RegExp _ligneDUnMot = RegExp(
+      r"^[ \t>\u00A0\u202F]*(\p{Lu}[\p{L}\p{M}'’-]+)[ \t\u00A0\u202F]*\r?$",
+      unicode: true);
+
+  static final RegExp _ligneDeCloture = RegExp(
+      '^[ \\t>]*(?:${_formulesCloture.join('|')})$_h*[,.!]?$_h*\\r?\$',
+      caseSensitive: false);
+
+  /// P2-1549 : « Prénom⏎Nom » en signature, à prénom rare, partait en clair
+  /// (190 à 200 sur 200, mesure P2-1522). La table intégrée de l'Insee ne porte
+  /// pas ces prénoms : la seule preuve est la place. Juste sous une formule de
+  /// clôture, deux lignes d'un mot chacune, aucune des deux un mot courant, un
+  /// sigle, un statut ou un mot de structure. Pas sous « -- » : la règle y
+  /// masquait 42 fins de message sans personne de plus sur 200 (borne : 5).
+  /// La confiance 0,5 n'apprend rien au dossier.
+  static List<DetectedEntity> _nomsSurDeuxLignes(
+      String text, List<DetectedEntity> lus) {
+    if (!text.contains('\n')) return const [];
+    final lignes = text.split('\n');
+
+    /// Le mot de la ligne [i] s'il peut être une moitié de nom.
+    String? mot(int i) {
+      final m = _ligneDUnMot.firstMatch(lignes[i]);
+      if (m == null) return null;
+      final mot = m.group(1)!;
+      final plat = _plat(mot);
+      if (estMotCourant(mot.toLowerCase(), aussiEs: true) ||
+          estMotCourant(plat, aussiEs: true) ||
+          (mot == mot.toUpperCase() && _isExcludedAcronym(mot)) ||
+          _estStatut(mot) ||
+          _joursEtMoisPlats.contains(plat) ||
+          _motsStructure.any((s) => _plat(s) == plat) ||
+          etablissementKeywords.any((s) => _plat(s) == plat)) {
+        return null;
+      }
+      return mot;
+    }
+
+    final trouves = <DetectedEntity>[];
+    var debut = 0;
+    var apresCloture = false;
+    for (var i = 0; i + 1 < lignes.length; i++) {
+      final ligne = lignes[i];
+      if (apresCloture && ligne.trim().isNotEmpty) {
+        final prenom = mot(i);
+        final nom = prenom == null ? null : mot(i + 1);
+        if (nom != null) {
+          for (final (d, valeur) in [
+            (debut + ligne.indexOf(prenom!), prenom),
+            (debut + ligne.length + 1 + lignes[i + 1].indexOf(nom), nom),
+          ]) {
+            final fin = d + valeur.length;
+            if (lus.any((e) => e.start < fin && e.end > d)) continue;
+            trouves.add(DetectedEntity(
+              type: EntityType.nom,
+              start: d,
+              end: fin,
+              value: valeur,
+              confidence: 0.5,
+            ));
+          }
+        }
+      }
+      if (ligne.trim().isNotEmpty) {
+        apresCloture = _ligneDeCloture.hasMatch(ligne);
+      }
+      debut += ligne.length + 1;
+    }
+    return trouves;
   }
 
   /// P2-1448 : « Merci.⏎Timéo » signe un message ; la liste écrite à la main

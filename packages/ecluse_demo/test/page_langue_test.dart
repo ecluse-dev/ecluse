@@ -4,7 +4,8 @@ import 'dart:math';
 import 'package:test/test.dart';
 
 /// La page se déclare en français et en mode standard, et ses textes
-/// secondaires sont lisibles dans les deux thèmes (P2-1486). Lu dans
+/// secondaires sont lisibles (P2-1486), avec le seul thème de la page depuis
+/// P2-1616. Lu dans
 /// `web/index.html`, sans navigateur ; la mesure sur la page rendue est celle
 /// de `agent/specs/P2-1443.md`.
 void main() {
@@ -26,46 +27,32 @@ void main() {
     return (max(x, y) + 0.05) / (min(x, y) + 0.05);
   }
 
-  const marine = <double>[27, 42, 54];
-  const blanc = <double>[242, 244, 243];
-  const gris = <double>[220, 227, 226];
-  const teal = <double>[30, 122, 140];
-
-  List<double> melange(List<double> a, List<double> b, int p) =>
-      [for (var i = 0; i < 3; i++) a[i] * p / 100 + b[i] * (100 - p) / 100];
-
-  /// Les pourcentages de `--muted`, clair puis sombre, lus dans la page.
-  List<int> muted(String couleur) => [
-        for (final m
-            in RegExp('--muted: color-mix\\(in srgb, var\\($couleur\\) (\\d+)%')
-                .allMatches(html))
-          int.parse(m[1]!),
-      ];
+  List<double> couleur(String nom) {
+    final m = RegExp('--$nom: #([0-9A-Fa-f]{6});').firstMatch(html);
+    expect(m, isNotNull, reason: nom);
+    return [
+      for (var i = 0; i < 6; i += 2)
+        int.parse(m![1]!.substring(i, i + 2), radix: 16).toDouble(),
+    ];
+  }
 
   test('la page est en mode standard et déclarée en français', () {
     expect(html.toLowerCase(), startsWith('<!doctype html>\n<html lang="fr">'));
     expect(html.trimRight(), endsWith('</html>'));
   });
 
-  test('texte secondaire à 4,5 au moins, thème clair', () {
-    final m = melange(marine, blanc, muted('--c-marine').single);
-    expect(contraste(m, blanc), greaterThanOrEqualTo(4.5));
-    expect(contraste(m, gris), greaterThanOrEqualTo(4.5));
+  test('texte secondaire à 4,5 au moins', () {
+    for (final fond in ['bg', 'panel-bg', 'border']) {
+      expect(
+          contraste(couleur('muted'), couleur(fond)), greaterThanOrEqualTo(4.5),
+          reason: fond);
+    }
   });
 
-  test('texte secondaire à 4,5 au moins, thème sombre', () {
-    final m = melange(blanc, marine, muted('--c-blanc').single);
-    expect(contraste(m, melange(marine, blanc, 88)), greaterThanOrEqualTo(4.5));
-    expect(contraste(m, marine), greaterThanOrEqualTo(4.5));
-  });
-
-  test('« Dites oui à l\'IA. » à 4,5 au moins sur l\'en-tête', () {
-    final p = RegExp(r'\.tagline \{[^}]*color: color-mix\(in srgb, '
-            r'var\(--c-teal\) (\d+)%')
-        .firstMatch(html);
-    expect(p, isNotNull);
-    expect(contraste(melange(teal, blanc, int.parse(p![1]!)), marine),
-        greaterThanOrEqualTo(4.5));
+  test('la seconde ligne du titre à 4,5 au moins', () {
+    // Depuis P2-1719, la seconde ligne est en dégradé : un grand titre, 3 au
+    // moins, calculé dans `page_aurore_test.dart`.
+    expect(html, contains('background: var(--encre-titre);'));
   });
 
   test('l\'indication d\'un champ vide suit le texte secondaire', () {

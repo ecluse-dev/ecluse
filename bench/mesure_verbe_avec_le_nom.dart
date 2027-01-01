@@ -2,6 +2,8 @@
 //   dart --packages=.dart_tool/package_config.json \
 //       bench/mesure_verbe_avec_le_nom.dart
 // Chemin mesuré : `Ecluse.redact`. Graine 1534. Données inventées.
+// ignore_for_file: depend_on_referenced_packages
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';

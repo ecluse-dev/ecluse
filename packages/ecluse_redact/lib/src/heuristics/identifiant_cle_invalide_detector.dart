@@ -88,6 +88,30 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     '$_d(?:$_sepChiffres$_d){2,6}(?![0-9])(?![/.,:][0-9])',
   );
 
+  /// P2-1636 : 3 + 8 à 8 + 3, chaque moitié **au chiffre près**, onze en tout.
+  static final List<RegExp> _candidatsRppsCoupeExacts = [
+    for (var n = 3; n <= 8; n++)
+      RegExp(
+        '$_d(?:$_sepChiffres$_d){${n - 1}}$_h*\\r?\\n$_h*'
+        '$_d(?:$_sepChiffres$_d){${10 - n}}(?![0-9])(?![/.,:][0-9])',
+      ),
+  ];
+
+  /// Le numéro coupé qui commence en [debut], s'il fait onze chiffres.
+  static Match? _rppsCoupe(String text, int debut) {
+    final m = _candidatRppsCoupe.matchAsPrefix(text, debut);
+    if (m != null && m.group(0)!.replaceAll(_separators, '').length == 11) {
+      return m;
+    }
+    // À défaut seulement : une borne simplement élargie avalait le téléphone ou
+    // le compteur écrit après le numéro, qui repartait alors en clair.
+    for (final candidat in _candidatsRppsCoupeExacts) {
+      final exact = candidat.matchAsPrefix(text, debut);
+      if (exact != null) return exact;
+    }
+    return null;
+  }
+
   /// Libellés forts d'un NIR : le sigle, « N° de sécurité sociale », «
   /// numéro de sécurité sociale », « numéro SS », « n° SS ».
   static final RegExp _etiquetteNir = RegExp(
@@ -98,6 +122,33 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
             r'|num[ée]ro$_h+SS)(?![A-Za-zÀ-ÿ])'
         .replaceAll(r'$_h', _h),
     caseSensitive: false,
+  );
+
+  /// P2-1539 : libellés d'un NIR écrit **sans sa clé**. Ceux de
+  /// [_etiquetteNir], plus « sécurité sociale » seul et « n° d'assuré » : treize
+  /// chiffres n'ont pas de clé à vérifier, le libellé est la seule preuve.
+  static final RegExp _etiquetteNirSansCle = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:NIR'
+            r'|s[ée]curit[ée]$_h+sociale'
+            r'|(?:n[°º]|num[ée]ro)$_h*SS'
+            r'|(?:n[°º]|num[ée]ro)$_h*'
+            "(?:d['’]\$_h*)?"
+            r'assur[ée]e?)(?![A-Za-zÀ-ÿ])'
+        .replaceAll(r'$_h', _h),
+    caseSensitive: false,
+  );
+
+  /// Entre le libellé et un NIR sans clé : collé, deux points, « n° », ou le
+  /// libellé seul à la ligne précédente, parenthèse ouvrante permise.
+  static final RegExp _sepNirSansCle = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[1-8Il])',
+  );
+
+  /// Les treize caractères d'un NIR : [_candidatNir] sans la clé, rien qui les
+  /// prolonge en un nombre plus long.
+  static final RegExp _candidatNirSansCle = RegExp(
+    '[1-8Il]$_sepChiffres$_d{2}$_sepChiffres$_d{2}$_sepChiffres'
+    '(?:$_d{2}|2[ABab])$_sepChiffres$_d{3}$_sepChiffres$_d{3}(?![0-9A-Za-z])',
   );
 
   static final RegExp _etiquetteIban = RegExp(
@@ -133,7 +184,13 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// garde [_sepGroupe] : son corps admet des lettres, un espacement libre
   /// prendrait les mots voisins.
   static const String _sepChiffres =
-      '(?:$_blanc+|[.\\-\\u2011]|$_h*\\r?\\n$_h*\\r?\\n$_h*)?';
+      '(?:$_blanc*[\\-\\u2011\\u2013]$_blanc*|$_blanc+|\\.'
+      '|$_h*\\r?\\n$_h*\\r?\\n$_h*)?';
+
+  /// P2-1540 : « espace, tiret, espace » entre deux groupes, que le détecteur
+  /// strict ne lit pas partout : masqué ici même à clé juste.
+  static final RegExp _tiretEspace =
+      RegExp('$_blanc[\\-\\u2011\\u2013]|[\\-\\u2011\\u2013]$_blanc');
 
   /// Un chiffre ou sa confusion de lecture courante (O, o pour 0 ; l, I pour 1).
   static const String _d = '[0-9OoIl]';
@@ -168,7 +225,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   );
 
   static final RegExp _separators =
-      RegExp(r'[ .\-\t\r\n\u00A0\u2000-\u200A\u2011\u202F\u3000]');
+      RegExp(r'[ .\-\t\r\n\u00A0\u2000-\u200A\u2011\u2013\u202F\u3000]');
 
   /// Le dernier groupe d'un candidat IBAN, quand il n'est fait que de
   /// lettres et qu'un séparateur le précède (P2-1074).
@@ -265,6 +322,16 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   static final RegExp _motEnSuite =
       RegExp(r'[ \t\u00A0\u202F]+\p{L}', unicode: true);
 
+  /// P2-1636 : mots-outils qui ne sont ni une commune ni un nom. Devant eux,
+  /// « cinq chiffres + mot » n'a aucune lecture d'adresse à préserver. La liste
+  /// est fermée et en minuscules : une garde « mot à capitale » aurait rendu
+  /// lisibles « 34560 zelgof » ou « 34560 lyon », que la relecture des
+  /// minuscules masque comme adresse.
+  static final RegExp _motOutilEnSuite = RegExp(
+    r'[ \t\u00A0\u202F]+(?:à|est|a|et)(?![\p{L}\p{N}’\x27\-])',
+    unicode: true,
+  );
+
   static bool _enTete(String text, int libelle) => _ligneDeTableau
       .hasMatch(text.substring(text.lastIndexOf('\n', libelle) + 1, libelle));
 
@@ -292,11 +359,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       }
       var c = candidat.matchAsPrefix(text, sepMatch.end);
       if (rpps && (c == null || !_nonChiffreApres(text, c.end))) {
-        final coupe = _candidatRppsCoupe.matchAsPrefix(text, sepMatch.end);
-        if (coupe != null &&
-            coupe.group(0)!.replaceAll(_separators, '').length == 11) {
-          c = coupe;
-        }
+        c = _rppsCoupe(text, sepMatch.end) ?? c;
       }
       if (c == null) continue;
       final brut = c.group(0)!;
@@ -304,13 +367,15 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       // de référence.
       final colle = rpps && c.start == e.end;
       // Dans les écritures de P2-1518 seulement : un dernier groupe de cinq
-      // chiffres suivi d'un mot se lit aussi « code postal + nom ». Le masquer
+      // chiffres suivi d'un mot (hors [_motOutilEnSuite]) se lit aussi « code
+      // postal + nom ». Le masquer
       // comme RPPS ferait écarter cette lecture, et le nom repartirait en
       // clair (`Ecluse._avecCleInvalide`). On s'abstient.
       if ((colle ||
               (rpps && '${sepMatch.group(0)}${c.group(0)}'.contains('\n'))) &&
           _codePostalEnFin.hasMatch(c.group(0)!) &&
-          _motEnSuite.matchAsPrefix(text, c.end) != null) {
+          _motEnSuite.matchAsPrefix(text, c.end) != null &&
+          _motOutilEnSuite.matchAsPrefix(text, c.end) == null) {
         continue;
       }
       if (!(colle || _nonAlphanumAvant(text, c.start)) ||
@@ -329,6 +394,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
           .toUpperCase();
       if (normalise.length != longueur) continue;
       final atypique = RegExp(r'[\r\n]').hasMatch(brut) ||
+          _tiretEspace.hasMatch(brut) ||
           (iban
               ? RegExp(r'[OoIl]').hasMatch(sansSeparateur.substring(2, 4))
               : RegExp(r'[OoIl]').hasMatch(sansSeparateur));
@@ -416,6 +482,101 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     }
   }
 
+  static final RegExp _cleNommee = RegExp(
+    '(?:$_h|\\r?\\n)*[,;:(.\\-]?(?:$_h|\\r?\\n)*cl[ée](?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// P2-1539 : un NIR sans sa clé, derrière son libellé ou sous une colonne de
+  /// NIR. Il partait en clair (mesure P2-1520). Quinze caractères restent
+  /// l'affaire de [_candidatNir] : la clé, juste ou fausse, part avec eux.
+  static void _detecteNirSansCle(String text, List<DetectedEntity> resultats) {
+    void ajoute(int debut) {
+      if (_candidatNir.matchAsPrefix(text, debut) case final quinze?
+          when _nonChiffreApres(text, quinze.end)) {
+        return;
+      }
+      final m = _candidatNirSansCle.matchAsPrefix(text, debut);
+      // Suivi d'une clé nommée à part, ce n'est pas un NIR sans clé : P2-42
+      // (une clé fausse nommée n'est jamais acceptée) reste entière.
+      if (m == null || _cleNommee.matchAsPrefix(text, m.end) != null) return;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.nir,
+          start: debut,
+          end: m.end,
+          value: text.substring(debut, m.end),
+          confidence: 0.3,
+        ),
+      );
+    }
+
+    for (final e in _etiquetteNirSansCle.allMatches(text)) {
+      final sep = _sepNirSansCle.matchAsPrefix(text, e.end);
+      if (sep == null) continue;
+      if (sep.group(0)!.contains('\n') && _enTete(text, e.start)) continue;
+      ajoute(sep.end);
+    }
+    for (final c in cellulesDeNir(text)) {
+      ajoute(text.startsWith('(', c.start) ? c.start + 1 : c.start);
+    }
+  }
+
+  /// P2-1541 : un caractère de NIR puis au plus un blanc, un point ou un tiret.
+  static const String _apart = '(?:$_blanc+|[.\\-])?';
+
+  /// P2-1541 : quinze caractères d'un NIR découpés n'importe où (« 18 50 53… »,
+  /// « 1 8 5 0… », « 2 A »), sans confusion d'OCR.
+  static final RegExp _candidatNirEpele = RegExp(
+    '[12](?:$_apart[0-9]){4}$_apart(?:2$_apart[ABab]|[0-9]$_apart[0-9])'
+    '(?:$_apart[0-9]){8}(?![0-9A-Za-z])',
+  );
+
+  static final RegExp _sepNirEpele = RegExp(
+    '(?:$_h*:?$_h*\\r?\\n$_h*|$_sep|(?=[0-9(]))(?:\\($_h*)?(?=[12])',
+  );
+
+  static final RegExp _coupureEpele = RegExp('$_blanc+|[.\\-]');
+
+  /// P2-1541 : derrière son libellé, un NIR écrit par paires ou chiffre par
+  /// chiffre est masqué, clé juste ou fausse. Les autres détecteurs ne lisent
+  /// que les coupures d'un NIR (P2-174), que le libellé rend inutiles ici.
+  static void _detecteNirEpele(String text, List<DetectedEntity> resultats) {
+    void ajoute(int debut, {int? finDeCellule}) {
+      final m = _candidatNirEpele.matchAsPrefix(text, debut);
+      // P2-1568 : des groupes de deux au plus. Un groupe plus long est le
+      // début d'autre chose (code postal, année, nombre) : le prendre ferait
+      // écarter l'adresse entière (P2-199), et la commune partirait en clair.
+      if (m == null ||
+          (finDeCellule != null && m.end != finDeCellule) ||
+          m.group(0)!.split(_coupureEpele).any((g) => g.length > 2)) {
+        return;
+      }
+      // Déjà lu en entier par la lecture ordinaire : ne pas le doubler.
+      if (resultats.any((r) => r.start == m.start && r.end >= m.end)) return;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.nir,
+          start: m.start,
+          end: m.end,
+          value: m.group(0)!,
+          confidence: 0.3,
+        ),
+      );
+    }
+
+    for (final e in _etiquetteNirSansCle.allMatches(text)) {
+      final sep = _sepNirEpele.matchAsPrefix(text, e.end);
+      if (sep == null) continue;
+      if (sep.group(0)!.contains('\n') && _enTete(text, e.start)) continue;
+      ajoute(sep.end);
+    }
+    // Sous une colonne de NIR, la cellule entière seulement.
+    for (final c in cellulesDeNir(text)) {
+      ajoute(c.start, finDeCellule: c.end);
+    }
+  }
+
   /// P2-1519 : entre « RPPS » et un numéro écrit avec des barres. Le libellé
   /// peut être sur la même ligne, à la ligne précédente ou collé, avec ou sans
   /// parenthèse ouvrante.
@@ -494,6 +655,8 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
+    _detecteNirEpele(text, resultats);
+    _detecteNirSansCle(text, resultats);
     _detecteColonneRpps(text, resultats);
     _detecteRppsBarres(text, resultats);
     _detecteIbanTronque(text, resultats);

@@ -1,3 +1,4 @@
+import 'dart:async' show Timer, unawaited;
 import 'dart:math' show Random;
 
 import 'package:ecluse_audit/ecluse_audit.dart';
@@ -90,10 +91,11 @@ final class EtatDemo {
       };
 }
 
-/// Aperçu proposé : ce qu'Écluse masquerait, avant tout masquage.
+/// Résultat de la vérification : ce qu'Écluse détecte, et ce qui partira.
 final class ApercuPropose {
   const ApercuPropose({
     required this.apercuId,
+    required this.pret,
     required this.proposition,
     required this.consigne,
     required this.expireDansSecondes,
@@ -105,6 +107,9 @@ final class ApercuPropose {
   /// Ce qui serait masqué dans la consigne, qui part elle aussi (P2-1390).
   final VueProposition consigne;
   final int expireDansSecondes;
+
+  /// Texte et consigne masqués : exactement ce qui partira.
+  final EnvoiPret pret;
 }
 
 /// Refus d'une analyse de plus : [RedactService.maxAnalyses] sont en cours.
@@ -114,6 +119,148 @@ final class AnalyseOccupeeException implements Exception {
   static const String message =
       'Deux analyses sont déjà en cours : rien n\'a été envoyé. Attendez la '
       'fin de l\'une d\'elles, puis recommencez.';
+}
+
+/// Analyse arrêtée à la demande de l'utilisateur (P2-1506), avant tout envoi
+/// au LLM ; le refus est déjà journalisé par le service.
+final class AnalyseAnnuleeException implements Exception {
+  const AnalyseAnnuleeException();
+
+  static const String message =
+      'Analyse annulée : rien n\'a été envoyé à l\'IA.';
+}
+
+/// Une analyse que la page peut encore arrêter.
+final class _Annulable {
+  _Annulable(this.id);
+
+  /// Identifiant tiré par la page ; `null` : rien à annuler.
+  final String? id;
+  FilAnalyse? fil;
+  bool annulee = false;
+
+  void verifie() {
+    if (annulee) throw const AnalyseAnnuleeException();
+  }
+}
+
+/// Nombre de caractères au-delà duquel une liste de personnes connues est
+/// refusée : environ 4 000 lignes « Prénom Nom ».
+const int maxCaracteresPersonnes = 100000;
+
+/// La liste des personnes connues (P2-1561), prête pour un dossier. Aucune
+/// valeur n'est gardée hors de [connus] : le reste ne porte que des comptes.
+final class PersonnesConnues {
+  const PersonnesConnues._(this.connus, this.ecartes, this.numeros);
+
+  /// `null` quand la liste ne contient aucun mot utilisable.
+  final PatronymesConnus? connus;
+
+  /// Mots écartés : une lettre, sigle en capitales, ou contenant « @ ». Les
+  /// civilités, particules et titres de colonne ne comptent pas.
+  final int ecartes;
+
+  /// Morceaux à chiffres (numéros, dates), comptés à part (P2-1614) : d'un
+  /// export de tableur, ils noyaient les sigles et les lettres seules.
+  final int numeros;
+
+  Map<String, int> toJson() => {
+        'retenus': connus?.length ?? 0,
+        'ecartes': ecartes,
+        'numeros': numeros,
+      };
+
+  /// Une personne par ligne, ou des lignes de CSV. **Chaque mot compte**
+  /// (P2-1574) : avec la seule entrée « Julie Zorbanec », « Zorbanec » écrit
+  /// seul resterait en clair. L'entrée entière est gardée aussi, pour les noms
+  /// à particule (« Le Goff »). Chaque mot est validé seul : un refus n'écarte
+  /// que lui.
+  static PersonnesConnues lit(String liste) {
+    final retenus = <String>{};
+    var ecartes = 0;
+    var numeros = 0;
+    bool retient(String entree) {
+      // Seuls un mot d'une lettre ou en capitales peuvent être refusés : les
+      // autres ne sont pas essayés un à un, une liste de 1 000 lignes suffit à
+      // le sentir.
+      if (entree.length < 2 || entree == entree.toUpperCase()) {
+        try {
+          PatronymesConnus([entree]).vider();
+        } on PatronymesRefusesException {
+          return false;
+        }
+      }
+      retenus.add(entree);
+      return true;
+    }
+
+    for (final ligne in liste.split(RegExp(r'[\r\n]+'))) {
+      final mots = <String>[];
+      for (final brut in ligne.split(RegExp(r'[\s;,|/"«»()\[\]:]+'))) {
+        final mot = brut.replaceAll(_bords, '');
+        if (mot.isEmpty) continue;
+        final bas = mot.toLowerCase();
+        if (_civilites.contains(bas) || _titresDeColonne.contains(bas)) {
+          continue;
+        }
+        if (mot.contains('@')) {
+          ecartes++;
+          continue;
+        }
+        if (_chiffre.hasMatch(mot)) {
+          numeros++;
+          continue;
+        }
+        mots.add(mot);
+      }
+      if (mots.length > 1 && mots.length <= PatronymesConnus.motsMax) {
+        for (final entree in _apostrophes(mots.join(' '))) {
+          retient(entree);
+        }
+      }
+      for (final mot in mots) {
+        if (mots.length > 1 && _particules.contains(mot.toLowerCase())) {
+          continue;
+        }
+        final elision = _particuleElidee.firstMatch(mot);
+        final formes = [
+          ..._apostrophes(mot),
+          if (elision != null) mot.substring(elision.end),
+        ];
+        var retenu = false;
+        for (final forme in formes) {
+          retenu = retient(forme) || retenu;
+        }
+        if (!retenu) ecartes++;
+      }
+    }
+    return PersonnesConnues._(
+        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes, numeros);
+  }
+
+  /// Le texte peut écrire « O’ » là où la liste écrit « O' », et l'inverse.
+  static Iterable<String> _apostrophes(String mot) =>
+      mot.contains("'") || mot.contains('’')
+          ? {mot, mot.replaceAll('’', "'"), mot.replaceAll("'", '’')}
+          : [mot];
+
+  static final RegExp _bords =
+      RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
+  static final RegExp _chiffre = RegExp(r'\p{N}', unicode: true);
+  static final RegExp _particuleElidee = RegExp(r"^[dlDL]['’]");
+
+  static const Set<String> _particules = {
+    'de', 'du', 'des', 'la', 'le', 'les', 'd', 'l', 'von', 'van', 'den', //
+    'der', 'ben',
+  };
+  static const Set<String> _civilites = {
+    'm', 'mr', 'mme', 'mmes', 'mlle', 'monsieur', 'madame', 'mademoiselle', //
+    'dr', 'docteur', 'pr', 'me', 'maître',
+  };
+  static const Set<String> _titresDeColonne = {
+    'nom', 'noms', 'prénom', 'prénoms', 'prenom', 'prenoms', 'patient', //
+    'patiente', 'résident', 'résidente', 'agent', 'personne', 'civilité',
+  };
 }
 
 /// Orchestre le trajet complet : masquage local, appel LLM, restauration
@@ -129,7 +276,70 @@ final class RedactService {
     Random? numerotationDecalee,
   })  : apercus = apercus ?? ApercuStore(),
         _horloge = horloge ?? DateTime.now,
-        _numerotationDecalee = numerotationDecalee;
+        _numerotationDecalee = numerotationDecalee {
+    // Tables pas encore chargées : la copie serait vide. La première réserve
+    // est alors préparée après la première réponse.
+    if (_tables.$1) unawaited(_prepareReserve());
+  }
+
+  /// Ce qui est chargé dans la référence. Un fil préparé garde la copie de
+  /// l'instant de sa préparation : si cet état a changé, il ne sert pas.
+  /// Les tables du score n'ont pas d'indicateur : `preload` se fait avant le
+  /// chargement du catalogue des maladies rares.
+  (bool, bool) get _tables => (
+        reference?.rareDiseases.isLoaded ?? false,
+        reference?.firstNameFrequencies.isLoaded ?? false,
+      );
+  (bool, bool)? _tablesDeLaReserve;
+
+  /// Le fil préparé pour la prochaine requête (P2-1581), s'il est prêt.
+  FilAnalyse? _reserve;
+  Future<void>? _preparation;
+  bool _arrete = false;
+
+  /// Le fil de réserve ; pour les tests.
+  FilAnalyse? get reserve => _reserve;
+
+  /// Attend la préparation en cours, ou en lance une ; pour les tests.
+  Future<void> reservePrete() => _prepareReserve();
+
+  /// Arrête le fil de réserve ; aucun autre ne sera préparé.
+  void arrete() {
+    _arrete = true;
+    _reserve?.fermer();
+    _reserve = null;
+  }
+
+  Future<void> _prepareReserve() {
+    // Sans référence, pas de tables à copier : pas de fil gardé en mémoire.
+    if (_arrete || reference == null || _reserve != null) return Future.value();
+    return _preparation ??= () async {
+      try {
+        // Lu avant la préparation, qui copie la référence à son lancement.
+        _tablesDeLaReserve = _tables;
+        final fil = await FilAnalyse.prepare(reference);
+        if (_arrete) {
+          fil.fermer();
+        } else {
+          _reserve = fil;
+        }
+      } on FilInterrompuException {
+        // Sans réserve, la requête suivante ouvre son fil comme avant.
+      } finally {
+        _preparation = null;
+      }
+    }();
+  }
+
+  /// Après la réponse : la copie des tables bloque le fil du serveur une
+  /// quarantaine de millisecondes.
+  void _prepareEnsuite() {
+    if (!_arrete && reference != null) {
+      Timer(const Duration(milliseconds: 50), () {
+        unawaited(_prepareReserve());
+      });
+    }
+  }
 
   /// Source d'aléa de la numérotation décalée des dossiers (P2-652) : avec
   /// elle, chaque dossier de requête numérote ses jetons à partir de son
@@ -144,20 +354,77 @@ final class RedactService {
   /// le moteur (P2-475) ; injectable pour des tests reproductibles.
   final DateTime Function() _horloge;
 
+  /// Analyses que l'on peut encore annuler, par identifiant.
+  final Map<String, _Annulable> _annulables = {};
+
+  /// Vrai tant que rien n'est parti vers le LLM pour l'analyse [id].
+  bool annulable(String id) => _annulables.containsKey(id);
+
+  /// Annule l'analyse [id] : son fil est arrêté, avec ses dossiers. Faux si
+  /// elle est inconnue, finie, ou si l'envoi au LLM a commencé : après ce
+  /// point, annuler ne rattraperait rien.
+  bool annule(String id) {
+    final analyse = _annulables.remove(id);
+    if (analyse == null) return false;
+    analyse.annulee = true;
+    analyse.fil?.fermer();
+    return true;
+  }
+
+  _Annulable _suit(String? id) {
+    final analyse = _Annulable(id);
+    if (id != null) _annulables[id] = analyse;
+    return analyse;
+  }
+
+  void _oublie(_Annulable analyse) {
+    if (identical(_annulables[analyse.id], analyse)) {
+      _annulables.remove(analyse.id);
+    }
+  }
+
+  /// Dernier point avant le LLM : ensuite, plus d'annulation.
+  void _engage(_Annulable analyse) {
+    analyse.verifie();
+    _oublie(analyse);
+  }
+
+  /// Ce qu'une erreur devient pour une analyse annulée : un seul refus, au
+  /// journal comme à l'écran, quelle que soit l'étape interrompue.
+  Future<Never> _annulee() async {
+    await journaliseRefusSansLecture();
+    throw const AnalyseAnnuleeException();
+  }
+
   /// Ouvre le fil d'une requête. Avec [datesDeduites], ses dossiers portent la
   /// date du jour, qui vaut pour le texte, la consigne et l'aperçu ; sans,
   /// l'horloge n'est pas lue et la règle « date + âge » reste inactive.
   /// Désactivée par défaut : elle masque trop de dates qui ne sont pas des
   /// naissances (décision 94, P2-488).
-  Future<FilAnalyse> _ouvreFil({required bool datesDeduites}) {
+  Future<FilAnalyse> _ouvreFil(
+      {required bool datesDeduites, PatronymesConnus? connus}) async {
     final jour = datesDeduites ? _horloge() : null;
     final alea = _numerotationDecalee;
-    return FilAnalyse.ouvre(ContexteAnalyse(
-      reference: reference,
-      dateDeReference: jour == null ? null : (jour.year, jour.month, jour.day),
-      graineTexte: alea?.nextInt(1 << 31),
-      graineConsigne: alea?.nextInt(1 << 31),
-    ));
+    final date = jour == null ? null : (jour.year, jour.month, jour.day);
+    final graineTexte = alea?.nextInt(1 << 31);
+    final graineConsigne = alea?.nextInt(1 << 31);
+    ContexteAnalyse contexte(EcluseReference? reference) => ContexteAnalyse(
+          reference: reference,
+          dateDeReference: date,
+          graineTexte: graineTexte,
+          graineConsigne: graineConsigne,
+          connus: connus,
+        );
+    final pret = _reserve;
+    _reserve = null;
+    if (pret != null && !pret.estFerme) {
+      if (_tablesDeLaReserve == _tables) {
+        await pret.sert(contexte(null));
+        return pret;
+      }
+      pret.fermer();
+    }
+    return FilAnalyse.ouvre(contexte(reference));
   }
 
   /// Nombre d'analyses faites en même temps, au plus.
@@ -259,12 +526,17 @@ final class RedactService {
   ///
   /// [etendu] : familles du masquage étendu (P2-1037), aucune par défaut ;
   /// elles valent pour le texte et pour la consigne, qui part elle aussi.
+  ///
+  /// [connus] : personnes connues de l'utilisateur (P2-1561), pour ce seul
+  /// envoi.
   Future<ProcessResult> process(
     String text, {
     required String instruction,
     LlmClient? llm,
     bool datesDeduites = false,
     Set<FamilleEtendue> etendu = const {},
+    String? annulationId,
+    PatronymesConnus? connus,
   }) async {
     // Le texte et la consigne sont masqués séparément, dans un même
     // `Dossier` : une personne citée dans la consigne (« résume le cas de
@@ -276,42 +548,45 @@ final class RedactService {
     await _refuseNul(text, instruction);
     final familles = Set<FamilleEtendue>.unmodifiable(etendu);
     final libere = await _place();
+    final analyse = _suit(annulationId);
     FilAnalyse? fil;
     try {
-      fil = await _ouvreFil(datesDeduites: datesDeduites);
+      fil = analyse.fil =
+          await _ouvreFil(datesDeduites: datesDeduites, connus: connus);
+      analyse.verifie();
       final redacted = await fil.demande(OrdreMasque(text, familles),
           journal: audit?.journal);
-      return await _suite(fil, text, instruction, redacted, llm, familles,
-          finAnalyse: libere);
+      final consigne = await fil.demande(
+          OrdreConsigne(instruction, const [], familles),
+          journal: audit?.journal);
+      return await _envoie(fil, text, redacted, consigne, llm, finAnalyse: () {
+        _engage(analyse);
+        libere();
+      });
+    } catch (_) {
+      if (analyse.annulee) await _annulee();
+      rethrow;
     } finally {
+      _oublie(analyse);
       libere();
       // La table de correspondance ne survit pas à la requête.
       fil?.fermer();
+      _prepareEnsuite();
     }
   }
 
-  /// Masque la consigne dans le même dossier, appelle le LLM et restaure.
+  /// Envoie le texte et la consigne masqués au LLM et restaure la réponse.
   /// [finAnalyse] est appelée avant l'appel au LLM : attendre sa réponse n'est
   /// plus analyser.
-  Future<ProcessResult> _suite(
+  Future<ProcessResult> _envoie(
     FilAnalyse fil,
     String text,
-    String instruction,
     Masque redacted,
-    LlmClient? llm,
-    Set<FamilleEtendue> etendu, {
-    List<AjoutManuel> ajoutsConsigne = const [],
+    Masque consigne,
+    LlmClient? llm, {
     void Function()? finAnalyse,
   }) async {
     final client = llm ?? _llmClient;
-    final consigne = await fil.demande(
-        OrdreConsigne(instruction, ajoutsConsigne, etendu),
-        journal: audit?.journal);
-    // Avec des ajouts, la bibliothèque n'écrit pas d'entrée de masquage.
-    if (ajoutsConsigne.isNotEmpty) {
-      await audit?.journal.enregistrerMasquage(
-          moteur: _moteur(), comptes: AuditChain.countsOf(consigne.entities));
-    }
     finAnalyse?.call();
     final maskedText = redacted.maskedText;
     final maskedInstruction = consigne.maskedText;
@@ -345,8 +620,10 @@ final class RedactService {
     );
   }
 
-  /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans rien
-  /// masquer ni appeler le LLM, et garde le fil pour le second temps.
+  /// Première étape, « Vérifier ce qui part » (P2-1718) : masque pour de bon
+  /// le texte et la consigne, sans appeler le LLM, et garde le résultat pour la
+  /// seconde étape. [ajouts] et [ajoutsConsigne] sont les mots masqués en plus
+  /// par l'utilisateur : en ajouter un refait toute la vérification.
   ///
   /// La consigne part avec le texte : ses détections sont proposées aussi
   /// (P2-1390), dans un dossier à part. Quand elle reprend un mot détecté dans
@@ -358,26 +635,59 @@ final class RedactService {
     required String instruction,
     bool datesDeduites = false,
     Set<FamilleEtendue> etendu = const {},
+    String? annulationId,
+    PatronymesConnus? connus,
+    List<AjoutManuel> ajouts = const [],
+    List<AjoutManuel> ajoutsConsigne = const [],
   }) async {
     await _refuseNul(text, instruction);
+    final familles = Set<FamilleEtendue>.unmodifiable(etendu);
     final libere = await _place();
+    final analyse = _suit(annulationId);
     FilAnalyse? fil;
     try {
-      fil = await _ouvreFil(datesDeduites: datesDeduites);
-      final (proposition, consigne) = await fil.demande(OrdrePropose(
-          text, instruction, Set<FamilleEtendue>.unmodifiable(etendu)));
-      final id = apercus.ajoute(proposition, fil, consigne: consigne);
+      fil = analyse.fil =
+          await _ouvreFil(datesDeduites: datesDeduites, connus: connus);
+      analyse.verifie();
+      final (proposition, consigne) =
+          await fil.demande(OrdrePropose(text, instruction, familles));
+      analyse.verifie();
+      // Le texte d'abord, puis la consigne dans le même dossier : masquer la
+      // consigne avant rendrait la proposition périmée.
+      final entrees = <AuditEntry>[];
+      final masque = await fil.demande(
+          OrdreApplique(
+              DecisionApercu(ajouts: ajoutsSansRemplacer(ajouts, proposition)),
+              text),
+          retenues: entrees);
+      // Les comptes sont ceux des entités réellement masquées.
+      final ajoutees = ajoutsSansRemplacer(ajoutsConsigne, consigne);
+      final masqueConsigne = await fil.demande(
+          OrdreConsigne(instruction, ajoutees, familles),
+          retenues: entrees);
+      analyse.verifie();
+      final pret = EnvoiPret(
+          masque: masque,
+          masqueConsigne: masqueConsigne,
+          entrees: entrees,
+          consigneAvecAjouts: ajoutees.isNotEmpty);
+      final id =
+          apercus.ajoute(proposition, fil, consigne: consigne, pret: pret);
       return ApercuPropose(
         apercuId: id,
+        pret: pret,
         proposition: proposition,
         consigne: consigne,
         expireDansSecondes: apercus.duree.inSeconds,
       );
     } catch (_) {
       fil?.fermer();
+      if (analyse.annulee) await _annulee();
       rethrow;
     } finally {
+      _oublie(analyse);
       libere();
+      _prepareEnsuite();
     }
   }
 
@@ -392,7 +702,8 @@ final class RedactService {
     if (e == null) throw const ApercuException(_apercuInconnu);
     _verifieDecision(e.proposition, decision);
     if (reference == null) return null;
-    return e.dossier.demande(OrdreRisque(decision, ajoutsConsigne));
+    return e.dossier.demande(OrdreRisque(_completee(decision, e.proposition),
+        ajoutsSansRemplacer(ajoutsConsigne, e.consigne)));
   }
 
   /// Ce que [decision] laisserait en clair chez le tiers : types et nombres
@@ -436,13 +747,17 @@ final class RedactService {
     }
   }
 
-  /// Second temps : masque selon [decision], appelle le LLM, restaure.
+  DecisionApercu _completee(DecisionApercu d, VueProposition p) =>
+      DecisionApercu(
+          refusees: d.refusees, ajouts: ajoutsSansRemplacer(d.ajouts, p));
+
+  /// Seconde étape, « Ouvrir la porte vers l'IA » : envoie ce que la
+  /// vérification a masqué et montré, sans rien remasquer, puis restaure.
   ///
   /// Usage unique : l'aperçu est retiré du magasin dès l'entrée, et son
-  /// dossier fermé à la fin, **y compris en cas de refus** (texte modifié,
-  /// décision invalide) : jamais d'application partielle, on refait l'aperçu.
-  /// Ordre imposé par `Apercu.applique` : texte, puis consigne dans le même
-  /// dossier (masquer la consigne avant rendrait la proposition périmée).
+  /// dossier fermé à la fin, **y compris en cas de refus** (texte ou consigne
+  /// modifiés, [decision] non vide) : on refait la vérification. Un mot à
+  /// masquer en plus se donne à [propose], jamais ici.
   Future<ProcessResult> processApercu(
     String apercuId,
     DecisionApercu decision, {
@@ -450,6 +765,7 @@ final class RedactService {
     required String instruction,
     LlmClient? llm,
     List<AjoutManuel> ajoutsConsigne = const [],
+    String? annulationId,
   }) async {
     final e = apercus.prend(apercuId);
     if (e == null) {
@@ -457,30 +773,100 @@ final class RedactService {
       throw const ApercuException(_apercuInconnu);
     }
     final fil = e.dossier;
+    final analyse = _suit(annulationId)..fil = fil;
     try {
       await _refuseNul(text, instruction);
       _verifieDecision(e.proposition, decision);
-      // Les positions des ajouts ne valent que pour la consigne montrée.
-      if (ajoutsConsigne.isNotEmpty && instruction != e.consigne.texte) {
+      // Ni retrait ni ajout ici : le résultat gardé ne se remasque pas, et une
+      // demande ignorée ferait croire qu'elle a été suivie.
+      if (decision.refusees.isNotEmpty) {
         throw const ApercuException(
-            'la consigne diffère de celle de l\'aperçu : refaire l\'aperçu');
+            'un masquage ne se retire pas : refaire l\'aperçu');
       }
-      // Avec `journal:`, un refus laisse une entrée `apercu_refus` (type et
-      // compte, jamais la valeur) écrite avant le masquage (P2-679) : une
-      // valeur laissée en clair par l'utilisateur ne doit pas manquer au
-      // dossier de preuve.
-      final redacted = await fil.demande(OrdreApplique(decision, text),
-          journal: audit?.journal);
-      // Écrit après le masquage réussi (le journal de `Apercu.applique` ne
-      // porte que les refus) : les comptes sont ceux des entités réellement
-      // masquées.
-      await audit?.journal.enregistrerMasquage(
-          moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
-      return await _suite(
-          fil, text, instruction, redacted, llm, e.proposition.etendu,
-          ajoutsConsigne: ajoutsConsigne);
+      if (decision.ajouts.isNotEmpty || ajoutsConsigne.isNotEmpty) {
+        throw const ApercuException(
+            'un mot à masquer se vérifie avant l\'envoi : refaire l\'aperçu');
+      }
+      if (text != e.proposition.texte || instruction != e.consigne.texte) {
+        throw const ApercuException(
+            'le texte ou la consigne diffèrent de ceux de l\'aperçu : '
+            'refaire l\'aperçu');
+      }
+      final journal = audit?.journal;
+      if (journal != null) {
+        // Écrit ici : la bibliothèque n'écrit pas d'entrée de masquage pour
+        // une proposition appliquée.
+        await journal.enregistrerMasquage(
+            moteur: _moteur(),
+            comptes: AuditChain.countsOf(e.pret.masque.entities));
+        await FilAnalyse.recopie(e.pret.entrees, journal);
+        if (e.pret.consigneAvecAjouts) {
+          await journal.enregistrerMasquage(
+              moteur: _moteur(),
+              comptes: AuditChain.countsOf(e.pret.masqueConsigne.entities));
+        }
+      }
+      return await _envoie(fil, text, e.pret.masque, e.pret.masqueConsigne, llm,
+          finAnalyse: () => _engage(analyse));
+    } catch (_) {
+      if (analyse.annulee) await _annulee();
+      rethrow;
     } finally {
+      _oublie(analyse);
       fil.fermer();
     }
   }
+}
+
+/// Une lettre ou un chiffre : un reste d'ajout sans l'un ni l'autre
+/// (ponctuation, blancs) n'identifie personne.
+final _porteur = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Les [ajouts], sans ce que [vue] détecte déjà (P2-1678).
+///
+/// `Apercu.applique` remplace par l'ajout les détections qu'il recouvre : un
+/// « M. Tassvaux absent » ajouté comme adresse faisait perdre le nom, qui
+/// repartait en clair dans la consigne. Ici la détection reste, et seul le
+/// reste du passage désigné est ajouté, morceau par morceau.
+///
+/// Laissés tels quels, pour que le composant les refuse comme avant : les
+/// ajouts hors du texte ou de type secret, ceux qui recouvrent un secret, et
+/// tous quand deux d'entre eux se chevauchent. Un chevauchement partiel avec
+/// une détection reste aussi un refus.
+List<AjoutManuel> ajoutsSansRemplacer(
+  List<AjoutManuel> ajouts,
+  VueProposition vue,
+) {
+  final tries = [...ajouts]..sort((a, b) => a.start.compareTo(b.start));
+  for (var i = 1; i < tries.length; i++) {
+    if (tries[i].start < tries[i - 1].end) return ajouts;
+  }
+  final sortie = <AjoutManuel>[];
+  for (final a in ajouts) {
+    final couvertes = [
+      for (final e in vue.entites)
+        if (a.start <= e.start && e.end <= a.end) e,
+    ]..sort((x, y) => x.start.compareTo(y.start));
+    if (a.start < 0 ||
+        a.end > vue.texte.length ||
+        a.type == EntityType.secret ||
+        couvertes.isEmpty ||
+        couvertes.any((e) => e.type == EntityType.secret)) {
+      sortie.add(a);
+      continue;
+    }
+    void ajoute(int debut, int fin) {
+      if (debut < fin && _porteur.hasMatch(vue.texte.substring(debut, fin))) {
+        sortie.add(AjoutManuel(debut, fin, a.type));
+      }
+    }
+
+    var curseur = a.start;
+    for (final e in couvertes) {
+      ajoute(curseur, e.start);
+      if (e.end > curseur) curseur = e.end;
+    }
+    ajoute(curseur, a.end);
+  }
+  return sortie;
 }

@@ -41,10 +41,14 @@ function el(id) {
 }
 const document = { getElementById: el };
 let apercu = { texte: 'VALEUR_TEMOIN' };
+let motChoisi = 'VALEUR_TEMOIN';
+${fonction('fermeMenuMot')}
 ${fonction('fermerApercu')}
 function setStatus() {}
+function montreEtape() {}
 const texte = el('apercu-texte');
 const liste = el('apercu-liste');
+el('menu-mot-titre').textContent = 'VALEUR_TEMOIN';
 texte.innerHTML = '<mark>VALEUR_TEMOIN</mark>';
 texte.textContent = 'VALEUR_TEMOIN';
 texte.children = [{ textContent: 'VALEUR_TEMOIN' }];
@@ -56,6 +60,7 @@ console.log(JSON.stringify({
   texte: [texte.innerHTML, texte.textContent, texte.children.length],
   liste: [liste.innerHTML, liste.textContent, liste.children.length],
   masque: el('apercu').hidden, apercuNul: apercu === null,
+  menu: [el('menu-mot-titre').textContent, el('menu-mot').hidden, motChoisi],
 }));
 ''';
     final r = Process.runSync('node', ['-e', script]);
@@ -68,6 +73,7 @@ console.log(JSON.stringify({
     expect(e['liste'], ['', '', 0]);
     expect(e['masque'], isTrue);
     expect(e['apercuNul'], isTrue);
+    expect(e['menu'], ['', true, '']);
   }
 
   test('fermerApercu vide les deux zones et masque la section', () {

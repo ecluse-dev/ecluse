@@ -109,6 +109,26 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
   une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
   absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
+- **« Patient : J. Nom » (P2-1608, P2-1624)** : masqué en tête de ligne ou de puce, deux-points exigé, derrière un rôle de la
+  personne d'une liste fermée (patient, résident, usager, salarié, assuré, allocataire, bénéficiaire, demandeur,
+  défendeur, intimé, requérant, appelant, prévenu, plaignant, victime, témoin, bailleur, locataire, héritier,
+  créancier, débiteur, tuteur, curateur, mandataire) et, depuis P2-1624, derrière trente autres : personne de confiance,
+  personne à prévenir, médecin traitant ou coordonnateur, représentant légal, (proche) aidant, conjoint(e), enfant,
+  père, mère, candidat(e), agent, stagiaire, intérimaire, employeur, élève, bénévole, adhérent, client, avocat,
+  notaire, infirmière référente, aide-soignante, assistante sociale, chef de service, accompagnant, défunt. Seules les
+  formes écrites ici sont lues (« Aidante », « Cliente », « Aide-soignant » ne le sont pas). **Restent comme avant** : un
+  autre rôle, le champ au milieu d'une phrase, sans deux-points, derrière une tabulation, un point-virgule ou en cellule
+  de tableau, et un texte écrit en majuscules ou en minuscules (lu par d'autres règles). Quand le mot derrière
+  l'initiale est le prénom d'un nom complet (« Patient : J. France QUORVAUX »), la règle s'abstient : le nom est lu par
+  les détecteurs de noms et l'initiale reste lisible. Derrière ces champs, un germe ou un virus d'une liste fermée
+  reste lisible (« E. Coli », « A. Grippe ») : une personne qui porterait ce nom n'est pas masquée par cette règle ;
+  derrière les trente rôles de P2-1624, de même « Néant », « Connu », « Actif », « Domicile », « Objet », « Définir »,
+  « Cours », « Voir », « Idem », « Préciser ». **Masqué à tort** : un autre mot à majuscule derrière l'initiale
+  (« Patient : A. Diabétique », « Agent : B. Retraité »).
+- **« Libellé : NOM J » (P2-1697)** : derrière « Patient : », « Résident : », « Usager : », « Nom : », « Salarié : »,
+  « Référent : », « Contact : », « Demandeur : » en tête de ligne ou de puce, le patronyme en capitales et son initiale sont
+  masqués quand ils finissent le champ. **Restent en clair** : la même écriture en pleine phrase, sous un autre libellé, ou
+  suivie d'un autre mot. **Masqué à tort** : un classement absent des listes (« Nom : CARTE B », « Contact : SOUS-SOL A »).
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
@@ -130,6 +150,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Prénom en tête de ligne devant un horaire ou un poste** (P2-1683) : « Ylan de nuit », « Ylan 14h : », « Ylan à
+  7h30 », « Ylan jusqu'à 21h » sont masqués quand le prénom est dans la table de l'Insee (`Ecluse.redact`, mesure
+  P2-1662 : 68 prénoms en clair sur 200 avant, 8 après, tous hors de la table). Restent en clair : les autres suites
+  (« a mal dormi »), un prénom qui est aussi un mot, un jour abrégé (« Sam », « Ven ») ou un mot d'écrit de travail
+  (« Sondes », « Remise », « Gala », « Line »), et un horaire à la ligne suivante. Coût : un mot à majuscule qui est aussi
+  un prénom, hors de ces listes, est masqué devant une heure (commune, salle, logiciel).
 - **Prénom seul sur la dernière ligne** (P2-1448) : masqué quand il est dans la table intégrée des prénoms de l'Insee
   (20 naissances au moins). Un diminutif ou un prénom plus rare reste en clair. À l'inverse, un mot qui est aussi un
   prénom est masqué à tort à cette place : « Noël », « Santé », « Parfait », « Paris », « Victoire » (14 sur 200
@@ -217,14 +243,20 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (P2-400). Limite restante : une variante que le LLM invente est restaurée par
   l'écriture principale et signalée. Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Deux personnes de même patronyme**, de même sexe ou sans civilité : peuvent partager un
-  numéro (`[NOM_1]`, `[NOM_1.2]`), et l'IA croit à une seule personne. Voir
+  numéro (`[NOM_1]`, `[NOM_1.2]`), et l'IA croit à une seule personne. Au sas,
+  c'est aussi le cas de deux personnes de mêmes prénom et nom écrites
+  différemment d'un message à l'autre, dont au moins une sans civilité (« Mme
+  Julie Zorbel », puis une autre « Julie Zorbel ») : aucune valeur ne fuit et
+  chaque jeton se restaure sur sa propre écriture. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
   Sont aussi **signalés sans être restaurés** (P2-1459) : `[NOM.1]`, `[NOM n°1]`,
   `[NOM–1]`, `[NOM/1]`, `[NOM, 1]`, `[NOM_]`, `[NOM…]` et un jeton coupé net
-  (`[NOM_`, `[NOM`), libellés en capitales seulement. **Pas signalés** : un
-  jeton coupé après le libellé puis suivi d'un mot, d'un chiffre ou d'une
+  (`[NOM_`, `[NOM`), libellés en capitales seulement. De même pour un jeton
+  mis au pluriel ou groupé (P2-1694) : `[NOM_1s]` et `[NOMS_1 et 2]`, où seul
+  le premier numéro est rapporté. **Pas signalés** : un groupe de trois ou plus
+  (`[NOMS_1, 2 et 3]`), `[NOMS_1 ou 2]`, `[NOM_1S]`, un jeton coupé après le libellé puis suivi d'un mot, d'un chiffre ou d'une
   ponctuation (« [NOM a dit ») ; un crochet refermé plus loin sur la même ligne.
 - **Jeton recopié d'un autre dossier** (mesure P2-635 : 658 cas sur 680
   restaurés avec la valeur d'une autre personne, sans signal). Option
@@ -269,7 +301,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Sas Claude Code : mémoire de détection par session** (P2-1313). Chaque
   session garde un `Dossier`, qui apprend aussi un nom lu seul par son contexte
   (« que Zebesque a chuté », « Nom : Kowalski ») ; les numéros restent ceux de la
-  session. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
+  session. Depuis P2-1564, une écriture nouvelle du même nom complet (« Julie
+  Zorbel » après « Mme Julie Zorbel ») garde le numéro de la personne ; une
+  mention partielle (« Mme Zorbel ») en reçoit toujours un autre. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
   P2-1306) : noms en clair de 332 à 84 (patronymes inventés), de 316 à 86
   (Insee), de 313 à 141 (les 400 plus fréquents). Restent en clair : un prénom
   absent des listes et un nom jamais masqué ; un nom appris par le seul dossier
@@ -299,8 +333,18 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   l'effacement de la table : « Kowalski » seul est masqué après
   « M. Kowalski », « KOWALSKI Paul », « Mr Kowalski », « DR KOWALSKI » ou
   « Mme Martin née Kowalski ». Limites : il reçoit un jeton **distinct** du nom complet ;
-  un mot retenu écrit **tout en minuscules** est repris aussi depuis P2-1279, sauf
-  s'il se lit aussi comme un mot (§ 5.4) ; un nom à particule ne
+  un **patronyme** retenu écrit **tout en minuscules** est repris aussi, même s'il se
+  lit comme un mot (P2-1605, choix du mainteneur) : « un [NOM_2] pain » après
+  « M. Petit ». Coût mesuré : 201 mots ordinaires masqués sur 200 phrases écrites
+  pour le cas (chacune contient le mot homonyme, celles de P2-1553), contre 46 mots
+  sur 45 phrases avant ; 0 nom en clair sur 200 mentions en minuscules (P2-1566), 152 avant.
+  Chemin `SasStore.redact`, aucun tirage ; ce n'est pas un taux sur du texte réel,
+  et le mot masqué se restaure. Un sigle clinique tapé en minuscules (« eva »,
+  « ide », « gir ») reste lisible, même homonyme d'un patronyme : ce patronyme
+  écrit en minuscules part alors en clair, sauf devant ou derrière les formes que
+  la bibliothèque reprend. Une étiquette de formulaire homonyme (« chambre »,
+  « service », « lit ») est masquée après « M. Paul Chambre », sa donnée reste.
+  Un nom à particule ne
   masque que son dernier mot (« de La [NOM_3] ») ; un prénom ou un patronyme
   qui est aussi un mot courant est masqué partout où il s'écrit avec une
   majuscule pendant la session : « Petit déjeuner » après « M. Petit ». **Coût
@@ -631,6 +675,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   clair** : le numéro sans libellé, derrière « récépissé », « visa » ou « carte
   de résident », ou séparé du libellé par une phrase sans « : » ni « est ».
   **Masqué à tort** : un autre nombre assez long écrit juste derrière le libellé.
+  **Numéro étranger** (P2-1576) : « numéro étranger », « n° d’étranger » sont lus
+  comme ces libellés ; un numéro de téléphone ou de commande écrit juste derrière
+  est masqué lui aussi (`[PIECE_IDENTITE_n]` s'il n'a pas d'autre type).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
@@ -650,8 +697,14 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 - **BIC** (P2-1008) : masqué (`[IDENTIFIANT_n]`) derrière « BIC », « SWIFT » ou
   « code banque international », ou à côté d'un IBAN du même pays. Un BIC n'a pas
   de clé de contrôle et a la forme d'un mot en capitales : seul dans une phrase,
-  écrit en minuscules, ou dans une colonne de tableau sans libellé sur sa ligne,
-  il reste en clair.
+  ou dans une colonne de tableau sans libellé sur sa ligne, il reste en clair.
+  **En minuscules** (P2-1637), il est lu derrière son libellé, d'un bloc
+  seulement. **Restent en clair** : écrit par groupes (« zzza fr pp »), en casse
+  mêlée, à côté d'un IBAN sans libellé, ou d'un pays autre que la France au fil
+  d'une phrase sans deux-points, « est » ni « n° ». **Masqués à tort** : un mot
+  de huit ou onze lettres sans accent qui porte un code pays en cinquième et
+  sixième position, derrière « BIC » ou « SWIFT », hors d'une courte liste
+  (« manquant », « bancaire », « transmis », « virement »…).
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
   la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;
@@ -950,6 +1003,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
   voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **NIR sans sa clé (P2-1539).** Treize caractères à la forme d'un NIR sont
+  masqués (confiance 0,3, même avertissement) derrière « NIR », « N° SS »,
+  « sécurité sociale » ou « n° d'assuré » — sur la même ligne, collés, entre
+  parenthèses ou à la ligne suivante — et sous une colonne portant l'un de ces
+  libellés. Corse comprise. **Restent en clair** : sans libellé ni colonne ;
+  sous un autre libellé (« N° INSEE », « sécu ») ; quatorze chiffres (une clé à
+  moitié recopiée) derrière les mêmes libellés, comme avant ; treize chiffres
+  suivis d'une « clé » nommée à part et fausse (P2-42). **Coût** : tout
+  autre numéro de treize chiffres commençant par 1 à 8 et annoncé ainsi est
+  masqué.
   **Colonne « RPPS » (P2-1380).** Sous un en-tête « RPPS », « N° RPPS » ou
   « Numéro RPPS » d'un tableau à barres, tabulations, points-virgules ou
   virgules, une cellule qui n'est qu'un nombre à la forme d'un RPPS est masquée,
@@ -976,10 +1039,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   (`Ecluse.redact`, graine 1509). **Restent en clair** : un libellé deux lignes
   plus haut, ou dans une ligne d'en-tête de tableau à plusieurs colonnes ; sous
   une colonne « RPPS », un numéro coupé ou entre parenthèses ; une coupure qui
-  laisse moins de trois chiffres d'un côté ; une coupure ou un espace qui laisse
-  un dernier groupe de cinq chiffres suivi d'un mot (lu comme « code postal +
-  nom » : le nom reste masqué, le début du numéro non). **Sur-masquage possible** : onze
-  chiffres d'un autre objet placés juste sous une ligne qui finit par « RPPS ».
+  laisse moins de trois chiffres ou plus de huit d'un côté (3 + 8 et 8 + 3 sont
+  masqués depuis P2-1636) ; une coupure ou un espace qui laisse un dernier groupe
+  de cinq chiffres suivi d'un mot autre que « à », « est », « a » ou « et » en
+  minuscules (lu comme « code postal + nom » : le début du numéro reste lisible,
+  et le mot n'est masqué que si l'adresse ou le nom le reconnaît ; « 00008 le
+  Zelgof » reste lisible en entier) ; reste aussi lisible en entier un numéro
+  coupé suivi, sur sa ligne, d'un mot qui commence par « o » ou « l » (« ou »,
+  « le »), lu comme un chiffre d'OCR. **Sur-masquage possible** :
+  onze chiffres d'un autre objet placés juste sous une ligne qui finit par
+  « RPPS ».
 
   **Barres (P2-1519).** Un RPPS écrit « 100/012/345/67 » est masqué derrière
   « RPPS » (même ligne, ligne précédente, collé, parenthèse ouvrante) et sous une
@@ -1449,7 +1518,7 @@ avec un motif stable (`IngestRefused.code`) :
 | `plafond_taille`, `plafond_pages`, `plafond_duree` | plus de 50 Mo de fichier, ou flux décompressés de plus de 32 Mio pour une page ou 128 Mio pour le document (P2-430) ; plus de 200 pages ; plus de 30 s |
 | `filtre_non_pris_en_charge` | flux compressé dont les paramètres de décompression ne sont pas pris en charge par la mesure des octets décodés : prédicteur hors de la norme (autre que 1, 2 et 10 à 15), nombre de composantes, de bits par composante ou de colonnes hors des valeurs admises (P2-460). Le flux n'est pas décodé ; le message ne cite ni le paramètre ni sa valeur. Une ligne de prédicteur plus longue que le plafond reste `plafond_taille` |
 | `imbrication_excessive` | formulaires, motifs de pavage ou procédures de glyphe de polices Type3 imbriqués sur plus de huit niveaux (P2-466, décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le texte au-delà : le PDF était accepté sans ce texte, et la mesure des octets décodés s'y arrêtait. Le message est fixe |
-| `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
+| `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. **Lue depuis P2-1544** : une police d'émojis en images (voir plus bas). Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
 | `texte_masque_souple` | texte affiché dans le groupe `/G` d'un masque souple cité par un contenu lu (P2-518) : la bibliothèque exécute ce groupe pour calculer le masque, pas pour la page, et ce texte était absent de l'extraction. Message fixe |
 | `texte_taille_nulle` | texte affiché en taille de police nulle (taille `0`, `0.0`, absente ou non numérique), ou **avant toute police** (tête de page, cellule de motif de pavage, formulaire qui en hérite). La bibliothèque ne l'extrait pas : le PDF était accepté sans ce texte, sans refus (perte ancienne relevée par la sonde de #955). Refusé depuis P2-587 (#976, décision 120 ; décision 123), règle 4 de CLAUDE.md. Message fixe, sans valeur du document. Voir [ce que le motif couvre ou non](#texte-en-taille-de-police-nulle--ce-que-texte_taille_nulle-couvre-ou-non-p2-594) |
 
@@ -1470,8 +1539,9 @@ Limites propres au PDF :
 - **Tableau sur plusieurs pages** (P2-1491). Les pages sont jointes sans ligne
   vide, pour que l'en-tête vaille jusqu'au bout, seulement quand la dernière
   ligne d'une page et la première de la suivante ont autant de colonnes et
-  portent, dans une même colonne, une date en chiffres ou un numéro d'au
-  moins huit chiffres. **Restent séparées**, avec la perte de l'en-tête à
+  portent, dans une même colonne, une date en chiffres, un numéro d'au
+  moins huit chiffres ou un matricule d'une ou deux lettres et d'au moins
+  quatre chiffres (P2-1533). **Restent séparées**, avec la perte de l'en-tête à
   partir de la deuxième page : un tableau sans date ni long numéro (noms et
   services seuls), une page qui finit par un numéro de page ou un pied de
   page, une dernière page d'une seule rangée. Un second tableau dont
@@ -1479,6 +1549,53 @@ Limites propres au PDF :
   à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
   par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
   naissance en clair avant, 0 après.
+- **Dates de naissance sous des colonnes douteuses** (P2-1533). Un PDF dont
+  les colonnes sont douteuses, qui dit « naissance », « né le » ou « DDN » et
+  porte au moins deux rangées tabulées datées, est **refusé** : la date ne se
+  rattache plus à son en-tête. Passent encore : un tableau d'une seule
+  personne, des rangées sans aucune tabulation, une colonne nommée autrement
+  (« DN », « DOB »), et des colonnes mal lues que l'extraction ne juge pas
+  douteuses. Une lettre à deux colonnes qui remplit les trois conditions est
+  refusée à tort.
+- **Dates de naissance sous un en-tête soudé** (P2-1577). Sans colonnes
+  douteuses, un PDF est aussi **refusé** quand une rangée d'au moins trois
+  cellules porte une date sous un en-tête de naissance qui ne la couvre pas :
+  libellé fondu avec son voisin, ou rangée d'un autre nombre de colonnes.
+  Passent encore : une rangée de deux cellules, des rangées sans tabulation,
+  une page suivante séparée par une ligne vide, un en-tête qui n'écrit que
+  « Naissance », « DN » ou « DOB » au milieu d'une cellule soudée. Refusé à
+  tort : un tableau lisible dont une rangée datée a un autre nombre de
+  colonnes que l'en-tête. Mesuré sur 120 plannings PDF inventés (graines 1523
+  et 9901) : Chromium, 463 dates de naissance sur 469 en clair avant, 18
+  documents lus qui sont maintenant refusés (60 refus sur 60, aucun planning
+  imprimé par ce navigateur n'est plus lu) ; LibreOffice, résultats
+  identiques.
+- **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
+  reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
+  autres formes de repli referment toujours le tableau. Mesuré sur trente
+  plannings inventés rendus en PDF par LibreOffice (graine 1523) : 75 dates de
+  naissance sur 75, 150 matricules et 23 noms en clair avant ; 0 date, 19
+  matricules et 1 nom après, tous dans des documents qui portent
+  `colonnes_douteuses` ; **16 documents sur 30 refusés** (9 avant).
+
+- **Nom de famille replié** (P2-1543). « Nom⏎Prénom⏎reste de la rangée » est
+  masqué quand le nom est seul sur sa ligne, le prénom connu, et la rangée
+  reprend par un matricule ou une cellule vide devant une tabulation. Restent
+  en clair : un prénom hors des listes, une rangée qui reprend par un mot
+  (« Matin⇥Soir »), un nom coupé sur deux lignes. Mesuré sur 100 plannings
+  étroits inventés (graine 1535) : sur les 34 PDF lus, 60 noms repliés sur 86
+  en clair avant, 0 après ; 66 refusés, inchangé.
+
+- **Émojis en images** (P2-1544). Une police Type3 est lue quand chaque glyphe
+  ne pose que des images (`/Image`) et annonce, par `/ToUnicode`, des symboles
+  seulement (ni lettre ni chiffre) ; la page porte alors
+  `images_non_traitees`. Ce que la règle ne ferme pas : une image de texte
+  derrière un symbole annoncé (un « ⚠ » qui montre un nom) n'est pas lue,
+  comme toute image d'une page. L'émoji écrit en tête de ligne ressort en fin
+  de ligne. Essayé sur des exports de LibreOffice (police Noto Color Emoji)
+  seulement ; aucun PDF de Word ni d'un navigateur ; les polices d'émojis
+  vectorielles ne sont pas essayées. Une page très courte faite surtout de
+  symboles reste refusée par la garde de qualité du texte.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
@@ -2877,6 +2994,13 @@ rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffr
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
 naissance (« 12/03/1950 (73 ans) ») est révisée par P2-474, ci-dessous.
 
+**Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
+« n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :
+six chiffres derrière un autre libellé (« Date de naissance : 280872 », « DOB 280872 », « né 280872 », une colonne de
+naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas un jour et un mois plausibles). Un
+numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
+une date de référence, la date n'est pas généralisée : le jeton reste.
+
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
 téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
@@ -2992,6 +3116,11 @@ de voie reste obligatoire, donc « Annexe 12 B : voir page 3 » n'est pas une ad
 non-détection). Tests d'abord (4 rouges) ; banc inchangé octet pour octet ; coût linéaire
 (« 1 B rue » × 4000 : ~0,2 s). **Restent non traités** : lettre minuscule (« 12 b rue »), lettres
 au-delà de F, « Lieu-dit », boîte postale, adresse sans code postal.
+
+**Boîte postale (P2-1668).** « BP N », « B.P. N », « CS N », « TSA N », « Boîte postale N » partent avec l'adresse quand ils
+précèdent un code postal et sa commune, sur la même ligne ou la ligne d'avant. **Restent en clair** : une boîte postale sans
+adresse derrière, ou séparée d'elle par une ligne vide, un autre mot ou une virgule en fin de ligne (« BP 120, » puis
+l'adresse à la ligne suivante).
 
 **Numéro de CEDEX (P2-164, 13 novembre).** Mesure P2-157 : « 70000 VESOUL CEDEX 9 » était masqué jusqu'au mot
 « CEDEX », et le numéro de distribution restait en clair (« [ADRESSE_1] 9 ») ; « cedex » en minuscules et
@@ -3183,7 +3312,10 @@ et, derrière un contexte anglais (« DOB », « Date of birth », « Birth date
 anglais. Tests d'abord (18 rouges) ; banc inchangé octet pour octet ; 617 tests ; coût linéaire.
 Le contexte de naissance reste obligatoire : « Rendez-vous le mardi 12 mars 1950 », « le 12 mars 50 » et
 « on 12 March 1950 the board met » ne sont pas des dates de naissance (7 contre-exemples testés).
-**Restent non détectées** : « 12-mars-1950 », les mois en chiffres romains (« 12.III.1950 »), une date
+Depuis P2-1575, « 12-mars-1950 » et « 12-sept.-1950 » sont lus derrière un libellé de naissance ou dans
+une colonne de naissance ; sans libellé, ils restent en clair. Les séparateurs mêlés (« 12/mars/1950 »,
+« 12-mars 1950 ») ne sont pas couverts par cette règle.
+**Restent non détectées** : les mois en chiffres romains (« 12.III.1950 »), une date
 écrite en toutes lettres (« douze mars mille neuf cent cinquante »), et une année seule.
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
@@ -3815,6 +3947,9 @@ intacts (`/sous-marin`, `/pierre-et-vacances`, `/rose-des-vents`, `compte_rendu_
 positifs connus** : un lien dont deux parties sont un prénom et un mot rare (`/louis-vuitton`, `/pierre-curie`) est masqué ; `/pierre-papier` ne l'est
 que parce que `papier` est dans la liste de mots courants. **Non traité** : prénom hors gazetteer (`zorglub-quenelle`), nom sans séparateur
 (`BilanPierreDupont.pdf`, `pierredupont`), nom seul (`/pierre/`), identifiants à chiffres (`pdupont42`), et le contenu des fichiers eux-mêmes.
+**Depuis P2-1682** : devant une extension de fichier, « petit » et « grand » collés à un prénom font partie du nom
+(`petit-julie-bilan.pdf`). Hors nom de fichier (`/petit-julie`, `login=julie.petit`), ils restent en clair ; « petit-marie-photo.jpg »
+écrit pour un petit enfant est masqué.
 
 **Nom coupé par un retour à la ligne (P2-73).** Sonde de 14 coupures (1ᵉʳ novembre 2026) : un texte extrait d'un PDF ou copié d'une mise en page coupe
 les lignes n'importe où, et un nom coupé restait **en clair** — « Mme⏎Dupont », « Le Dr⏎Quenelle », « née⏎Dupont », surtout la disposition
@@ -3920,6 +4055,14 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
 
+**Colonne de naissance après une ligne vide (P2-1692).** Une ligne vide au milieu d'une liste (`.xlsx`, `.ods`, `.odt`,
+mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant que
+la ligne porte autant de cellules et, à la même place, une date ou rien. **Masqué à tort possible** : un second tableau sans
+en-tête, de même largeur, avec des dates à la même place ; un second en-tête dont la cellule est vide à cette place, ou porte
+elle-même une date ; une ligne de texte de la forme « Besançon, 05/02/2026 » après un CSV à deux colonnes. **Restent en clair** : une suite d'une
+autre largeur, ou derrière une ligne de texte ; tout ce qui suit une case sans date (« NC », « inconnue », « 1950 ») placée après
+la ligne vide ; toute la colonne quand la ligne vide est juste sous l'en-tête (P2-1728).
+
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
 téléphone à côté, qui masquait les autres par hasard, 200 sans elle). Depuis P2-1391, « Date de⏎naissance » et
@@ -3999,6 +4142,14 @@ qu'un patronyme en clair. **Limite de lecture** : la restauration reste exacte
 (chaque écriture a son jeton, `[NOM_1]` et `[NOM_1.2]`), mais le LLM voit le
 même numéro et croit à une seule personne. P2-401 réduit le cas « NOM, Prénom »
 suivi d'un verbe ; le reste est assumé.
+
+**Segments identiques (P2-1563).** Une mention qui répète exactement les mots
+d'une identité la rejoint, même si d'autres identités partielles la recoupent
+(« Julie », « M. Zorbel », puis deux fois « Julie Zorbel » : un seul numéro pour
+les deux dernières). Avant, chacune recevait un numéro neuf. Deux conséquences
+restent : deux personnes écrites avec les mêmes mots (même sexe ou sans
+civilité) partagent ce numéro ; « Julie », « M. Zorbel » et « Julie Zorbel »
+gardent trois numéros.
 
 Le texte restauré est donc octet-pour-octet identique à l'original pour les
 noms, **hors dossier** comme dans un dossier (voir ci-dessous).
@@ -4176,7 +4327,7 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   et 800 dans le sas ; après, 0 et 14, 0 et 38. Restent en clair :
   - un nom qui se lit aussi comme un mot (« petit », « blanc », « pierre »)
     hors civilité et hors des verbes de personne de la liste (« prévenir
-    petit ») ;
+    petit »), dans un même texte ; la session du sas le masque depuis P2-1605 ;
   - un nom connu seulement par un métier, une parenté, une donnée ou un tableau
     (repris avec sa capitale seulement) ;
   - un nom récrit sans ses accents (« lefevre » après « Lefèvre »), ou collé à
@@ -4184,7 +4335,18 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   La liste des noms qui sont aussi des mots est fermée et écrite à la main : un
   mot qui y manque (« lever » y manquait au premier essai) est masqué dans les
   phrases ordinaires. Le `Dossier` de la bibliothèque, lui, masquait et masque
-  encore « un petit pain » après « Mme Petit ».
+  encore « un petit pain » après « Mme Petit » ; le sas fait de même depuis
+  P2-1605.
+- **Particule + Nom d'une personne déjà masquée** (P2-1639) : « de la Tour a
+  mal dormi » ou « DE LA TOUR » après « Mme Jeanne de la Tour » est masqué
+  (de, du, de la, des, le, la, van, von, ben, el ; même texte et `Dossier`).
+  Mesure (`bench/mesure_particules_minuscules.dart`, chemin `dossier`) : 163 à
+  180 noms sur 200 en clair avant pour de, du, de la, des, ben ; 0 après ;
+  témoins inchangés (28 sur 200). **Restent en clair** : le nom écrit en
+  minuscules après la particule, le nom sans sa particule, les particules
+  élidées (« d' »), une personne masquée sous « Nom Prénom » seulement.
+  **Masqués à tort** : le même mot à majuscule derrière la même particule
+  (« LA ROCHE est glissante » après « Mme La Roche »).
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
@@ -4543,6 +4705,29 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
 - Le mode par défaut est automatique et invisible ; l'aperçu avec validation
   manuelle avant envoi est une option de confort, pas une garantie de
   contrôle a priori sur chaque détection.
+- Nom ajouté à la main dans l'aperçu (P2-1546) : le dossier le retient, entier et
+  mot par mot, et le reprend dans les pièces suivantes écrit tel quel, en
+  capitales ou à capitale initiale. **Ne sont pas retenus** : une civilité, un
+  jour, un mois, un mot du vocabulaire courant — donc un patronyme qui est aussi
+  un mot (« Petit ») repart en clair à la pièce suivante, comme un nom écrit
+  autrement (accent ajouté ou retiré). Un mot ordinaire absent de ces listes,
+  ajouté par erreur, sera masqué dans tout le dossier. Sans `Dossier`, rien
+  n'est retenu.
+
+- Reprise d'un nom sans son accent (P2-1547) : dans un dossier, « Lefévre »
+  appris reprend « Lefevre », et l'inverse, pour « é », « è » et « ë »
+  seulement (« ê », « ç », « ô » restent distincts). **Restent en clair** : une
+  variante qui est un mot du vocabulaire courant ou un verbe courant une fois
+  sans accent, et une variante derrière un déterminant (« le Lefevre »). Une
+  variante qui est un mot absent de ces listes (« mare » après « Maré ») est
+  masquée. Sans `Dossier`, rien ne change.
+
+- « Julie de X » dans un dossier (P2-1548) : « X » est appris si « Julie » est un
+  prénom connu et « X » écrit avec sa majuscule. **Non appris** : une commune, un
+  mot courant, un prénom, et « julie de x » en minuscules (que la première pièce
+  ne masque d'ailleurs pas en entier). Une personne nommée comme une commune
+  repart en clair. « D’X » en capitales est repris pour un nom appris, « D’ » reste
+  lisible.
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
@@ -4754,6 +4939,14 @@ local « SAS » suivi d'un mot à majuscule (« SAS Logistique »), un mot de d�
 de phrase collé au nom (« Relancer Toitures … EURL »).
 
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
+
+
+**Année de naissance (P2-1514).** « né en 1944 » ne compte comme un âge qu'avec une date de référence fournie, sous la
+forme des deux âges possibles (81-82), et seulement si aucun autre âge n'est écrit. La règle est étroite : la personne
+doit être désignée juste avant (« homme », « Mme [NOM_1] », « il est ») ou la mention ouvrir la ligne. Ailleurs, et
+sans date, l'année reste signalée non comptée. **Compté à tort** : « elle est née en 1987 » quand une personne a été
+citée plus haut et qu'« elle » désigne autre chose (une association). **Non compté** : « née le… », « de 1944 »,
+« un habitant de Dole né en 1944 ».
 
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,
 « il y a 3 ans ») n'est plus lue comme un âge, et une commune homonyme d'un
@@ -5125,17 +5318,37 @@ l'application déclenche en la fournissant :
   21 novembre). Mesure : 265 phrases de leurres, chacune seule dans son dossier,
   sont masquées à tort 265 fois quand la liste contient le mot, 0 fois sinon.
   Aucun budget de faux positifs ne tient pour un mot courant fourni comme nom.
-- **Les minuscules ne sont pas amorcées.** La liste n'entre pas dans
-  `NomMinusculesDetector` : « le marchand est venu » reste en clair. Un patronyme
-  seul écrit en minuscules (texte tout en minuscules) n'est donc pas rattrapé par
-  la liste seule.
+- **La liste amorce aussi les minuscules (P2-1606, décision 375).** « vu
+  verdier » est masqué. **Coût accepté** : le mot ordinaire homonyme d'un nom de
+  la liste est masqué partout (« un petit effort » quand la liste contient
+  « Petit »). Mesuré par `Ecluse.redact` avec un dossier neuf par texte : sur les
+  200 phrases sans personne de P2-1553 où le mot n'est écrit qu'en minuscules,
+  les 156 sont touchées quand la liste contient le patronyme qui est aussi ce mot
+  (1 sur 156 avant). Sans liste, la sortie ne change pas.
+  Dans une signature en minuscules après « cordialement », si un des deux mots
+  vient de la liste, les deux sont masqués ; sinon la signature se lit comme
+  sans liste. Le sas de la démo n'est
+  pas concerné : les noms qu'il a appris sont aussi déclarés « déjà masqués »
+  (`ajouterNomsDejaMasques`), et un nom déclaré ainsi garde sa règle de reprise
+  (P2-1279), même s'il figure dans la liste. De même, un prénom
+  qui s'écrit comme un sigle clinique (« Eva ») n'amorce pas les minuscules.
 - **Comparaison mot à mot, sur les formes écrites dans la liste.** Un nom à
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par
   une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
-  masqué dans un lieu homonyme (« Rue de La Fontaine »). Tout autre nom à
-  plusieurs mots ne correspond à rien (la liste l'accepte, jusqu'à quatre
-  mots) ; un pluriel, une faute ou une variante d'accent ne sont pas rattrapés.
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel, une faute ou
+  une variante d'accent ne sont pas rattrapés.
+- **Une entrée de plusieurs mots vaut aussi pour chacun (P2-1574).** « Julie
+  Zorbanec » ou « ZORBANEC Julie » (jusqu'à quatre mots) masquent « Zorbanec »
+  et « Julie » écrits seuls, avec leur coût : chaque mot de l'entrée qui est aussi
+  un mot courant ou une commune est masqué partout où il porte une majuscule
+  (« Julie Petit » masque « Petit déjeuner »), et « Saint » d'un nom « Saint
+  Martin » aussi. Ne sont pas retenus seuls : particules, civilités, titres,
+  « née », « épouse », initiales, mots d'une lettre et sigles exclus écrits en
+  capitales (une « EVA » d'une liste tout en capitales n'est donc pas rattrapée
+  seule). Une entrée faite de particules et d'un seul autre mot (« de La
+  Fontaine », « Le Gall ») reste cherchée en entier seulement : « Fontaine » écrit
+  sans sa particule n'est pas rattrapé par la liste.
 - **Deux noms de la liste côte à côte** (« Verdier Lenoir a confirmé ») donnent
   **un seul** jeton (une seule entité) ; une re-mention par un seul des deux noms
   reçoit une variante (`[NOM_1.2]`) et se restaure telle qu'écrite (P2-400).
@@ -5163,6 +5376,23 @@ l'application déclenche en la fournissant :
 - **Coût linéaire en la taille de la liste, à chaque pièce** : à 10 000 noms
   distincts, une passe sur 397 documents prend environ trois fois plus de temps
   qu'avec 0 nom (voir `bench/ETAT.md`).
+
+**La liste dans la démo (P2-1561).** La page a un champ « Personnes connues »
+(une personne par ligne, ou un fichier CSV lu par le navigateur). La démo ne
+passe pas les lignes telles quelles : **chaque mot** devient une entrée (et la
+ligne entière, jusqu'à quatre mots), civilités, titres de colonne et particules
+seules mis à part ; un mot refusé (lettre seule, sigle en capitales) ou portant
+un chiffre ou « @ » est écarté seul et compté. Conséquences : tout autre mot
+d'un CSV (un service, une ville) est lui aussi masqué partout où il porte une
+majuscule, et une personne nommée comme une particule ou un titre de colonne
+(« Ben » à côté d'un autre mot, « Agent ») n'est pas retenue par ce mot. La
+liste part avec la demande, vit dans le fil d'analyse et disparaît avec lui ; ni
+disque, ni journal, ni message d'erreur. Elle reste dans le champ de la page
+jusqu'à « Effacer la liste » ou la fermeture de l'onglet. Au-delà de 100 000
+caractères, elle est refusée en entier. Le sas n'a pas ce champ. Mesuré sur les
+200 documents de P2-1358 par `/api/process` : 28 mots de noms sur 539 en clair
+sans liste, 0 avec la liste exacte du corpus, ce qui ne dit rien d'une liste
+imparfaite (P2-1562 : en minuscules la liste ne sert à rien).
 
 
 ### IBAN à clé fausse écrit en groupes inhabituels (P2-300, 26 novembre 2026)
@@ -7177,6 +7407,19 @@ chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à ma
 indice (« Ch 3 Siphon bouché » sort `Ch 3 [NOM_1] bouché` ; « Ch 34 Pyrexie » n'est plus masqué, rejoué le 26 décembre 2026) ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
 
+**Nom derrière une heure de relève (P2-1610).** « relève 21h : Zelgof dort », « 16h Zelgof fébrile » : le nom est masqué si
+l'heure suit « relève » ou ouvre la ligne (puce admise, ou après un point) et si un mot le suit que la chambre reconnaît
+(verbe, état, participe, « RAS »). **Restent en clair** : « 16h Zelgof » seul, « 16h Zelgof : » suivi d'autre chose, les suites
+« chute », « douleur », « à revoir » (83 et 70 sur 200 dans la mesure P2-1601, 184 et 139 avant), une heure au milieu d'une
+phrase (« De 8h à 16h Zelgof dort »), une ligne tout en minuscules, et les suites qui disent le sort d'un évènement
+(« annulé », « reporté », « présent », « a lieu »), même quand le mot est un nom. **Masqué à tort** : un mot d'agenda absent
+des listes du soin devant un verbe ou un participe d'un autre sens (« 14h Scrabble continue » sort `14h [NOM_1] continue`).
+
+**« chute », « douleur », « à revoir » derrière la chambre (P2-1611).** « Ch 6 Zelgof chute » est masqué (mesure P2-1601 :
+83 et 70 noms sur 200 en clair avant, 0 et 9 après). **Masqué à tort** : un mot à majuscule absent des listes du soin,
+devant ces suites (« Ch 3 Barrière à revoir ») ; sur 50 mots de matériel, de soin et de médicaments écrits avant la règle,
+16 le sont, les mêmes que `main` masque devant « dort ».
+
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
 un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
@@ -7413,14 +7656,75 @@ prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rang
 de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
 PDF produit par Word n'a été essayé.
 
-**Planning exporté en PDF (P2-1523).** P2-1511 ne ferme que la liste simple. Sur trente plannings inventés (matricule,
-date de naissance, une colonne par jour), rejoués après elle : 9 refusés ; dans les 21 lus, 75 dates de naissance sur 75,
-150 matricules sur 445 et 23 noms sur 895 restent **en clair**, trois documents sans avertissement. Les mêmes en Word,
-Excel et CSV n'en laissent aucun. En attendant P2-1533 : envoyer le fichier d'origine plutôt que son export. Mesuré avec
-LibreOffice seulement.
-
 **Réponse structurée (P2-1516).** La restauration remplace du texte brut : elle n'échappe rien. Une réponse qui était,
 en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par `restoreAvecRapport` (démo et sas :
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
 cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
 ne lit pas encore ce champ.
+
+## FINESS, ADELI, SIREN, SIRET ponctués (P2-1542)
+
+Écrits avec des points, des traits d'union, des barres ou « espace, tiret, espace », ces numéros sont masqués derrière
+leur sigle (même ligne, ligne précédente, collé, parenthèses) et sous une colonne qui porte le sigle, **à clé de Luhn
+juste seulement**.
+
+**Restent en clair** : les mêmes écritures sans sigle ; à clé fausse ; derrière un autre libellé (« RCS », « n°
+d'établissement ») ; sous une colonne d'un tableau à virgules ; une cellule qui porte autre chose que le numéro.
+
+## « Prénom⏎Nom » en signature, prénom rare (P2-1549)
+
+Juste sous une formule de clôture (« Cordialement », « Bien à vous »…), deux lignes d'un mot à majuscule chacune sont
+masquées, sauf mot courant, sigle, statut ou mot de structure. Aucune liste de prénoms ne le prouve : deux noms communs
+posés ainsi le sont aussi.
+
+**Restent en clair** : la même signature sous « -- », en tête de message ou en fin de texte sans formule (200 sur 200,
+mesure P2-1522) ; en minuscules ; un nom de famille qui est aussi un mot courant.
+
+## « espace, tiret, espace » entre les groupes (P2-1540)
+
+Un NIR ou un IBAN FR écrit « 1 - 85 - 05… » (trait d'union ou tiret demi-cadratin, deux tirets au moins) est lu comme
+avec des espaces. Derrière « NIR », « IBAN », « RPPS » ou « ADELI », la même écriture est masquée aussi.
+
+**Restent en clair** : un RPPS écrit ainsi **sans libellé** (la clé de Luhn prendrait une plage de nombres sur dix : 16
+masquées à tort sur 200) ; un numéro coupé par un seul tiret espacé, sans libellé ; le tiret cadratin.
+
+## Prénom hors liste et nom en « M’ » ou « N’ » (P2-1586)
+
+« Mathéo N’Zorel » est masqué quand le patronyme s'élide devant une **consonne**, en casse de titre ou en capitales.
+
+**Restent en clair** : la paire prise dans une suite de prénoms (« Nadia Mathéo N’Zorel ») ou coupée par une tabulation,
+pour ne pas évincer la lecture qui apprend le nom au dossier ; devant une voyelle ou un h (« Mathéo N’Aït »), l'écriture se confond avec « me » et « ne » élidés ;
+le nom seul, sans civilité ; « N’Zorel Mathéo », nom puis prénom. « M’Sieur » et « M’Dame » ne sont pas lus comme des noms.
+
+**NIR épelé ou par paires (P2-1541).** Derrière « NIR », « sécurité sociale », « N° SS » ou « n° d'assuré » (même
+ligne ou ligne suivante), un NIR **dont le premier chiffre est 1 ou 2** est masqué, clé juste ou fausse, quand il est
+écrit en groupes d'un ou deux caractères séparés par des blancs, un point ou un trait d'union. Un groupe plus long
+(code postal, année) arrête la lecture (P2-1568). Sous une colonne « NIR » d'un tableau, la cellule entière ainsi écrite
+est masquée de même.
+
+**Restent en clair**, en tout ou en partie :
+
+- derrière le libellé, à clé fausse, un premier chiffre 3 à 8 ; des paires ou des chiffres séparés par « espace, tiret, espace » ;
+- derrière un autre libellé (« N° INSEE », « NIR n° », « NIR = ») ;
+- sans libellé, à clé fausse : il ne se distingue pas d'une suite de numéros de téléphone ;
+- sans libellé, par paires ou chiffre par chiffre, même à clé juste : avec des points ou des traits d'union entre les groupes ; avec un nombre juste devant
+  ou juste derrière ; un NIR corse chiffre par chiffre séparé par des tabulations, des espaces insécables (U+00A0) ou des
+  espaces doubles.
+
+
+## Planning à tabulations : le code du premier jour peut être masqué (P2-1531, P2-1532, P2-1599)
+
+Derrière un nom complet écrit dans une seule cellule, ou derrière un matricule à cinq chiffres, le code qui suit
+(« Matin », « Soir ») peut être masqué avec lui, et repris sur les autres lignes. Rien n'est découvert, mais le
+planning perd de l'information. Mesuré : 361 codes sur 4 444 sur trente plannings inventés (P2-1554). Quatre
+corrections à partir de la ligne seule ont été refusées : elles découvraient des patronymes homonymes d'un code. Une
+cinquième, plus étroite (`agent/specs/P2-1599.md` : 3 codes masqués au lieu de 361), laisserait lisible une personne
+nommée « Matin » sous un en-tête de jour : le mainteneur l'a écartée le 28 décembre 2026. En attendant : « Prénom
+Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
+
+## Lettres de jours en tête d'un planning (P2-1598)
+
+« L Ma Me J V S D », les sept lettres entières et dans l'ordre, séparées par des espaces ou des tabulations, reste
+lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
+initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
+« Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.

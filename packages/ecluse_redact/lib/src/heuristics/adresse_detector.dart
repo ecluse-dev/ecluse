@@ -1479,15 +1479,56 @@ final class AdresseDetector implements EntityDetector {
   /// RELU avec « é » et « É » à leur place (mêmes positions), comme pour les
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
+  /// P2-1668 (mesure `agent/specs/P2-1658.md`) : « BP 525, » juste devant une
+  /// adresse lue. La vue de détection ayant recollé « BP 42⏎75001 », la ligne
+  /// d'avant est lue aussi. Sans adresse derrière, rien n'est lu : « La BP est
+  /// à 12 mmHg », « CS de garde ».
+  static final RegExp _boitePostaleAvant = RegExp(
+    '(?<![\\wÀ-ÿ])(?:BP|B\\.P\\.|CS|TSA|[Bb]o[îi]te$_h+[Pp]ostale)'
+    '$_h{0,3}\\d{1,6}$_h*[,–-]?$_h*\$',
+  );
+
+  static List<DetectedEntity> _avecBoitePostale(
+      String text, List<DetectedEntity> lues) {
+    return [
+      for (final e in lues) _etendue(text, e, lues),
+    ];
+  }
+
+  static DetectedEntity _etendue(
+      String text, DetectedEntity e, List<DetectedEntity> lues) {
+    final depuis = e.start > 40 ? e.start - 40 : 0;
+    final m = _boitePostaleAvant.firstMatch(text.substring(depuis, e.start));
+    if (m == null) return e;
+    final debut = depuis + m.start;
+    if (lues
+        .any((o) => !identical(o, e) && o.start < e.start && o.end > debut)) {
+      return e;
+    }
+    return DetectedEntity(
+      type: e.type,
+      start: debut,
+      end: e.end,
+      value: text.substring(debut, e.end),
+      confidence: e.confidence,
+      tier: e.tier,
+      provenance: e.provenance,
+    );
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     try {
-      return _avecColonnes(
+      return _avecBoitePostale(
           text,
-          _avecNumeroAvant(
+          _avecColonnes(
               text,
-              _sansCodes(text,
-                  _avecEtrangeres(text, _avecComplements(text, _lues(text))))));
+              _avecNumeroAvant(
+                  text,
+                  _sansCodes(
+                      text,
+                      _avecEtrangeres(
+                          text, _avecComplements(text, _lues(text)))))));
     } finally {
       // P2-1217 : les clés disent les départements des adresses lues.
       _communesLues.clear();

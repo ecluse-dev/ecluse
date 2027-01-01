@@ -1,0 +1,28 @@
+// Mesure P2-1644 : le corpus P2-1307 avec un `Dossier` par métier, les textes
+// dans l'ordre. Chemin mesuré : `Ecluse.redact(texte, dossier: …)`. Écrit les
+// passages masqués, au format de `bench/run_spans.dart`.
+//
+// Usage (racine du dépôt) : dart --packages=.dart_tool/package_config.json \
+//   p2-1644.dart <corpus jsonl> <prédictions à écrire>
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main(List<String> args) async {
+  final dossiers = <String, Dossier>{};
+  final sortie = StringBuffer();
+  for (final l in File(args[0]).readAsLinesSync()) {
+    final d = jsonDecode(l) as Map<String, dynamic>;
+    final r = await Ecluse.redact(d['text'] as String,
+        dossier: dossiers.putIfAbsent(d['genre'] as String, Dossier.new));
+    final e = [
+      for (final e in r.entities) [e.type.name, e.start, e.end],
+    ];
+    sortie.writeln(jsonEncode({'id': d['id'], 'defaut': e, 'inclusion': e}));
+  }
+  File(args[1]).writeAsStringSync(sortie.toString());
+  for (final d in dossiers.values) {
+    d.fermer();
+  }
+}

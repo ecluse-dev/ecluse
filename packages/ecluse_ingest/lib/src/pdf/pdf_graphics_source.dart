@@ -494,6 +494,17 @@ final class _Open implements PdfOpenDocument {
   /// la nomme est refusée, et le document avec elle.
   final Set<CosDictionary> _type3Judged = Set.identity();
 
+  /// Polices Type3 faites de symboles en images, lues (P2-1544), et drapeau de
+  /// la page en cours : elle en porte une, donc des images non lues.
+  final Set<CosDictionary> _symbolFonts = Set.identity();
+  bool _symbolGlyphs = false;
+
+  /// Par procédure de glyphe, les noms qu'elle pose en images, ou `null` si
+  /// elle fait autre chose ; par table `/ToUnicode`, la police qui la lit.
+  /// Chaque flux n'est lu qu'une fois, même partagé par des milliers de polices.
+  final Map<CosStream, List<String>?> _imageProcs = Map.identity();
+  final Map<CosObject, PdfFontInfo> _symbolTables = Map.identity();
+
   /// Lexèmes de chaque procédure de glyphe Type3 mesurée (P2-555), pondérés
   /// par famille d'opérateurs, à la première exécution sur une page et aux
   /// suivantes ([glyphCost], P2-574), pour le
@@ -581,6 +592,7 @@ final class _Open implements PdfOpenDocument {
     final page = _doc.page(index);
     // Avant tout décodage par la bibliothèque : taille décodée mesurée avec
     // un plafond, flux par flux (P2-430).
+    _symbolGlyphs = false;
     _checkDecodedSize(page);
     _judgedPages.add(index);
     final content = page.contentBytes();
@@ -590,7 +602,7 @@ final class _Open implements PdfOpenDocument {
       hasDoubtfulColumns: _doubtfulPages.contains(index),
       hasSplitWords: _splitPages.contains(index),
       hasContent: content.any((b) => b > 0x20),
-      hasImage: _drawsImage(page, content),
+      hasImage: _drawsImage(page, content) || _symbolGlyphs,
       hasInvisibleText: montreTexteInvisible(content),
       hasTextOperators: montreTexte(content),
       // P2-587 : après le budget de la page, vérifié par [_checkDecodedSize].
@@ -904,6 +916,10 @@ final class _Open implements PdfOpenDocument {
     // prudence) n'est pas jugée : elle n'est dessinée que si un glyphe d'une
     // autre Type3 la cite, et cette Type3-là est refusée.
     void checkGlyphs(CosDictionary font) {
+      if (_symbolFonts.contains(font)) {
+        _symbolGlyphs = true;
+        return;
+      }
       // Déjà jugée sans citation pour le document (P2-516).
       if (_type3Judged.contains(font)) return;
       final procs = cos.resolve(font['CharProcs']);
@@ -926,7 +942,12 @@ final class _Open implements PdfOpenDocument {
           return scan(decoded.bytes);
         });
         if (cites == GlyphCitation.cites) {
-          type3CitesResource = true;
+          if (_isSymbolImageFont(font, procs)) {
+            _symbolFonts.add(font);
+            _symbolGlyphs = true;
+          } else {
+            type3CitesResource = true;
+          }
           return;
         }
       }
@@ -2021,6 +2042,96 @@ final class _Open implements PdfOpenDocument {
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
+  /// P2-1544 (spec P2-1512) : [font], police Type3 d'émojis en images, peut-elle
+  /// être lue sans rien perdre ? Oui quand **tout** ceci est vrai, sinon le
+  /// refus de P2-498 reste :
+  ///
+  /// - chaque procédure de `/CharProcs` ne fait que poser des images : aucun
+  ///   autre opérateur que `d0`, `d1`, `q`, `Q`, `cm`, `Do`, et chaque `Do`
+  ///   désigne un XObject `/Image` des ressources **propres** de la police ;
+  /// - chaque code qu'elle dessine a une entrée `/ToUnicode` faite seulement
+  ///   de symboles : une lettre ou un chiffre serait un mot en image donné
+  ///   pour un caractère.
+  bool _isSymbolImageFont(CosDictionary font, CosDictionary procs) {
+    final cos = _doc.cos;
+    final resources = cos.resolve(font['Resources']);
+    if (resources is! CosDictionary) return false;
+    final objects = cos.resolve(resources['XObject']);
+    if (objects is! CosDictionary) return false;
+    final codes = _type3CodeProcs(font);
+    if (codes.isEmpty) return false;
+
+    for (final entry in procs.entries.values) {
+      final proc = cos.resolve(entry);
+      if (proc is! CosStream) return false;
+      final names = _imageProcs.putIfAbsent(proc, () => _imagesPosees(proc));
+      if (names == null) return false;
+      for (final name in names) {
+        final image = cos.resolve(objects[name]);
+        if (image is! CosStream) return false;
+        final kind = cos.resolve(image.dictionary['Subtype']);
+        if (kind is! CosName || kind.value != 'Image') return false;
+      }
+    }
+
+    // La table seule, sans nom de police ni encodage : un code sans entrée
+    // retombe sur son propre numéro (ou sur rien), et se reconnaît ainsi.
+    final toUnicode = cos.resolve(font['ToUnicode']);
+    if (toUnicode is! CosStream) return false;
+    final table = _symbolTables.putIfAbsent(
+        toUnicode,
+        () => PdfFontInfo.load(
+            cos,
+            CosDictionary({
+              'Subtype': const CosName('Type3'),
+              'ToUnicode': font['ToUnicode']!,
+            })));
+    for (final code in codes.keys) {
+      final text = table.charFor(code);
+      if (text == String.fromCharCode(code) || !_onlySymbols.hasMatch(text)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Les noms que la procédure de glyphe [proc] pose par `Do`, ou `null` si
+  /// elle fait autre chose que poser des images, quatre au plus.
+  List<String>? _imagesPosees(CosStream proc) {
+    final decoded = decodeBounded(proc, _maxPerPage, resolve: _doc.cos.resolve);
+    _work?.ruleDecodedBytes += decoded.size;
+    final bytes = decoded.bytes;
+    if (bytes == null) return null;
+    final names = <String>[];
+    final cursor = ContentStreamParser.cursor(bytes);
+    try {
+      for (var op = cursor.nextOperator();
+          op != null;
+          op = cursor.nextOperator()) {
+        switch (op) {
+          case 'd0' || 'd1' || 'q' || 'Q' || 'cm':
+            cursor.takeOperation();
+          case 'Do':
+            final operands = cursor.takeOperation().operands;
+            if (operands.length != 1 || names.length == 4) return null;
+            final name = operands.single;
+            if (name is! CosName) return null;
+            names.add(name.value);
+          default:
+            return null;
+        }
+      }
+    } on Exception {
+      return null;
+    }
+    return names;
+  }
+
+  /// Symboles (catégorie `So`), sélecteurs de variante, liant et teintes.
+  static final RegExp _onlySymbols = RegExp(
+      r'^[\p{So}\u{FE0E}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]+$',
+      unicode: true);
+
   /// Code (0 à 255) → procédure de glyphe de la police Type3 [font], par
   /// `/Encoding /Differences` seulement, comme `pdf_graphics` 16.2.0
   /// (`PdfFontInfo._loadType3Procs`) : un code hors de `/Differences`

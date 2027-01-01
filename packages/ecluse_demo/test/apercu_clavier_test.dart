@@ -28,8 +28,7 @@ void main() {
     final p = node('''
 ${fonction('passagesDuMot')}
 const a = { texte: ${jsonEncode(texte)}, consigne: ${jsonEncode(consigne)},
-  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [],
-  decochees: new Set() };
+  entites: [], ajouts: [], entitesConsigne: [], ajoutsConsigne: [] };
 console.log(JSON.stringify(passagesDuMot(a, 'tassvaux').map((x) => x.start)));
 ''');
     expect(p, [
@@ -39,53 +38,19 @@ console.log(JSON.stringify(passagesDuMot(a, 'tassvaux').map((x) => x.start)));
     ]);
   });
 
-  test('déjà masqué : rien ; décoché : le mot tapé le remasque', () {
+  test('déjà masqué : rien à ajouter', () {
     final p = node('''
 ${fonction('passagesDuMot')}
 const a = { texte: 'Quorvaux dort.', consigne: 'Résume.',
   entites: [{ id: 0, start: 0, end: 8 }], ajouts: [], entitesConsigne: [],
-  ajoutsConsigne: [], decochees: new Set() };
-const avant = passagesDuMot(a, 'Quorvaux').length;
-a.decochees.add(0);
-console.log(JSON.stringify([avant, passagesDuMot(a, 'Quorvaux').length]));
+  ajoutsConsigne: [] };
+console.log(JSON.stringify(passagesDuMot(a, 'Quorvaux').length));
 ''');
-    expect(p, [0, 1]);
-  });
-
-  test('la case « Vérifier » : un booléen seulement, décochée par défaut', () {
-    Object? rejoue(String stockage) => node('''
-const CLE_VERIFIER = 'ecluse.verifier';
-const coche = { checked: false };
-const document = { getElementById: () => coche };
-$stockage
-function majLibelleEnvoi() {}
-${fonction('retientVerifier')}
-${fonction('rappelleVerifier')}
-rappelleVerifier();
-const parDefaut = coche.checked;
-coche.checked = true;
-retientVerifier();
-coche.checked = false;
-rappelleVerifier();
-console.log(JSON.stringify([parDefaut, coche.checked, typeof m === 'undefined' ? null : m]));
-''');
-    expect(
-        rejoue('const m = {}; const localStorage = { '
-            'setItem: (k, v) => { m[k] = v; }, getItem: (k) => m[k] ?? null };'),
-        [
-          false,
-          true,
-          {'ecluse.verifier': '1'}
-        ]);
-    // Stockage refusé : aucune erreur, la case reste telle quelle.
-    expect(
-        rejoue('const localStorage = { setItem() { throw new Error(); }, '
-            'getItem() { throw new Error(); } };'),
-        [false, false, null]);
+    expect(p, 0);
   });
 
   test('l\'aperçu prend le focus, et le champ est vidé à la fermeture', () {
-    expect(html, contains('<h2 id="apercu-titre" tabindex="-1">'));
+    expect(html, contains('<h3 id="apercu-titre" tabindex="-1">'));
     expect(fonction('ouvrirApercu'),
         contains("getElementById('apercu-titre').focus()"));
     expect(fonction('fermerApercu'), contains("'mot-masquer').value = ''"));

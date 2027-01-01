@@ -129,17 +129,14 @@ void main() {
     });
   }
 
-  test('après un aperçu : refus, et l\'aperçu est consommé', () async {
-    const sain = 'Réunion à dix heures.';
-    final (_, a) =
-        await poste('api/apercu', {'text': sain, 'instruction': 'Résume.'});
-    final id = a['apercuId'] as String;
-    verifieRefus(await poste('api/process', {
-      'text': sain,
+  // La consigne est masquée dès la vérification (P2-1718) : le refus arrive là.
+  test('à la vérification, tableau dans la consigne : refus, rien de gardé',
+      () async {
+    verifieRefus(await poste('api/apercu', {
+      'text': 'Réunion à dix heures.',
       'instruction': _tableaux.values.first,
-      'apercuId': id,
     }));
-    expect(service.apercus.consulte(id), isNull);
+    expect(service.apercus.taille, 0);
   });
 
   group('affichage', () {
@@ -158,10 +155,10 @@ void main() {
       fail('fonction $nom non fermée');
     }
 
-    // La page n'a pas changé pour cette tâche : ce test exécute ses deux
-    // fonctions d'envoi sous Node, serveur simulé, pour montrer que le motif
+    // La page n'a pas changé pour cette tâche : ce test exécute sa
+    // fonction d'analyse sous Node, serveur simulé, pour montrer que le motif
     // du 422 arrive bien à l'écran.
-    for (final envoi in ['sendToAi', 'ouvrirApercu']) {
+    for (final envoi in ['ouvrirApercu']) {
       test('$envoi affiche le motif du refus', () {
         final script = '''
 const zones = {};
@@ -183,7 +180,11 @@ function selectedLlm() { return null; }
 function afficheRefusDepot() {}
 function renderResult() { throw new Error('résultat affiché'); }
 function renderApercu() { throw new Error('aperçu affiché'); }
+let revision = 0;
+const fermerApercu = () => {};
+${fonction('motsCourants')}
 ${fonction('setStatus')}
+${fonction('demandeVerification')}
 async ${fonction(envoi)}
 $envoi().then(() => console.log(JSON.stringify(
   [el('status').textContent, el('status').erreur])));
