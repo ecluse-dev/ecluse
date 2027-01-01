@@ -7766,6 +7766,8 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 ## Compléments et lieu-dit d'un champ « Adresse » (P2-1757)
 
 Sous un libellé « Adresse : » ou dans une colonne « Adresse », l'étage, le bâtiment, l'appartement, « Rés. X » et le
-lieu-dit sont masqués en tête de valeur, derrière une ponctuation de liste ou derrière une adresse. Restent en clair :
+lieu-dit (en colonne ; sous « Adresse : » il l'était déjà) sont masqués en tête de valeur, derrière une ponctuation de
+liste ou derrière un autre complément. Restent en clair : « Adresse : Bâtiment 2 », seul avec un chiffre (choix de
+P2-1016, gardé),
 les mêmes mots **sans ce libellé**, un complément placé derrière des mots ordinaires (« Adresse : voir porte 3 »), les
 écritures hors liste (« Entrée C », « chez X »), et « Adresse » suivi d'une simple tabulation hors tableau.

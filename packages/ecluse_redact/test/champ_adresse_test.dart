@@ -54,6 +54,8 @@ void main() {
       'Réunion au 2e étage à quatorze heures.',
       'Appartement témoin : visite annulée.',
       'Adresse : à confirmer, voir si la porte 3 ferme.',
+      'Adresse : Bâtiment 2',
+      'Nom;Adresse\n;lieu-dit Sans objet',
     ]) {
       test(texte, () async {
         expect(await masque(texte), texte);

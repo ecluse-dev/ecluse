@@ -2119,7 +2119,7 @@ final class AdresseDetector implements EntityDetector {
 
   /// P2-1757 : les compléments d'un champ « Adresse » s'ajoutent aux lectures.
   List<DetectedEntity> _lues(String text) =>
-      avecChampAdresse(text, _luesDansLeTexte(text));
+      avecChampAdresse(text, _luesDansLeTexte(text), _sansNomDeLieu);
 
   List<DetectedEntity> _luesDansLeTexte(String text) {
     final lues = _detecte(text, null);
