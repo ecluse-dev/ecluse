@@ -1,0 +1,161 @@
+// Mesure P2-1824 : dates de naissance sous étiquette, écriture par écriture et
+// chemin par chemin. Dates et noms inventés, graine 1824, 200 tirages par case.
+// Rien n'est corrigé. La sortie ne contient que des comptes.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1824-mesure.dart.txt bench/_p2_1824.dart
+//   dart --packages=.dart_tool/package_config.json bench/_p2_1824.dart
+//   rm bench/_p2_1824.dart
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:ecluse_ingest/ecluse_ingest.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+import '../packages/ecluse_ingest/test/support/classeur.dart';
+import '../packages/ecluse_ingest/test/zip_test_utils.dart';
+
+const mois = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', //
+  'septembre', 'octobre', 'novembre', 'décembre'
+];
+const abreges = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', //
+  'oct.', 'nov.', 'déc.'
+];
+const anglais = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', //
+  'Nov', 'Dec'
+];
+const romains = [
+  'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII' //
+];
+
+String dd(int n) => n.toString().padLeft(2, '0');
+
+/// Chiffres pleine chasse.
+String large(String s) => String.fromCharCodes(
+    s.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? c - 0x30 + 0xFF10 : c));
+
+typedef Ecriture = String Function(int j, int m, int a);
+
+final Map<String, Ecriture> ecritures = {
+  '13/01/1933': (j, m, a) => '${dd(j)}/${dd(m)}/$a',
+  '13/01/33': (j, m, a) => '${dd(j)}/${dd(m)}/${dd(a % 100)}',
+  '13.01.1933': (j, m, a) => '${dd(j)}.${dd(m)}.$a',
+  '13-01-1933': (j, m, a) => '${dd(j)}-${dd(m)}-$a',
+  '13 01 1933': (j, m, a) => '${dd(j)} ${dd(m)} $a',
+  '13 01 33': (j, m, a) => '${dd(j)} ${dd(m)} ${dd(a % 100)}',
+  '13-janv.-33': (j, m, a) => '$j-${abreges[m - 1]}-${dd(a % 100)}',
+  '13 janv. 1933': (j, m, a) => '$j ${abreges[m - 1]} $a',
+  '13/janv/1933': (j, m, a) => '$j/${abreges[m - 1].replaceAll('.', '')}/$a',
+  '13 Jan 1933': (j, m, a) => '$j ${anglais[m - 1]} $a',
+  '13 janvier 1933': (j, m, a) => '$j ${mois[m - 1]} $a',
+  'janvier 1933': (j, m, a) => '${mois[m - 1]} $a',
+  '1933 seule': (j, m, a) => '$a',
+  '13 du 01 1933': (j, m, a) => '$j du ${dd(m)} $a',
+  'ISO 1933-01-13': (j, m, a) => '$a-${dd(m)}-${dd(j)}',
+  'collée 19330113': (j, m, a) => '$a${dd(m)}${dd(j)}',
+  'collée 13011933': (j, m, a) => '${dd(j)}${dd(m)}$a',
+  'pleine chasse': (j, m, a) => large('${dd(j)}/${dd(m)}/$a'),
+  'tiret insécable': (j, m, a) => '${dd(j)}\u2011${dd(m)}\u2011$a',
+  'tiret demi-cadratin': (j, m, a) => '${dd(j)}\u2013${dd(m)}\u2013$a',
+  'barre U+2215': (j, m, a) => '${dd(j)}\u2215${dd(m)}\u2215$a',
+  '13.XI.1933': (j, m, a) => '${dd(j)}.${romains[m - 1]}.$a',
+};
+
+String entete(String d) =>
+    'Nom\tPrénom\tDate de naissance\tChambre\nZelgof\tOuandrine\t$d\tA';
+
+String xml(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+
+List<int> docx(String d) {
+  String rangee(List<String> cases) =>
+      '<w:tr>${cases.map((c) => '<w:tc><w:p><w:r><w:t>${xml(c)}</w:t></w:r></w:p></w:tc>').join()}</w:tr>';
+  return buildStoredZip({
+    'word/document.xml': '<?xml version="1.0" encoding="UTF-8"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body><w:tbl>'
+        '${rangee(['Nom', 'Prénom', 'Date de naissance', 'Chambre'])}'
+        '${rangee(['Zelgof', 'Ouandrine', d, 'A'])}'
+        '</w:tbl></w:body></w:document>',
+  });
+}
+
+List<int> xlsx(String d) {
+  final valeurs = [
+    ['Nom', 'Prénom', 'Date de naissance', 'Chambre'],
+    ['Zelgof', 'Ouandrine', d, 'A'],
+  ];
+  return classeur([
+    for (var n = 1; n <= 2; n++)
+      ligne(n, [
+        for (var i = 0; i < 4; i++) texte('${'ABCD'[i]}$n', valeurs[n - 1][i]),
+      ]),
+  ].join());
+}
+
+String lu(List<int> octets, String nom) {
+  final r = ingestFile(octets,
+      filename: nom,
+      formats: {IngestFormat.csv, IngestFormat.xlsx, IngestFormat.docx});
+  return r is IngestedText ? r.text : throw StateError('refus');
+}
+
+final Map<String, String Function(String)> chemins = {
+  'né le': (d) => 'Mme Zelgof, née le $d.',
+  'DDN': (d) => 'DDN : $d',
+  'Date de naissance': (d) => 'Date de naissance : $d',
+  'colonne (texte)': entete,
+  '.csv': (d) => lu(
+      utf8.encode('Nom;Prénom;Date de naissance;Chambre\n'
+          'Zelgof;Ouandrine;$d;A\n'),
+      'a.csv'),
+  '.xlsx': (d) => lu(xlsx(d), 'a.xlsx'),
+  '.docx': (d) => lu(docx(d), 'a.docx'),
+};
+
+final jeton = RegExp(r'\[[A-Z_]+_\d+\]');
+final reste = RegExp(
+    '[0-9\uFF10-\uFF19]|${[...mois, 'janv', 'févr', 'avr', 'juil', 'sept', 'oct', 'nov', 'déc', ...anglais].map((m) => '\\b$m').join('|')}');
+
+Future<void> main() async {
+  print('| écriture | ${chemins.keys.join(' | ')} |');
+  print('|---|${'---|' * chemins.length}');
+  for (final e in ecritures.entries) {
+    final cases = <String>[];
+    for (final c in chemins.entries) {
+      final alea = Random(1824);
+      var clair = 0, moitie = 0, refus = 0;
+      for (var i = 0; i < 200; i++) {
+        final d = e.value(13 + alea.nextInt(16), 1 + alea.nextInt(12),
+            1920 + alea.nextInt(45));
+        final String entree;
+        try {
+          entree = c.value(d);
+        } on StateError {
+          refus++;
+          continue;
+        }
+        if (!entree.contains(d)) {
+          // Le lecteur a réécrit la date : la case ne mesurerait rien.
+          throw StateError('date absente du texte lu : ${e.key} ${c.key}');
+        }
+        final sortie = (await Ecluse.redact(entree)).maskedText;
+        if (sortie.contains(d)) {
+          clair++;
+        } else if (reste.hasMatch(sortie
+            .replaceAll(jeton, '')
+            .replaceAll(RegExp(r'Feuille \d+'), ''))) {
+          moitie++;
+        }
+      }
+      cases.add([
+        '$clair',
+        if (moitie > 0) '+$moitie à moitié',
+        if (refus > 0) '+$refus refus',
+      ].join(' '));
+    }
+    print('| ${e.key} | ${cases.join(' | ')} |');
+  }
+}

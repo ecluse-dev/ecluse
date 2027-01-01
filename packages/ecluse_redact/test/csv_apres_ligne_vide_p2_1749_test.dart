@@ -174,4 +174,48 @@ void main() {
       expect(suite.maskedText, isNot(contains(nom)));
     });
   }
+
+  // Pilote, tête aad5ca7 : la suite lue n'est jamais apprise par le dossier, et
+  // s'arrête à une ligne qui n'est pas une rangée.
+  const avant = 'Nom;Prénom;Matricule\nVaudrin;Julie;4821\n'
+      'Oustry;Karim;4822\n\n';
+
+  test('dossier : rien de ce qui suit la ligne vide n\'est appris', () async {
+    final d = Dossier();
+    addTearDown(d.fermer);
+    await Ecluse.redact(
+        'Nom;Matricule\nVaudrin;A48213\nOustry;A48214\n\nQuorvaux;A48215\n',
+        dossier: d);
+    final suite =
+        await Ecluse.redact('Revoir Quorvaux. Revoir Vaudrin.', dossier: d);
+    expect(suite.maskedText, contains('Quorvaux'));
+    expect(suite.maskedText, isNot(contains('Vaudrin')));
+  });
+
+  test('dossier : « Gants » et « matériel » restent lisibles ensuite',
+      () async {
+    final d = Dossier();
+    addTearDown(d.fermer);
+    await Ecluse.redact(
+        'Nom;Matricule\nVaudrin;A48213\nOustry;A48214\n\nMatériel;\nGants;200',
+        dossier: d);
+    const phrase = 'Les gants du matériel sont arrivés.';
+    expect((await Ecluse.redact(phrase, dossier: d)).maskedText, phrase);
+  });
+
+  for (final ligne in [
+    ';Lundi;Mardi',
+    'Total;;30',
+    'CP;25000;',
+    'Poids;72 kg;',
+    'Taille;165 cm;',
+    'Chambre;214;',
+    'Gants;200;3',
+  ]) {
+    test('la suite s\'arrête : $ligne', () async {
+      final texte = '$avant$ligne\n';
+      final masque = (await Ecluse.redact(texte)).maskedText;
+      expect(masque, endsWith('\n\n$ligne\n'), reason: masque);
+    });
+  }
 }

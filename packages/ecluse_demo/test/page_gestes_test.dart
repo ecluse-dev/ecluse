@@ -22,7 +22,7 @@ void main() {
     fail('fonction $nom non fermée');
   }
 
-  Map<String, Object?> joue(String scenario) {
+  Map<String, Object?> joue(String scenario, {bool avertissement = false}) {
     final script = '''
 const elements = {};
 const document = {
@@ -36,15 +36,19 @@ const document = {
 };
 const setStatus = (t) => { document.getElementById('status').textContent = t; };
 const FAMILLES_ETENDUES = [];
-let focusAvantAttente = null, motEnAttente = null, revision = 0;
+let focusAvantAttente = null, motEnAttente = null, revision = 0, lectures = 0;
+const refuseTropGros = () => false, afficheRefusDepot = () => {}, nommeRefus = () => {};
+const texteInchange = () => '', bytesToBase64 = () => '';
 const effaceRefusDepot = () => {}, rendFocus = () => {}, fermeMenuMot = () => {};
-const montreEtape = () => {}, renderAvertissement = () => {};
+const montreEtape = () => {};
+${avertissement ? fonction('renderAvertissement') : 'const renderAvertissement = () => {};'}
 let repond;
 const demandeVerification = () => new Promise((ok) => { repond = ok; });
 let apercu = { texte: 'x', consigne: '', ajouts: [], ajoutsConsigne: [], enAttente: false };
 ${fonction('setBusy')}
 ${fonction('fermerApercu')}
 ${fonction('reverifie')}
+${fonction('ingestFile')}
 const etat = () => document.getElementById('status').textContent;
 const porteInactive = () => document.getElementById('apercu-envoyer').disabled;
 (async () => {
@@ -67,6 +71,46 @@ const porteInactive = () => document.getElementById('apercu-envoyer').disabled;
   r.pendant = porteInactive();
   apercu.enAttente = false;
   setBusy(true); setBusy(false);
+  r.apres = porteInactive();
+''');
+    expect([r['pendant'], r['apres']], [true, false]);
+  });
+
+  // P2-1786 : le cas inverse. Une autre opération se termine pendant la
+  // lecture d'un fichier, la vraie `ingestFile` tenue en attente.
+  const lecture = '''
+  let finLecture;
+  const fichier = { arrayBuffer: () => new Promise((ok) => { finLecture = ok; }) };
+  globalThis.fetch = async () => ({ json: async () => ({ error: 'refus' }) });
+''';
+
+  test(
+      'une revérification qui se termine ne rouvre pas la porte pendant la '
+      'lecture d\'un fichier', () {
+    final r = joue('''
+  $lecture
+  const verif = reverifie();
+  const lu = ingestFile(fichier);
+  repond({ json: async () => ({ error: 'refus' }) });
+  await verif;
+  r.pendant = porteInactive();
+  finLecture(new ArrayBuffer(0));
+  await lu;
+  r.apres = porteInactive();
+''', avertissement: true);
+    expect([r['pendant'], r['apres']], [true, false]);
+  });
+
+  test(
+      'une première vérification qui se termine ne rouvre pas la porte pendant '
+      'la lecture d\'un fichier', () {
+    final r = joue('''
+  $lecture
+  const lu = ingestFile(fichier);
+  setBusy(true); setBusy(false);
+  r.pendant = porteInactive();
+  finLecture(new ArrayBuffer(0));
+  await lu;
   r.apres = porteInactive();
 ''');
     expect([r['pendant'], r['apres']], [true, false]);

@@ -29,6 +29,7 @@ import 'heuristics/initiale_libelle_detector.dart';
 import 'heuristics/initiales_de_personne.dart';
 import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
+import 'heuristics/liste_sous_intitule_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/mot_courant.dart';
@@ -49,6 +50,7 @@ import 'heuristics/tableau_csv.dart'
         TemoinPersonnes,
         avecTemoinPersonnes,
         avecTemoinReprise,
+        avecTemoinSecondEntete,
         avecTemoinSoudees,
         patronymesDeTableau,
         cellulesDeNoms,
@@ -56,7 +58,8 @@ import 'heuristics/tableau_csv.dart'
         sansColonnesDePersonnes,
         sansColonnesSoudees,
         sansRefusDeRang,
-        sansReprise;
+        sansReprise,
+        sansSecondEntete;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/verbes_conjugues.dart';
@@ -556,8 +559,33 @@ abstract final class Ecluse {
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
-    if (identical(complet, entites)) return entites;
-    final avant = {...entites};
+    if (!identical(complet, entites)) {
+      final avant = {...entites};
+      for (final ajout in complet) {
+        if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
+    }
+    return _avecListesSousIntitule(text, complet);
+  }
+
+  /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
+  /// seuls passages encore en clair. Marqués : ni le texte ni le dossier ne les
+  /// apprennent.
+  static List<DetectedEntity> _avecListesSousIntitule(
+      String text, List<DetectedEntity> lues) {
+    final (vue, positions) = _vueDeDetection(text);
+    // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 » suivi
+    // d'une rangée), qui couperaient la liste ; elle seule lit les accents
+    // décomposés et les caractères invisibles.
+    final listes = [
+      ...const ListeSousIntituleDetector().detect(text),
+      if (!identical(vue, text))
+        for (final e in const ListeSousIntituleDetector().detect(vue))
+          _auTexte(e, text, positions),
+    ];
+    if (listes.isEmpty) return lues;
+    final complet = _complete(text, lues, listes);
+    final avant = {...lues};
     for (final ajout in complet) {
       if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
     }
@@ -1099,13 +1127,30 @@ abstract final class Ecluse {
       return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
     }
 
-    // P2-1749 : même règle pour un tableau repris après une ligne vide.
+    // P2-1805 : même règle pour un second en-tête collé sous un tableau.
+    Future<List<DetectedEntity>> avecSeconds(_BudgetDictes? budget) async {
+      final second = TemoinPersonnes();
+      final tete =
+          await avecTemoinSecondEntete(second, () => avecSoudees(budget));
+      if (!second.appliquee) return tete;
+      final avant = await sansSecondEntete(() => avecSoudees(null));
+      return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+
+    // P2-1749 : même règle pour un tableau repris après une ligne vide. Ce que
+    // la reprise ajoute n'est jamais appris : un mot ordinaire pris pour une
+    // rangée ne doit pas être masqué dans tout le dossier.
     Future<List<DetectedEntity>> avecColonnes() async {
       final reprise = TemoinPersonnes();
-      final tete = await avecTemoinReprise(reprise, () => avecSoudees(budget));
+      final tete = await avecTemoinReprise(reprise, () => avecSeconds(budget));
       if (!reprise.appliquee) return tete;
-      final avant = await sansReprise(() => avecSoudees(null));
-      return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+      final avant = await sansReprise(() => avecSeconds(null));
+      final complet = _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+      final lues = Set<DetectedEntity>.identity()..addAll(avant);
+      for (final ajout in complet) {
+        if (!lues.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
+      return complet;
     }
 
     // P2-960 (reprise, décision 278) : un patronyme appris derrière une
@@ -2199,8 +2244,10 @@ abstract final class Ecluse {
     // P2-1242 : un nom lu dans une colonne « Nom » n'était repris que dans le
     // même texte ; dans la pièce suivante, « Vu Malvaux ce matin. » partait en
     // clair. Repris seul, tel quel, s'il est bien masqué ici.
-    final deTableau =
-        patronymesDeTableau(vue, ecarte: _motCourantDeCellule, marqueurs: {});
+    // Sans la reprise après une ligne vide (P2-1749) : rien de ce qu'elle lit
+    // n'est appris.
+    final deTableau = sansReprise(() =>
+        patronymesDeTableau(vue, ecarte: _motCourantDeCellule, marqueurs: {}));
     if (deTableau.isNotEmpty) {
       for (final e in aApprendre) {
         if (e.type != EntityType.nom) continue;

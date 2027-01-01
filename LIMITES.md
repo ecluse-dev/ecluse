@@ -135,7 +135,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   J. Nom », initiale lisible), une liste sans titre, un autre rôle, et sous un relevé une liste qui commence par
   « A. » puis « B. », lue comme une liste lettrée.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
-  introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
+  introducteur ou devant certains verbes seulement (P2-900, P2-957). Depuis P2-1810, « envers » est un de ces mots
+  (« Colère envers J. Zelgof ») ; derrière lui, « Personnel », « Soignants », « Aidants », « Collègues », « Voisins »,
+  « Résidents » restent lisibles (une personne qui porterait un de ces noms n'est pas masquée par cette tournure), et un
+  autre mot à majuscule est **masqué à tort** (« envers A. Peau »). « J. Nom » en tête de ligne reste en clair : aucune
+  règle essayée ne le sépare d'une rubrique (`agent/specs/P2-1780.md`). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
   initiale devant quelques mots courants (« SEMAINE », « BILAN », liste fermée) : une personne qui porterait un de ces
   mots pour nom, écrite « à À. Bilan », reste en clair. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
@@ -3035,6 +3039,11 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Second en-tête collé sous un tableau (P2-1805).** Il n'est relu que si toutes ses cellules remplies (au moins deux)
+sont des intitulés connus et s'il a la même largeur que le premier. Ses colonnes s'ajoutent à celles du premier : les
+valeurs du second tableau placées sous une colonne du premier peuvent être masquées à tort. Un seul intitulé inconnu (« Lit »), ou un second
+tableau sans en-tête avec les colonnes dans un autre ordre, laisse ses noms et matricules en clair.
+
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
 téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
@@ -3619,12 +3628,21 @@ P2-1768).
 usager, agent, salarié, client, « N° » + usager, résident, client, NDA, INS, Sécu, mutuelle, CAF, MDPH, « IPP patient »,
 « NIP », « NDA », « N° séj. », « Mat. », « INS » et « Badge » sont lus quand la valeur porte trois chiffres de suite.
 **Restent en clair** : un numéro plus court ou espacé chiffre à chiffre, et sous « Référence », « Dossier », « Contrat »,
-« Séjour », « Id », « Agent » ou « Adhérent » seuls.
+« Séjour », « Id », « Agent » ou « Adhérent » seuls. Depuis P2-1815, les mêmes sont lus avec l'article (« ID du
+patient », « N° de la mutuelle ») et « Badge », « Mat. », « INS », « NIP », « NDA » avec « n° » après. Sous « Badge » et
+« Mat. », une case qui est en entier une date en 20xx, un horaire ou « lot » + trois chiffres au plus reste lisible : un numéro
+écrit sous l'une de ces formes (« 12/03/2026 ») n'est donc pas masqué comme identifiant.
 
 **Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
 salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
 après la valeur.
+
+**Numéro groupé, écritures ajoutées (P2-1771).** La valeur en groupes de trois est aussi lue derrière « IPP n° », « IPP
+- », à la ligne sous l'étiquette, avec deux espaces ou des tabulations entre les groupes. Un montant rond (« 100 000 », « 150 000 000 » : des
+groupes « 000 » écrits séparés après le premier, suivis de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
+(« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
+chiffres en tête de la ligne suivante part avec le numéro.
 
 **En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
 naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
@@ -3864,6 +3882,12 @@ la plus étendue trouvée depuis P2-34. **Maintenant** (`ecluse_ingest`) : les c
 rangées par un saut de ligne (`</w:tc>` / `</w:tr>` pour le docx, `table:table-cell` / `table:table-row` pour l'odt). Dans une cellule,
 les paragraphes, tabulations et sauts de ligne deviennent des espaces ; une cellule fusionnée (`w:gridSpan`, cellule couverte ou répétée
 d'un odt) garde le même nombre de champs ; un tableau imbriqué reste dans la cellule parente. Hors tableau, l'extraction est inchangée.
+**Refus (P2-1806).** Un tableau imbriqué sort sur une seule ligne : l'en-tête d'une colonne de naissance ne vaut plus, et 68 à
+77 % des dates partaient en clair (P2-1791). Un `.docx` ou un `.odt` qui porte, dans un tableau placé dans un autre, une colonne
+de naissance datée est **refusé**. Non couverts : une liste transposée (intitulé en première colonne, plusieurs dates sur la
+rangée), un intitulé de naissance non reconnu (« Date nais. », « Birth »), une date sans année ou en lettres, une zone de texte
+hors tableau ; les **noms** d'une liste imbriquée sans en-tête restent en clair à 72 à 75 % (P2-1807). Une liste encadrée où
+une colonne « Naissance » sans aucune date précède une autre colonne datée est refusée à tort.
 `ecluse_redact` lit alors le texte : un tableau à en-tête (colonne « Nom », « Prénom »…) est traité comme un CSV tabulé (P2-61, avec son
 refus explicite si une rangée n'a pas le nombre de colonnes de l'en-tête, par exemple après une fusion de cellules) ; une rangée de **deux
 champs** « étiquette ⇥ valeur » est lue comme « étiquette : valeur » pour les étiquettes de nom, de prénom et de rôle. Une rangée de plus de
@@ -7852,6 +7876,12 @@ ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, 
 ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
 
 **Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
+
+**« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
+masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en
+clair** : « Naissance 12/03/1951 » sans séparateur, et une case « Naissance » précédée d'une puce (« - Naissance ; … »).
+**Masqué à tort** : « naissance ; 12/03/2024 » dans une case, même quand la date n'est pas celle d'une personne ; et le mot
+« Naissance » lui-même, lu comme un nom : c'est aussi un patronyme, et le rendre lisible le laissait partir (sonde).
 
 **« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
 espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de

@@ -17,6 +17,7 @@ import '../drapeaux.dart';
 import 'communes_grandes.dart';
 import 'communes_par_departement.dart';
 import 'french_first_names.dart';
+import 'mot_courant.dart';
 import 'noms_communs_sujet.dart';
 import 'vocabulaire_courant.dart';
 
@@ -157,11 +158,18 @@ const _accents = {
   'ç': 'c', //
 };
 
+/// Les lettres `a` à `z` de [s], en minuscules et sans accent.
+///
+/// Appelée pour chaque cellule lue : compare le code du caractère, sans
+/// construire de chaîne ni d'expression par lettre (P2-1770, profil P2-1729).
 String _normalise(String s) {
+  final bas = s.toLowerCase();
   final sb = StringBuffer();
-  for (final c in s.toLowerCase().split('')) {
-    final m = _accents[c] ?? c;
-    if (RegExp(r'^[a-z]$').hasMatch(m)) sb.write(m);
+  for (var i = 0; i < bas.length; i++) {
+    var code = bas.codeUnitAt(i);
+    // Seul un caractère hors ASCII peut porter un accent.
+    if (code > 0x7F) code = (_accents[bas[i]] ?? bas[i]).codeUnitAt(0);
+    if (code >= 0x61 && code <= 0x7A) sb.writeCharCode(code);
   }
   return sb.toString();
 }
@@ -947,6 +955,9 @@ final Object _cleTemoinSoudees = Object();
 final Object _cleSansReprise = Object();
 final Object _cleTemoinReprise = Object();
 
+final Object _cleSansSecondEntete = Object();
+final Object _cleTemoinSecondEntete = Object();
+
 /// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue,
 /// ou quand un guillemet seul a fait lire une ligne que la lecture stricte
 /// abandonnait en silence (P2-969), en-tête compris (P2-984).
@@ -971,8 +982,20 @@ Future<T> avecTemoinReprise<T>(TemoinPersonnes t, Future<T> Function() corps) =>
 /// d'avant P2-1749). Une cellule lue après elle réserve son texte, et le
 /// détecteur de noms n'apprenait plus le patronyme qu'elle contient : la façade
 /// unit les deux lectures, qui ne peuvent alors qu'ajouter.
-Future<T> sansReprise<T>(Future<T> Function() corps) =>
+T sansReprise<T>(T Function() corps) =>
     runZoned(corps, zoneValues: {_cleSansReprise: true});
+
+/// Exécute [corps] avec un témoin des seconds en-têtes (P2-1805).
+Future<T> avecTemoinSecondEntete<T>(
+        TemoinPersonnes t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinSecondEntete: t});
+
+/// Exécute [corps] sans relire les seconds en-têtes (lecture d'avant P2-1805).
+/// Une cellule lue sous eux réserve son texte, et le détecteur de noms
+/// n'apprenait plus le patronyme qu'elle contient : la façade unit les deux
+/// lectures, qui ne peuvent alors qu'ajouter.
+Future<T> sansSecondEntete<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansSecondEntete: true});
 
 /// Exécute [corps] sans lire les en-têtes soudés (lecture d'avant P2-1045).
 Future<T> sansColonnesSoudees<T>(Future<T> Function() corps) =>
@@ -1232,33 +1255,68 @@ final _colonnesDIdentifiants = <String>{
 /// P2-1804 (mesure P2-1789) : d'autres intitulés qui désignent une personne.
 /// Liste fermée ; « Référence », « Dossier », « Contrat », « Séjour », « Id »,
 /// « Agent » et « Adhérent » seuls n'y sont pas.
+///
+/// P2-1815 : les mêmes avec l'article (« ID du patient », « N° de la
+/// mutuelle ») et ceux que suit « n° » (« Badge n° »).
 final _colonnesDePersonne = <String>{
-  for (final p in const ['patient', 'patiente', 'resident', 'residente']) ...[
-    'id$p',
-    'identifiant$p',
-    'code$p',
-  ],
-  for (final p in _personnesDeCompte) 'code$p',
-  for (final n in const ['n', 'no', 'num', 'numero'])
-    for (final d in const ['', 'd', 'de']) ...[
-      for (final p in const ['usager', 'resident', 'residente', 'client'])
-        '$n$d$p',
-      for (final o in const ['nda', 'ins', 'secu', 'mutuelle', 'caf', 'mdph'])
-        '$n$d$o',
+  for (final p in const ['patient', 'patiente', 'resident', 'residente'])
+    for (final a in _articles) ...[
+      'id$a$p',
+      'identifiant$a$p',
+      'code$a$p',
     ],
-  'ipppatient',
+  for (final p in _personnesDeCompte)
+    for (final a in _articles) 'code$a$p',
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    for (final a in _articles) ...[
+      for (final p in const ['usager', 'resident', 'residente', 'client'])
+        '$n$a$p',
+      for (final o in const ['nda', 'ins', 'secu', 'mutuelle', 'caf', 'mdph'])
+        '$n$a$o',
+      '$n${a}sej',
+    ],
+    for (final c in _colonnesSuiviesDeNumero) '$c$n',
+  ],
+  for (final a in _articles) 'ipp${a}patient',
   'nip',
   'nda',
   'nsej',
   'nosej',
-  'mat',
   'ins',
-  'badge',
+  ..._colonnesDeBadge,
+};
+
+/// « de », « d' », « du », « de la », « de l' », en forme normalisée.
+const _articles = ['', 'd', 'de', 'du', 'dela', 'del'];
+
+/// Les intitulés courts que « n° » peut suivre.
+const _colonnesSuiviesDeNumero = ['badge', 'mat', 'ins', 'nip', 'nda'];
+
+/// « Badge » et « Mat. », suivis ou non de « n° ».
+final _colonnesDeBadge = <String>{
+  for (final c in const ['badge', 'mat']) ...[
+    c,
+    for (final n in const ['n', 'no', 'num', 'numero']) '$c$n',
+  ],
 };
 
 /// Sous ces intitulés, trois chiffres de suite : « 7h-14h » sous « Mat. » ou
 /// « 2 » sous « Badge » ne sont pas un numéro.
 final _troisChiffres = RegExp('[0-9]{3}');
+
+/// P2-1815 : sous « Badge » et « Mat. », une date, un horaire ou « lot 250 »
+/// ne sont pas un numéro. Cette règle DÉMASQUE : la case entière doit avoir
+/// l'une de ces formes, « lot » ne porte que trois chiffres et l'année est en
+/// 20xx : une date de 19xx rangée là est une naissance (sonde de #2505).
+final _dateHoraireOuLot = RegExp(
+  r'^(?:(?:0?[1-9]|[12][0-9]|3[01])([/.-])(?:0?[1-9]|1[0-2])\1(?:20)[0-9]{2}'
+  r'|20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])'
+  '|$_heure(?:\\s*[-–]\\s*$_heure)?'
+  r'|lot\s+[0-9]{1,3})$',
+  caseSensitive: false,
+);
+
+const _heure = r'(?:[01]?[0-9]|2[0-3])\s*[h:]\s*(?:[0-5][0-9])?';
 
 /// Colonnes dont la valeur est un identifiant même sans chiffre.
 const _colonnesDeConnexion = {'login', 'nomutilisateur', 'nomdutilisateur'};
@@ -1293,8 +1351,12 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
   return [
     for (final c in lit(_colonnesDIdentifiants))
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
-    for (final c in lit(_colonnesDePersonne))
+    for (final c in lit(_colonnesDePersonne.difference(_colonnesDeBadge)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end))) c,
+    for (final c in lit(_colonnesDeBadge))
+      if (_troisChiffres.hasMatch(text.substring(c.start, c.end)) &&
+          !_dateHoraireOuLot.hasMatch(text.substring(c.start, c.end).trim()))
+        c,
     for (final c in lit(_colonnesDeConnexion))
       if (!_etatsDeConnexion
               .contains(_normalise(text.substring(c.start, c.end))) &&
@@ -2401,7 +2463,7 @@ List<CelluleNom> _cellulesSurLignes(
       i++;
       continue;
     }
-    final (sep, colonnes, nbColonnes) = entete;
+    var (sep, colonnes, nbColonnes) = entete;
     // P2-1070 : un bloc qu'une ligne prouve être un formulaire n'est pas un
     // tableau, ses libellés restent lisibles. Ses noms sont lus par
     // [_valeursDeFormulaire]. Sans preuve, la lecture en tableau reste.
@@ -2513,7 +2575,8 @@ List<CelluleNom> _cellulesSurLignes(
       if (repris &&
           (cells == null ||
               cells.length != nbColonnes ||
-              _suiteDePhrase(text, cells))) {
+              _suiteDePhrase(text, cells) ||
+              _finDeSuite(text, cells))) {
         break;
       }
       if (cells == null) {
@@ -2560,6 +2623,20 @@ List<CelluleNom> _cellulesSurLignes(
       }
       chiffres =
           chiffres || text.substring(l.start, l.end).contains(_unChiffre);
+      // P2-1805 : un second en-tête collé sous le tableau, de même largeur. Ses
+      // colonnes **s'ajoutent** à celles du premier : un rang de catégorie
+      // (« Poste;Nom ») ressemble à un en-tête, et les remplacer faisait
+      // repartir en clair les noms des rangs suivants.
+      if (drapeau(_cleSansSecondEntete) != true &&
+          _rangDIntitules(text, cells)) {
+        final autre = _entete(text, l, estColonne, refuseEntete);
+        if (autre != null && autre.$1 == sep && autre.$3 == nbColonnes) {
+          colonnes = {...colonnes, ...autre.$2}.toList()..sort();
+          signale<TemoinPersonnes>(
+              _cleTemoinSecondEntete, (t) => t.appliquee = true);
+          continue;
+        }
+      }
       for (final k in colonnes) {
         final c = _interieur(text, cells[k]);
         if (c.end <= c.start) continue;
@@ -2603,6 +2680,41 @@ const _piedsDeListe = {
   'effectif',
 };
 
+/// Étiquettes qui, en tête d'une ligne, annoncent une donnée et non une rangée.
+const _etiquettesDeLigne = {'cp', 'poids', 'taille', 'chambre'};
+
+/// Vrai si la ligne [cellules], après une ligne vide, n'est pas la suite de la
+/// liste : case vide en tête (second tableau à coin vide), pied, étiquette, ou
+/// rien que des mots ordinaires (« Gants;200 »). Un prénom la garde dans la
+/// liste. Coût : une rangée dont le nom est aussi un mot courant, sans prénom,
+/// reste en clair comme avant P2-1749.
+bool _finDeSuite(String text, List<CelluleNom> cellules) {
+  final valeurs = [
+    for (final brute in cellules)
+      text.substring(_interieur(text, brute).start, _interieur(text, brute).end)
+  ];
+  if (valeurs.first.isEmpty) return true;
+  final tete = _normalise(valeurs.first.split(_entreMots).first);
+  if (_piedsDeListe.contains(tete) || _etiquettesDeLigne.contains(tete)) {
+    return true;
+  }
+  var mots = 0;
+  for (final valeur in valeurs) {
+    for (final mot in valeur.split(_entreMots)) {
+      // Les nombres et les matricules (« BK4821 ») ne disent rien.
+      if (mot.isEmpty || _unChiffre.hasMatch(mot)) continue;
+      final plat = _normalise(mot);
+      if (plat.isEmpty) continue;
+      if (frenchFirstNames.contains(mot.toLowerCase()) ||
+          !estMotCourant(plat)) {
+        return false;
+      }
+      mots++;
+    }
+  }
+  return mots > 0;
+}
+
 /// Vrai si une cellule, la première exceptée, commence par un blanc puis une
 /// minuscule : de la prose à virgules (« Pour information, la réunion… »), pas
 /// une rangée. « Quorvaux, Julie » reste une rangée.
@@ -2634,7 +2746,8 @@ int? _repriseApresVide(String text, List<CelluleNom> lignes, int j, String sep,
       text, _cellules(text, l.start, l.end, sep), sep, nbColonnes);
   if (cellules == null ||
       cellules.length != nbColonnes ||
-      _suiteDePhrase(text, cellules)) {
+      _suiteDePhrase(text, cellules) ||
+      _finDeSuite(text, cellules)) {
     return null;
   }
   final valeurs = [
@@ -2650,6 +2763,28 @@ int? _repriseApresVide(String text, List<CelluleNom> lignes, int j, String sep,
   if (valeurs.any(_estUnEntete)) return null;
   if (chiffres && !valeurs.any((v) => v.isEmpty)) return null;
   return k;
+}
+
+/// Vrai si toutes les cellules remplies du rang, au moins deux, sont des
+/// intitulés connus en entier (P2-1805). Une ligne de données qui contient le
+/// mot « Nom » garde au moins une valeur qui n'en est pas un.
+bool _rangDIntitules(String text, List<CelluleNom> cells) {
+  var intitules = 0;
+  for (final cellule in cells) {
+    final c = _interieur(text, cellule);
+    final n = _normalise(text.substring(c.start, c.end));
+    if (n.isEmpty) continue;
+    if (!_entetesDeColonne.contains(n) &&
+        !_colonnesDeNoms.contains(n) &&
+        !_colonnesDePersonnes.contains(n) &&
+        !_colonnesDePrenoms.contains(n) &&
+        !_colonnesDeNaissance.contains(n) &&
+        !_colonnesDIdentifiants.contains(n)) {
+      return false;
+    }
+    intitules++;
+  }
+  return intitules >= 2;
 }
 
 /// Une saisie « libellé : valeur », puce et gras compris : deux-points entouré

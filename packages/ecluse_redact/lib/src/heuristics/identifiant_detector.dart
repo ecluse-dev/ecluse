@@ -1911,27 +1911,56 @@ final class IdentifiantDetector implements EntityDetector {
   /// 535 ») ou pas du tout (« IPP : 806 337 608 »), et « Numéro de salarié »
   /// exigeait un deux-points. Le groupe 1 est la valeur entière.
   static final RegExp _groupeParTrois = RegExp(
-    '(?<![A-Za-zÀ-ÿ0-9])(?:IPP|IEP|matricule|(?:numéro|num\\.?|n[°º]|no\\.?)'
+    '(?<![A-Za-zÀ-ÿ0-9])(?:IPP|IEP|matricule|'
+    '(?:numéro|num\\.?|n$_h?[°º]|no\\.?)'
     '$_h*(?:(?:de$_h+|d[\'’]$_h*))?(?:allocataire|(salarié(?:e)?)))'
-    '(?![A-Za-zÀ-ÿ])$_h*(?:[:=\\u001F]$_h*)?'
-    '([0-9]{3}(?:[ \\u00A0\\u202F][0-9]{3}){1,3}(?![0-9A-Za-z]|[.,/][0-9])'
-    '|[A-Za-z0-9][A-Za-z0-9/._-]{2,24})',
+    '(?![A-Za-zÀ-ÿ])$_h*'
+    // P2-1771 : « IPP n° », « IPP - », et la valeur à la ligne suivante.
+    '(?:(?:n[°º]|no\\.|num\\.|numéro)$_h*)?(?:[:=\\u001F–—-]$_h*)?'
+    '(?:(?:\\r?\\n$_h*)?'
+    '([0-9]{3}(?:(?:$_h{1,2}|\\t)[0-9]{3}){1,3}(?![0-9A-Za-z]|[.,/][0-9]))'
+    '|([A-Za-z0-9][A-Za-z0-9/._-]{2,24}))',
     caseSensitive: false,
   );
+
+  /// Ce qui suit un montant : « 100 000 euros » n'est pas un numéro (P2-1771).
+  static final RegExp _uniteDeMontant = RegExp(
+    '$_h*(?:€|(?:k€|euros?|EUR|UI)(?![A-Za-zÀ-ÿ]))',
+    caseSensitive: false,
+  );
+
+  /// Un montant est rond — des groupes « 000 » seuls après le premier, écrits
+  /// séparés — et suivi de son unité. « IPP : 806 337 000 € », « 482000 euros »
+  /// et « 806 337 608 000 € » (colonne voisine) restent des numéros (sondes de
+  /// #2467). Sous « matricule », rien n'est rendu.
+  static bool _estUnMontantRond(String text, Match match, String valeur) =>
+      !match.group(0)!.toLowerCase().startsWith('matricule') &&
+      _rond.hasMatch(valeur) &&
+      _uniteDeMontant.matchAsPrefix(text, match.end) != null;
+
+  static final RegExp _rond = RegExp(r'^[0-9]{1,3}(?:\s+000)+$');
+
+  /// « 2026-2027 » : deux années qui se suivent, pas un numéro.
+  static bool _periodeDe(String valeur) {
+    final m = RegExp(r'^(20[0-9]{2})[-/](20[0-9]{2})$').firstMatch(valeur);
+    return m != null && int.parse(m.group(2)!) == int.parse(m.group(1)!) + 1;
+  }
 
   static List<DetectedEntity> _groupesParTrois(String text) {
     final trouves = <DetectedEntity>[];
     for (final match in _groupeParTrois.allMatches(text)) {
-      final valeur = match.group(2)!.replaceFirst(RegExp(r'[./_-]+$'), '');
+      final groupee = match.group(2);
+      final brute = groupee ?? match.group(3)!;
+      final valeur = brute.replaceFirst(RegExp(r'[./_-]+$'), '');
       // D'un seul tenant, seul « salarié » n'était pas déjà lu sans « : ».
-      if (match.group(1) == null &&
-          !valeur.contains(RegExp('[ \u00A0\u202F]'))) {
+      if (groupee == null && match.group(1) == null) continue;
+      if (!_ressembleAUnIdentifiant(valeur) ||
+          _formeDeDate.hasMatch(valeur) ||
+          _periodeDe(valeur) ||
+          _estUnMontantRond(text, match, valeur)) {
         continue;
       }
-      if (!_ressembleAUnIdentifiant(valeur) || _formeDeDate.hasMatch(valeur)) {
-        continue;
-      }
-      final debut = match.end - match.group(2)!.length;
+      final debut = match.end - brute.length;
       trouves.add(DetectedEntity(
         type: EntityType.identifiant,
         start: debut,
