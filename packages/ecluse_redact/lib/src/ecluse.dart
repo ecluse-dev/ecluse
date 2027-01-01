@@ -1013,11 +1013,24 @@ abstract final class Ecluse {
         // Ambigu aussi sans le refus de rang : la lecture suivante tranche.
       }
     }
-    if (!temoin.appliquee) return avant!;
-    final tete = await runZoned(() => lecture(null),
-        zoneValues: {_cleLignesSeparees: true});
-    if (avant == null) return tete;
-    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    var resultat = avant;
+    if (temoin.appliquee) {
+      final tete = await runZoned(() => lecture(null),
+          zoneValues: {_cleLignesSeparees: true});
+      resultat = avant == null
+          ? tete
+          : _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+    if (!temoin.pied) return resultat!;
+    // P2-1641 : ajoute seulement. Un refus de cette lecture-là n'en fait pas
+    // un refus nouveau du texte.
+    try {
+      final pieds = await runZoned(() => lecture(null),
+          zoneValues: {_clePiedsSepares: true});
+      return _avecEtablissementsAjoutes(text, resultat!, pieds, (e) => e);
+    } on TableauAmbiguException {
+      return resultat!;
+    }
   }
 
   static Future<List<DetectedEntity>> _detecterAvecAdresses(
