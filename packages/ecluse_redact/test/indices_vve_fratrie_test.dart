@@ -78,4 +78,38 @@ void main() {
     }
     expect(await masque('Vve Pochet Lundi 12 mars'), contains('Lundi'));
   });
+
+  // Pilote sur #2480 : mots d'usage, réponses de formulaire et sigles.
+  test('une réponse de formulaire ou un sigle reste lisible', () async {
+    for (final texte in [
+      'Fratrie  Unique',
+      'Fratrie  RAS',
+      'Fratrie  NC',
+      'Fratrie   Néant',
+      'Fratrie  Trois enfants',
+      'Fratrie Maternelle',
+      'Fratrie Complexe',
+      'Fratrie Jumeaux',
+      'Dossier fratrie MDPH',
+      'Réunion fratrie CMP',
+      'Vve Depuis 2003',
+      'Vve Sans enfant',
+      'Vve GIR 4',
+      'Vve APA',
+    ]) {
+      expect(await masque(texte), texte);
+    }
+  });
+
+  test('un nombre ou une étiquette derrière le nom reste hors du nom',
+      () async {
+    expect(await masque('Vve Pochet RPPS10004582135'),
+        allOf(isNot(contains('Pochet')), contains('RPPS[')));
+    expect(await masque('Vve Port06-12-34-56-78'), 'Vve Port[TELEPHONE_1]');
+    expect(await masque('Vve Matricule A4587213'), contains('Matricule'));
+    expect(await masque('Vve Pochet Tutelle. Voir Tutelle.'),
+        'Vve [NOM_1] Tutelle. Voir Tutelle.');
+    expect(await masque('Vve Le Goff arrive.'), isNot(contains('Goff')));
+    expect(await masque('Vve ROUX arrive.'), isNot(contains('ROUX')));
+  });
 }

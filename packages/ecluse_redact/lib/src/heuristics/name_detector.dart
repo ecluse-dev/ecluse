@@ -568,6 +568,43 @@ final class NameDetector implements EntityDetector {
     'Il', 'Ils', 'Elle', 'Elles', 'Merci', 'Oui', 'Non', 'Ce', 'Cette',
   };
 
+  /// Réponses de formulaire et qualificatifs d'une fratrie ou d'un veuvage que
+  /// le vocabulaire courant ignore (pilote sur #2480), sans accent.
+  static const Set<String> _reponsesApresVveFratrie = {
+    'au', 'aux', 'en', 'et', 'avec', 'sans', 'depuis', 'unique', 'deux',
+    'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'maternelle',
+    'paternelle', 'complexe', 'jumeaux', 'jumelles', 'soudee', 'unie', 'neant',
+    'inconnu', 'inconnue', 'veuve', 'aide', 'pension', 'fils', 'fille', //
+  };
+
+  /// Sigles du social et du soin, quand ils sont écrits en capitales. Un sigle
+  /// sans voyelle (« NC », « MDPH ») est reconnu sans liste.
+  static const Set<String> _siglesApresVveFratrie = {
+    'RAS', 'APA', 'GIR', 'ASE', 'AAH', 'PCH', 'CAF', 'CHU', 'CCAS', 'UDAF',
+    'SSIAD', 'EHPAD', 'AEMO', 'ITEP', 'IME', 'ESAT', 'MECS', 'OK', //
+  };
+
+  static final RegExp _voyelleDeSigle = RegExp('[AEIOUYÀÂÉÈÊËÎÏÔÙÛ]');
+
+  /// [mot], derrière « Vve » ou « fratrie », est-il un mot d'usage, une réponse
+  /// ou un sigle plutôt qu'un patronyme ? La particule (« Vve Le Goff ») n'est
+  /// jamais écartée.
+  static bool _motSansNomApresVveFratrie(String mot) {
+    // « RPPS10004582135 », « Port06-12-… » : un numéro, pas un nom.
+    if (mot.contains(RegExp(r'\d'))) return true;
+    if (mot == mot.toUpperCase() &&
+        mot.length > 1 &&
+        (!_voyelleDeSigle.hasMatch(mot) ||
+            _siglesApresVveFratrie.contains(mot))) {
+      return true;
+    }
+    final cle = normName(mot).toLowerCase();
+    if (_particulesCapitales.contains(cle.toUpperCase())) return false;
+    return _reponsesApresVveFratrie.contains(cle) || estMotCourant(cle);
+  }
+
+  static final RegExp _chiffreAccole = RegExp(r'[ \t]*[:°]?[ \t]?\d');
+
   /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
   /// (P2-1280). Un prénom absent des listes devant un patronyme inconnu partait
   /// en entier en clair. Le déterminant est exigé, et chacun des deux mots doit
@@ -10293,21 +10330,26 @@ final class NameDetector implements EntityDetector {
     for (final match in _cueVveFratrie.allMatches(text)) {
       var name = match.group(2)!;
       final start = match.end - name.length;
-      final mots = name.split(_blancDansNom);
-      if (_jamaisApresVveFratrie.contains(mots.first)) continue;
-      // « Vve Pochet Lundi 12 mars » : le jour n'est pas pris avec le nom.
-      if (mots.length > 1 && _joursSemaine.contains(mots.last)) {
+      var mots = name.split(_blancDansNom);
+      if (_jamaisApresVveFratrie.contains(mots.first) ||
+          _motSansNomApresVveFratrie(mots.first)) {
+        continue;
+      }
+      // « Vve Pochet Lundi », « Vve Pochet RPPS 1000… », « Vve Pochet
+      // Tutelle » : le second mot n'est pas pris avec le nom.
+      if (mots.length > 1 &&
+          (_joursSemaine.contains(mots.last) ||
+              _motSansNomApresVveFratrie(mots.last) ||
+              (mots.last == mots.last.toUpperCase() &&
+                  _chiffreAccole.matchAsPrefix(text, match.end) != null))) {
         name = name.substring(0, name.length - mots.last.length).trimRight();
+        mots = mots.sublist(0, mots.length - 1);
       }
       final end = start + name.length;
       if (claimed.overlaps(start, end)) continue;
-      if (!match[1]!.startsWith(RegExp('[Vv]'))) {
-        if (RegExp(r'(?:ée|és|ées)$').hasMatch(mots.first) ||
-            const {'Au', 'Aux', 'En', 'Et', 'Avec', 'Sans'}
-                .contains(mots.first) ||
-            estMotCourant(normName(mots.first).toLowerCase())) {
-          continue;
-        }
+      if (!match[1]!.startsWith(RegExp('[Vv]')) &&
+          RegExp(r'(?:ée|és|ées)$').hasMatch(mots.first)) {
+        continue;
       }
       results.add(
         DetectedEntity(
