@@ -1790,7 +1790,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1723 | code | Démo, serveur : deux ajouts séparés par un blanc laissent partir un nom de la consigne (fuite, mesure P2-1688) | - | fusionnée |
 | P2-1724 | code | Démo, page : reprises après le style Aurore | - | fusionnée |
 | P2-1725 | code | « Bonjour Zelgof, » en tête de texte (mesure P2-1716) | - | fusionnée |
-| P2-1726 | code | « Zelgof née Tulvec », « ép. », « veuve » : masquer le mot qui précède (mesure P2-1715) | - | à faire |
+| P2-1726 | code | « Zelgof née Tulvec », « ép. », « veuve » : masquer le mot qui précède (mesure P2-1715) | - | PR ouverte |
 | P2-1727 | code | Mot à capitale suivi d’un âge ou d’une chambre : « Zelgof, 82 ans », « Zelgof (ch. 12) » (mesure P2-1717) | - | abandonnée (décision 401) |
 | P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | à faire |
 | P2-1729 | mesure | Longs textes : quelles fonctions prennent le temps (profil) | - | à faire |

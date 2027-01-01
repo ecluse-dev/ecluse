@@ -2,9 +2,9 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'metier_patronyme_detector.dart';
+import 'mot_courant.dart';
 import 'communes_par_departement.dart';
 import 'libelle_champ_detector.dart';
-import 'mot_courant.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
@@ -955,10 +955,88 @@ final class IntroducteurNomDetector implements EntityDetector {
     return _entite(text, m.end - mot.length, m.end);
   }
 
+  /// P2-1726 : « Zelgof née Tulvec », « Zelgof ép. Tulvec », « Zelgof veuve
+  /// Tulvec » sans civilité : seul le second nom était masqué (149 sur 200,
+  /// `agent/specs/P2-1715.md`). Le mot qui précède est un nom si un mot à
+  /// capitale suit la tournure : « née à Lyon », « Unité ép. » restent lisibles.
+  static final RegExp _devantSecondNom = RegExp(
+    "(?<![\\p{L}\\p{N}'’-])"
+    "((?:\\p{Lu}['’])?\\p{Lu}(?:\\p{Ll}+|\\p{Lu}+)(?:-\\p{Lu}(?:\\p{Ll}+|\\p{Lu}+))*)"
+    '$_h+(?:née|Née|NÉE|[éÉ]p\\.|ÉP\\.|veuve|Veuve|VEUVE)$_h+'
+    "(?=((?:\\p{Lu}['’])?\\p{Lu}[\\p{L}'’-]+))",
+    unicode: true,
+  );
+
+  /// Ce qui précède « née » ou « veuve » sans être un nom, et qu'aucune autre
+  /// liste n'écarte : verbes d'une consigne, parenté, personnes sans les
+  /// nommer, jours et mois. En minuscules sans accent.
+  static final Set<String> _pasDevantSecondNom = ('appeler appelez rappeler '
+          'rappelez contacter contactez prevenir prevenez voir informer joindre '
+          'recevoir revoir accueillir saluer convoquer inviter relancer aviser '
+          'visiter confirmer signaler accompagner vu vue recu recue appele '
+          'contacte prevenu rencontre rencontree merci bonjour bonsoir salut '
+          'madame monsieur mademoiselle cher chere fille fils soeur mere pere '
+          'tante oncle niece cousine enfant epouse femme dame personne voisine '
+          'amie patiente residente usagere beneficiaire jeune grande pauvre '
+          'pas aussi alors puis ensuite enfin hier demain ici '
+          'elle courrier aide bilan nouvelle jumelle ainee demande rappel appel '
+          'prise deces presente orientee admise hopital clinique prenom '
+          'mention note admr cesf mjpm ssiad ehpad mdph ccas usld pasa '
+          'nourrisson pensionnaire requerante defunte compagne mariee acte '
+          'extrait livret carte copie preuve identification attention urgent '
+          'prefecture creche ecole noel paques toussaint filiation profil '
+          'denomination qualite sexe lieu usage alias libelle '
+          'lundi mardi mercredi jeudi vendredi samedi dimanche janvier fevrier '
+          'mars avril mai juin juillet aout septembre octobre novembre decembre')
+      .split(' ')
+      .toSet();
+
+  /// Parmi quarante patronymes très portés, ceux qui sont aussi une commune.
+  static const Set<String> _patronymesAussiCommunes = {
+    'bernard', 'robert', 'roux', 'bonnet', 'fontaine', 'blanc', 'guerin', //
+    'boyer', 'francois',
+  };
+
+  static Iterable<DetectedEntity> _nomDevantSecondNom(String text) sync* {
+    for (final m in _devantSecondNom.allMatches(text)) {
+      final mot = m.group(1)!;
+      final cle = _sansAccent(mot.toLowerCase());
+      final suivant = m.group(2)!;
+      final cleSuivant = _sansAccent(suivant.toLowerCase());
+      // Un sigle court tout en capitales (« IDE ») n'est pas lu.
+      if (mot.length < 3 ||
+          (mot == mot.toUpperCase() && mot.length < 4) ||
+          _ecarte(mot) ||
+          _pasDevantSecondNom.contains(cle) ||
+          _portentUneLettre.contains(mot.toLowerCase()) ||
+          NameDetector.estGrammatical(mot) ||
+          NameDetector.estSigleExclu(mot.toUpperCase()) ||
+          _pasDesPersonnes.contains(mot.toLowerCase()) ||
+          estMotCourant(cle) ||
+          nomsCommunsSujet.contains(mot.toLowerCase()) ||
+          // Après « née », un jour ou un mois n'est pas un nom.
+          _pasDevantSecondNom.contains(cleSuivant) ||
+          _ecarte(suivant) && suivant != 'Le' && suivant != 'La') {
+        continue;
+      }
+      // « Besançon née … » n'est pas une personne ; les patronymes très portés
+      // qui sont aussi des communes le restent.
+      if (!_patronymesAussiCommunes.contains(cle) &&
+          _communes.contains(cle.toUpperCase().replaceAll('-', ' '))) {
+        continue;
+      }
+      // Confiance 0,6 : un mot pris à tort n'est pas appris par le dossier.
+      yield _entite(text, m.start, m.start + mot.length);
+    }
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final sortie = <DetectedEntity>[
       if (_derriereBonjour(text) case final salue?) salue,
+  }
+
+      ..._nomDevantSecondNom(text),
       ..._derriereChambre(text),
       ..._derriereCle(text),
       ..._derrierePaire(text),
