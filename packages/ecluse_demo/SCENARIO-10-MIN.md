@@ -82,7 +82,7 @@ En cas de retard, sauter dans cet ordre : le choix de l'IA (étape 7), le dossie
 - **Geste** : « Vérifier ce qui part ».
 - **À l'écran** : « Dans le sas » affiche « 7 protégés » et la liste de ce qui reste ici. « Vers l'IA » montre
   « Vérifiez avant d'ouvrir la porte », « Touchez un mot pour le masquer. Un nom masqué reste masqué. », « 7 éléments
-  protégés : 3 noms, 1 adresse, 1 numéro de sécurité sociale, 1 téléphone, 1 email. Consigne, comptée à part : 1 nom. »,
+  protégés : 3 noms, 1 adresse, 1 numéro de sécurité sociale, 1 téléphone, 1 courriel. Votre demande, comptée à part : 1 nom. »,
   puis le texte avec ses étiquettes (« Personne 1 », « Adresse 1 »…). Le bouton devient « Ouvrir la porte vers l'IA ».
 - **On montre** : les étiquettes, puis « Tassvaux », qui n'en a pas.
 - **On dit** : « Rien n'est encore parti. Lisons ensemble ce qui n'a pas d'étiquette. »
