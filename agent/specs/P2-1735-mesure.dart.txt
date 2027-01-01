@@ -1,0 +1,156 @@
+// Mesure P2-1735 : septième corpus à l'aveugle. Aucune correction. Chemins
+// mesurés : `Ecluse.redact(texte)` (ce que reçoit le LLM), texte seul ; puis
+// avec un `Dossier` par domaine. Le corpus marque chaque nom par {{forme|nom}}.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1735-mesure.dart.txt /tmp/p2-1735.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1735.dart \
+//     agent/specs/P2-1735-corpus.jsonl.txt [--detail]
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+final _mot = RegExp(r'\p{L}+', unicode: true);
+const particules = {'de', 'du', 'des', 'la', 'le', 'd', 'l', 'von', 'van'};
+const titres = {
+  'm', 'mme', 'mlle', 'monsieur', 'madame', 'dr', 'me', 'pr', 'maître', //
+  'docteur', 'mr', 'mmes', 'mrs',
+};
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final docs = [
+    for (final l in File(args.first).readAsLinesSync())
+      jsonDecode(l) as Map<String, dynamic>,
+  ];
+  for (final avecDossier in [false, true]) {
+    print('\n## ${avecDossier ? 'Avec un Dossier par domaine' : 'Texte seul'}');
+    await _passe(docs, avecDossier, detail);
+  }
+}
+
+Future<void> _passe(
+  List<Map<String, dynamic>> docs,
+  bool avecDossier,
+  bool detail,
+) async {
+  // [docs, docs avec fuite, noms en clair, noms, à tort, ordinaires,
+  //  docs avec masquage à tort]
+  final domaines = <String, List<int>>{};
+  final formes = <String, List<int>>{};
+  var sansPersonne = <int>[0, 0, 0];
+  final dossiers = <String, Dossier>{};
+  var restauration = 0;
+  for (final d in docs) {
+    final brut = d['texte'] as String;
+    final noms = <(int, int, String)>[];
+    final sb = StringBuffer();
+    var i = 0;
+    for (final m in RegExp(r'\{\{([a-z]+)\|(.*?)\}\}', dotAll: true).allMatches(brut)) {
+      sb.write(brut.substring(i, m.start));
+      final debut = sb.length;
+      sb.write(m[2]);
+      noms.add((debut, sb.length, m[1]!));
+      i = m.end;
+    }
+    sb.write(brut.substring(i));
+    final texte = sb.toString();
+    final r = avecDossier
+        ? await Ecluse.redact(
+            texte,
+            dossier: dossiers.putIfAbsent(d['type'] as String, Dossier.new),
+          )
+        : await Ecluse.redact(texte);
+    if (Ecluse.restore(r.maskedText, r.mapping) != texte) restauration++;
+    final c = List.filled(7, 0);
+    c[0] = 1;
+    var fuite = false, tort = false;
+    for (final w in _mot.allMatches(texte)) {
+      final mot = w[0]!;
+      final dedans = noms.where((n) => n.$1 <= w.start && w.end <= n.$2);
+      final dansNom = dedans.isNotEmpty;
+      var couverts = 0;
+      var parNom = false;
+      for (var k = w.start; k < w.end; k++) {
+        for (final e in r.entities) {
+          if (e.start <= k && k < e.end) {
+            couverts++;
+            if (e.type.name == 'nom') parNom = true;
+            break;
+          }
+        }
+      }
+      String extrait() {
+        final a = w.start - 30 < 0 ? 0 : w.start - 30;
+        final b = w.end + 20 > texte.length ? texte.length : w.end + 20;
+        return texte.substring(a, b).replaceAll('\n', '⏎');
+      }
+
+      if (dansNom) {
+        if (mot.length < 2 || particules.contains(mot.toLowerCase())) continue;
+        c[3]++;
+        final f = formes.putIfAbsent(dedans.first.$3, () => [0, 0]);
+        f[1]++;
+        if (couverts < w.end - w.start) {
+          c[2]++;
+          f[0]++;
+          fuite = true;
+          if (detail) print('FUITE ${d['id']} $mot | ${extrait()}');
+        }
+      } else {
+        if (titres.contains(mot.toLowerCase())) continue;
+        c[5]++;
+        if (parNom) {
+          c[4]++;
+          tort = true;
+          if (detail) print('TORT ${d['id']} $mot | ${extrait()}');
+        }
+      }
+    }
+    if (fuite) c[1]++;
+    if (tort) c[6]++;
+    final t = domaines.putIfAbsent(d['type'] as String, () => List.filled(7, 0));
+    for (var k = 0; k < 7; k++) {
+      t[k] += c[k];
+    }
+    if (noms.isEmpty) {
+      sansPersonne[0]++;
+      sansPersonne[1] += c[4];
+      sansPersonne[2] += c[5];
+    }
+  }
+  for (final d in dossiers.values) {
+    d.fermer();
+  }
+  String pc(int a, int b) =>
+      b == 0 ? '0 / 0' : '$a / $b (${(100 * a / b).toStringAsFixed(1)} %)';
+  print(
+    '| Domaine | Documents | Mots de noms en clair | Documents avec un nom '
+    'en clair | Mots ordinaires masqués à tort | Documents touchés |',
+  );
+  print('|---|---:|---:|---:|---:|---:|');
+  final total = List.filled(7, 0);
+  void ligne(String t, List<int> c) => print(
+    '| $t | ${c[0]} | '
+    '${pc(c[2], c[3])} | ${c[1]} | ${pc(c[4], c[5])} | ${c[6]} |',
+  );
+  for (final e in domaines.entries) {
+    ligne(e.key, e.value);
+    for (var k = 0; k < 7; k++) {
+      total[k] += e.value[k];
+    }
+  }
+  ligne('**Total**', total);
+  print('\n| Forme | Mots de noms en clair |\n|---|---:|');
+  final tri = formes.entries.toList()
+    ..sort((a, b) => b.value[0].compareTo(a.value[0]));
+  for (final e in tri) {
+    print('| ${e.key} | ${pc(e.value[0], e.value[1])} |');
+  }
+  print(
+    '\nDocuments sans personne : ${sansPersonne[0]}, mots masqués à tort '
+    '${pc(sansPersonne[1], sansPersonne[2])}.',
+  );
+  print('\nRestaurations fausses : $restauration.');
+}

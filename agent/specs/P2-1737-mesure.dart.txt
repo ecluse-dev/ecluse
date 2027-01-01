@@ -1,0 +1,124 @@
+// Mesure P2-1737 : noms écrits en minuscules (dictée, SMS). Aucune
+// correction. Chemin : `Ecluse.redact` seul (ce que reçoit le LLM).
+// Patronymes inventés, graine 1737.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1737-mesure.dart.txt /tmp/p2-1737.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1737.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// `§` marque la place du nom.
+const formes = {
+  'après un verbe': ['rappeler § demain', 'j ai vu § ce matin'],
+  'après une préposition': ['le dossier de § est prêt', 'rdv avec § à 14h'],
+  'après une civilité': ['mme § a appelé', 'vu m. § hier'],
+  'après un métier': ['le docteur § passe jeudi', 'l infirmière § est absente'],
+  'en tête de phrase': ['§ a mal dormi', '§ ne viendra pas'],
+  'dans une liste': ['présents : §, paul et lucie', 'voir julie, § et hugo'],
+};
+const prenoms = ['lucie', 'julie', 'paul', 'hugo', 'nadia'];
+const temoins = [
+  'pain', 'linge', 'repas', 'dossier complet', 'bilan sanguin', 'la chambre', //
+  'un taxi', 'kiné', 'le planning', 'petit déjeuner', 'fauteuil roulant',
+  'ordonnance', 'toilette', 'tension', 'la famille', 'service social',
+  'matin', 'douche', 'sieste', 'courrier',
+];
+
+List<String> patronymes(int n) {
+  final r = Random(1737);
+  const a = ['zel', 'quor', 'vau', 'bri', 'mor', 'tal', 'gue', 'fal', 'ker'];
+  const b = ['ga', 'va', 'tre', 'li', 'mo', 'du', 'ne', 'ro'];
+  const c = ['f', 'ux', 'lin', 'rc', 'nec', 'zat', 'val', 'don'];
+  final s = <String>{};
+  while (s.length < n) {
+    s.add('${a[r.nextInt(9)]}${b[r.nextInt(8)]}${c[r.nextInt(8)]}');
+  }
+  return s.toList();
+}
+
+String maj(String s) => s[0].toUpperCase() + s.substring(1);
+
+Future<void> main() async {
+  final noms = patronymes(40);
+  final personnes = <String, String Function(int)>{
+    'prénom seul': (i) => prenoms[i % 5],
+    'nom seul': (i) => noms[i],
+    'prénom + nom': (i) => '${prenoms[i % 5]} ${noms[i]}',
+    'nom + prénom': (i) => '${noms[i]} ${prenoms[i % 5]}',
+  };
+  var restauration = 0;
+  Future<String> masque(String t) async {
+    final r = await Ecluse.redact(t);
+    if (Ecluse.restore(r.maskedText, r.mapping) != t) restauration++;
+    return r.maskedText;
+  }
+
+  for (final casse in ['tout en minuscules', 'phrase à capitale, nom en minuscules']) {
+    print('\n## $casse : personnes avec un mot du nom en clair\n');
+    print('| Place | ${personnes.keys.join(' | ')} |');
+    print('|---|${'---:|' * personnes.length}');
+    for (final f in formes.entries) {
+      final cols = <String>[];
+      for (final p in personnes.values) {
+        var clair = 0;
+        for (var i = 0; i < noms.length; i++) {
+          final nom = p(i);
+          var t = f.value[i % 2];
+          if (casse.startsWith('phrase')) {
+            // Majuscule au premier mot, sauf s'il s'agit du nom lui-même.
+            t = t.startsWith('§') ? '$t. Vu ce jour.' : 'Ok. ${maj(t)}.';
+          }
+          t = t.replaceFirst('§', nom);
+          final m = await masque(t);
+          // Les prénoms voisins des listes ne comptent pas.
+          final trou = f.value[i % 2].split('§');
+          var reste = m;
+          for (final w in nom.split(' ')) {
+            final voisins = RegExp('\\b$w\\b').allMatches(trou.join(' ')).length;
+            if (RegExp('(?<![\\w-])$w(?![\\w-])').allMatches(reste).length >
+                voisins) {
+              clair++;
+              break;
+            }
+          }
+        }
+        cols.add('$clair / ${noms.length}');
+      }
+      print('| ${f.key} | ${cols.join(' | ')} |');
+    }
+  }
+
+  print('\n## Témoins : mot ordinaire à la même place, masqué en entité nom\n');
+  print('| Place | tout en minuscules | phrase à capitale |');
+  print('|---|---:|---:|');
+  for (final f in formes.entries) {
+    var a = 0, b = 0;
+    for (final g in f.value) {
+      for (final w in temoins) {
+        for (final (texte, phrase) in [
+          (g.replaceFirst('§', w), false),
+          (
+            g.startsWith('§')
+                ? '${g.replaceFirst('§', w)}. Vu ce jour.'
+                : 'Ok. ${maj(g).replaceFirst('§', w)}.',
+            true,
+          ),
+        ]) {
+          final r = await Ecluse.redact(texte);
+          // Un mot témoin couvert par une entité de type nom.
+          final i = texte.indexOf(w);
+          if (r.entities.any(
+            (e) =>
+                e.type.name == 'nom' && e.start < i + w.length && e.end > i,
+          )) {
+            phrase ? b++ : a++;
+          }
+        }
+      }
+    }
+    print('| ${f.key} | $a / 40 | $b / 40 |');
+  }
+  print('\nRestaurations fausses : $restauration.');
+}
