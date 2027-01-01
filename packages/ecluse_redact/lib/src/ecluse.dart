@@ -544,9 +544,10 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
-    final entites = await _detecterAvecReprises(text, etat, detectors,
+    final lues = await _detecterAvecReprises(text, etat, detectors,
         supplementaires, formesVerbales, dateDeReference, budget);
-    if (detectors != null) return entites;
+    if (detectors != null) return lues;
+    final entites = _sansEtiquetteDeNaissance(text, lues);
     final initiales =
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
@@ -557,6 +558,23 @@ abstract final class Ecluse {
       if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
     }
     return complet;
+  }
+
+  /// P2-1794 : « Naissance;12/03/1951 » : la case « Naissance » suivie d'une
+  /// date est l'étiquette de la rangée, pas un nom. Filtré après toutes les
+  /// lectures : plusieurs la prenaient pour la valeur d'une colonne « Nom ».
+  static List<DetectedEntity> _sansEtiquetteDeNaissance(
+      String text, List<DetectedEntity> entites) {
+    final cases =
+        DateNaissanceDetector.celluleNaissance.allMatches(text).toList();
+    if (cases.isEmpty) return entites;
+    return [
+      for (final e in entites)
+        if (!(e.type == EntityType.nom &&
+            e.value.toLowerCase() == 'naissance' &&
+            cases.any((m) => m.start <= e.start && e.end <= m.end)))
+          e,
+    ];
   }
 
   /// Noms entiers déjà lus : ceux du dossier, et ceux du texte, deux noms
