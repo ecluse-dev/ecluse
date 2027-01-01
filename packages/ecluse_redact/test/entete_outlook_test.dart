@@ -28,13 +28,17 @@ void main() {
     });
   }
 
-  test('repris dans le corps et appris par le dossier', () async {
-    final dossier = Dossier();
-    final m = await masque(
-        'De : Zelgof\n${outlook}Objet : Point\n\nZelgof passe demain.',
-        dossier);
-    expect(m, isNot(contains('Zelgof')), reason: m);
-    expect(await masque('Zelgof est là.', dossier), isNot(contains('Zelgof')));
+  // Pilote sur #2498 : l'en-tête seul, rien dans le corps ni dans le dossier.
+  test('ni repris dans le corps ni appris par le dossier', () async {
+    for (final mot in ['Zelgof', 'Codir', 'Cuisine', 'Mdph']) {
+      for (final disposition in dispositions.values) {
+        final dossier = Dossier();
+        final m =
+            await masque('${disposition(mot)}\n\n$mot passe demain.', dossier);
+        expect(m, endsWith('\n\n$mot passe demain.'), reason: m);
+        expect(await masque('$mot est là.', dossier), '$mot est là.');
+      }
+    }
   });
 
   test('mots et sigles lisibles', () async {
@@ -47,7 +51,7 @@ void main() {
     }
   });
 
-  test('une commune n’est pas reprise hors de l’en-tête', () async {
+  test('une commune reste lisible hors de l’en-tête', () async {
     final m = await masque(
         'De : Vesoul\nObjet : Point\nDate : 12 mars\n\nRéunion à Vesoul.');
     expect(m, contains('Réunion à Vesoul.'), reason: m);

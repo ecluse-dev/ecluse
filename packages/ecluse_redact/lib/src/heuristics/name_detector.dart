@@ -2471,13 +2471,11 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _motSansEntourage = RegExp('^$_h*$_unite$_h*\$');
 
-  static Iterable<(int, String, bool)> _correspondantsDUnMot(
-      String text) sync* {
+  static Iterable<(int, String)> _correspondantsDUnMot(String text) sync* {
     for (final ligne in _enteteSansAdresse.allMatches(text)) {
       final reste = ligne.group(1)!;
       var lu = _correspondantEtAdresse.firstMatch(reste);
       // Avec une adresse : l'en-tête seul, rien de nouveau.
-      var repris = false;
       var nouveau = false;
       if (lu == null) {
         final ancien = _objetEtDate.matchAsPrefix(text, ligne.end) != null;
@@ -2486,7 +2484,6 @@ final class NameDetector implements EntityDetector {
         }
         lu = _motSeulEnEntete.firstMatch(reste);
         if (lu == null) continue;
-        repris = true;
         nouveau = !ancien || !_motSansEntourage.hasMatch(reste);
       }
       final name = lu.group(1)!;
@@ -2499,7 +2496,7 @@ final class NameDetector implements EntityDetector {
           _disciplineDeSoin.hasMatch(plat)) {
         continue;
       }
-      yield (ligne.end - reste.length + reste.indexOf(name), name, repris);
+      yield (ligne.end - reste.length + reste.indexOf(name), name);
     }
   }
 
@@ -9945,21 +9942,9 @@ final class NameDetector implements EntityDetector {
     }
 
     // Correspondant sans adresse derrière un en-tête de courriel (P2-1309).
-    for (final (start, name, confiance) in [
-      for (final (d, n) in _correspondantsSansAdresse(text)) (d, n, 0.6),
-      // P2-1808 : un patronyme seul n'est repris dans le corps, et appris par
-      // le dossier, qu'à la confiance d'une civilité. Une commune ou un mois ne
-      // masque que l'en-tête : repris, il ferait disparaître un lieu ou une date.
-      for (final (d, n, repris) in _correspondantsDUnMot(text))
-        (
-          d,
-          n,
-          !repris ||
-                  estUneCommune(n) ||
-                  _avantVirguleNonNom.contains(_foldAccents(n.toLowerCase()))
-              ? 0.6
-              : 0.9,
-        ),
+    for (final (start, name) in [
+      ..._correspondantsSansAdresse(text),
+      ..._correspondantsDUnMot(text),
     ]) {
       final end = start + name.length;
       if (claimed.overlaps(start, end)) continue;
@@ -9969,7 +9954,7 @@ final class NameDetector implements EntityDetector {
           start: start,
           end: end,
           value: name,
-          confidence: confiance,
+          confidence: 0.6,
         ),
       );
       // « ZAVRILLEC Ouandrine » : le patronyme est le mot en capitales. La

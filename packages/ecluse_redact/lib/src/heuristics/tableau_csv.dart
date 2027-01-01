@@ -625,10 +625,6 @@ final Set<String> _toutesLesCommunes = {
   for (final bloc in communesParDepartement.values) ...bloc.split('\n'),
 };
 
-/// [mot] est-il une commune, grande ou non (P2-1808) ?
-bool estUneCommune(String mot) =>
-    _toutesLesCommunes.contains(_cleDeCommune(mot));
-
 /// La forme du référentiel des communes : sans accent, en capitales, sans
 /// ponctuation, « ST » lu « SAINT ».
 String _cleDeCommune(String mot) => mot

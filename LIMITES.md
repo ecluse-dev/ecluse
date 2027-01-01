@@ -7856,12 +7856,11 @@ patronyme homonyme d'un mot courant, d'une commune ou d'un mot de la liste ferm�
 
 
 **« De : Zelgof » chez Outlook (P2-1808).** Les lignes « Envoyé : », « À : », « Cc : », puis « Objet : » comptent aussi,
-comme « Zelgof (Pôle Est) » et des guillemets. Le mot est alors repris dans le corps et appris par le dossier, sauf s'il
-est une commune, un jour ou un mois. **Restent en clair** : « À : Zelgof » d'un seul mot dans cette disposition, plus de
+comme « Zelgof (Pôle Est) » et des guillemets. Le mot n'est masqué que dans l'en-tête : il n'est ni repris dans le
+corps ni appris par le dossier (pilote sur #2498). **Restent en clair** : ce mot répété dans le corps, « À : Zelgof » d'un seul mot dans cette disposition, plus de
 trois lignes entre la date et l'objet, « Subject », « OBJET » en capitales. **Masqué à tort** : une commune, un mois ou un
 sigle hors de la liste fermée derrière « De : ». Les mots de la liste ajoutée par P2-1808 ne redeviennent lisibles que dans les dispositions
-nouvelles : sous « Objet : » et « Date : », ou à côté d'une adresse, ils restent masqués. Avec une adresse sur la ligne,
-rien n'est repris.
+nouvelles : sous « Objet : » et « Date : », ou à côté d'une adresse, ils restent masqués.
 
 ## Signature en minuscules sous « merci » (P2-1779)
 
