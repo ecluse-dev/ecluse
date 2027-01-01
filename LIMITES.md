@@ -7842,3 +7842,10 @@ autour d'un nom.
 deux lignes suivantes sont « Objet : » et « Date : » / « Envoyé : ». **Restent en clair** : toute autre disposition, un
 patronyme homonyme d'un mot courant, d'une commune ou d'un mot de la liste fermée, un nom tout en capitales.
 **Masqué à tort** : un mot rare hors de cette liste dans la même disposition.
+
+
+**« De : Zelgof » chez Outlook (P2-1808).** Les lignes « Envoyé : », « À : », « Cc : », puis « Objet : » comptent aussi,
+comme « Zelgof (Pôle Est) » et des guillemets. Le mot est alors repris dans le corps et appris par le dossier, sauf s'il
+est une commune, un jour ou un mois. **Restent en clair** : « À : Zelgof » d'un seul mot dans cette disposition, plus de
+trois lignes entre la date et l'objet, « Subject », « OBJET » en capitales. **Masqué à tort** : une commune, un mois ou un
+sigle hors de la liste fermée derrière « De : ».

@@ -2389,18 +2389,33 @@ final class NameDetector implements EntityDetector {
     'labo', 'radio', 'scanner', 'psy', 'ergo', 'ehpad', 'esat', 'clin', //
     'cvs', 'geronto', 'paques', 'noel', 'toussaint', 'mars', 'octobre', //
     'minjoz', 'titan', 'orbis',
+    // P2-1808 : mots et sigles relevés par la sonde de #2481.
+    'vu', 'merci', 'cuisine', 'bonjour', 'urgent', 'inconnu', 'moi', 'rien',
+    'faire', 'signer', 'rappel', 'retour', 'note', 'qualite', 'codir', 'drh',
+    'mecs', 'spip', 'udaf', 'surveillante', 'coordonnatrice', 'syndic',
+    'aidants', 'osiris', 'edf', 'ameli', 'pronote', 'ide', 'asd', 'ash', 'cse',
+    'chsct', 'rh', 'qvt', 'caf', 'cpam', 'mdph', 'aj', 'had', 'samu', 'smur',
+    'usld', 'uhr', 'pasa', 'cantou', 'excel', 'zimbra',
   };
 
   /// « Cardiologie », « Pédiatrie », « Kinésithérapie » : un service.
   static final RegExp _disciplineDeSoin =
       RegExp(r'(?:logie|iatrie|therapie|mation)$');
 
-  static final RegExp _motSeulEnEntete = RegExp('^$_h*($_unite)$_h*\$');
+  /// P2-1808 : « De : "Zelgof" » et « De : Zelgof (Pôle Est) » nomment la même
+  /// personne.
+  static final RegExp _motSeulEnEntete = RegExp(
+    '^$_h*["\u201C]?$_h*($_unite)$_h*["\u201D]?'
+    '(?:$_h*\\([^()\r\n@]{1,40}\\))?$_h*\$',
+  );
 
+  /// P2-1808 : Outlook écrit « De, Envoyé, À, Cc, Objet » : les lignes de
+  /// destinataires séparent la date de l'objet.
   static final RegExp _objetEtDate = RegExp(
     r'\r?\n[ \t>]*(?:Objet[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*'
-    r'(?:Date|Envoyé)|(?:Date|Envoyé)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n[ \t>]*Objet)'
-    r'[ \t\u00A0\u202F]*:',
+    r'(?:Date|Envoyé)|(?:Date|Envoyé)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n'
+    r'(?:[ \t>]*(?:[ÀA]|Cc|Cci)[ \t\u00A0\u202F]*:[^\r\n]*\r?\n){0,3}'
+    r'[ \t>]*Objet)[ \t\u00A0\u202F]*:',
   );
 
   static Iterable<(int, String)> _correspondantsDUnMot(String text) sync* {
@@ -9782,9 +9797,20 @@ final class NameDetector implements EntityDetector {
     }
 
     // Correspondant sans adresse derrière un en-tête de courriel (P2-1309).
-    for (final (start, name) in [
-      ..._correspondantsSansAdresse(text),
-      ..._correspondantsDUnMot(text),
+    for (final (start, name, confiance) in [
+      for (final (d, n) in _correspondantsSansAdresse(text)) (d, n, 0.6),
+      // P2-1808 : un patronyme seul n'est repris dans le corps, et appris par
+      // le dossier, qu'à la confiance d'une civilité. Une commune ou un mois ne
+      // masque que l'en-tête : repris, il ferait disparaître un lieu ou une date.
+      for (final (d, n) in _correspondantsDUnMot(text))
+        (
+          d,
+          n,
+          estUneCommune(n) ||
+                  _avantVirguleNonNom.contains(_foldAccents(n.toLowerCase()))
+              ? 0.6
+              : 0.9,
+        ),
     ]) {
       final end = start + name.length;
       if (claimed.overlaps(start, end)) continue;
@@ -9794,7 +9820,7 @@ final class NameDetector implements EntityDetector {
           start: start,
           end: end,
           value: name,
-          confidence: 0.6,
+          confidence: confiance,
         ),
       );
       // « ZAVRILLEC Ouandrine » : le patronyme est le mot en capitales. La

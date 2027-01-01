@@ -1,0 +1,55 @@
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// P2-1808 : « De : Zelgof » dans l'ordre d'Outlook. Noms inventés.
+void main() {
+  Future<String> masque(String texte, [Dossier? dossier]) async {
+    final r = await Ecluse.redact(texte, dossier: dossier);
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    return r.maskedText;
+  }
+
+  const outlook = 'Envoyé : lundi 12 mars 2026 09:14\nÀ : Quorvaux\n';
+  final dispositions = <String, String Function(String)>{
+    'Outlook': (de) => 'De : $de\n${outlook}Objet : Point',
+    'Outlook avec Cc': (de) =>
+        'De : $de\n${outlook}Cc : Brirusset\nObjet : Point',
+    'service entre parenthèses': (de) =>
+        'De : $de (Pôle Est)\nObjet : Point\nDate : 12 mars',
+    'guillemets': (de) => 'De : "$de"\nObjet : Point\nDate : 12 mars',
+  };
+
+  for (final MapEntry(:key, :value) in dispositions.entries) {
+    test('$key : le nom est masqué', () async {
+      for (final nom in ['Zelgof', 'Quorvaux', 'Talnedon', 'Vorlinet']) {
+        final m = await masque(value(nom));
+        expect(m.split('\n').first, isNot(contains(nom)), reason: m);
+      }
+    });
+  }
+
+  test('repris dans le corps et appris par le dossier', () async {
+    final dossier = Dossier();
+    final m = await masque(
+        'De : Zelgof\n${outlook}Objet : Point\n\nZelgof passe demain.',
+        dossier);
+    expect(m, isNot(contains('Zelgof')), reason: m);
+    expect(await masque('Zelgof est là.', dossier), isNot(contains('Zelgof')));
+  });
+
+  test('mots et sigles lisibles', () async {
+    for (final mot in ['Vu', 'Merci', 'Cuisine', 'Codir', 'Drh', 'Udaf']) {
+      for (final disposition in dispositions.values) {
+        final texte = disposition(mot);
+        expect(
+            (await masque(texte)).split('\n').first, texte.split('\n').first);
+      }
+    }
+  });
+
+  test('une commune n’est pas reprise hors de l’en-tête', () async {
+    final m = await masque(
+        'De : Vesoul\nObjet : Point\nDate : 12 mars\n\nRéunion à Vesoul.');
+    expect(m, contains('Réunion à Vesoul.'), reason: m);
+  });
+}
