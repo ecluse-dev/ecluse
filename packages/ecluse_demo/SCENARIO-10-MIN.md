@@ -22,7 +22,7 @@ autre navigateur, ni le contenu du dossier de preuve.
 Depuis `packages/ecluse_demo` : `ECLUSE_DEMO_REPETITION=1 dart run bin/serve.dart`, puis ouvrir
 `http://127.0.0.1:8080`. Le tableur d'exemple est `exemples/classeur_exemple.xlsx` ; l'image peut être un fichier
 `photo.png` de quelques octets. Déroulé repris de `agent/specs/P2-1656.md`, adapté à la page de `main` au
-commit `7357b62e`.
+commit `c4dedb61`.
 
 </details>
 
@@ -112,8 +112,7 @@ En cas de retard, sauter dans cet ordre : le choix de l'IA (étape 7), le dossie
 - **On montre** : l'avertissement sur les feuilles masquées, puis le refus. Fermer le refus avec « Fermer ».
 - **On dit** : « La page dit ce qu'elle n'a pas lu. Une photo de document est refusée, pas lue à moitié. »
 - **On évite** : lire les trois avertissements en entier ; commenter les cartes restées du tableur après le refus (elles
-  datent du fichier d'avant) ; lire le dernier conseil du refus, qui cite encore une case « Vérifier avant d'envoyer »
-  que la page n'a plus.
+  datent du fichier d'avant).
 
 ### 7. Qui répond ? — 30 s
 
