@@ -29,6 +29,7 @@ import 'heuristics/initiale_libelle_detector.dart';
 import 'heuristics/initiales_de_personne.dart';
 import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
+import 'heuristics/liste_sous_intitule_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/mot_courant.dart';
@@ -382,11 +383,11 @@ abstract final class Ecluse {
     final familles = Set<FamilleEtendue>.of(etendu);
     Future<List<DetectedEntity>> lit(
             _Etat etat, List<Detector> extra, Set<String> formes) async =>
-        _etendues(
+        _parCellule(_etendues(
             text,
             await _detecter(
                 text, etat, detectors, extra, formes, dateDeReference),
-            familles);
+            familles));
     final extra =
         _supplementaires(maladiesRares, prenomsInsee, detectors == null);
     final formes = formesVerbales ?? const <String>{};
@@ -556,8 +557,33 @@ abstract final class Ecluse {
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
-    if (identical(complet, entites)) return entites;
-    final avant = {...entites};
+    if (!identical(complet, entites)) {
+      final avant = {...entites};
+      for (final ajout in complet) {
+        if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
+    }
+    return _avecListesSousIntitule(text, complet);
+  }
+
+  /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
+  /// seuls passages encore en clair. Marqués : ni le texte ni le dossier ne les
+  /// apprennent.
+  static List<DetectedEntity> _avecListesSousIntitule(
+      String text, List<DetectedEntity> lues) {
+    final (vue, positions) = _vueDeDetection(text);
+    // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 » suivi
+    // d'une rangée), qui couperaient la liste ; elle seule lit les accents
+    // décomposés et les caractères invisibles.
+    final listes = [
+      ...const ListeSousIntituleDetector().detect(text),
+      if (!identical(vue, text))
+        for (final e in const ListeSousIntituleDetector().detect(vue))
+          _auTexte(e, text, positions),
+    ];
+    if (listes.isEmpty) return lues;
+    final complet = _complete(text, lues, listes);
+    final avant = {...lues};
     for (final ajout in complet) {
       if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
     }
@@ -1968,6 +1994,30 @@ abstract final class Ecluse {
     ]);
   }
 
+  static final RegExp _cellule = RegExp(r'[^\t]+');
+
+  /// P2-1831 : un nom qui franchit une tabulation devient un empan par cellule,
+  /// sans quoi la rangée envoyée au modèle perd une cellule. Seuls la
+  /// tabulation et les blancs qui la touchent redeviennent lisibles.
+  static List<DetectedEntity> _parCellule(List<DetectedEntity> entites) => [
+        for (final e in entites)
+          if (e.type != EntityType.nom || !e.value.contains('\t'))
+            e
+          else
+            for (final m in _cellule.allMatches(e.value))
+              if (m[0]!.trim() case final valeur when valeur.isNotEmpty)
+                DetectedEntity(
+                  type: e.type,
+                  start: e.start + m.start + m[0]!.indexOf(valeur),
+                  end:
+                      e.start + m.start + m[0]!.indexOf(valeur) + valeur.length,
+                  value: valeur,
+                  confidence: e.confidence,
+                  tier: e.tier,
+                  provenance: e.provenance,
+                ),
+      ];
+
   static Future<RedactResult> _redact(
     String text,
     _Etat etat,
@@ -2002,7 +2052,7 @@ abstract final class Ecluse {
     // dossier : si l'écriture échoue, rien n'est masqué ni attribué. Les
     // comptes sont ceux des entités détectées, secrets compris.
     await journal?.enregistrerMasquage(
-        moteur: moteur, comptes: AuditChain.countsOf(resolved));
+        moteur: moteur, comptes: AuditChain.countsOf(_parCellule(resolved)));
     return _appliquer(
         text, resolved, etat, options.restoreSecrets, options.riskReference,
         dateDeReference: dateDeReference);
@@ -2237,6 +2287,9 @@ abstract final class Ecluse {
         etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
+    // P2-1831 : l'apprentissage ci-dessus lit les noms entiers (le patronyme se
+    // déduit de la paire) ; les jetons, eux, se posent cellule par cellule.
+    final poses = _parCellule(resolved);
     final utilises = <String>{};
     final buffer = StringBuffer();
     var cursor = 0;
@@ -2255,7 +2308,7 @@ abstract final class Ecluse {
       }
     }
 
-    for (final entity in resolved) {
+    for (final entity in poses) {
       ecritLitteraux(entity.start);
       buffer.write(text.substring(cursor, entity.start));
       final String token;
@@ -2290,7 +2343,7 @@ abstract final class Ecluse {
         for (final token in utilises)
           if (etat.mapping.containsKey(token)) token: etat.mapping[token]!
       }),
-      entities: resolved,
+      entities: poses,
       warnings: [
         if (secretCount > 0)
           'Un secret a été masqué ($secretCount occurrence'

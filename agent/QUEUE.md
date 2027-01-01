@@ -1835,7 +1835,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | fusionnée |
 | P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | fusionnée |
-| P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | à faire |
+| P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | fusionnée |
 | P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | fusionnée |
 | P2-1773 | code | Nom à trois mots en minuscules : « mohamed ait ouarab » masqué à moitié | - | à faire |
 | P2-1774 | code | Indices fermés : « Vve », « fratrie », « chez les » | - | à faire |
@@ -1874,28 +1874,45 @@ tâches copiées ici sont prises par l'agent.
 | P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | fusionnée |
 | P2-1808 | code | En-tête de courriel dans l’ordre d’Outlook : « De : Zelgof », puis « Envoyé : », « À : », « Objet : » | - | à faire |
 | P2-1809 | mesure | Liste des personnes du service : ce que coûtent les homonymes, les fautes et les diminutifs | - | fusionnée |
-| P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | à faire |
+| P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | fusionnée |
 | P2-1811 | code | Dossier : un mot d’usage appris n’est repris qu’avec sa capitale | - | abandonnée (décision 413) |
 | P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | fusionnée |
 | P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | fusionnée |
 | P2-1814 | mesure | CSV et tableurs à préambule : titre, date d’édition, filtre, puis le tableau | - | fusionnée |
-| P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | à faire |
-| P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | à faire |
-| P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | à faire |
+| P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | fusionnée |
+| P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | fusionnée |
+| P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | fusionnée |
 | P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
 | P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | fusionnée |
-| P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | à faire |
+| P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | fusionnée |
 | P2-1821 | code | Page de la démo : le numéro d’une personne ne change plus quand on masque un mot | - | à faire |
 | P2-1822 | code | Page de la démo : citer la profession dans les « Indices restés visibles » | - | à faire |
 | P2-1823 | mesure | Page de la démo : chaque refus dit-il quoi faire ? | - | à faire |
-| P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | à faire |
+| P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | fusionnée |
 | P2-1825 | code | Word et LibreOffice : les encadrés que le refus ne voit pas | - | à faire |
 | P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | à faire |
 | P2-1827 | code | La liste des personnes du service ignore les accents | - | à faire |
-| P2-1828 | mesure | Liste du service : un nom à une lettre près | - | à faire |
+| P2-1828 | mesure | Liste du service : un nom à une lettre près | - | fusionnée |
 | P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | à faire |
-| P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | à faire |
+| P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | abandonnée (décision 416) |
 | P2-1831 | code | Un jeton ne franchit pas une tabulation | - | PR ouverte |
+| P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | à faire |
+| P2-1833 | code | FUITE : « nés le 03/06/2015 et le 22/10/2018 » | - | à faire |
+| P2-1834 | code | FUITE : références de justice et de qualité, « RC 22/0193 », « contrat de séjour n° » | - | à faire |
+| P2-1835 | code | Liste sous « Résidents » : la suite après « Mme Durand » ou un nom composé, et la colonne voisine | - | à faire |
+| P2-1836 | mesure | Établissements dans des courriers rédigés : lesquels partent en clair | - | à faire |
+| P2-1837 | code | FUITE : téléphone « 06 - 39 - 98 - 12 - 34 », « 06, 39, … », « 06..39.. », groupes 3-3-2-2 | - | à faire |
+| P2-1838 | code | FUITE : numéro étranger sans indicatif derrière « Joindre au », « Contact : », « Son numéro est le » | - | à faire |
+| P2-1839 | code | FUITE : second numéro abrégé, « 06 39 98 12 34 / 35 », « ou 12 35 » | - | à faire |
+| P2-1840 | code | Liste des personnes du service : une lettre doublée ou deux lettres échangées | - | à faire |
+| P2-1841 | code | Un faux RPPS à cheval sur une tabulation : « 12/03/1948⇥934853⇥2 » | - | à faire |
+| P2-1842 | mesure | Exemples et scénario de la démo : chacun passe-t-il sans nom en clair sur `main` ? | - | à faire |
+| P2-1843 | code | FUITE : dates de naissance « 13 01 33 », « 13/janv/1933 », « 13 du 01 1933 », « 19330113 » | - | à faire |
+| P2-1844 | code | FUITE : colonnes « ID de l’agent », « IPP du résident », « N° de dossier du patient », « RPPS n° », et valeurs « 48 15 16 » | - | à faire |
+| P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | à faire |
+| P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
+| P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
+| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10593,3 +10610,71 @@ Agent C. Tâche 1 de `agent/specs/P2-1814.md` : « Total;20 » fait refuser 10 e
 ### P2-1831 (décision 413)
 
 Agent C. Tâche 2 de `agent/specs/P2-1814.md` : « Nom⇥Prénom » en un seul jeton dans 2,9 % des rangées, la rangée envoyée perd une cellule. **Fini quand** : 0 jeton à cheval ; rien de moins masqué ; restauration exacte. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1832 (décision 414)
+
+Agent A. Tâche 1 de `agent/specs/P2-1816.md`, **avant toute autre** : le prénom est masqué, le patronyme part en clair. **Fini quand** : 0 patronyme en clair sur 200 listes « Mmes Prénom Nom, Prénom Nom et Prénom Nom », « MM. Nom et Nom » ; « Messieurs les directeurs », « Mmes et MM. » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1833 (décision 414)
+
+Agent F. Tâche 2 de `agent/specs/P2-1816.md`. **Fini quand** : « nés le », « nées le », « né(e) le » et la seconde date derrière « et le », 0 en clair sur 200 ; « réunis le 03/06/2025 et le … » lisible. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1834 (décision 414)
+
+Agent E. Tâche 3 de `agent/specs/P2-1816.md` : 11 numéros sur 32 en clair dans des courriers rédigés. « répertoire civil n° », « numéro de minute », « référence du dossier », « contrat de séjour n° », « déclaration d’évènement indésirable n° ». **Fini quand** : 0 en clair sur 50 par libellé ; « page 24/77 », « loi n° 2002-2 », « décret n° … » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1835 (décision 414)
+
+Agent C. Points 2, 3 et 4 de la sonde de #2508 : « Présents : Mme Durand, Zorvor, Balzuc » s’arrête au premier élément hors forme ; « Présents⇥Absents » ne lit qu’une colonne ; « Résidents⇥Chambre » prend « Chambre » pour un nom ; « Lovenox : 1 par jour » sous la liste. **Fini quand** : ces quatre formes corrigées, comptes de la variante E tenus ; rien n’est appris par le dossier. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1836 (décision 414)
+
+Agent A. P2-1816 : 28 sur 62 en clair, en tout ou partie. Relever les formes exactes, puis mesurer 200 tirages par forme (« Les Tilleuls », « foyer X », « service Y du CH de Z », sigles). Dire, pour chacune, si le nom désigne un lieu qui identifie la personne. **Fini quand** : taux par forme et coût d’une règle sur des témoins ; au plus trois tâches. Rien n’est corrigé.
+
+### P2-1837 (décision 414)
+
+Agent F. Tâche 1 de `agent/specs/P2-1817.md` : les deux premières formes partent en clair même derrière « Tél : » (200 sur 200). **Fini quand** : 0 sur 200 par forme derrière un indice de téléphone ; les neuf familles de témoins de la mesure au même compte qu’aujourd’hui. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1838 (décision 414)
+
+Agent E. Tâche 2 de `agent/specs/P2-1817.md`. **Fini quand** : Suisse, Luxembourg, Allemagne, fixe belge et « 33 6 … » à 0 sur 200 derrière ces trois indices ; témoins de la mesure au même compte. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1839 (décision 414)
+
+Agent A. Tâche 3 de `agent/specs/P2-1817.md` : la fin du second numéro reste lisible 200 fois sur 200. **Fini quand** : 0 sur 200 ; « / 24 h », « ou 2 fois », « / 7 j » lisibles ; restauration exacte. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1840 (décision 415)
+
+Agent B. Mesure P2-1828 (`agent/specs/P2-1828.md`). Seulement les deux règles les moins coûteuses : « Zelggof » (lettre doublée) et « Zeglof » (deux lettres voisines échangées), pour une entrée d’**au moins six lettres**, accents repliés. Ni lettre oubliée, ni lettre voisine : « matin » serait pris pour « Martin ». **Fini quand** : sur le corpus de P2-1781 avec la liste (c), au moins 60 mots de noms repris par règle ; coût au plus 0,05 mot ordinaire pour 1 000 avec 150 patronymes tirés ; sans liste, sorties identiques ; temps d’un texte de 48 000 caractères au plus 10 % plus long. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1841 (décision 415)
+
+Agent C. Trouvé dans #2519 : 20 rangées sur 1 200. L’année, le matricule et la chambre sont lus comme un seul RPPS, la rangée perd deux cellules ; rien ne fuit. Cause indiquée : `DigitCompaction` (`ecluse_core`) traite la tabulation comme un blanc. **Fini quand** : 0 rangée sur 1 200 ; un RPPS, un NIR ou un téléphone coupé par une tabulation **reste masqué comme aujourd’hui** (sinon s’arrêter et le dire) ; suites de `ecluse_core` et `ecluse_redact` vertes. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1842 (décision 415)
+
+Agent D. Rejouer par le serveur de la démo chaque exemple de la page et chaque étape de `packages/ecluse_demo/SCENARIO-10-MIN.md` sur `main` : noms, dates de naissance, numéros, établissements en clair ; mots ordinaires masqués à tort ; restauration. Comparer au style « courrier rédigé » de P2-1816, le plus sûr. **Fini quand** : un tableau par exemple, et au plus trois exemples à remplacer, avec leur texte synthétique proposé. Rien n’est changé.
+
+### P2-1843 (décision 415)
+
+Agent F. Tâches 1 et 2 de `agent/specs/P2-1824.md` : 200 sur 200 en clair derrière une étiquette ou dans une colonne de naissance. « 19330113 » : mois 01 à 12, jour 01 à 31, année 19xx ou 20xx. **Fini quand** : 0 en clair sur 200 par case du tableau de la mesure ; « Naissance : 13 01 33 ch » et un numéro à huit chiffres hors de cette forme inchangés. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1844 (décision 416)
+
+Agent E. Relevé par la sonde de #2505, rejoué par le pilote : « Nom;ID de l’agent ⏎ Zorvor;481516 » laisse 481516 en clair. Intitulés : « ID de l’agent », « ID de l’enfant », « IPP du résident » et « de la résidente », « IPP de la patiente », « Identifiant du salarié », « N° de dossier du patient », « Badge d’accès n° », « Matricule n° », « RPPS n° » ; valeurs groupées « 48 15 16 » et « 48.15.16 ». **Fini quand** : 0 en clair sur 50 par intitulé ; « N° de salle », « Matériel », « Badge visiteur » sans effet ; une date ou un lot sous « N° de dossier du patient » lisible. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1845 (décision 416)
+
+Agent E. « PatientID,LastName » laisse 481516 en clair, « num_dossier » et « id_usager » le masquent (essai du pilote, 1er janvier). Soixante intitulés inventés sur le modèle d’exports de logiciels (snake_case, camelCase, anglais, abréviations, sans espace), par CSV, tabulation et `.xlsx` : identifiant, nom, prénom, naissance, téléphone, adresse en clair. **Fini quand** : un tableau par intitulé, et au plus trois tâches avec fichiers prévus. Rien n’est corrigé.
+
+### P2-1846 (décision 416)
+
+Agent E. Vingt tournures, 200 tirages chacune, avec et sans nom à côté, et dix familles de témoins (articles de loi, lots, commandes, pages, chambres, montants, années). **Fini quand** : taux par tournure, coût d’une règle sur les témoins, au plus trois tâches. Rien n’est corrigé.
+
+### P2-1847 (décision 416)
+
+Agent B. Fuites anciennes de la sonde de #2512, rejouées par le pilote : les trois partent en clair. Après un mot écarté (« Personnel »), la suite de la liste n’est pas lue. **Fini quand** : 0 nom en clair sur 200 par forme ; « ENVERS LE PERSONNEL », « envers A. Personnel » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1848 (décision 416)
+
+Agent B. Essai du pilote : six formes sur six en clair sans civilité ni prénom. Quinze tournures de réunion, 200 tirages, trois cas : texte seul, dossier où la personne a été nommée une fois, liste du service. Coût d’une règle « Nom : » et « Nom + verbe de décision » sur des témoins (« Direction : », « Cuisine propose »). **Fini quand** : taux par tournure et par cas, coût, au plus trois tâches. Rien n’est corrigé.

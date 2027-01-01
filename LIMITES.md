@@ -135,7 +135,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   J. Nom », initiale lisible), une liste sans titre, un autre rôle, et sous un relevé une liste qui commence par
   « A. » puis « B. », lue comme une liste lettrée.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
-  introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
+  introducteur ou devant certains verbes seulement (P2-900, P2-957). Depuis P2-1810, « envers » est un de ces mots
+  (« Colère envers J. Zelgof ») ; derrière lui, « Personnel », « Soignants », « Aidants », « Collègues », « Voisins »,
+  « Résidents » restent lisibles (une personne qui porterait un de ces noms n'est pas masquée par cette tournure), et un
+  autre mot à majuscule est **masqué à tort** (« envers A. Peau »). « J. Nom » en tête de ligne reste en clair : aucune
+  règle essayée ne le sépare d'une rubrique (`agent/specs/P2-1780.md`). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
   initiale devant quelques mots courants (« SEMAINE », « BILAN », liste fermée) : une personne qui porterait un de ces
   mots pour nom, écrite « à À. Bilan », reste en clair. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
@@ -3624,12 +3628,21 @@ P2-1768).
 usager, agent, salarié, client, « N° » + usager, résident, client, NDA, INS, Sécu, mutuelle, CAF, MDPH, « IPP patient »,
 « NIP », « NDA », « N° séj. », « Mat. », « INS » et « Badge » sont lus quand la valeur porte trois chiffres de suite.
 **Restent en clair** : un numéro plus court ou espacé chiffre à chiffre, et sous « Référence », « Dossier », « Contrat »,
-« Séjour », « Id », « Agent » ou « Adhérent » seuls.
+« Séjour », « Id », « Agent » ou « Adhérent » seuls. Depuis P2-1815, les mêmes sont lus avec l'article (« ID du
+patient », « N° de la mutuelle ») et « Badge », « Mat. », « INS », « NIP », « NDA » avec « n° » après. Sous « Badge » et
+« Mat. », une case qui est en entier une date en 20xx, un horaire ou « lot » + trois chiffres au plus reste lisible : un numéro
+écrit sous l'une de ces formes (« 12/03/2026 ») n'est donc pas masqué comme identifiant.
 
 **Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
 salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
 après la valeur.
+
+**Numéro groupé, écritures ajoutées (P2-1771).** La valeur en groupes de trois est aussi lue derrière « IPP n° », « IPP
+- », à la ligne sous l'étiquette, avec deux espaces ou des tabulations entre les groupes. Un montant rond (« 100 000 », « 150 000 000 » : des
+groupes « 000 » écrits séparés après le premier, suivis de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
+(« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
+chiffres en tête de la ligne suivante part avec le numéro.
 
 **En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
 naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
