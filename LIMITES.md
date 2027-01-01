@@ -3836,8 +3836,10 @@ d'un odt) garde le même nombre de champs ; un tableau imbriqué reste dans la c
 ses en-têtes ne valaient plus, et ses dates de naissance partaient en clair (200 sur 200, mesure P2-1739). Elle sort maintenant
 en rangées et en cellules **si la cellule qui la porte est seule dans sa rangée, ne porte aucun autre texte, et que la liste a
 deux rangées et deux colonnes au moins**. Il faut aussi que **tous ses en-têtes soient connus** (Nom, Prénom, Nom et prénom,
-Patient, Résident, Salarié, Bénéficiaire, Chambre, Lit, Matricule, Médecin, Médecin traitant), qu'**une colonne de naissance porte au
-moins une date**, que chaque case sous Chambre, Lit ou Matricule ait un chiffre et chaque case sous Médecin une civilité.
+Patient, Résident, Salarié, Bénéficiaire, Chambre, Lit, Matricule, Médecin, Médecin traitant), que **l'en-tête soit la première
+rangée non vide** (une liste sous un titre reste aplatie), que chaque rangée ait sa largeur et aucune case à deux-points, que chaque
+case remplie sous la naissance ne soit qu'une date (une au moins), qu'aucune case sous un nom n'ait de chiffre, que chaque case sous
+Chambre, Lit ou Matricule ait un chiffre et chaque case sous Médecin une civilité.
 **Coût accepté** : une liste ainsi rendue suit les règles d'un tableau ordinaire ; un patronyme seul, en minuscules ou à particule
 (« Le Zorvor ») que la ligne aplatie masquait par voisinage peut alors rester lisible (40 listes sur 10 865 tirées au sort).
 **Restent aplatis, comme avant, et peuvent laisser des dates ou des noms en clair** : une liste à un autre en-tête,

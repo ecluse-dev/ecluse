@@ -157,15 +157,117 @@ void main() {
       });
     }
 
-    test('rangée de titre et rangée vide avant l’en-tête de naissance', () {
+    test('rangée vide avant l’en-tête de naissance : la liste sort', () {
       final liste = _tbl([
-        _tr([_p('Liste 2026'), '<w:p/>']),
         _tr(['<w:p/>', '<w:p/>']),
         _tr([_p('Nom'), _p('Né(e) le')]),
         _tr([_p('Bamiquel'), _p('13/01/1933')]),
       ]);
       expect(extractDocxPlainText(encadre('$liste<w:p/>')),
-          'Liste 2026\t\n\t\nNom\tNé(e) le\nBamiquel\t13/01/1933\n');
+          '\t\nNom\tNé(e) le\nBamiquel\t13/01/1933\n');
+    });
+
+    // Seconde sonde de #2432 : rangées au-dessus de l’en-tête, ou sous la
+    // liste sans suivre ses colonnes.
+    const tete = ['Nom', 'Date de naissance'];
+    const ligne = ['Bamiquel', '13/01/1933'];
+    final secondeSonde = <String, List<List<String>>>{
+      for (final e in [
+        'Usager :',
+        'Usagère :',
+        'Personne de confiance :',
+        'Personne à prévenir :',
+        'Médecin traitant :',
+      ]) ...{
+        '$e au-dessus': [
+          ['$e Zorvor'],
+          tete,
+          ligne,
+        ],
+        '$e au-dessus, case vide après': [
+          ['$e Zorvor', ''],
+          tete,
+          ligne,
+        ],
+        '$e au-dessus, case vide avant': [
+          ['', '$e Zorvor'],
+          tete,
+          ligne,
+        ],
+        '$e au-dessous': [
+          tete,
+          ligne,
+          ['$e Zorvor', ''],
+        ],
+      },
+      'titre': [
+        ['Liste 2026', ''],
+        tete,
+        ligne,
+      ],
+      'nom dans la colonne date': [
+        tete,
+        ligne,
+        ['Gromaux', 'MINVO'],
+      ],
+      'Signataire sous la liste': [
+        tete,
+        ligne,
+        ['Signataire', 'MINVO'],
+      ],
+      'code postal sous la colonne des noms': [
+        tete,
+        ligne,
+        ['Code postal 39100', ''],
+      ],
+      'rangée plus large': [
+        tete,
+        ligne,
+        ['Gromaux', '02/05/1948', 'Zorvor'],
+      ],
+      'rangée plus courte': [
+        ['Nom', 'Prénom', 'DDN'],
+        ['Bamiquel', 'Julie', '13/01/1933'],
+        ['Personne de confiance', 'Zorvor'],
+      ],
+    };
+
+    for (final MapEntry(:key, value: table) in secondeSonde.entries) {
+      test('seconde sonde, $key : docx et odt restent aplatis', () {
+        final ligneAplatie = table
+            .expand((r) => r)
+            .join(' ')
+            .replaceAll(RegExp(' +'), ' ')
+            .trim();
+        final attendu = '$ligneAplatie\n';
+        final docx = _tbl([
+          for (final r in table)
+            _tr([for (final c in r) c.isEmpty ? '<w:p/>' : _p(c)])
+        ]);
+        expect(extractDocxPlainText(encadre('$docx<w:p/>')), attendu);
+        final odt = _ot([for (final r in table) _or(r.map(_op).toList())]);
+        expect(
+            extractOdtPlainText(_ot([
+              _or([odt])
+            ])),
+            attendu);
+      });
+    }
+
+    test('dates écrites autrement : la liste sort', () {
+      for (final date in [
+        '13 janvier 1933',
+        '1er août 1933',
+        '1933-01-13',
+        '13.01.33',
+      ]) {
+        final liste = _tbl([
+          _tr([_p('Nom'), _p('DDN')]),
+          _tr([_p('Bamiquel'), _p(date)]),
+        ]);
+        expect(extractDocxPlainText(encadre('$liste<w:p/>')),
+            'Nom\tDDN\nBamiquel\t$date\n');
+      }
     });
 
     test('cellules vides et fusionnées gardent leur colonne', () {

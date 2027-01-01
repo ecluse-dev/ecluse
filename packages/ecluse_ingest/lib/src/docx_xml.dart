@@ -149,25 +149,32 @@ final _civilite = RegExp(r'^(Dr|Pr|M\.|Mme)\.? ');
 
 final _nonLettres = RegExp(r'[^\p{L}]', unicode: true);
 
+/// Une case de la colonne de naissance ne porte qu'une date : un nom écrit là
+/// ne serait plus masqué par voisinage.
+final _dateSeule = RegExp(
+    r'^(\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2} ?[./ -] ?\d{1,2} ?[./ -] ?(\d{4}|\d{2})|'
+    r'\d{1,2}(er)? (janvier|février|fevrier|mars|avril|mai|juin|juillet|août|'
+    r'aout|septembre|octobre|novembre|décembre|decembre) \d{4})$',
+    caseSensitive: false);
+
 /// Vrai si [rangees] est une liste à colonne de naissance que la mise en
 /// rangées protège sans rien découvrir.
 ///
 /// Aplati, un tableau masque par voisinage des noms que ses rangées laissent
-/// lire. Il faut donc une rangée d'en-têtes (précédée au plus de rangées d'une
-/// seule case remplie) faite des seuls en-têtes connus, dont un de naissance
-/// avec au moins une date dessous. Sous « Chambre », « Lit » ou « Matricule »
-/// chaque case porte un chiffre, sous « Médecin » une civilité : un nom nu y
-/// resterait en clair.
+/// lire. La règle est donc étroite : l'en-tête est la première rangée non vide,
+/// faite des seuls en-têtes connus dont un de naissance ; chaque rangée a sa
+/// largeur, sans case à deux-points ; sous la naissance une date seule, sous un
+/// nom aucun chiffre, sous « Chambre », « Lit » ou « Matricule » un chiffre,
+/// sous « Médecin » une civilité. Une date au moins est exigée.
 bool _listeDeNaissances(List<List<({String texte, int n})>> rangees) {
-  bool seule(List<({String texte, int n})> r) =>
-      r.where((c) => c.texte.isNotEmpty).length < 2;
+  bool vide(List<({String texte, int n})> r) => r.every((c) => c.texte.isEmpty);
   var i = 0;
-  while (i < rangees.length && seule(rangees[i])) {
+  while (i < rangees.length && vide(rangees[i])) {
     i++;
   }
   if (i == rangees.length) return false;
   final titres = <int, String>{};
-  var colonne = 0;
+  var largeur = 0;
   for (final entete in rangees[i]) {
     final titre = entete.texte.toLowerCase().replaceAll(_nonLettres, '');
     if (!_entetesDeNaissance.contains(titre) &&
@@ -176,27 +183,33 @@ bool _listeDeNaissances(List<List<({String texte, int n})>> rangees) {
         !_entetesDeMedecin.contains(titre)) {
       return false;
     }
-    titres[colonne] = titre;
-    colonne += entete.n;
+    titres[largeur] = titre;
+    largeur += entete.n;
   }
   var datee = false;
   for (final rangee in rangees.skip(i + 1)) {
-    if (seule(rangee)) continue;
+    if (vide(rangee)) continue;
     var position = 0;
     for (final c in rangee) {
       final titre = titres[position];
       position += c.n;
       if (c.texte.isEmpty) continue;
+      if (c.texte.contains(':')) return false;
+      if (_entetesDeNoms.contains(titre) && _chiffre.hasMatch(c.texte)) {
+        return false;
+      }
       if (_entetesDeNumeros.contains(titre) && !_chiffre.hasMatch(c.texte)) {
         return false;
       }
       if (_entetesDeMedecin.contains(titre) && !_civilite.hasMatch(c.texte)) {
         return false;
       }
-      if (_entetesDeNaissance.contains(titre) && _chiffre.hasMatch(c.texte)) {
+      if (_entetesDeNaissance.contains(titre)) {
+        if (!_dateSeule.hasMatch(c.texte)) return false;
         datee = true;
       }
     }
+    if (position != largeur) return false;
   }
   return datee;
 }
