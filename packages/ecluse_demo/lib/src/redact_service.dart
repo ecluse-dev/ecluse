@@ -455,7 +455,7 @@ final class RedactService {
   /// Journal d'audit de la session (P2-418) ; sans lui, rien n'est journalisé.
   final SessionAudit? audit;
 
-  /// Aperçus en attente de décision (mode « Vérifier avant d'envoyer »).
+  /// Aperçus en attente de décision (« Vérifier ce qui part »).
   final ApercuStore apercus;
 
   RareDiseaseCatalog? get _rares {
@@ -820,6 +820,23 @@ final class RedactService {
 
 /// Une lettre ou un chiffre : un reste d'ajout sans l'un ni l'autre
 /// (ponctuation, blancs) n'identifie personne.
+final _blanc = RegExp(r'\s');
+
+/// [a] sans ses blancs de bordure. Hors du texte ou fait de blancs seuls, il
+/// est rendu tel quel : c'est au composant de le refuser.
+AjoutManuel _rogne(AjoutManuel a, String texte) {
+  if (a.start < 0 || a.end > texte.length) return a;
+  var debut = a.start;
+  var fin = a.end;
+  while (debut < fin && _blanc.hasMatch(texte[debut])) {
+    debut++;
+  }
+  while (fin > debut && _blanc.hasMatch(texte[fin - 1])) {
+    fin--;
+  }
+  return debut < fin ? AjoutManuel(debut, fin, a.type) : a;
+}
+
 final _porteur = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
 /// Les [ajouts], sans ce que [vue] détecte déjà (P2-1678).
@@ -833,16 +850,22 @@ final _porteur = RegExp(r'[\p{L}\p{N}]', unicode: true);
 /// ajouts hors du texte ou de type secret, ceux qui recouvrent un secret, et
 /// tous quand deux d'entre eux se chevauchent. Un chevauchement partiel avec
 /// une détection reste aussi un refus.
+///
+/// Les blancs de bordure sont retirés d'abord, comme le fait le composant
+/// (P2-1723) : deux ajouts qui ne partageaient qu'un blanc passaient ici pour
+/// chevauchants, rendus tels quels, et là pour disjoints, acceptés : le nom
+/// recouvert repartait en clair dans la consigne.
 List<AjoutManuel> ajoutsSansRemplacer(
   List<AjoutManuel> ajouts,
   VueProposition vue,
 ) {
-  final tries = [...ajouts]..sort((a, b) => a.start.compareTo(b.start));
+  final rognes = [for (final a in ajouts) _rogne(a, vue.texte)];
+  final tries = [...rognes]..sort((a, b) => a.start.compareTo(b.start));
   for (var i = 1; i < tries.length; i++) {
     if (tries[i].start < tries[i - 1].end) return ajouts;
   }
   final sortie = <AjoutManuel>[];
-  for (final a in ajouts) {
+  for (final a in rognes) {
     final couvertes = [
       for (final e in vue.entites)
         if (a.start <= e.start && e.end <= a.end) e,
