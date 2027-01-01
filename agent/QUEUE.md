@@ -1800,7 +1800,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1733 | code | Dossier : apprendre aussi le premier mot de « Mme A B » (mesure P2-1715) | - | à faire |
 | P2-1734 | code | « Appeler AS Zelgof », « Appeler Psy Zelgof » (mesure P2-1714) | - | à faire |
 | P2-1735 | mesure | Septième corpus à l’aveugle : soixante documents écrits sans lire les détecteurs | - | à faire |
-| P2-1736 | mesure | Un nom avalé par une adresse ou un établissement n’est pas appris par le `Dossier` | - | à faire |
+| P2-1736 | mesure | Un nom avalé par une adresse ou un établissement n’est pas appris par le `Dossier` | - | PR ouverte |
 | P2-1737 | mesure | Noms écrits tout en minuscules, comme en dictée ou en SMS | - | à faire |
 | P2-1738 | mesure | Listes de noms : séparateurs et coupures non lus | - | à faire |
 | P2-1739 | mesure | Word : listes et tableaux à trous (ligne vide, case « NC », tableau dans un tableau, cellule fusionnée) | - | à faire |

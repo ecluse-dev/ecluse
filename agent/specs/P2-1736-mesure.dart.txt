@@ -1,0 +1,187 @@
+// Mesure P2-1736 : un nom qui suit une adresse ou un établissement est-il
+// appris par le `Dossier` ? Aucune correction. Chemin mesuré :
+// `Ecluse.redact` (ce que reçoit le LLM), pièce 1 puis pièce 2 avec le même
+// `Dossier`. Patronymes inventés, graine 1736.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1736-mesure.dart.txt /tmp/p2-1736.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1736.dart [--detail]
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const amorces = {
+  'rien (référence)': [''],
+  'adresse, minuscule collée (12b)': ['12b rue des Lilas', '9289d allée Verte'],
+  'adresse, capitale collée (12B)': ['12B rue des Lilas', '9289D allée Verte'],
+  'adresse sans lettre': ['12 rue des Lilas', '3 allée Verte'],
+  'adresse à bâtiment (allée B)': ['9289d allée B', '4 chemin bât. C'],
+  'adresse avec CP et commune': [
+    '12 rue des Lilas 25000 Besançon',
+    '3 allée Verte, 70000 Vesoul',
+  ],
+  'établissement': ['EHPAD Les Tilleuls', 'Foyer Saint-Michel'],
+  'unité': ['Unité Les Mimosas', 'Service de gériatrie'],
+  'boîte postale': ['BP 214', 'BP 12, 25000 Besançon'],
+};
+const liaisons = {'espace': ' ', 'virgule': ', ', 'ligne': '\n'};
+const formes = ['civilité + nom', 'nom + prénom', 'prénom + nom', 'nom seul'];
+const prenoms = ['Lucie', 'Julie', 'Paul', 'Hugo', 'Nadia'];
+
+List<String> patronymes(int n, {required bool saint}) {
+  final r = Random(saint ? 17361 : 1736);
+  const a = ['Zel', 'Quor', 'Vau', 'Bri', 'Mor', 'Tal', 'Gue', 'Fal', 'Ker'];
+  const b = ['ga', 'va', 'tre', 'li', 'mo', 'du', 'ne', 'ro'];
+  const c = ['f', 'ux', 'lin', 'rc', 'nec', 'zat', 'val', 'don'];
+  final s = <String>{};
+  while (s.length < n) {
+    final x =
+        '${a[r.nextInt(a.length)]}${b[r.nextInt(b.length)]}${c[r.nextInt(c.length)]}';
+    s.add(saint ? 'Saint-$x' : x);
+  }
+  return s.toList();
+}
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final noms = {
+    'simple': patronymes(25, saint: false),
+    'Saint-X': patronymes(25, saint: true),
+  };
+  // clé : (amorce, forme) ; [essais, clair pièce 1, clair pièce 2]
+  final t = <String, Map<String, List<int>>>{};
+  var restauration = 0;
+  for (final a in amorces.entries) {
+    for (final forme in formes) {
+      for (final famille in noms.entries) {
+        for (var i = 0; i < famille.value.length; i++) {
+          final n = famille.value[i];
+          final p = prenoms[i % prenoms.length];
+          final personne = switch (forme) {
+            'civilité + nom' => 'Mme $n',
+            'nom + prénom' => '$n $p',
+            'prénom + nom' => '$p $n',
+            _ => n,
+          };
+          for (final l in liaisons.values) {
+            final amorce = a.value[i % a.value.length];
+            final p1 = amorce.isEmpty
+                ? 'vu $personne.'
+                : 'vu au $amorce$l$personne.';
+            final p2 = 'Appeler $n demain.';
+            final d = Dossier();
+            final r1 = await Ecluse.redact(p1, dossier: d);
+            final r2 = await Ecluse.redact(p2, dossier: d);
+            for (final (texte, r) in [(p1, r1), (p2, r2)]) {
+              if (Ecluse.restore(r.maskedText, r.mapping) != texte) {
+                restauration++;
+              }
+            }
+            d.fermer();
+            bool clair(String masque) =>
+                n.split('-').last.isNotEmpty &&
+                masque.contains(n.split('-').last);
+            final c = t
+                .putIfAbsent(a.key, () => {})
+                .putIfAbsent('$forme|${famille.key}', () => [0, 0, 0]);
+            c[0]++;
+            if (clair(r1.maskedText)) c[1]++;
+            if (clair(r2.maskedText)) {
+              c[2]++;
+              if (detail && c[2] <= 2) {
+                print(
+                  '${a.key} | ${p1.replaceAll('\n', '⏎')} → '
+                  '${r1.maskedText.replaceAll('\n', '⏎')} | ${r2.maskedText}',
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  String somme(Iterable<List<int>> l, int k) =>
+      '${l.fold(0, (s, c) => s + c[k])}';
+  for (final (k, titre) in [(1, 'pièce 1'), (2, 'pièce 2')]) {
+    print('\n## Nom en clair, $titre\n');
+    print('| Amorce | essais | ${formes.join(' | ')} | total |');
+    print('|---|---:|${'---:|' * (formes.length + 1)}');
+    for (final a in t.entries) {
+      final cols = [
+        for (final f in formes)
+          somme([
+            for (final e in a.value.entries)
+              if (e.key.startsWith('$f|')) e.value,
+          ], k),
+      ];
+      print(
+        '| ${a.key} | ${somme(a.value.values, 0)} | ${cols.join(' | ')} | '
+        '${somme(a.value.values, k)} |',
+      );
+    }
+  }
+  print('\n## Pièce 2 en clair par famille de nom\n');
+  for (final fam in noms.keys) {
+    for (final a in t.entries) {
+      final l = [
+        for (final e in a.value.entries)
+          if (e.key.endsWith('|$fam')) e.value,
+      ];
+      print('$fam | ${a.key} : ${somme(l, 2)} / ${somme(l, 0)}');
+    }
+  }
+
+  // Témoins sans personne : un mot de l'amorce est-il masqué en pièce 2 ?
+  var essais = 0, torts = 0, torts1 = 0;
+  for (final a in amorces.values.expand((v) => v)) {
+    if (a.isEmpty) continue;
+    for (final suite in ['réunion à 14h', 'Réunion à 14h', 'Vacant']) {
+      for (final l in liaisons.values) {
+        for (final w in RegExp(r'\p{Lu}\p{Ll}{3,}', unicode: true)
+            .allMatches(a)
+            .map((m) => m[0]!)) {
+          final d = Dossier();
+          final r1 = await Ecluse.redact('vu au $a$l$suite.', dossier: d);
+          final r2 = await Ecluse.redact('Voir $w demain.', dossier: d);
+          d.fermer();
+          final seul = await Ecluse.redact('Voir $w demain.');
+          if (seul.entities.any((e) => e.type.name == 'nom')) continue;
+          essais++;
+          if (r1.entities.any((e) => e.type.name == 'nom')) torts1++;
+          if (r2.entities.any((e) => e.type.name == 'nom')) {
+            torts++;
+            if (detail) print('TEMOIN ${r1.maskedText} | ${r2.maskedText}');
+          }
+        }
+      }
+    }
+  }
+  print(
+    '\nTémoins sans personne : $torts / $essais mots masqués en pièce 2 par le seul effet du dossier ; '
+    '$torts1 / $essais pièces 1 avec une entité nom.',
+  );
+  print('\n## Mot de tête devant « Prénom Nom » (sans adresse)\n');
+  print('| Mot | pièce 2 en clair | même texte, seconde mention en clair |');
+  print('|---|---:|---:|');
+  const tetes = [
+    'Vu', 'vu', 'Vue', 'Revu', 'Reçu', 'Appelé', 'Rdv', 'Patiente', 'Pour',
+    'Avec', 'Chez', 'Bonjour', 'Merci', 'Contacter', 'Selon', 'Hier', //
+  ];
+  for (final m in tetes) {
+    var p2 = 0, meme = 0;
+    final liste = noms['simple']!;
+    for (var i = 0; i < liste.length; i++) {
+      final n = liste[i];
+      final p = prenoms[i % prenoms.length];
+      final d = Dossier();
+      await Ecluse.redact('$m $p $n.', dossier: d);
+      final r = await Ecluse.redact('$n a mal dormi.', dossier: d);
+      d.fermer();
+      if (r.maskedText.contains(n)) p2++;
+      final t = await Ecluse.redact('$m $p $n. $n a mal dormi.');
+      if (t.maskedText.contains(n)) meme++;
+    }
+    print('| $m | $p2 / ${liste.length} | $meme / ${liste.length} |');
+  }
+  print('\nRestaurations fausses : $restauration.');
+}
