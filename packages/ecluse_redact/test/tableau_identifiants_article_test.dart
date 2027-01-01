@@ -43,7 +43,8 @@ void main() {
         '08:00-16:30', 'lot 250', 'Lot 250', //
       ]) {
         final texte = 'Poste;$entete\nSoin;$v';
-        expect((await Ecluse.redact(texte)).maskedText, contains(v), reason: texte);
+        expect((await Ecluse.redact(texte)).maskedText, contains(v),
+            reason: texte);
       }
     }
   });
