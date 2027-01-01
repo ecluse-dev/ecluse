@@ -497,7 +497,7 @@ final class RedactService {
     if (text.contains(_separateur) || instruction.contains(_separateur)) {
       await journaliseRefusSansLecture();
       throw const LlmError(
-        'Texte ou consigne contenant un caractère NUL : requête refusée.',
+        'Texte ou demande contenant un caractère NUL : requête refusée.',
       );
     }
   }
@@ -789,7 +789,7 @@ final class RedactService {
       }
       if (text != e.proposition.texte || instruction != e.consigne.texte) {
         throw const ApercuException(
-            'le texte ou la consigne diffèrent de ceux de l\'aperçu : '
+            'le texte ou la demande diffèrent de ceux de l\'aperçu : '
             'refaire l\'aperçu');
       }
       final journal = audit?.journal;
