@@ -59,6 +59,6 @@ void main() {
 
   test('la page dit la part des pathologies', () {
     final page = File('web/index.html').readAsStringSync();
-    expect(page, contains("' pour des pathologies (hors calcul)'"));
+    expect(page, contains("' pour des maladies (hors calcul)'"));
   });
 }

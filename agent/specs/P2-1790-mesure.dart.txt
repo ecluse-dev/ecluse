@@ -1,0 +1,66 @@
+// Mesure P2-1790. Lancer depuis la racine :
+//   cp agent/specs/P2-1790-mesure.dart.txt /tmp/p2-1790.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1790.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// Écrites avant la première exécution. {d} : la date ; {a} : un âge.
+const naissances = [
+  '{a} ans, du {d}', 'Mme Zorvor ({d})', 'M. Zorvor, {d}, {a} ans',
+  'Patiente de {a} ans ({d}).', 'Zorvor Julie {d}', 'Julie Zorvor, du {d}.',
+  'Résident de {a} ans, {d}.', 'Mme Zorvor, {a} ans ({d}), entrée lundi.',
+  'M. Zorvor ({a} ans, {d})', 'ZORVOR Paul - {d} - chambre 12',
+  'Zorvor, {d} ({a} ans)', 'Monsieur Zorvor du {d} est sorti.',
+  'Femme de {a} ans du {d}', 'H {a} ans {d}', 'Enfant Zorvor ({d}), {a} ans',
+  'Mme Zorvor° {d}', 'Mme Zorvor * {d}', '{d} ({a} ans)',
+  'Âge : {a} ans ({d})', 'Patient : Zorvor Paul ({d})',
+];
+const temoins = [
+  'Rendez-vous le {d}.', 'Consultation du {d}.', 'Mme Zorvor, rendez-vous {d}',
+  'Compte rendu du {d}', 'Entrée le {d}, sortie prévue lundi.',
+  'Prochaine visite ({d})', 'Bilan du {d} : stable.',
+  'Réunion du {d} à 14 h', 'Ordonnance du {d}', 'Chute le {d} dans la salle.',
+  'Courrier ({d}) reçu.', 'Vaccin fait le {d}.', 'Depuis le {d}, {a} séances.',
+  'Facture n° 12 du {d}', 'Planning du {d}', 'Appel de M. Zorvor le {d}',
+  'Suivi : {d}, {a} minutes', 'Admis le {d} pour {a} jours.',
+  'Synthèse ({d})', 'Transmission du {d}',
+];
+
+Future<void> main() async {
+  final alea = Random(1790);
+  String deux(int n) => '$n'.padLeft(2, '0');
+  String date(int annee) {
+    final j = deux(1 + alea.nextInt(28)), m = deux(1 + alea.nextInt(12));
+    final aa = deux(annee % 100);
+    return switch (alea.nextInt(4)) {
+      0 => '$j/$m/$aa',
+      1 => '$j/$m/$annee',
+      2 => '$j.$m.$annee',
+      _ => '$j-$m-$annee',
+    };
+  }
+
+  Future<void> passe(
+      String titre, List<String> formes, int Function() annee) async {
+    print('\n## $titre\n\n| phrase | date en clair / 50 |\n|---|---:|');
+    var total = 0;
+    for (final forme in formes) {
+      var enClair = 0;
+      for (var i = 0; i < 50; i++) {
+        final d = date(annee());
+        final texte = forme
+            .replaceAll('{d}', d)
+            .replaceAll('{a}', '${60 + alea.nextInt(35)}');
+        final r = await Ecluse.redact(texte);
+        if (r.maskedText.contains(d)) enClair++;
+      }
+      total += enClair;
+      print('| `$forme` | $enClair |');
+    }
+    print('total : $total / ${formes.length * 50}');
+  }
+
+  await passe('Naissances', naissances, () => 1930 + alea.nextInt(35));
+  await passe('Témoins', temoins, () => 2025 + alea.nextInt(3));
+}

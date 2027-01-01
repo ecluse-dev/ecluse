@@ -2044,6 +2044,8 @@ abstract final class Ecluse {
                     e.type == EntityType.carteBancaire ||
                     e.type == EntityType.rpps ||
                     e.type == EntityType.adeli ||
+                    // FINESS à clé fausse sous son libellé (P2-1799).
+                    e.type == EntityType.finess ||
                     // SIRET nommé à clé de Luhn fausse (P2-259), TVA
                     // intracommunautaire à clé fausse derrière son libellé
                     // (P2-260).
