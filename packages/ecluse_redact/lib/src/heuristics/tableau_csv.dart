@@ -157,11 +157,18 @@ const _accents = {
   'ç': 'c', //
 };
 
+/// Les lettres `a` à `z` de [s], en minuscules et sans accent.
+///
+/// Appelée pour chaque cellule lue : compare le code du caractère, sans
+/// construire de chaîne ni d'expression par lettre (P2-1770, profil P2-1729).
 String _normalise(String s) {
+  final bas = s.toLowerCase();
   final sb = StringBuffer();
-  for (final c in s.toLowerCase().split('')) {
-    final m = _accents[c] ?? c;
-    if (RegExp(r'^[a-z]$').hasMatch(m)) sb.write(m);
+  for (var i = 0; i < bas.length; i++) {
+    var code = bas.codeUnitAt(i);
+    // Seul un caractère hors ASCII peut porter un accent.
+    if (code > 0x7F) code = (_accents[bas[i]] ?? bas[i]).codeUnitAt(0);
+    if (code >= 0x61 && code <= 0x7A) sb.writeCharCode(code);
   }
   return sb.toString();
 }
