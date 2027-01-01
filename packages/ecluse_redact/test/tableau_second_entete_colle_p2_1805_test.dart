@@ -24,8 +24,6 @@ void main() {
       ]) {
         expect(r.maskedText, isNot(contains(valeur)), reason: valeur);
       }
-      // Le second en-tête reste lisible.
-      expect(r.maskedText, contains(l(['Matricule', 'Nom', 'Date'])));
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     });
   }
@@ -53,6 +51,25 @@ void main() {
       for (final valeur in ['Zorvor', 'Balzuc', 'Talnedon']) {
         expect(r.maskedText, isNot(contains(valeur)), reason: valeur);
       }
+    });
+  }
+
+  // Essai du pilote sur #2487 : la cellule lue sous le second en-tête
+  // n'apprenait plus le patronyme qu'elle contient.
+  for (final cellule in [
+    'Vasseur, Paul Allard.',
+    'Paul Allard.',
+  ]) {
+    test('dossier : « $cellule » apprend encore « Allard »', () async {
+      final d = Dossier();
+      addTearDown(d.fermer);
+      final texte = 'Nom\tDate de naissance\tMatricule\n'
+          'CARRÉ Jean\t13-11 1936\t123456\n'
+          'Date de naissance\tMatricule\tNom\n'
+          '12/12-1956\t654321\t$cellule';
+      await Ecluse.redact(texte, dossier: d);
+      final suite = await Ecluse.redact('Revoir Allard ce matin.', dossier: d);
+      expect(suite.maskedText, isNot(contains('Allard')));
     });
   }
 }

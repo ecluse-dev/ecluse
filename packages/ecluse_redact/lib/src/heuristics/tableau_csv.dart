@@ -943,6 +943,8 @@ final Object _cleSansPersonnes = Object();
 final Object _cleTemoinPersonnes = Object();
 final Object _cleSansSoudees = Object();
 final Object _cleTemoinSoudees = Object();
+final Object _cleSansSecondEntete = Object();
+final Object _cleTemoinSecondEntete = Object();
 
 /// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue,
 /// ou quand un guillemet seul a fait lire une ligne que la lecture stricte
@@ -959,6 +961,18 @@ Future<T> avecTemoinPersonnes<T>(
 /// Exécute [corps] avec un témoin des en-têtes soudés (P2-1045).
 Future<T> avecTemoinSoudees<T>(TemoinPersonnes t, Future<T> Function() corps) =>
     runZoned(corps, zoneValues: {_cleTemoinSoudees: t});
+
+/// Exécute [corps] avec un témoin des seconds en-têtes (P2-1805).
+Future<T> avecTemoinSecondEntete<T>(
+        TemoinPersonnes t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinSecondEntete: t});
+
+/// Exécute [corps] sans relire les seconds en-têtes (lecture d'avant P2-1805).
+/// Une cellule lue sous eux réserve son texte, et le détecteur de noms
+/// n'apprenait plus le patronyme qu'elle contient : la façade unit les deux
+/// lectures, qui ne peuvent alors qu'ajouter.
+Future<T> sansSecondEntete<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansSecondEntete: true});
 
 /// Exécute [corps] sans lire les en-têtes soudés (lecture d'avant P2-1045).
 Future<T> sansColonnesSoudees<T>(Future<T> Function() corps) =>
@@ -2479,10 +2493,13 @@ List<CelluleNom> _cellulesSurLignes(
       // colonnes **s'ajoutent** à celles du premier : un rang de catégorie
       // (« Poste;Nom ») ressemble à un en-tête, et les remplacer faisait
       // repartir en clair les noms des rangs suivants.
-      if (_rangDIntitules(text, cells)) {
+      if (drapeau(_cleSansSecondEntete) != true &&
+          _rangDIntitules(text, cells)) {
         final autre = _entete(text, l, estColonne, refuseEntete);
         if (autre != null && autre.$1 == sep && autre.$3 == nbColonnes) {
           colonnes = {...colonnes, ...autre.$2}.toList()..sort();
+          signale<TemoinPersonnes>(
+              _cleTemoinSecondEntete, (t) => t.appliquee = true);
           continue;
         }
       }
