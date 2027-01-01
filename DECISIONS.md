@@ -3984,3 +3984,11 @@ restent révisables par le mainteneur.
     7. **Mesures sur l’ensemble** : suite de `ecluse_redact` : 15 531 tests verts ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : 0 mot démasqué, 939 textes plus masqués, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; garde de couverture : 501 470 documents identiques, 0 moins masqué.
     8. **Règle pour les agents** : ne plus fusionner `main` dans une PR verte qui attend sa sonde ou l’a passée ; la sonde serait à refaire. Le pilote règle les conflits.
     9. **Question au mainteneur (révise la décision 94)** : masquer par défaut une date de naissance collée à un âge (P2-1802, #2486, 550 sur 550 en clair puis 0) ou à un nom (P2-1803, #2488 : borne d’année à choisir).
+
+411. **1er janvier, 17 h 49 (décision du pilote, révisable par le mainteneur).** Quatre fuites fermées (P2-1804, P2-1797, P2-1779, P2-1772). Sondes « à arbitrer », sans régression, sur leur version exacte.
+    1. **P2-1804** (#2485) : colonnes « ID patient », « Code résident », « NDA », « INS », « N° Sécu », « Badge »… (27 intitulés). Coût accepté : trois chiffres de suite sous ces intitulés, qui ne désignent pas une personne.
+    2. **P2-1797** (#2489) : « Durand, tu peux venir ? ». Coût accepté pour l’instant : « Impeccable c’est bon » ; réduit par P2-1818.
+    3. **P2-1779** (#2490) : « jimmy lecoustre » en signature sous « merci ».
+    4. **P2-1772** (#2458, **version `b608c6fe`**, pas la dernière) : dates de naissance après une ligne vide, « voir dossier », intertitres datés, renvois « ° » et « (1) ». Une consigne du pilote avait ensuite créé 111 régressions, vues par la sonde ; cette suite n’est pas reprise.
+    5. **P2-1807** (mesure) : une liste de patronymes seuls sous « Résidents » ou « Présents » reste lisible à 97 % (fiche P2-1813).
+    6. **Mesures sur l’ensemble** : suite de `ecluse_redact` : 15 613 tests verts ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : 0 mot démasqué, 734 textes plus masqués, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; garde de couverture : 501 470 documents identiques, 0 moins masqué.
