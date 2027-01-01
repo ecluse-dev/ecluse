@@ -1356,16 +1356,18 @@ String _explication(RiskReport r, EcluseReference reference) {
 /// personnes. Seules les tournures fixes du récit sont réécrites.
 String _enMotsCourants(String recit) => recit
     .replaceFirstMapped(
-        RegExp(r'Combinaison \[(.*)\] : F ≈ ([\d.]+), risque (\S+)\.'),
+        RegExp(
+            r'Combinaison \[(.*)\] : F ≈ ([\d.]+), risque ((?:au mieux )?\S+)\.'),
         (m) => 'Indices [${m[1]}] : environ ${_personnes(m[2]!)} '
             '${double.parse(m[2]!) < 2 ? 'partage' : 'partagent'} ces '
-            'indices, risque ${m[3]!.toLowerCase()}.')
+            'indices, risque ${_bande(m[3]!)}.')
     .replaceAllMapped(RegExp(r'F ≥ seuil visé (\d+)'),
         (m) => 'au moins ${m[1]} personnes, le seuil visé')
     .replaceAllMapped(
-        RegExp(r'F : ([\d.]+) -> ([\d.]+), risque devient (\S+?)\)'),
+        RegExp(
+            r'F : ([\d.]+) -> ([\d.]+), risque devient ((?:au mieux )?\S+?)\)'),
         (m) => 'de ${_personnes(m[1]!)} à ${_personnes(m[2]!)}, '
-            'le risque devient ${m[3]!.toLowerCase()})')
+            'le risque devient ${_bande(m[3]!)})')
     .replaceAll('Généralisation suggérée : ', 'Pour rester plus vague : ')
     .replaceAll('F = ', 'nombre de personnes = ')
     .replaceAll('QI bloquants', 'Indices qui bloquent')
@@ -1373,6 +1375,10 @@ String _enMotsCourants(String recit) => recit
     .replaceAll(RegExp(r'\bQI\b'), 'indice')
     .replaceAll('pathologie rattachée', 'maladie rattachée')
     .replaceAll('pathologies rattachées', 'maladies rattachées');
+
+/// « au mieux MOYEN » devient « au mieux moyen », « ELEVE » « élevé ».
+String _bande(String bande) =>
+    bande.toLowerCase().replaceFirst('eleve', 'élevé');
 
 /// « 656019.00 » devient « 656 019 personnes partagent », arrondi et accordé
 /// comme la carte au-dessus (entier dès 1 000, sinon une décimale).

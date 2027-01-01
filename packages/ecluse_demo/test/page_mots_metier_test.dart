@@ -114,6 +114,23 @@ void main() {
           f.toStringAsFixed(1).replaceFirst('.0', '').replaceFirst('.', ',');
       expect(recit, contains('environ $dit personnes partagent ces indices'));
     });
+
+    // Risque plafonné (« au mieux moyen ») et bande « élevé » : la sonde de
+    // #2451 y a trouvé des « F ≈ » restés tels quels.
+    test('« Expliquer » sans « F » quand la bande est plafonnée', () async {
+      for (final texte in [
+        'Une personne, infirmière de 61 ans, à Vesoul, témoigne.',
+        'Une personne, enseignante de 61 ans, témoigne.',
+        'Une personne, infirmière de 61 ans, à Saint-Rémy, témoigne.',
+      ]) {
+        final r = await poste(
+            'api/process', {'text': texte, 'instruction': 'Résume.'});
+        final recit = (r['risque'] as Map)['explication'] as String;
+        expect(recit, isNot(matches(RegExp(r'F [≈≥:=]'))), reason: texte);
+        expect(recit, isNot(matches(RegExp(r'FAIBLE|MOYEN|ELEVE|eleve'))),
+            reason: texte);
+      }
+    });
   });
 
   test('les erreurs d\'une vraie IA et les refus ne disent pas « LLM »', () {
