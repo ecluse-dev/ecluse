@@ -1894,7 +1894,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1827 | code | La liste des personnes du service ignore les accents | - | à faire |
 | P2-1828 | mesure | Liste du service : un nom à une lettre près | - | fusionnée |
 | P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | à faire |
-| P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | à faire |
+| P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | abandonnée (décision 416) |
 | P2-1831 | code | Un jeton ne franchit pas une tabulation | - | à faire |
 | P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | à faire |
 | P2-1833 | code | FUITE : « nés le 03/06/2015 et le 22/10/2018 » | - | à faire |
@@ -1908,6 +1908,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1841 | code | Un faux RPPS à cheval sur une tabulation : « 12/03/1948⇥934853⇥2 » | - | à faire |
 | P2-1842 | mesure | Exemples et scénario de la démo : chacun passe-t-il sans nom en clair sur `main` ? | - | à faire |
 | P2-1843 | code | FUITE : dates de naissance « 13 01 33 », « 13/janv/1933 », « 13 du 01 1933 », « 19330113 » | - | à faire |
+| P2-1844 | code | FUITE : colonnes « ID de l’agent », « IPP du résident », « N° de dossier du patient », « RPPS n° », et valeurs « 48 15 16 » | - | à faire |
+| P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | à faire |
+| P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
+| P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
+| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10653,3 +10658,23 @@ Agent D. Rejouer par le serveur de la démo chaque exemple de la page et chaque 
 ### P2-1843 (décision 415)
 
 Agent F. Tâches 1 et 2 de `agent/specs/P2-1824.md` : 200 sur 200 en clair derrière une étiquette ou dans une colonne de naissance. « 19330113 » : mois 01 à 12, jour 01 à 31, année 19xx ou 20xx. **Fini quand** : 0 en clair sur 200 par case du tableau de la mesure ; « Naissance : 13 01 33 ch » et un numéro à huit chiffres hors de cette forme inchangés. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1844 (décision 416)
+
+Agent E. Relevé par la sonde de #2505, rejoué par le pilote : « Nom;ID de l’agent ⏎ Zorvor;481516 » laisse 481516 en clair. Intitulés : « ID de l’agent », « ID de l’enfant », « IPP du résident » et « de la résidente », « IPP de la patiente », « Identifiant du salarié », « N° de dossier du patient », « Badge d’accès n° », « Matricule n° », « RPPS n° » ; valeurs groupées « 48 15 16 » et « 48.15.16 ». **Fini quand** : 0 en clair sur 50 par intitulé ; « N° de salle », « Matériel », « Badge visiteur » sans effet ; une date ou un lot sous « N° de dossier du patient » lisible. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1845 (décision 416)
+
+Agent E. « PatientID,LastName » laisse 481516 en clair, « num_dossier » et « id_usager » le masquent (essai du pilote, 1er janvier). Soixante intitulés inventés sur le modèle d’exports de logiciels (snake_case, camelCase, anglais, abréviations, sans espace), par CSV, tabulation et `.xlsx` : identifiant, nom, prénom, naissance, téléphone, adresse en clair. **Fini quand** : un tableau par intitulé, et au plus trois tâches avec fichiers prévus. Rien n’est corrigé.
+
+### P2-1846 (décision 416)
+
+Agent E. Vingt tournures, 200 tirages chacune, avec et sans nom à côté, et dix familles de témoins (articles de loi, lots, commandes, pages, chambres, montants, années). **Fini quand** : taux par tournure, coût d’une règle sur les témoins, au plus trois tâches. Rien n’est corrigé.
+
+### P2-1847 (décision 416)
+
+Agent B. Fuites anciennes de la sonde de #2512, rejouées par le pilote : les trois partent en clair. Après un mot écarté (« Personnel »), la suite de la liste n’est pas lue. **Fini quand** : 0 nom en clair sur 200 par forme ; « ENVERS LE PERSONNEL », « envers A. Personnel » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1848 (décision 416)
+
+Agent B. Essai du pilote : six formes sur six en clair sans civilité ni prénom. Quinze tournures de réunion, 200 tirages, trois cas : texte seul, dossier où la personne a été nommée une fois, liste du service. Coût d’une règle « Nom : » et « Nom + verbe de décision » sur des témoins (« Direction : », « Cuisine propose »). **Fini quand** : taux par tournure et par cas, coût, au plus trois tâches. Rien n’est corrigé.
