@@ -33,4 +33,49 @@ void main() {
       expect(r.maskedText, t);
     }
   });
+
+  // P2-1847 (fuites anciennes de la sonde de #2512) : capitales, suite de liste
+  // derrière un mot écarté, élision.
+  test('P2-1847 : capitales, liste après un mot écarté, élision', () async {
+    for (final nom in [
+      'Brinenec', 'Kerlilin', 'Zelgof', 'Berger', 'Petit', 'Blanc', //
+    ]) {
+      final maj = nom.toUpperCase();
+      for (final (t, n) in [
+        ('ENVERS J. $maj, CRIS.', maj),
+        ('envers A. Personnel, B. $nom crie.', nom),
+        ('Envers A. Personnel soignant et B. $nom.', nom),
+        ('ENVERS A. PERSONNEL, B. $maj.', maj),
+        ('envers A. Soignants, B. Aidants, C. $nom.', nom),
+        ('envers d’A. $nom.', nom),
+        ("Colère envers d'A. $nom ce soir.", nom),
+        ('ENVERS D’A. $maj.', maj),
+      ]) {
+        final r = await Ecluse.redact(t);
+        expect(r.maskedText, isNot(contains(n)),
+            reason: '$t → ${r.maskedText}');
+        expect(Ecluse.restore(r.maskedText, r.mapping), t);
+      }
+    }
+  });
+
+  test('P2-1847 : groupes et mots courants restent lisibles', () async {
+    for (final t in [
+      'ENVERS LE PERSONNEL.',
+      'ENVERS A. PERSONNEL.',
+      'ENVERS A. PERSONNEL SOIGNANT.',
+      'ENVERS B. AUTRUI.',
+      'ENVERS C. SOIGNANTS.',
+      'ENVERS D. TOUS.',
+      'ENVERS E. LUI.',
+      'ENVERS LES RÉSIDENTS.',
+      'envers A. Personnel',
+      'envers A. Personnel, B. Soignants et C. Voisins.',
+      'Agressivité envers d’A. Personnel soignant.',
+      'MISE À L’ENVERS B. PEAU.',
+    ]) {
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText, t);
+    }
+  });
 }

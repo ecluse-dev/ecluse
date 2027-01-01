@@ -1020,10 +1020,14 @@ final class NameDetector implements EntityDetector {
   /// J. Marchetti », « avec A. Marchetti ». Sans lui, rien n'est lu : « A.
   /// Bilan » en tête de ligne, « salle B. Prévoir », « hépatite B. Contrôle »
   /// restent intacts.
+  ///
+  /// « envers » se lit aussi en capitales et devant l'élision « d’ »
+  /// (« envers d’A. Zelgof », P2-1847).
   static final RegExp _initialeIntroduite = RegExp(
-    '(?<![\\wÀ-ÿ\'’-])(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|[Rr]eçue?|'
-    '[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer|[Ee]nvers)'
-    '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
+    '(?<![\\wÀ-ÿ\'’-])(?:(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|'
+    '[Rr]eçue?|[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer)'
+    '$_h+|(?:[Ee]nvers|ENVERS)$_h+(?:[dD][\'’])?)'
+    '$_initiale($_unite)(?![\\wÀ-ÿ])',
   );
 
   /// Ce qu'on lit derrière « envers A. » sans que ce soit quelqu'un (P2-1810).
@@ -1032,6 +1036,26 @@ final class NameDetector implements EntityDetector {
     'personnel', 'soignants', 'soignantes', 'aidants', 'collègues', //
     'voisins', 'résidents', 'résidentes',
   };
+
+  /// [mot] écrit derrière « envers A. » désigne-t-il un groupe ? Dans une
+  /// tournure [enCapitales], un mot seul est aussi jugé à la casse d'un mot
+  /// ordinaire, pour que « ENVERS D. TOUS » reste lisible comme « envers D.
+  /// Tous » (P2-1847). Un nom en plusieurs jetons (« DE LA … ») ne l'est pas.
+  static bool _ecarteApresEnvers(String mot, {required bool enCapitales}) {
+    if (_groupesApresEnvers.contains(mot.toLowerCase())) return true;
+    if (!enCapitales ||
+        mot != mot.toUpperCase() ||
+        !RegExp('^[$_majuscules]{2,}\$').hasMatch(mot)) {
+      return false;
+    }
+    return !_patronymeApresInitiale(
+        '${mot[0]}${mot.substring(1).toLowerCase()}');
+  }
+
+  /// Qualificatif d'un groupe écarté (« Personnel soignant, B. Zelgof ») :
+  /// sauté pour lire la suite de la liste.
+  static final RegExp _qualificatifDeGroupe =
+      RegExp('$_h+soignante?s?(?![\\wÀ-ÿ])', caseSensitive: false);
 
   /// Initiale et patronyme sans mot introducteur, **sujet d'un verbe de
   /// personne** (P2-957) : « J. Marchetti a rappelé », « A. Marchetti est
@@ -10299,15 +10323,36 @@ final class NameDetector implements EntityDetector {
     for (final fin in [for (final e in results) e.end]) {
       ajouteListeDInitiales(fin);
     }
+    // La suite d'une liste dont la tête a été écartée (« envers A. Personnel,
+    // B. Zelgof », P2-1847) : chaque élément est jugé seul.
+    void lisListeApresEcart(int fin) {
+      var position = fin;
+      while (true) {
+        position = _qualificatifDeGroupe.matchAsPrefix(text, position)?.end ??
+            position;
+        final m = _initialeSuivante.matchAsPrefix(text, position);
+        if (m == null) return;
+        if (!_ecarteApresEnvers(m.group(1)!, enCapitales: true)) {
+          ajouteApresInitiale(m);
+        }
+        position = m.end;
+      }
+    }
+
     for (final match in _initialeIntroduite.allMatches(text)) {
       // « envers A. Personnel soignant » (P2-1810) : ne retire rien aux autres
       // tournures, cet introducteur est le seul à écarter ces mots.
-      if ((match.group(0)!.startsWith('envers') ||
-              match.group(0)!.startsWith('Envers')) &&
-          _groupesApresEnvers.contains(match.group(1)!.toLowerCase())) {
-        continue;
+      final envers = match.group(0)!.toLowerCase().startsWith('envers');
+      // Le jugement à la casse ne vaut que pour la forme neuve « ENVERS » : un
+      // « envers A. ZELGOF » reste masqué comme avant.
+      final enCapitales = match.group(0)!.startsWith('ENVERS');
+      if (!(envers &&
+              _ecarteApresEnvers(match.group(1)!, enCapitales: enCapitales)) &&
+          ajouteApresInitiale(match)) {
+        ajouteListeDInitiales(match.end);
+      } else if (envers) {
+        lisListeApresEcart(match.end);
       }
-      if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
     }
     for (final match in _initialeSujet.allMatches(text)) {
       final mot = _foldAccents(match.group(1)!.toLowerCase());

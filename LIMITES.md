@@ -138,7 +138,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   introducteur ou devant certains verbes seulement (P2-900, P2-957). Depuis P2-1810, « envers » est un de ces mots
   (« Colère envers J. Zelgof ») ; derrière lui, « Personnel », « Soignants », « Aidants », « Collègues », « Voisins »,
   « Résidents » restent lisibles (une personne qui porterait un de ces noms n'est pas masquée par cette tournure), et un
-  autre mot à majuscule est **masqué à tort** (« envers A. Peau »). « J. Nom » en tête de ligne reste en clair : aucune
+  autre mot à majuscule est **masqué à tort** (« envers A. Peau »). Depuis P2-1847, « ENVERS J. ZELGOF », « envers d’A. Zelgof » et la
+  suite d’une liste derrière un mot écarté (« envers A. Personnel, B. Zelgof ») sont lus ; restent en clair un second
+  nom lié par « ET » en capitales et « ENVERS J. LE GALL ». « J. Nom » en tête de ligne reste en clair : aucune
   règle essayée ne le sépare d'une rubrique (`agent/specs/P2-1780.md`). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
   initiale devant quelques mots courants (« SEMAINE », « BILAN », liste fermée) : une personne qui porterait un de ces
