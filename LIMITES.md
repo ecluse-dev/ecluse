@@ -4067,7 +4067,9 @@ que la ligne porte autant de cellules. Une case sans date (« NC », « inconnue
 l'en-tête, une ligne de blancs ou un intertitre court (« Étage 2 ») ne l'arrêtent plus ; une date suivie d'un renvoi
 (« 04/07/1948 * ») est masquée. **Masqué à tort possible** : un second tableau sans en-tête, de même largeur, avec des dates à
 la même place, y compris derrière un titre court (« Visites ») ; un second en-tête qui porte un chiffre sans commencer par
-« Date », ou dont la case est vide à cette place avec moins de deux intitulés courants. **Restent en clair** : une suite d'une
+« Date », ou dont la case est vide à cette place sans que toutes les autres soient des intitulés courants ; sous un CSV à
+deux colonnes, une « Ville, date » dont la ville n'est pas une grande commune. **Restent en clair** : sous un CSV à deux
+colonnes sans blanc, une rangée « Nom, date » dont le nom est aussi celui d'une grande commune ; une suite d'une
 autre largeur, ou derrière une ligne de plus de 40 caractères ou qui porte une date ; après une ligne vide, tout ce qui suit
 une rangée sans aucun chiffre dont la case de naissance porte un texte hors des mentions courantes (« absente ») : elle est
 prise pour un en-tête ; l'année seule (« 1950 ») reste lisible.

@@ -1,7 +1,9 @@
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reid/ecluse_reid.dart' show ReferenceDate;
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'adresse_detector.dart';
+import 'communes_grandes.dart';
 import 'etablissement_detector.dart';
 import 'mots_neutres.dart' show estMotNeutre;
 import 'name_detector.dart';
@@ -507,9 +509,14 @@ final class DateNaissanceDetector implements EntityDetector {
           fin = suivant;
           continue;
         }
-        // Toutes les virgules suivies d'un blanc : un seul blanc égaré dans
-        // une rangée ne l'écarte pas.
-        if (virguleSerree && !_virguleCollee.hasMatch(ligne)) break;
+        // Seule une grande commune devant le blanc fait une phrase : « Quelda,
+        // 23/11/1937 » reste une rangée.
+        if (virguleSerree &&
+            largeur == 2 &&
+            champs[1].startsWith(' ') &&
+            _estUneGrandeCommune(champs[0])) {
+          break;
+        }
         final champ = champs[rang];
         var valeur = champ.trim();
         if (coupure && _estUnEntete(champs, valeur)) break;
@@ -566,18 +573,27 @@ final class DateNaissanceDetector implements EntityDetector {
     }
   }
 
+  static bool _estUneGrandeCommune(String champ) {
+    final nom = champ.trim().replaceFirst(_faitA, '');
+    return communesGrandes.contains(normName(nom).replaceAll('-', ' '));
+  }
+
+  static final RegExp _faitA = RegExp(r'^(?:fait )?à ', caseSensitive: false);
+
   /// Vrai si la rangée qui suit une ligne vide ou un intertitre ouvre un
   /// autre tableau. [valeur] est sa case au rang de la naissance.
   static bool _estUnEntete(List<String> champs, String valeur) {
-    final mots = [
-      for (final c in champs)
-        c.trim().toLowerCase().split(RegExp(r'[\s_]+')).first,
-    ];
-    final intitules = mots.where(_motsDEnTete.contains).length;
     if (valeur.isEmpty) {
-      // Deux intitulés connus au moins : une rangée dont la date manque ne
-      // doit pas passer pour un en-tête.
-      return intitules >= 2 && !champs.any(_chiffre.hasMatch);
+      // Toutes les autres cases sont remplies d'un intitulé exact, deux au
+      // moins : « Lit vacant;Chambre libre;; » est une rangée dont la date
+      // manque, pas un en-tête.
+      final autres = [
+        for (final c in champs)
+          if (c.trim().isNotEmpty) c.trim().toLowerCase(),
+      ];
+      return autres.length >= 2 &&
+          autres.length == champs.length - 1 &&
+          autres.every(_motsDEnTete.contains);
     }
     final v = valeur.toLowerCase();
     // « date inconnue » est une case de donnée, pas un intitulé.
@@ -587,7 +603,6 @@ final class DateNaissanceDetector implements EntityDetector {
         !_valeurManquante.hasMatch(v);
   }
 
-  static final RegExp _virguleCollee = RegExp(r',(?![ \u00A0])');
   static final RegExp _chiffre = RegExp(r'\d');
   static final RegExp _lettre = RegExp('[a-zà-ÿ]', caseSensitive: false);
 
@@ -597,7 +612,7 @@ final class DateNaissanceDetector implements EntityDetector {
     'libelle', 'montant', 'statut', 'poste', 'code', 'numéro', 'numero', 'n°',
     'heure', 'lieu', 'désignation', 'quantité', 'total', 'agent', 'patient',
     'résident', 'facture', 'article', 'activité', 'motif', 'jour',
-    'fournisseur',
+    'fournisseur', 'marque', 'prix',
   };
 
   /// Ce qu'écrit une case de naissance qui n'a pas la date.

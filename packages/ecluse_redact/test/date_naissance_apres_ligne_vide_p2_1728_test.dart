@@ -75,6 +75,36 @@ void main() {
     expect(dates(t), ['12/03/1950']);
   });
 
+  test('une rangée sans date n\'est pas un en-tête (sonde de #2416)', () {
+    for (final rangee in const [
+      'Lit vacant;Chambre libre;;',
+      'Poste vacant;Agent à recruter;;',
+      'Total;Résident;;',
+      'Salle;Service;;',
+      'Nom inconnu;Prénom inconnu;;',
+    ]) {
+      expect(dates('$tete\n$rangee\nQuelda;Hugo;23/11/1937;102\n'),
+          ['12/03/1950', '23/11/1937'],
+          reason: rangee);
+    }
+  });
+
+  test('CSV sans blanc, rangée écrite avec un blanc (sonde de #2416)', () {
+    const csv = 'Nom,Date de naissance\nZorvor,12/03/1950\n\n';
+    for (final rangee in const [
+      'Quelda, 23/11/1937',
+      'Quelda Hugo, 23/11/1937',
+      'Mme Minvo, 23/11/1937',
+    ]) {
+      expect(dates('$csv$rangee\n'), ['12/03/1950', '23/11/1937']);
+    }
+    expect(
+        dates('Nom,Prénom,Date de naissance\nZorvor,Julie,12/03/1950\n\n'
+            'Quelda, Hugo, 23/11/1937\n'),
+        ['12/03/1950', '23/11/1937']);
+    expect(dates('${csv}Fait à Besançon, 05/02/2026\n'), ['12/03/1950']);
+  });
+
   test('coût linéaire : intertitres et cases sans date', () {
     final t = tete + 'Quelda;Hugo;04/07/1948;1\n\nÉtage 2\nA;B;NC;2\n' * 3000;
     final sw = Stopwatch()..start();
