@@ -597,8 +597,28 @@ final class TelephoneDetector implements EntityDetector {
   /// régularisés est lu **en plus** : une lecture de [text] n'est jamais
   /// retirée ni raccourcie.
   @override
-  List<DetectedEntity> detect(String text) =>
-      _coupeAuxDates(text, _lisToutes(text));
+  List<DetectedEntity> detect(String text) => _coupeAuxDates(text, [
+        for (final e in _lisToutes(text))
+          if (!_estDatePuisQuantite(text, e)) e,
+      ]);
+
+  /// P2-1753 : « 07/09/2024⇥13 » (date de livraison et quantité d'un tableau)
+  /// avait les dix chiffres d'un numéro. Toute la lecture doit être une date à
+  /// année pleine, une **tabulation** et un à trois chiffres : « 07/09/2024 13 »
+  /// à l'espace reste lu comme avant.
+  static final RegExp _datePuisQuantite = RegExp(
+    '^(?:0[1-9]|[12][0-9]|3[01])([ .\\-/\u00A0\u202F])'
+    '(?:0[1-9]|1[0-2])\\1(?:19|20)[0-9]{2}'
+    '[ \u00A0\u202F]*\t[ \t\u00A0\u202F]*[0-9]{1,3}\$',
+  );
+
+  /// Un groupe de chiffres qui continue derrière : peut-être un vrai numéro.
+  static final RegExp _chiffreDerriere =
+      RegExp('[ .\\-/\u00A0\u202F]{0,2}[0-9]');
+
+  static bool _estDatePuisQuantite(String text, DetectedEntity e) =>
+      _datePuisQuantite.hasMatch(e.value) &&
+      _chiffreDerriere.matchAsPrefix(text, e.end) == null;
 
   /// Date entière (jour, mois, année pleine, même séparateur) suivie d'une
   /// **tabulation**, la limite d'une colonne : « 12/05/1950⇥06 39 … ». Devant

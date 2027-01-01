@@ -3577,6 +3577,10 @@ tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Resten
 libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
 sinistre matériel) écrit ainsi est masqué.
 
+**Date puis quantité (P2-1753).** « 07/09/2024⇥13 » (date à année pleine, tabulation, un à trois chiffres) n'est plus lu
+comme un téléphone ; la date n'est donc plus masquée à ce titre. **Reste masqué** : la même suite écrite avec une espace
+(« 07/09/2024 13 »), ou suivie d'un autre groupe de chiffres.
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de
