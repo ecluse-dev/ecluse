@@ -603,7 +603,10 @@ abstract final class Ecluse {
     if (detectors != null) return entites;
     final (vue, positions) = _vueDeDetection(text);
     final reprises = [
-      ..._reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites)),
+      ..._reprisesEnMinuscules(vue, {
+        ..._nomsAReprendre(etat, entites),
+        ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+      }),
       // P2-1639 : « de la Tour » après « Mme Jeanne de la Tour ».
       ..._reprisesAParticule(vue, [
         for (final e in etat.mapping.entries)
@@ -1569,8 +1572,19 @@ abstract final class Ecluse {
         ? patronymesDeTableau(vue,
             ecarte: _motCourantDeCellule, marqueurs: marqueurs)
         : const <String>{};
+    // P2-1827 : la liste de l'application vaut aussi sans ses accents.
+    final deListe = {
+      ...etat.fournis._noms,
+      ..._ecrituresSansAccent(vue, etat.fournis._noms),
+    };
+    // Les noms « déjà masqués » (le sas) gardent leur règle, sous toutes leurs
+    // écritures.
+    final dejaMasques = {
+      ...etat.nomsDejaMasques,
+      ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+    };
     // P2-902 : un marqueur qu'une autre source établit reste un nom.
-    marqueurs.removeAll({...deTableau, ...patronymes, ...etat.fournis._noms});
+    marqueurs.removeAll({...deTableau, ...patronymes, ...deListe});
     final base = detectors ??
         (patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
@@ -1581,7 +1595,7 @@ abstract final class Ecluse {
             : _sansMarqueursSeuls(
                 _detecteursAvecPatronymes(
                     {...patronymes, ...deTableau, ...marqueurs},
-                    etat.fournis._noms,
+                    deListe,
                     formesVerbales,
                     // P2-902 : un objet d'une cellule (« Gants ») n'est pas
                     // rattrapé en minuscules ; il le reste avec sa capitale.
@@ -1593,8 +1607,7 @@ abstract final class Ecluse {
                     {
                       // Un prénom qui s'écrit aussi comme un sigle clinique
                       // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
-                      for (final n in etat.fournis._noms
-                          .difference(etat.nomsDejaMasques))
+                      for (final n in deListe.difference(dejaMasques))
                         if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));

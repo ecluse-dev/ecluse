@@ -200,3 +200,66 @@ final class PatronymesConnus {
   @override
   String toString() => 'PatronymesConnus($length nom${length > 1 ? 's' : ''})';
 }
+
+/// P2-1827 : les écritures de [vue], en minuscules, qui ne diffèrent d'une
+/// entrée de [noms] que par les accents (« Maelric » pour « Maëlric », et
+/// l'inverse). Elles sont ensuite traitées comme l'entrée elle-même, par les
+/// mêmes détecteurs : la liste est tapée à part du texte, souvent sur un autre
+/// clavier. Les accents ne sont repliés qu'ici, le texte n'est jamais réécrit.
+///
+/// Même coût qu'une entrée exacte (décision 375) : « Côté » sur la liste masque
+/// aussi « cote », et l'inverse.
+Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
+  if (noms.isEmpty) return const {};
+  // Le texte replié, et pour chacun de ses caractères sa position dans `vue`.
+  final replie = StringBuffer();
+  final positions = <int>[];
+  var accentue = false;
+  for (var i = 0; i < vue.length; i++) {
+    final lu = _replieAccent(vue[i]);
+    if (lu != vue[i].toLowerCase()) accentue = true;
+    if (lu.isEmpty) continue;
+    replie.write(lu);
+    positions.add(i);
+  }
+  final texte = replie.toString();
+  final ecritures = <String>{};
+  for (final nom in noms) {
+    final cle =
+        [for (var i = 0; i < nom.length; i++) _replieAccent(nom[i])].join();
+    // Sans accent d'un côté ni de l'autre, seule l'écriture exacte existe.
+    if (cle.isEmpty || (!accentue && cle == nom)) continue;
+    for (var i = texte.indexOf(cle); i >= 0; i = texte.indexOf(cle, i + 1)) {
+      final bout = i + cle.length;
+      if ((i > 0 && _lettreDeListe.hasMatch(texte[i - 1])) ||
+          (bout < texte.length && _lettreDeListe.hasMatch(texte[bout]))) {
+        continue;
+      }
+      // Les diacritiques qui suivent la dernière lettre en font partie.
+      final fin = bout < texte.length ? positions[bout] : vue.length;
+      final ecrit = vue.substring(positions[i], fin).toLowerCase();
+      if (ecrit != nom) ecritures.add(ecrit);
+    }
+  }
+  return ecritures;
+}
+
+final RegExp _lettreDeListe = RegExp(r'\p{L}', unicode: true);
+
+/// [caractere] (une unité de code) en minuscule et sans accent ; vide pour un
+/// diacritique combinant (texte décomposé).
+String _replieAccent(String caractere) {
+  final code = caractere.codeUnitAt(0);
+  if (code >= 0x300 && code <= 0x36F) return '';
+  var bas = caractere.toLowerCase();
+  // Une minuscule de plusieurs unités décalerait les positions.
+  if (bas.length != 1) bas = caractere;
+  return _lettresSansAccent[bas] ?? bas;
+}
+
+const Map<String, String> _lettresSansAccent = {
+  'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ç': 'c', //
+  'è': 'e', 'é': 'e', 'ê': 'e', 'ë': 'e', 'ì': 'i', 'í': 'i', 'î': 'i', //
+  'ï': 'i', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
+  'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ý': 'y', 'ÿ': 'y', //
+};
