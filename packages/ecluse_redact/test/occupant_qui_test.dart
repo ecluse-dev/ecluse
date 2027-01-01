@@ -60,4 +60,37 @@ void main() {
     final deux = await Ecluse.redact('La plomberie fuit.', dossier: dossier);
     expect(deux.maskedText, 'La plomberie fuit.');
   });
+
+  // Relevé par la sonde : la case d'occupant, réservée avant les autres règles,
+  // empêchait la paire « prénom connu + patronyme voisin ».
+  test('la colonne voisine reste masquée, et le patronyme repris', () async {
+    for (final texte in [
+      'Chambre\tOccupant\tRéférent\n12\tJulie\tZelgof',
+      'Lit\tQui\tSuivi\n12\tJulie\tZelgof',
+      'Chambre\tRéférent\tOccupant\n12\tZelgof\tJulie',
+      'Chambre\tOccupant\tVisiteur\n12\tZelgof\tJulie',
+      'Chambre\tOccupant\tRéférent\n12\tB. Julie\tZelgof',
+    ]) {
+      final sortie =
+          await masque('$texte\n\nZelgof dort. Revoir Zelgof demain.');
+      expect(sortie, isNot(contains('Zelgof')), reason: texte);
+      expect(sortie, isNot(contains('Julie')), reason: texte);
+    }
+  });
+
+  test('colonnes à virgules : la paire reste masquée', () async {
+    final sortie =
+        await masque('Chambre, Référent, Occupant\n12, Zelgof, Julie');
+    expect(sortie, isNot(contains('Zelgof')));
+    expect(sortie, isNot(contains('Julie')));
+  });
+
+  test('le patronyme voisin reste appris par le dossier', () async {
+    final dossier = Dossier();
+    addTearDown(dossier.fermer);
+    await Ecluse.redact('Chambre\tOccupant\tVisiteur\n12\tZelgof\tJulie',
+        dossier: dossier);
+    final deux = await Ecluse.redact('Zelgof dort.', dossier: dossier);
+    expect(deux.maskedText, isNot(contains('Zelgof')));
+  });
 }

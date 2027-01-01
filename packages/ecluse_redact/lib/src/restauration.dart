@@ -274,6 +274,15 @@ final RegExp _formeJetonSansNumero = RegExp(
   unicode: true,
 );
 
+/// Étiquette mise au pluriel ou groupée par l'IA : `s` après le numéro
+/// (`[NOM_1s]`) ou `[NOMS_1 et 2]` (P2-1694, mesure P2-1653 : laissées sans
+/// signal). Libellés émis seulement, comme les autres déformations ; seul le
+/// premier numéro est rapporté, borné comme ci-dessous.
+final RegExp _formeJetonPluriel = RegExp(
+  '\\[((?:$_libellesEtLitteral))_([0-9]{1,6})s\\]'
+  '|\\[((?:$_libellesEtLitteral)S)_([0-9]{1,6}) et [0-9]{1,6}\\]',
+);
+
 /// Ce qui peut séparer les morceaux d'un jeton coupé ou encodé : tout blanc
 /// Unicode (insécables, tabulation, fin de ligne), les caractères de largeur
 /// nulle, le soulignement et sa forme encodée (`%5F`, `%20`), la barre oblique
@@ -316,6 +325,10 @@ List<JetonNonRestaure> _jetonsNonRestaures(String squelette) {
       trouves.add(JetonNonRestaure(m[1]!, m[2]!));
       vus.add(m);
     }
+  }
+  for (final m in _formeJetonPluriel.allMatches(squelette)) {
+    trouves.add(JetonNonRestaure((m[1] ?? m[3])!, (m[2] ?? m[4])!));
+    vus.add(m);
   }
   for (final m in _formeJetonSansNumero.allMatches(squelette)) {
     trouves.add(JetonNonRestaure(m[1]!, ''));

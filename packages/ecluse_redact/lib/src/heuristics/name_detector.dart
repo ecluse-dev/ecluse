@@ -9651,23 +9651,6 @@ final class NameDetector implements EntityDetector {
       claimed.add(c.start, c.end);
     }
 
-    // P2-1720 : « Occupant » et « Qui ». Confiance 0,5 et source vide : un mot
-    // pris à tort n'est ni repris ni appris.
-    for (final c in cellulesDOccupants(text)) {
-      if (claimed.overlaps(c.start, c.end)) continue;
-      results.add(
-        DetectedEntity(
-          type: EntityType.nom,
-          start: c.start,
-          end: c.end,
-          value: text.substring(c.start, c.end),
-          confidence: 0.5,
-        ),
-      );
-      surnameSources.add('');
-      claimed.add(c.start, c.end);
-    }
-
     // Prénom(s) derrière l'étiquette « Prénom » (P2-40), connus ou non du
     // gazetteer.
     for (final match in _champPrenom.allMatches(text)) {
@@ -10215,6 +10198,24 @@ final class NameDetector implements EntityDetector {
 
     if (Interrupteurs.regleParticule) {
       _motApresParticule(text, claimed, results);
+    }
+
+    // P2-1720 : « Occupant » et « Qui ». En dernier : la case ne s'ajoute que là
+    // où aucune règle n'a rien posé. Réservée plus tôt, elle empêchait la paire
+    // « prénom + patronyme voisin » et laissait le voisin en clair. Confiance
+    // 0,5 : un mot pris à tort n'est ni repris ni appris.
+    for (final c in cellulesDOccupants(text)) {
+      if (claimed.overlaps(c.start, c.end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: c.start,
+          end: c.end,
+          value: text.substring(c.start, c.end),
+          confidence: 0.5,
+        ),
+      );
+      claimed.add(c.start, c.end);
     }
 
     results.sort((a, b) => a.start - b.start);

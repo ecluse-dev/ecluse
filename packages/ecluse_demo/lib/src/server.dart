@@ -47,6 +47,9 @@ Handler buildHandler({
     if (request.method == 'GET' && (path.isEmpty || path == 'index.html')) {
       return _serveIndex(webDirectory);
     }
+    if (request.method == 'GET' && path == _police) {
+      return _servePolice(webDirectory);
+    }
     if (request.method == 'GET' && path == 'api/samples') {
       return _handleSamples();
     }
@@ -468,6 +471,20 @@ Future<Response> _serveIndex(Directory webDirectory) async {
   }
   final html = await file.readAsString();
   return Response.ok(html, headers: _pageHeaders);
+}
+
+/// La seule police de la page (P2-1719), un chemin fixe : rien d'autre du
+/// dossier web n'est servi.
+const String _police = 'fonts/outfit-latin-wght-normal.woff2';
+
+Future<Response> _servePolice(Directory webDirectory) async {
+  final file = File('${webDirectory.path}/$_police');
+  // Absente, la page prend la police du système.
+  if (!file.existsSync()) return Response.notFound('Police absente.');
+  return Response.ok(await file.readAsBytes(), headers: const {
+    'content-type': 'font/woff2',
+    'x-content-type-options': 'nosniff',
+  });
 }
 
 Response _handleSamples() {
