@@ -1,0 +1,222 @@
+// Mesure P2-1763 : le septième corpus à l'aveugle (P2-1735) par les routes de
+// la page de la démo, `/api/apercu` puis `/api/process`, configurées comme
+// `bin/serve.dart --repetition` (référence, prénoms INSEE, maladies rares).
+// Aucune correction. Mêmes définitions que P2-1735. Deux passes : sans liste de
+// personnes ; avec, par domaine, les noms complets marqués dans le corpus (au
+// moins deux mots après la civilité) : une liste idéale, écrite en connaissant
+// les documents.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1763-mesure.dart.txt /tmp/p2-1763.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1763.dart \
+//     agent/specs/P2-1735-corpus.jsonl.txt [--detail]
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
+import 'package:shelf/shelf.dart';
+final _mot = RegExp(r'\p{L}+', unicode: true);
+const particules = {'de', 'du', 'des', 'la', 'le', 'd', 'l', 'von', 'van'};
+const titres = {
+  'm', 'mme', 'mlle', 'monsieur', 'madame', 'dr', 'me', 'pr', 'maître', //
+  'docteur', 'mr', 'mmes', 'mrs',
+};
+
+final class _Capture implements LlmClient {
+  String recu = '';
+
+  @override
+  Future<String> complete(String maskedText,
+      {required String instruction}) async {
+    recu = maskedText;
+    return maskedText;
+  }
+}
+
+final _client = _Capture();
+late final Handler _handler;
+
+Future<Map<String, dynamic>> _poste(
+    String route, Map<String, Object> corps) async {
+  final r = await _handler(Request('POST', Uri.parse('http://l/$route'),
+      headers: {'host': '127.0.0.1', 'content-type': 'application/json'},
+      body: jsonEncode(corps)));
+  final j = jsonDecode(await r.readAsString()) as Map<String, dynamic>;
+  if (j['error'] != null) throw StateError('refus de $route : ${j['error']}');
+  return j;
+}
+
+/// Liste idéale d'un domaine : les noms marqués d'au moins deux mots.
+String _liste(List<Map<String, dynamic>> docs, String domaine) {
+  final noms = <String>{};
+  for (final d in docs.where((d) => d['type'] == domaine)) {
+    for (final m in RegExp(r'\{\{[a-z]+\|(.*?)\}\}')
+        .allMatches(d['texte'] as String)) {
+      final mots = m[1]!
+          .split(' ')
+          .where((w) => !titres.contains(w.toLowerCase().replaceAll('.', '')))
+          .toList();
+      if (mots.length >= 2 && mots.every((w) => !w.endsWith('.'))) {
+        noms.add(mots.join(' '));
+      }
+    }
+  }
+  return noms.join('\n');
+}
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final docs = [
+    for (final l in File(args.first).readAsLinesSync())
+      jsonDecode(l) as Map<String, dynamic>,
+  ];
+  final reference =
+      EcluseReference(fileAssets(assetsDir: 'packages/ecluse_reference/assets'));
+  await reference.preload();
+  await reference.rareDiseases.load();
+  await reference.firstNameFrequencies.load();
+  final web = Directory('packages/ecluse_demo/web');
+  _handler = buildHandler(
+      redactService: RedactService(_client,
+          reference: reference, numerotationDecalee: Random(42)),
+      webDirectory: web);
+  for (final avecListe in [false, true]) {
+    print('\n## ${avecListe ? 'Avec la liste des personnes' : 'Sans liste'}');
+    await _passe(docs, avecListe, detail);
+  }
+}
+
+Future<void> _passe(
+  List<Map<String, dynamic>> docs,
+  bool avecListe,
+  bool detail,
+) async {
+  // [docs, docs avec fuite, noms en clair, noms, à tort, ordinaires,
+  //  docs avec masquage à tort]
+  final domaines = <String, List<int>>{};
+  final formes = <String, List<int>>{};
+  var sansPersonne = <int>[0, 0, 0];
+  var restauration = 0, differents = 0;
+  final parDocument = <String>[];
+  for (final d in docs) {
+    final brut = d['texte'] as String;
+    final noms = <(int, int, String)>[];
+    final sb = StringBuffer();
+    var i = 0;
+    for (final m in RegExp(r'\{\{([a-z]+)\|(.*?)\}\}', dotAll: true).allMatches(brut)) {
+      sb.write(brut.substring(i, m.start));
+      final debut = sb.length;
+      sb.write(m[2]);
+      noms.add((debut, sb.length, m[1]!));
+      i = m.end;
+    }
+    sb.write(brut.substring(i));
+    final texte = sb.toString();
+    final corps = <String, Object>{'text': texte, 'instruction': 'Résume.'};
+    final apercu = await _poste('api/apercu', {
+      ...corps,
+      if (avecListe) 'personnes': _liste(docs, d['type'] as String),
+    });
+    final r = await _poste('api/process', {
+      ...corps,
+      'apercuId': apercu['apercuId'] as String,
+      'ajouts': <Object>[],
+    });
+    if (r['maskedText'] != _client.recu) differents++;
+    if (r['restoredText'] != texte) restauration++;
+    final entites = (r['entities'] as List).cast<Map<String, dynamic>>();
+    final c = List.filled(7, 0);
+    c[0] = 1;
+    var fuite = false, tort = false;
+    for (final w in _mot.allMatches(texte)) {
+      final mot = w[0]!;
+      final dedans = noms.where((n) => n.$1 <= w.start && w.end <= n.$2);
+      final dansNom = dedans.isNotEmpty;
+      var couverts = 0;
+      var parNom = false;
+      for (var k = w.start; k < w.end; k++) {
+        for (final e in entites) {
+          if ((e['start'] as int) <= k && k < (e['end'] as int)) {
+            couverts++;
+            if (e['type'] == 'nom') parNom = true;
+            break;
+          }
+        }
+      }
+      String extrait() {
+        final a = w.start - 30 < 0 ? 0 : w.start - 30;
+        final b = w.end + 20 > texte.length ? texte.length : w.end + 20;
+        return texte.substring(a, b).replaceAll('\n', '⏎');
+      }
+
+      if (dansNom) {
+        if (mot.length < 2 || particules.contains(mot.toLowerCase())) continue;
+        c[3]++;
+        final f = formes.putIfAbsent(dedans.first.$3, () => [0, 0]);
+        f[1]++;
+        if (couverts < w.end - w.start) {
+          c[2]++;
+          f[0]++;
+          fuite = true;
+          if (detail) print('FUITE ${d['id']} $mot | ${extrait()}');
+        }
+      } else {
+        if (titres.contains(mot.toLowerCase())) continue;
+        c[5]++;
+        if (parNom) {
+          c[4]++;
+          tort = true;
+          if (detail) print('TORT ${d['id']} $mot | ${extrait()}');
+        }
+      }
+    }
+    parDocument.add('DOC ${d['id']} noms=${c[3]} clair=${c[2]} tort=${c[4]} '
+        'entites=${entites.length} '
+        'types=${(entites.map((e) => e['type'] as String).toSet().toList()..sort()).join(',')}');
+    if (fuite) c[1]++;
+    if (tort) c[6]++;
+    final t = domaines.putIfAbsent(d['type'] as String, () => List.filled(7, 0));
+    for (var k = 0; k < 7; k++) {
+      t[k] += c[k];
+    }
+    if (noms.isEmpty) {
+      sansPersonne[0]++;
+      sansPersonne[1] += c[4];
+      sansPersonne[2] += c[5];
+    }
+  }
+  String pc(int a, int b) =>
+      b == 0 ? '0 / 0' : '$a / $b (${(100 * a / b).toStringAsFixed(1)} %)';
+  print(
+    '| Domaine | Documents | Mots de noms en clair | Documents avec un nom '
+    'en clair | Mots ordinaires masqués à tort | Documents touchés |',
+  );
+  print('|---|---:|---:|---:|---:|---:|');
+  final total = List.filled(7, 0);
+  void ligne(String t, List<int> c) => print(
+    '| $t | ${c[0]} | '
+    '${pc(c[2], c[3])} | ${c[1]} | ${pc(c[4], c[5])} | ${c[6]} |',
+  );
+  for (final e in domaines.entries) {
+    ligne(e.key, e.value);
+    for (var k = 0; k < 7; k++) {
+      total[k] += e.value[k];
+    }
+  }
+  ligne('**Total**', total);
+  print('\n| Forme | Mots de noms en clair |\n|---|---:|');
+  final tri = formes.entries.toList()
+    ..sort((a, b) => b.value[0].compareTo(a.value[0]));
+  for (final e in tri) {
+    print('| ${e.key} | ${pc(e.value[0], e.value[1])} |');
+  }
+  print(
+    '\nDocuments sans personne : ${sansPersonne[0]}, mots masqués à tort '
+    '${pc(sansPersonne[1], sansPersonne[2])}.',
+  );
+  print('\nRestaurations différentes du texte : $restauration.');
+  print('Écarts entre le texte montré et le texte reçu par l\'IA : $differents.');
+  if (detail) parDocument.forEach(print);
+}

@@ -68,6 +68,22 @@ final RegExp _separateur = RegExp(r'[\s,–-]');
 /// Ce qui est relu derrière l'empan pour lire le nom en entier.
 const int _apres = 60;
 
+/// Vrai si un nom commencé avant [e], sur sa ligne, déborde sur lui
+/// (« VAUVALLIN Claude CHU … Mr X »). L'empan entier le rognait ; coupé, le
+/// dossier apprendrait « VAUVALLIN Claude CHU » et plus le patronyme.
+bool _nomAvaleLaTete(String text, DetectedEntity e) {
+  if (e.start == 0) return false;
+  var debut = text.lastIndexOf('\n', e.start - 1) + 1;
+  if (e.start - debut > _avant) debut = e.start - _avant;
+  final fin = e.end + _apres < text.length ? e.end + _apres : text.length;
+  return const NameDetector()
+      .detect(text.substring(debut, fin))
+      .any((n) => debut + n.start < e.start && debut + n.end > e.start);
+}
+
+/// Ce qui est relu devant l'empan, dans la ligne.
+const int _avant = 120;
+
 List<DetectedEntity>? _coupe(String text, DetectedEntity e) {
   for (final m in _civilite.allMatches(e.value)) {
     final avant = _motAvant.firstMatch(e.value.substring(0, m.start));
@@ -75,6 +91,7 @@ List<DetectedEntity>? _coupe(String text, DetectedEntity e) {
         _avantUnNomPropre.contains(avant.group(1)!.toLowerCase())) {
       continue;
     }
+    if (_nomAvaleLaTete(text, e)) return null;
     final civilite = e.start + m.start;
     final suite = e.start + m.end;
     // « M » sans point devant « NOM, Prénom » : la fenêtre relue et le texte

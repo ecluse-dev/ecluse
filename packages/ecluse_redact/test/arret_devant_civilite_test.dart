@@ -95,4 +95,24 @@ void main() {
     expect(r.maskedText, isNot(contains('C.')));
     expect(Ecluse.restore(r.maskedText, r.mapping), texte);
   });
+
+  test('un nom collé devant l’établissement reste appris (sonde)', () async {
+    for (final (piece, nom) in [
+      ('VAUVALLIN Claude CHU de Besançon Mr Garde', 'Vauvallin'),
+      ('Vauvallin Claude IME de Morez Dr Roux', 'Vauvallin'),
+      ('DE KERVAN Paul\tLycée Pergaud Mr Roux', 'Kervan'),
+      (
+        'VAUVALLIN Claude\tCHU de Besançon Mr\tGarde, FRANCE bât C apt 12',
+        'Vauvallin'
+      ),
+      ('VAUVALLIN Claude MAS de Saône Mme Zelgof', 'Vauvallin'),
+      ('VAUVALLIN Claude\tClinique Saint-Vincent Dr Zelgof', 'Vauvallin'),
+    ]) {
+      final dossier = Dossier();
+      await Ecluse.redact(piece, dossier: dossier);
+      final suite = await Ecluse.redact('Revoir $nom.', dossier: dossier);
+      expect(suite.maskedText, isNot(contains(nom)), reason: piece);
+      dossier.fermer();
+    }
+  });
 }

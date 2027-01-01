@@ -2201,6 +2201,36 @@ final class NomMinusculesDetector implements EntityDetector {
       ajoute(j, j, 0.7, civilite: true);
     }
 
+    // P2-1766 : « Mme zelgof julie » dans un texte à capitales. La lecture
+    // derrière la civilité s'arrête au patronyme, et la règle du mot seul ne
+    // vaut pas en casse ordinaire : le prénom restait en clair. Confiance 0.5 :
+    // il n'établit aucun patronyme.
+    for (var i = 0; i + 2 < mots.length; i++) {
+      final civilite = mots[i].group(0)!;
+      if (!(_civilites.contains(civilite) || civilite == 'mr') ||
+          civilite == 'me' ||
+          civilite == 'prof' ||
+          !contigu(i, i + 1, pointAdmis: _abregees.contains(civilite)) ||
+          !contigu(i + 1, i + 2) ||
+          (civilite == 'm' && _chiffreAvant(text, mots[i].start))) {
+        continue;
+      }
+      final nom = mots[i + 1].group(0)!;
+      final prenom = mots[i + 2].group(0)!;
+      if (_outil(nom) ||
+          _prenom(nom) ||
+          estVerbeConjugue(nom) ||
+          !_prenom(prenom) ||
+          _fauxAmis.contains(_plie(prenom)) ||
+          estMotCourant(_plie(prenom)) ||
+          original.substring(mots[i + 2].start, mots[i + 2].end) != prenom ||
+          trouves.any(
+              (e) => e.start < mots[i + 2].end && e.end > mots[i + 2].start)) {
+        continue;
+      }
+      ajoute(i + 2, i + 2, 0.5, civilite: true);
+    }
+
     // P2-1166 : « mme du x », « mme de la x », et le second nom de « mme de
     // marie x y ». Passe à part, qui ne fait qu'ajouter : la lecture ci-dessus
     // et les patronymes qu'elle établit restent tels quels.
