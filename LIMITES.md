@@ -7793,3 +7793,5 @@ Nom » sans matricule devant le premier jour, ou un CSV à point-virgule.
 lisible : « Me » n'y est plus lu « Maître » devant des initiales. Coût : une personne désignée par ces seules
 initiales au milieu de cette suite exacte serait lisible. Restent masqués à tort, comme avant : « Je Ve Sa » dans
 « Lu Ma Me Je Ve Sa Di », « M M » dans « L M M J V S D », et l'en-tête suivi d'un point.
+
+**Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
