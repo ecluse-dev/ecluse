@@ -1599,7 +1599,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1531 | code | Planning : un nom n’avale pas la cellule suivante, derrière une tabulation (décision 361) | - | reportée (sonde bloquante, reprise en P2-1585) |
 | P2-1532 | code | Planning : « A92734⇥Soir » n’est pas une adresse (décision 361) | - | reportée (sonde bloquante, reprise en P2-1579) |
 | P2-1533 | code | Fuite : dates de naissance d’un planning PDF aux colonnes douteuses (décision 361) | P2-1511 | fusionnée |
-| P2-1534 | mesure | « Mme David marche » : un verbe masqué avec le nom quand la phrase se répète (décision 361) | - | à faire |
+| P2-1534 | mesure | « Mme David marche » : un verbe masqué avec le nom quand la phrase se répète (décision 361) | - | fusionnée |
 | P2-1535 | mesure | PDF : le nom de famille seul sur sa ligne après une cellule repliée (décision 361) | - | fusionnée |
 | P2-1536 | code | Fiche « libellé | valeur » : un prénom seul à droite garde le libellé masqué (décision 361) | - | abandonnée (troisième sonde bloquante) |
 | P2-1537 | spec | Dossier : « Mme Julie Zorbel » et « Julie Zorbel » sont la même personne (décision 361) | - | fusionnée |
@@ -1705,7 +1705,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1638 | code | « Son BIC », « Son Compte », « Son RIB » ne sont pas des noms (mesure P2-1628) | - | abandonnée (décision 397) |
 | P2-1639 | code | Dossier : reprendre « particule + Nom » d’une personne déjà masquée (mesure P2-1632) | - | fusionnée |
 | P2-1640 | code | Fuite : PDF de plusieurs pages, des cases de naissance vides laissent les autres dates en clair (mesure P2-1630) | - | abandonnée (décision 392) |
-| P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | - | à faire |
+| P2-1641 | code | PDF : une ligne courte sous un tableau ne se recolle pas à la dernière rangée (mesure P2-1630) | - | fusionnée |
 | P2-1642 | code | Planning PDF à matricules : retrouver les colonnes, sans rendre lisible un nom masqué sur `main` (reprise de P2-1578) | P2-1641 | à faire |
 | P2-1643 | mesure | Sixième corpus à l’aveugle : 400 phrases neuves du soin, du social, des ressources humaines et du droit | - | fusionnée |
 | P2-1644 | mesure | Corpus à l’aveugle P2-1307 et P2-1358 : ce qui reste en clair sur `main`, forme par forme | - | fusionnée |
@@ -1751,18 +1751,18 @@ tâches copiées ici sont prises par l'agent.
 | P2-1684 | spec | Prénom ou patronyme en tête devant « a mal dormi », « refuse », « dort », « est agité » (mesure P2-1662) | - | fusionnée |
 | P2-1685 | code | Établissement : « Institut », « Pavillon », « FJT », « Centre hospitalier » suivis d’un nom (mesure P2-1663) | - | à faire |
 | P2-1686 | code | Unité : « aile », « bâtiment », « secteur », « pavillon » suivis de « Les X » (mesure P2-1663) | P2-1685 | à faire |
-| P2-1687 | spec | Patronyme seul derrière un mot d’unité : un bâtiment à nom propre et une personne s’écrivent pareil (mesure P2-1663) | - | à faire |
+| P2-1687 | spec | Patronyme seul derrière un mot d’unité : un bâtiment à nom propre et une personne s’écrivent pareil (mesure P2-1663) | - | fusionnée |
 | P2-1688 | mesure | Démo, serveur : les ajouts de l’aperçu qui chevauchent une détection, par la route | - | fusionnée |
 | P2-1689 | code | Page de la démo au clavier : parcourir les exemples n’efface rien, le focus ne se perd pas (mesure P2-1654) | P2-1620 | fusionnée |
 | P2-1690 | code | Déroulé de dix minutes : remplacer `SCENARIO-10-MIN.md` par le texte de la spec P2-1656 | - | fusionnée |
 | P2-1691 | spec | `ROADMAP.md` : ce qui est fait, en cours et gelé au 29 décembre, d’après les décisions 360 à 389 | - | fusionnée |
 | P2-1692 | code | Tableur et `.odt` : une ligne vide au milieu d’une liste ne fait plus perdre la colonne de naissance (mesure P2-1649) | - | fusionnée |
-| P2-1693 | code | « Salle⇥Fournisseur » et « Salle » devant une case vide ne sont pas des noms (mesures P2-1649 et P2-1651) | - | à faire |
+| P2-1693 | code | « Salle⇥Fournisseur » et « Salle » devant une case vide ne sont pas des noms (mesures P2-1649 et P2-1651) | - | fusionnée |
 | P2-1694 | code | Restauration : signaler une étiquette mise au pluriel ou groupée par l’IA (mesure P2-1653) | - | fusionnée |
 | P2-1695 | code | « J. Nom » derrière « Garde : », « Astreinte : », « Équipe de nuit : », « Sortants : », « Entrants : », « À voir : » (mesure P2-1647) | - | abandonnée (décision 394) |
 | P2-1696 | spec | Un patronyme seul dans une liste derrière un en-tête : signaler ou masquer ? (mesure P2-1647) | - | fusionnée |
 | P2-1697 | code | « Résident : ZELGOF J », « Usager : », « Salarié : », « Référent : », « Contact : », « Demandeur : » (mesure P2-1648) | P2-1695 | fusionnée |
-| P2-1698 | code | Une « M » suivie d’une tabulation n’est pas « M. » quand un mot en capitales la précède (mesure P2-1648) | - | à faire |
+| P2-1698 | code | Une « M » suivie d’une tabulation n’est pas « M. » quand un mot en capitales la précède (mesure P2-1648) | - | abandonnée (décision 404) |
 | P2-1699 | code | « Présents : ZELGOF J, QUORVAUX M » : la liste de présence, nom puis initiale (mesure P2-1648) | P2-1697 | abandonnée (décision 393) |
 | P2-1700 | mesure | Page de la démo : chaque mot affiché, écran par écran, face au § 6 de la spec P2-1615 | - | fusionnée |
 | P2-1701 | mesure | Noms à particule (« de », « du », « Le », « van », « El ») : où partent-ils en clair, forme par forme | - | fusionnée |
@@ -1793,7 +1793,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1726 | code | « Zelgof née Tulvec », « ép. », « veuve » : masquer le mot qui précède (mesure P2-1715) | - | fusionnée |
 | P2-1727 | code | Mot à capitale suivi d’un âge ou d’une chambre : « Zelgof, 82 ans », « Zelgof (ch. 12) » (mesure P2-1717) | - | abandonnée (décision 401) |
 | P2-1728 | code | Colonne de naissance après une ligne vide : une case « NC » ou une ligne vide juste sous l’en-tête n’arrête plus la suite | P2-1692 | à faire |
-| P2-1729 | mesure | Longs textes : quelles fonctions prennent le temps (profil) | - | à faire |
+| P2-1729 | mesure | Longs textes : quelles fonctions prennent le temps (profil) | - | fusionnée |
 | P2-1730 | mesure | RPPS et ADELI : variantes d’écriture | - | fusionnée |
 | P2-1731 | mesure | Heures (masquage étendu) : d’où viennent les faux positifs | - | fusionnée |
 | P2-1732 | code | En-tête de courriel : « De : », « À : », « Cc : » suivi d’un seul mot à capitale (mesure P2-1716) | - | à faire |
@@ -1811,20 +1811,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-1744 | mesure | Adresses : formes non lues | - | fusionnée |
 | P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | fusionnée |
 | P2-1746 | code | Derrière « pr » (« pour »), le mot masqué n’est plus repris dans tout le texte | - | à faire |
-| P2-1747 | mesure | Nom présenté seulement dans une case « Occupant », après « Bonjour » ou « mme » : le reprendre ailleurs | - | à faire |
+| P2-1747 | mesure | Nom présenté seulement dans une case « Occupant », après « Bonjour » ou « mme » : le reprendre ailleurs | - | fusionnée |
 | P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | à faire |
 | P2-1749 | code | FUITE : CSV « ; » ou « , », une ligne vide fait perdre noms et matricules (mesure P2-1706) | P2-1728 | à faire |
 | P2-1750 | code | FUITE : tableau dans un tableau, Word et LibreOffice, dates de naissance en clair (mesure P2-1739) | - | à faire |
 | P2-1751 | code | FUITE : CSV, en-tête entre guillemets sur deux lignes (mesure P2-1740) | - | à faire |
 | P2-1752 | code | Adresse et établissement : s’arrêter devant une civilité (mesure P2-1736) | - | à faire |
-| P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | à faire |
-| P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | à faire |
+| P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | abandonnée (décision 404) |
+| P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | fusionnée |
 | P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | à faire |
 | P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | à faire |
 | P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
 | P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | à faire |
-| P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | à faire |
+| P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | fusionnée |
 | P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | à faire |
 | P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | à faire |
 | P2-1763 | mesure | Démo : le septième corpus à l’aveugle passé par la route de la page | - | à faire |
@@ -1832,6 +1832,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | à faire |
 | P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | à faire |
 | P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | à faire |
+| P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
+| P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | à faire |
+| P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10273,3 +10276,15 @@ Agent B. Tâche 1 de `agent/specs/P2-1737.md`. **Fini quand** : 40 sur 40 en cla
 ### P2-1767 (décision 403)
 
 Agent B. Une civilité en minuscules ou à capitale, suivie d’un mot grammatical en minuscules (« est-ce », « a-t-elle », « peut-on », « je », « pouvez-vous »), ne le masque plus. Liste fermée. **Fini quand** : 20 tournures écrites d’avance lisibles ; « madame zelgof » masqué comme aujourd’hui ; aucun patronyme à trait d’union démasqué. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ou meilleurs ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1768 (décision 404)
+
+Agent E. Sonde de #2426 : « Molécule;IPP » puis « oméprazole 20 mg » est masqué. Une case faite d’un mot suivi d’une dose (mg, g, ml, µg, UI), d’un pourcentage ou d’une durée reste lisible sous « IPP » et sous « N° de contrat » (« CDD 6 mois »). Lire aussi « N° d’IPP » en en-tête. **Fini quand** : les trois familles de la sonde (médicaments, taux, contrats) à 0 sur 30 ; 0 numéro sur 200 en clair dans la mesure P2-1743 ; une case « nom + chiffre » masquée comme aujourd’hui. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1769 (décision 404)
+
+Agent B. Mesure P2-1747 : « mme X » est repris dans le même texte, jamais dans la pièce suivante (199 noms sur 199 en clair). Mesurer d’abord « mr » et « dr ». Fichiers : `dossier.dart`, `name_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 199 à 0 en clair pour les trois suites de la mesure ; 0 mot du vocabulaire courant repris sur 100 ; au plus 56 mots hors liste sur 102. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1770 (décision 404)
+
+Agent F. Profil P2-1729 : `_normalise` de `tableau_csv.dart` prend 18 % du temps sur un tableau. Comparer le code du caractère. **Fini quand** : au moins 10 % de temps processeur en moins sur le tableau de 64 000 caractères, passes alternées ; garde à 0 moins et 0 plus masqué ; aucune sortie changée. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.

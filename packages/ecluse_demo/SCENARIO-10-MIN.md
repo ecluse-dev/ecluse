@@ -15,6 +15,7 @@ autre navigateur, ni le contenu du dossier de preuve.
 - Vérifier la pastille « Réponse simulée » en haut à droite.
 - Avoir sur le bureau : le tableur d'exemple fourni avec la démo, et une image inventée.
 - Avoir le courrier, la demande et le cas d'un risque prêts à coller.
+- Relire [les limites à dire et les questions d'une référente RGPD](QUESTIONS-RGPD.md), avec la liste des fichiers.
 
 <details>
 <summary>Pour les développeurs : lancer la démo, fichiers, provenance</summary>
