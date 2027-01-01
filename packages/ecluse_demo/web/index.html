@@ -938,7 +938,7 @@
         <div class="counter" id="apercu-resume" role="status"></div>
         <div class="warnings" id="apercu-risque" role="status" hidden></div>
         <div class="apercu-texte" id="apercu-texte"></div>
-        <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
+        <div class="warnings" id="apercu-avertissement" hidden></div>
         <div class="actions">
           <button id="apercu-annuler" type="button">Annuler</button>
         </div>
@@ -1013,7 +1013,11 @@
         </svg>
         <div class="counter" id="counter" role="status"></div>
       </div>
-      <div class="warnings" id="risque" role="status" hidden></div>
+      <div class="warnings" id="risque" hidden>
+        <div id="risque-texte" role="status"></div>
+        <!-- Hors de la région annoncée : « Expliquer » ne la fait pas relire. -->
+        <div id="risque-explication"></div>
+      </div>
   </div>
 
   <section class="limites" id="limites" aria-labelledby="limites-titre">
@@ -1465,8 +1469,18 @@
   function setStatus(message, isError) {
     const el = document.getElementById('status');
     message = motsCourants(message);
+    // Absente quand un test exécute cette fonction seule.
+    if (typeof refusAffiche === 'function' && refusAffiche(message)) message = '';
     el.textContent = message;
     el.classList.toggle('error', Boolean(isError));
+  }
+
+  // L'encart de refus est une alerte : la ligne d'état qui redit son motif le
+  // ferait lire deux fois (P2-1800).
+  function refusAffiche(message) {
+    const zone = document.getElementById('depot-refus');
+    const motif = document.getElementById('refus-motif').textContent;
+    return !zone.hidden && Boolean(motif) && message.startsWith(motif);
   }
 
   // Motif d'un refus de taille ou de budget (P2-815), montré près de la zone de
@@ -1545,6 +1559,10 @@
     if (cible) cible.focus({ preventScroll: true });
   }
 
+  // Fichiers en cours de lecture : le glisser-déposer reste possible pendant
+  // une vérification, dont la fin ne doit pas rouvrir la porte (P2-1786).
+  let lectures = 0;
+
   function setBusy(busy) {
     const actif = document.activeElement;
     if (busy && actif && actif !== document.body) focusAvantAttente = actif;
@@ -1554,6 +1572,7 @@
     // Un dépôt qui se termine pendant une revérification ne rouvre pas la
     // porte : le résultat gardé n'a pas encore le mot ajouté (P2-1761).
     document.getElementById('apercu-envoyer').disabled = busy ||
+      (typeof lectures !== 'undefined' && lectures > 0) ||
       (typeof apercu !== 'undefined' && !!apercu && !!apercu.enAttente);
     document.getElementById('dates-toggle').disabled = busy;
     FAMILLES_ETENDUES.forEach((f) => { document.getElementById('etendu-' + f).disabled = busy; });
@@ -2040,7 +2059,10 @@
   const TYPES_QI = { age: 'âge', lieu: 'lieu', profession: 'profession' };
   function renderRisque(r) {
     const el = document.getElementById('risque');
-    if (!r) { el.hidden = true; el.innerHTML = ''; return; }
+    const annonce = document.getElementById('risque-texte');
+    const zone = document.getElementById('risque-explication');
+    zone.replaceChildren();
+    if (!r) { el.hidden = true; annonce.innerHTML = ''; return; }
     const lignes = [];
     if (r.statut === 'evalue' && r.bande) {
       const f = r.f >= 1000 ? Math.round(r.f).toLocaleString('fr-FR') : (Math.round(r.f * 10) / 10).toLocaleString('fr-FR');
@@ -2068,7 +2090,7 @@
         ? r.suggestions + ' façons de rester plus vague, non appliquées'
         : '1 façon de rester plus vague, non appliquée') + dont + '.');
     }
-    el.innerHTML = lignes.map((l) => '<p>' + l + '</p>').join('');
+    annonce.innerHTML = lignes.map((l) => '<p>' + l + '</p>').join('');
     // Explication à la demande (P2-863) : posée par textContent, car elle
     // cite des valeurs du texte.
     if (r.explication) {
@@ -2086,7 +2108,7 @@
         texte.hidden = !texte.hidden;
         bouton.setAttribute('aria-expanded', String(!texte.hidden));
       });
-      el.append(bouton, texte);
+      zone.append(bouton, texte);
     }
     el.hidden = false;
   }
@@ -2119,6 +2141,12 @@
     if (ligne.textContent !== message) ligne.textContent = message;
   }
 
+  // Appelée à chaque nouveau texte, saisi ou chargé : le champ n'est plus
+  // signalé vide (P2-1800).
+  function champNonSignale() {
+    document.getElementById('free-text').removeAttribute('aria-invalid');
+  }
+
   // P2-1618 : le début du texte chargé se voit, où que soit la page.
   function montreTexteCharge() {
     const champ = document.getElementById('free-text');
@@ -2134,6 +2162,7 @@
     document.getElementById('instruction').value = sample.instruction;
     effaceRefusDepot();
     montreTexteCharge();
+    champNonSignale();
     majTexteLong();
     // `.value = …` n'émet pas d'événement `input` : sans cet appel l'aperçu
     // du texte précédent restait ouvert sous le nouveau texte (P2-774).
@@ -2455,6 +2484,9 @@
     const instruction = document.getElementById('instruction').value;
     if (!text.trim()) {
       setStatus('Collez un texte ou chargez un exemple avant de continuer.', true);
+      const champ = document.getElementById('free-text');
+      champ.setAttribute('aria-invalid', 'true');
+      champ.focus();
       return;
     }
     fermerApercu();
@@ -2570,7 +2602,8 @@
     const el = document.getElementById('apercu-avertissement');
     el.textContent = apercu.enAttente ? 'Vérification de vos choix…' : '';
     el.hidden = !apercu.enAttente;
-    document.getElementById('apercu-envoyer').disabled = apercu.enAttente;
+    document.getElementById('apercu-envoyer').disabled = apercu.enAttente ||
+      (typeof lectures !== 'undefined' && lectures > 0);
   }
 
   function renderApercuRisque(r) {
@@ -2906,6 +2939,7 @@
     if (refuseTropGros(file)) return;
     // Avertissements et nom de fichier restent ceux du texte affiché tant que
     // ce texte n'est pas remplacé : un dépôt refusé ne les efface pas (P2-774).
+    lectures++;
     setBusy(true);
     setStatus('Lecture du fichier…');
     try {
@@ -2925,6 +2959,7 @@
       }
       effaceIngestion();
       document.getElementById('free-text').value = data.text;
+      champNonSignale();
       majTexteLong();
       montreTexteCharge();
       texteDeTableur = data.format === 'xlsx' || data.format === 'ods';
@@ -2939,6 +2974,7 @@
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
+      lectures--;
       setBusy(false);
     }
   }
@@ -3099,8 +3135,18 @@
   document.getElementById('free-text').addEventListener('input', () => {
     majTexteLong();
     revientAuDebut('Texte modifié : vérifiez à nouveau.');
+    champNonSignale();
     // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
     if (!document.getElementById('free-text').value) effaceIngestion();
+  });
+  // Entrée dans la demande vérifie (P2-1800). Jamais l'envoi : quand le sas est
+  // ouvert, ce bouton est caché et la touche ne fait rien. Une touche tenue ne
+  // compte pas.
+  document.getElementById('instruction').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.repeat || e.isComposing) return;
+    e.preventDefault();
+    const bouton = document.getElementById('send-btn');
+    if (!bouton.parentElement.hidden) bouton.click();
   });
   document.getElementById('instruction').addEventListener('input', () => {
     revientAuDebut('Demande modifiée : vérifiez à nouveau.');

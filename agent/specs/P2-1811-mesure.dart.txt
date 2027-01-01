@@ -1,0 +1,64 @@
+// Mesure P2-1811, faite avant tout code : combien de noms repartiraient en
+// clair si un `Dossier` ne reprenait plus un mot appris qu'avec sa capitale.
+// 50 patronymes qui sont aussi des mots (ici portés par des personnes
+// inventées), présentés en pièce 1, puis écrits en minuscules dans des phrases
+// ordinaires qui désignent la personne. Chemin : `Ecluse.redact(texte,
+// dossier:)`, ce que reçoit le LLM. Aucun tirage.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1811-mesure.dart.txt /tmp/p2-1811.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1811.dart
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const _noms = '''
+Petit Blanc Rose Boucher Berger Marchand Roux Brun Fontaine Mercier
+Boulanger Chevalier Meunier Carpentier Lemaire Roche Moulin Rivière Bois Pré
+Clos Val Mont Long Court Gros Grand Roy Noël Pain
+Porte Chambre Salle Bureau Loto Lecture Transport Retour Bilan Chute
+Congé Vaccin Toiture Peinture Atelier Toilette Sortie Accueil Lever Sieste
+''';
+
+const _presentations = <String>[
+  'Vu avec Mme {} ce matin.',
+  'Appel de M. {} à 14h.',
+  'Julie {} est passée.',
+];
+
+const _suites = <String>[
+  '{} a refusé la douche.',
+  'vu {} ce matin, calme.',
+  'appeler la fille de {} demain.',
+  'nuit agitée pour {}.',
+];
+
+Future<void> main() async {
+  final noms = _noms.trim().split(RegExp(r'\s+'));
+  print('${noms.length} patronymes');
+  for (final p in _presentations) {
+    var appris = 0, mentions = 0, masquees = 0, sansDossier = 0;
+    final touches = <String>{};
+    for (final n in noms) {
+      final d = Dossier();
+      final p1 = await Ecluse.redact(p.replaceAll('{}', n), dossier: d);
+      if (!p1.maskedText.contains(n)) appris++;
+      for (final s in _suites) {
+        final bas = n.toLowerCase();
+        final t = s.replaceAll('{}', bas);
+        final mot = RegExp('(?<![\\wÀ-ÿ])$bas(?![\\wÀ-ÿ])');
+        mentions++;
+        final avec = (await Ecluse.redact(t, dossier: d)).maskedText;
+        final seul = (await Ecluse.redact(t)).maskedText;
+        if (!mot.hasMatch(seul)) sansDossier++;
+        if (!mot.hasMatch(avec) && mot.hasMatch(seul)) {
+          masquees++;
+          touches.add(n);
+        }
+      }
+      d.fermer();
+    }
+    print('« $p » : $appris / ${noms.length} masqués en pièce 1 ; '
+        'mentions en minuscules : $mentions, masquées sans dossier '
+        '$sansDossier, masquées par la seule reprise $masquees '
+        '(${touches.length} patronymes : ${touches.join(', ')})');
+  }
+}

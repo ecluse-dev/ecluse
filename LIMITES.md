@@ -3035,6 +3035,11 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Second en-tête collé sous un tableau (P2-1805).** Il n'est relu que si toutes ses cellules remplies (au moins deux)
+sont des intitulés connus et s'il a la même largeur que le premier. Ses colonnes s'ajoutent à celles du premier : les
+valeurs du second tableau placées sous une colonne du premier peuvent être masquées à tort. Un seul intitulé inconnu (« Lit »), ou un second
+tableau sans en-tête avec les colonnes dans un autre ordre, laisse ses noms et matricules en clair.
+
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
 téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
@@ -3621,7 +3626,7 @@ usager, agent, salarié, client, « N° » + usager, résident, client, NDA, INS
 **Restent en clair** : un numéro plus court ou espacé chiffre à chiffre, et sous « Référence », « Dossier », « Contrat »,
 « Séjour », « Id », « Agent » ou « Adhérent » seuls. Depuis P2-1815, les mêmes sont lus avec l'article (« ID du
 patient », « N° de la mutuelle ») et « Badge », « Mat. », « INS », « NIP », « NDA » avec « n° » après. Sous « Badge » et
-« Mat. », une case qui est en entier une date, un horaire ou « lot » + trois chiffres au plus reste lisible : un numéro
+« Mat. », une case qui est en entier une date en 20xx, un horaire ou « lot » + trois chiffres au plus reste lisible : un numéro
 écrit sous l'une de ces formes (« 12/03/2026 ») n'est donc pas masqué comme identifiant.
 
 **Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
@@ -3867,6 +3872,12 @@ la plus étendue trouvée depuis P2-34. **Maintenant** (`ecluse_ingest`) : les c
 rangées par un saut de ligne (`</w:tc>` / `</w:tr>` pour le docx, `table:table-cell` / `table:table-row` pour l'odt). Dans une cellule,
 les paragraphes, tabulations et sauts de ligne deviennent des espaces ; une cellule fusionnée (`w:gridSpan`, cellule couverte ou répétée
 d'un odt) garde le même nombre de champs ; un tableau imbriqué reste dans la cellule parente. Hors tableau, l'extraction est inchangée.
+**Refus (P2-1806).** Un tableau imbriqué sort sur une seule ligne : l'en-tête d'une colonne de naissance ne vaut plus, et 68 à
+77 % des dates partaient en clair (P2-1791). Un `.docx` ou un `.odt` qui porte, dans un tableau placé dans un autre, une colonne
+de naissance datée est **refusé**. Non couverts : une liste transposée (intitulé en première colonne, plusieurs dates sur la
+rangée), un intitulé de naissance non reconnu (« Date nais. », « Birth »), une date sans année ou en lettres, une zone de texte
+hors tableau ; les **noms** d'une liste imbriquée sans en-tête restent en clair à 72 à 75 % (P2-1807). Une liste encadrée où
+une colonne « Naissance » sans aucune date précède une autre colonne datée est refusée à tort.
 `ecluse_redact` lit alors le texte : un tableau à en-tête (colonne « Nom », « Prénom »…) est traité comme un CSV tabulé (P2-61, avec son
 refus explicite si une rangée n'a pas le nombre de colonnes de l'en-tête, par exemple après une fusion de cellules) ; une rangée de **deux
 champs** « étiquette ⇥ valeur » est lue comme « étiquette : valeur » pour les étiquettes de nom, de prénom et de rôle. Une rangée de plus de
@@ -7846,6 +7857,12 @@ ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, 
 ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
 
 **Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
+
+**« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
+masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en
+clair** : « Naissance 12/03/1951 » sans séparateur, et une case « Naissance » précédée d'une puce (« - Naissance ; … »).
+**Masqué à tort** : « naissance ; 12/03/2024 » dans une case, même quand la date n'est pas celle d'une personne ; et le mot
+« Naissance » lui-même, lu comme un nom : c'est aussi un patronyme, et le rendre lisible le laissait partir (sonde).
 
 **« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
 espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de

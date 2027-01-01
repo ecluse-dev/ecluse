@@ -44,4 +44,50 @@ void main() {
     final f = bloc('async function ingestFile(', '\n  }');
     expect(f, contains("setStatus('Fichier chargé : relisez le texte"));
   });
+
+  // P2-1800 (mesure `agent/specs/P2-1764.md`), trois défauts.
+
+  test('Entrée dans la demande vérifie, et n\'ouvre jamais la porte', () {
+    final f = bloc(
+        "getElementById('instruction').addEventListener('keydown'", '\n  });');
+    expect(f, contains("e.key !== 'Enter' || e.repeat || e.isComposing"));
+    expect(f, contains("getElementById('send-btn')"));
+    expect(f, contains('parentElement.hidden'),
+        reason: 'sas ouvert : le bouton est caché, Entrée ne fait rien');
+    expect(f, isNot(contains('apercu-envoyer')));
+    expect(f, isNot(contains('envoyerApercu')));
+  });
+
+  test('« Expliquer » n\'est pas dans la région annoncée du risque', () {
+    expect(html, contains('<div id="risque-texte" role="status"></div>'));
+    expect(html, contains('<div class="warnings" id="risque" hidden>'));
+    final f = bloc('function renderRisque(', '\n  }');
+    expect(f, contains('zone.append(bouton, texte)'));
+    expect(f, isNot(contains('el.append(')));
+  });
+
+  test('un refus de fichier n\'est pas redit par la ligne d\'état', () {
+    expect(bloc('function setStatus(', '\n  }'),
+        contains("refusAffiche(message)) message = '';"));
+    final f = bloc('function refusAffiche(', '\n  }');
+    expect(f, contains('!zone.hidden'));
+    expect(f, contains('message.startsWith(motif)'));
+  });
+
+  test('l\'attente des choix n\'est pas en plus une alerte', () {
+    final m = RegExp(r'<div[^>]*id="apercu-avertissement"[^>]*>')
+        .firstMatch(html)!
+        .group(0)!;
+    expect(m, isNot(contains('role=')));
+  });
+
+  test('texte vide : le focus va au champ, marqué jusqu\'à la saisie', () {
+    final f = bloc('async function ouvrirApercu(', 'fermerApercu();');
+    expect(f, contains("champ.setAttribute('aria-invalid', 'true')"));
+    expect(f, contains('champ.focus()'));
+    expect(bloc('function champNonSignale(', '\n  }'),
+        contains("removeAttribute('aria-invalid')"));
+    expect('champNonSignale();'.allMatches(html).length, 3,
+        reason: 'saisie, exemple, dépôt');
+  });
 }

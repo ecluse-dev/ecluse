@@ -1823,7 +1823,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | fusionnée |
 | P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
-| P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | à faire |
+| P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | fusionnée |
 | P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | fusionnée |
 | P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | fusionnée |
 | P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | fusionnée |
@@ -1834,7 +1834,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | fusionnée |
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | fusionnée |
-| P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | à faire |
+| P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | fusionnée |
 | P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | à faire |
 | P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | fusionnée |
 | P2-1773 | code | Nom à trois mots en minuscules : « mohamed ait ouarab » masqué à moitié | - | à faire |
@@ -1850,7 +1850,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1783 | mesure | PDF de plusieurs pages à cases de naissance vides : la fuite existe-t-elle encore ? | - | fusionnée |
 | P2-1784 | mesure | Revue de fuites des décisions 395 à 405 : exceptions, `toString`, journaux | - | fusionnée |
 | P2-1785 | mesure | Excel et LibreOffice : deux tableaux côte à côte ou l’un sous l’autre | - | fusionnée |
-| P2-1786 | code | Page de la démo : une revérification finie pendant la lecture d’un fichier rouvre la porte | P2-1761 | à faire |
+| P2-1786 | code | Page de la démo : une revérification finie pendant la lecture d’un fichier rouvre la porte | P2-1761 | fusionnée |
 | P2-1787 | mesure | Déroulé de dix minutes rejoué en entier sur la page actuelle | - | fusionnée |
 | P2-1788 | code | Établissement : « Institut X », « FJT X », sans avaler l’étiquette suivante | - | à faire |
 | P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | fusionnée |
@@ -1858,32 +1858,44 @@ tâches copiées ici sont prises par l'agent.
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | fusionnée |
 | P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | fusionnée |
 | P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
-| P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | à faire |
+| P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | fusionnée |
 | P2-1795 | mesure | Huitième corpus avec la liste des personnes du service | - | fusionnée |
 | P2-1796 | spec | Transmissions : le nom en tête de phrase suivi d’un état de soin | P2-1795 | fusionnée |
 | P2-1797 | code | Nom interpellé : « Durand, tu peux venir ? » | - | fusionnée |
 | P2-1798 | code | « Matricule » et « Nom » derrière « ; » ou « \| », une ligne par étiquette | - | fusionnée |
 | P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | fusionnée |
-| P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | à faire |
-| P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | à faire |
+| P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | fusionnée |
+| P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | fusionnée |
 | P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | à faire |
 | P2-1803 | spec | Date ancienne collée à un nom : « Mme Zorvor (12/03/1948) » | - | fusionnée |
 | P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | fusionnée |
-| P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | à faire |
-| P2-1806 | code | FUITE : Word et LibreOffice, refuser une liste d’encadré à dates de naissance restée aplatie | - | à faire |
+| P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | fusionnée |
+| P2-1806 | code | FUITE : Word et LibreOffice, refuser une liste d’encadré à dates de naissance restée aplatie | - | fusionnée |
 | P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | fusionnée |
 | P2-1808 | code | En-tête de courriel dans l’ordre d’Outlook : « De : Zelgof », puis « Envoyé : », « À : », « Objet : » | - | à faire |
-| P2-1809 | mesure | Liste des personnes du service : ce que coûtent les homonymes, les fautes et les diminutifs | - | à faire |
+| P2-1809 | mesure | Liste des personnes du service : ce que coûtent les homonymes, les fautes et les diminutifs | - | fusionnée |
 | P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | à faire |
-| P2-1811 | code | Dossier : un mot d’usage appris n’est repris qu’avec sa capitale | - | à faire |
-| P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | à faire |
-| P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | à faire |
-| P2-1814 | mesure | CSV et tableurs à préambule : titre, date d’édition, filtre, puis le tableau | - | à faire |
+| P2-1811 | code | Dossier : un mot d’usage appris n’est repris qu’avec sa capitale | - | abandonnée (décision 413) |
+| P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | fusionnée |
+| P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | fusionnée |
+| P2-1814 | mesure | CSV et tableurs à préambule : titre, date d’édition, filtre, puis le tableau | - | fusionnée |
 | P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | PR ouverte |
 | P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | à faire |
 | P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | à faire |
 | P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
-| P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | à faire |
+| P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | fusionnée |
+| P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | à faire |
+| P2-1821 | code | Page de la démo : le numéro d’une personne ne change plus quand on masque un mot | - | à faire |
+| P2-1822 | code | Page de la démo : citer la profession dans les « Indices restés visibles » | - | à faire |
+| P2-1823 | mesure | Page de la démo : chaque refus dit-il quoi faire ? | - | à faire |
+| P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | à faire |
+| P2-1825 | code | Word et LibreOffice : les encadrés que le refus ne voit pas | - | à faire |
+| P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | à faire |
+| P2-1827 | code | La liste des personnes du service ignore les accents | - | à faire |
+| P2-1828 | mesure | Liste du service : un nom à une lettre près | - | à faire |
+| P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | à faire |
+| P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | à faire |
+| P2-1831 | code | Un jeton ne franchit pas une tabulation | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10533,3 +10545,51 @@ Agent B. Sonde de #2489 : « Impeccable c’est bon », « Validé, tu peux veni
 ### P2-1819 (décision 411)
 
 Agent D. P2-1795 en fait le levier le plus fort. Sur la page actuelle : où la trouve-t-on, combien de gestes, que se passe-t-il avec une colonne copiée d’Excel, « NOM Prénom », deux colonnes, des doublons, un titre, 300 lignes ? Reste-t-elle après un nouvel essai ? **Fini quand** : `agent/specs/P2-1819.md`, avec une proposition de place sur la page (image ou description), sans la coder.
+
+### P2-1820 (décision 412)
+
+Agent C. **En premier.** Tâche 1 de `agent/specs/P2-1813.md`, variante E (majorité). **Un mot seul est masqué aussi** (« Absents : Zorvor ») : choix du pilote, un nom en clair pèse plus qu’un mot masqué, qui se restaure. Ces mots ne sont **pas appris par le `Dossier`**. **Fini quand** : les comptes de la variante E ; « Absents : néant », « Présents : 12 », « Participants : voir feuille » lisibles ; 0 nom démasqué, texte seul et dossiers ; témoin de 480 textes et indicateur inchangés ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant.
+
+### P2-1821 (décision 413)
+
+Agent D. `agent/specs/P2-1787.md` : « Personne 3 » devient « Personne 4 » quand « Tassvaux » est ajouté ; en rendez-vous, cela se voit. **Fini quand** : les numéros déjà montrés restent après un ajout, dans l’aperçu comme dans ce qui part ; la réponse se restaure exactement ; un test par cas (ajout avant, entre et après).
+
+### P2-1822 (décision 413)
+
+Agent D. `agent/specs/P2-1787.md` : « ancienne infirmière » reste lisible et n’est pas citée (âge et lieu seuls). **Fini quand** : les professions déjà connues du dépôt (score de ré-identification) sont citées ; 0 profession citée à tort sur les témoins de la page ; aucun masquage changé.
+
+### P2-1823 (décision 413)
+
+Agent D. Provoquer tous les refus (fichier, taille, tableau ambigu, encadré, analyses occupées, IA en panne, texte trop lourd), aux deux largeurs. **Fini quand** : un tableau « ce que la personne lit, ce qu’elle peut faire, est-ce vrai », et au plus trois tâches, avec le texte proposé. Rien n’est corrigé.
+
+### P2-1824 (décision 413)
+
+Agent F. « 13-janv.-33 », « 13 01 1933 », « 13/01/33 », « janvier 1933 », « le 13 du 01 1933 », ISO, chiffres pleine chasse, tirets insécables ; derrière « né le », « DDN », « Date de naissance », en colonne et dans un fichier. 200 tirages par case. **Fini quand** : le taux en clair par écriture et par chemin ; au plus trois tâches.
+
+### P2-1825 (décision 413)
+
+Agent F. Fuites anciennes de la sonde de #2494 : en-têtes « Date nais. », « Date de naiss. », « Birth date » ; date en deux paragraphes ; tableau d’en-tête et tableau de données séparés. Et l’inverse : ne pas refuser une fiche sans date de naissance complète (« inconnue », « Acte de naissance / Reçu le »). **Fini quand** : ces formes refusées ou masquées ; les trois familles de refus à tort à 10 % au plus. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1826 (décision 413)
+
+Agent F. Pour un éditeur qui voudrait l’intégrer : poids ajouté à un binaire, temps du premier appel, mémoire une fois chargé, avec et sans les listes de l’Insee. Linux ici ; dire ce qui reste à mesurer sous Windows. **Fini quand** : un tableau, et la part de chaque liste.
+
+### P2-1827 (décision 413)
+
+Agent B. Tâche 1 de `agent/specs/P2-1809.md`, **en premier** : « Maelric » part en clair quand la liste porte « Maëlric » (14 mots sur 114, contre 2). **Fini quand** : masqué dans les deux sens, `Dossier` compris ; restauration exacte ; 0 mot ordinaire nouveau sur P2-1781 et les 54 phrases d’homonymes ; le coût de « Côté » et « cote » donné. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1828 (décision 413)
+
+Agent B. Tâche 2 de `agent/specs/P2-1809.md` : une faute annule la liste (86 à 92 mots sur 114). Lettre doublée, oubliée, échangée, voisine sur le clavier ; noms d’au moins 5, puis 6 lettres ; coût sur le vocabulaire de soin et la prose courante. **Fini quand** : gain et coût par règle et par longueur. Rien n’est codé.
+
+### P2-1829 (décision 413)
+
+Agent D. Tâche 3 de `agent/specs/P2-1809.md` : « Petit », « Rose », « Blanc » masqués partout. Et une ligne de titre ou des colonnes en trop (`agent/specs/P2-1819.md`). **Fini quand** : ce que la page écrit, comment elle le sait sans rien envoyer ailleurs ; aucune entrée retirée ni démasquée.
+
+### P2-1830 (décision 413)
+
+Agent C. Tâche 1 de `agent/specs/P2-1814.md` : « Total;20 » fait refuser 10 exports sur 10. Liste fermée de mots de pied. **Fini quand** : gabarits 07 et 10 sans refus, 0 valeur en clair ; « Zorvor;20 » et « Total;Vorlinet » masqués ou refusés. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1831 (décision 413)
+
+Agent C. Tâche 2 de `agent/specs/P2-1814.md` : « Nom⇥Prénom » en un seul jeton dans 2,9 % des rangées, la rangée envoyée perd une cellule. **Fini quand** : 0 jeton à cheval ; rien de moins masqué ; restauration exacte. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.

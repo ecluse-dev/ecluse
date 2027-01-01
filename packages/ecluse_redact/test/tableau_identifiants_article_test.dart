@@ -60,4 +60,15 @@ void main() {
       }
     }
   });
+
+  test('sonde de #2505 : une date de 19xx reste masquée', () async {
+    for (final entete in ['Badge', 'Mat.', 'Badge n°', 'Mat. n°']) {
+      for (final v in [
+        '12/03/1985', '12.03.1985', '12-03-1985', '1985-03-12', '05.11.1947', //
+      ]) {
+        final r = await Ecluse.redact('Nom;$entete\nZorvor;$v');
+        expect(r.maskedText, isNot(contains(v)), reason: '$entete $v');
+      }
+    }
+  });
 }

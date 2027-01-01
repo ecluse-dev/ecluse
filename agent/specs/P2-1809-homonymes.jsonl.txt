@@ -1,0 +1,54 @@
+{"id": 1, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Petit déjeuner pris en salle."}
+{"id": 2, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Un petit malaise vers 10h, vite passé."}
+{"id": 3, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Petit appétit ce midi."}
+{"id": 4, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Garder le petit coussin sous le talon."}
+{"id": 5, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Il reste un petit pansement à refaire."}
+{"id": 6, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Marche à petits pas avec le cadre."}
+{"id": 7, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Petit à petit il reprend des forces."}
+{"id": 8, "lot": 1, "nom": "Petit", "usage": "mot", "texte": "Le petit frère passe dimanche."}
+{"id": 9, "lot": 1, "nom": "Petit", "usage": "nom", "texte": "Mme {{Petit}} a mal dormi."}
+{"id": 10, "lot": 1, "nom": "Petit", "usage": "nom", "texte": "{{Petit}} refuse la douche ce matin."}
+{"id": 11, "lot": 1, "nom": "Petit", "usage": "nom", "texte": "Voir {{Petit}} pour la tension."}
+{"id": 12, "lot": 1, "nom": "Petit", "usage": "nom", "texte": "Nuit calme pour {{Petit}}."}
+{"id": 13, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "Rose sur la table de nuit, à laisser."}
+{"id": 14, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "Rougeur rose au sacrum, à surveiller."}
+{"id": 15, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "Urines rose pâle à 6h."}
+{"id": 16, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "La chemise rose est au linge."}
+{"id": 17, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "Mettre le bavoir rose au sale."}
+{"id": 18, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "Teint rose, bonne mine."}
+{"id": 19, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "Étiquette rose sur le pilulier du soir."}
+{"id": 20, "lot": 1, "nom": "Rose", "usage": "mot", "texte": "Crème rose appliquée aux talons."}
+{"id": 21, "lot": 1, "nom": "Rose", "usage": "nom", "texte": "Mme {{Rose}} a sonné deux fois."}
+{"id": 22, "lot": 1, "nom": "Rose", "usage": "nom", "texte": "{{Rose}} a bien mangé."}
+{"id": 23, "lot": 1, "nom": "Rose", "usage": "nom", "texte": "Accompagner {{Rose}} au salon."}
+{"id": 24, "lot": 1, "nom": "Rose", "usage": "nom", "texte": "Chute de {{Rose}} sans gravité."}
+{"id": 25, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Drap blanc changé à 5h."}
+{"id": 26, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Dépôt blanc sur la langue."}
+{"id": 27, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Fromage blanc au goûter."}
+{"id": 28, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Blanc des yeux un peu jaune."}
+{"id": 29, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Le chariot blanc reste au fond."}
+{"id": 30, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Selles claires, presque blanc."}
+{"id": 31, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Nuit à blanc, n’a pas fermé l’œil."}
+{"id": 32, "lot": 1, "nom": "Blanc", "usage": "mot", "texte": "Écrire en blanc sur le tableau."}
+{"id": 33, "lot": 1, "nom": "Blanc", "usage": "nom", "texte": "M. {{Blanc}} a de la fièvre."}
+{"id": 34, "lot": 1, "nom": "Blanc", "usage": "nom", "texte": "{{Blanc}} demande sa fille."}
+{"id": 35, "lot": 1, "nom": "Blanc", "usage": "nom", "texte": "Pansement de {{Blanc}} refait."}
+{"id": 36, "lot": 1, "nom": "Blanc", "usage": "nom", "texte": "Glycémie de {{Blanc}} à 1,8."}
+{"id": 37, "lot": 1, "nom": "Masson", "usage": "mot", "texte": "Massage des mollets fait."}
+{"id": 38, "lot": 1, "nom": "Masson", "usage": "mot", "texte": "Le maçon passe lundi pour le mur."}
+{"id": 39, "lot": 1, "nom": "Masson", "usage": "nom", "texte": "M. {{Masson}} est sorti à 14h."}
+{"id": 40, "lot": 1, "nom": "Masson", "usage": "nom", "texte": "{{Masson}} a refusé ses gouttes."}
+{"id": 41, "lot": 1, "nom": "Masson", "usage": "nom", "texte": "Tension de {{Masson}} basse."}
+{"id": 42, "lot": 1, "nom": "Masson", "usage": "nom", "texte": "Kiné vu avec {{Masson}}."}
+{"id": 43, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Elle berce la poupée comme un bébé."}
+{"id": 44, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Dort comme un bébé depuis 23h."}
+{"id": 45, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Petite voix de bébé quand elle appelle."}
+{"id": 46, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Lait pour bébé apporté par la famille, à retirer."}
+{"id": 47, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Photo du bébé de sa petite-fille affichée."}
+{"id": 48, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Parle du bébé à naître en mars."}
+{"id": 49, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Savon bébé pour la toilette."}
+{"id": 50, "lot": 1, "nom": "Bébé", "usage": "mot", "texte": "Lingettes bébé à recommander."}
+{"id": 51, "lot": 1, "nom": "Bébé", "usage": "nom", "texte": "{{Bébé}} a demandé son gilet."}
+{"id": 52, "lot": 1, "nom": "Bébé", "usage": "nom", "texte": "Nuit agitée pour {{Bébé}}."}
+{"id": 53, "lot": 1, "nom": "Bébé", "usage": "nom", "texte": "{{Bébé}} au salon avec sa sœur."}
+{"id": 54, "lot": 1, "nom": "Bébé", "usage": "nom", "texte": "Change de {{Bébé}} à 4h."}
