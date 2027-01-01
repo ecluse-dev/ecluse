@@ -35,7 +35,9 @@ final class ListeSousIntituleDetector implements EntityDetector {
       RegExp('^(?:$_titres)[ \\t\u00A0\u202F]*:[ \\t\u00A0\u202F]*(?=\\S)');
   static final RegExp _titreCellule = RegExp('^(?:$_titres)\$');
 
-  static final RegExp _separateur = RegExp(r'[,;]|[ \t]+et[ \t]+');
+  /// Le « et » n'est cherché qu'au début d'une suite de blancs : sans ce
+  /// retour en arrière, une longue suite coûtait le carré de sa longueur.
+  static final RegExp _separateur = RegExp(r'[,;]|(?<![ \t])[ \t]+et[ \t]+');
 
   static const String _mot = r'(?:[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+|[A-ZÀ-ÖØ-Þ]{2,})'
       r"(?:[-'’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*";
