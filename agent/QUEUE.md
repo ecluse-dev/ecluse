@@ -1874,7 +1874,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | fusionnée |
 | P2-1808 | code | En-tête de courriel dans l’ordre d’Outlook : « De : Zelgof », puis « Envoyé : », « À : », « Objet : » | - | à faire |
 | P2-1809 | mesure | Liste des personnes du service : ce que coûtent les homonymes, les fautes et les diminutifs | - | fusionnée |
-| P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | à faire |
+| P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | PR ouverte |
 | P2-1811 | code | Dossier : un mot d’usage appris n’est repris qu’avec sa capitale | - | abandonnée (décision 413) |
 | P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | fusionnée |
 | P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | fusionnée |
