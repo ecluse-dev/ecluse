@@ -3945,3 +3945,9 @@ restent révisables par le mainteneur.
     1. **P2-1728** (#2416) : après une ligne vide, une case « NC », « inconnue » ou « 1950 », un intertitre court ou une ligne vide sous l’en-tête n’arrêtent plus la colonne de naissance. Coût accepté : les dates d’un second tableau de même largeur, sans en-tête, sous un titre court (« Visites »). Le reste : fiche P2-1772.
     2. **P2-1755** (#2433) : « IPP 482 133 771 » masqué en entier. Coût accepté : un montant collé au libellé (« IPP : 100 000 euros »). Le reste : fiche P2-1771.
     3. **Mesures sur l’ensemble** : suite de `ecluse_redact` : 15 346 tests verts ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : 0 mot démasqué, 2 504 textes plus masqués, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; garde de couverture : 501 470 documents identiques, 0 moins masqué.
+
+406. **1er janvier, 10 h 04 (décision du pilote, révisable par le mainteneur).** Sans code : files rechargées et PR sans issue fermées, parce que le plafond de PR et des files vides arrêtaient quatre agents sur six.
+    1. **Mesure** : P2-1765, causes des 27 mots de noms en clair du septième corpus (#2447).
+    2. **Abandonnées** : P2-1667 (#2346, reprise P2-1778), P2-1685 (#2389, reprise P2-1788) et P2-1686 qui en dépendait, P2-1708 (#2395, à remesurer, P2-1783), P2-1732 (#2410, reprise P2-1775), P2-1733 (#2411 : mots ordinaires appris en trop), P2-1417 (#2419 : 31 noms redevenus lisibles). Les fuites visées restent ouvertes.
+    3. **Vingt fiches**, P2-1773 à P2-1792.
+    4. **Règle pour les agents** : une PR arrêtée par une sonde se corrige avant toute tâche neuve.
