@@ -3798,6 +3798,15 @@ la plus étendue trouvée depuis P2-34. **Maintenant** (`ecluse_ingest`) : les c
 rangées par un saut de ligne (`</w:tc>` / `</w:tr>` pour le docx, `table:table-cell` / `table:table-row` pour l'odt). Dans une cellule,
 les paragraphes, tabulations et sauts de ligne deviennent des espaces ; une cellule fusionnée (`w:gridSpan`, cellule couverte ou répétée
 d'un odt) garde le même nombre de champs ; un tableau imbriqué reste dans la cellule parente. Hors tableau, l'extraction est inchangée.
+
+**Tableau dans un tableau (P2-1750).** Une liste placée dans un encadré (un tableau d'une cellule) sortait sur une seule ligne :
+ses en-têtes ne valaient plus, et ses dates de naissance partaient en clair (200 sur 200, mesure P2-1739). Elle sort maintenant
+en rangées et en cellules **si la cellule qui la porte est seule dans sa rangée, ne porte aucun autre texte, et que la liste a
+deux rangées et deux colonnes au moins**. **Restent aplatis, comme avant, et peuvent laisser des dates ou des noms en clair** :
+deux listes côte à côte, une liste à côté d'une étiquette ou sous une colonne, une liste précédée ou suivie d'un texte dans la
+même cellule, une liste d'une seule colonne, une liste dans un tableau déjà imbriqué. La règle n'est pas élargie : sortie de
+sa cellule, une liste perdait la colonne « Nom » ou l'étiquette « Patient : » qui masquait ses noms. Dans une liste ainsi
+rendue, une « date ⇥ quantité » est masquée comme un téléphone, comme dans un tableau ordinaire (P2-1739).
 `ecluse_redact` lit alors le texte : un tableau à en-tête (colonne « Nom », « Prénom »…) est traité comme un CSV tabulé (P2-61, avec son
 refus explicite si une rangée n'a pas le nombre de colonnes de l'en-tête, par exemple après une fusion de cellules) ; une rangée de **deux
 champs** « étiquette ⇥ valeur » est lue comme « étiquette : valeur » pour les étiquettes de nom, de prénom et de rôle. Une rangée de plus de

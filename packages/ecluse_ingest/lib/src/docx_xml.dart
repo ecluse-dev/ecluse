@@ -27,7 +27,8 @@
 /// - Tableaux (P2-65) : `</w:tc>` -> tabulation entre cellules, `</w:tr>` -> `\n` ;
 ///   dans une cellule, paragraphes, tabulations et sauts de ligne deviennent des
 ///   espaces ; `<w:gridSpan w:val="N"/>` ajoute N-1 champs vides pour garder le
-///   même nombre de colonnes ; un tableau imbriqué reste dans la cellule parente.
+///   même nombre de colonnes ; un tableau imbriqué reste dans la cellule parente,
+///   sauf la liste d'un encadré de mise en page : voir [TableauxImbriques].
 ///
 /// - `<w:del>` et `<w:moveFrom>` (P2-875) : rien n'y est lu. Le texte supprimé
 ///   n'est plus à l'écran ; le texte déplacé est lu à son arrivée (`w:moveTo`).
@@ -128,6 +129,121 @@ bool _minuscule(String c) => c != c.toUpperCase();
 
 const _images = {'w:drawing', 'w:pict', 'w:object'};
 
+/// Liste placée dans un encadré, un tableau d'une cellule (P2-1750).
+///
+/// Aplatie dans sa cellule, elle sortait sur une seule ligne : ses en-têtes ne
+/// valaient plus, et toutes ses dates de naissance partaient en clair. Elle est
+/// écrite en rangées et en cellules **seulement** si trois conditions tiennent :
+/// la cellule qui la porte est seule dans sa rangée, elle ne porte aucun autre
+/// texte, et le tableau imbriqué a deux rangées et deux colonnes au moins.
+///
+/// Partout ailleurs la sortie est inchangée : sortie de sa cellule, une liste
+/// perdait la colonne « Nom » ou l'étiquette « Patient : » qui masquait ses
+/// noms.
+class TableauxImbriques {
+  var _profondeur = 0;
+  var _cellulesDeLaRangee = 0;
+  // Listes de la cellule extérieure en cours : leurs bornes dans son texte.
+  final _listes =
+      <({int debut, int fin, List<List<({int debut, int fin, int n})>> r})>[];
+  var _rangees = <List<({int debut, int fin, int n})>>[];
+  var _rangee = <({int debut, int fin, int n})>[];
+  var _debutTableau = 0;
+  var _debutCellule = 0;
+  var _colonnes = 1;
+  ({String brut, String lignes})? _reserve;
+
+  /// Caractères retenus ici, à compter dans le plafond de longueur.
+  int get enAttente => _reserve?.lignes.length ?? 0;
+
+  void ouvreTableau(int position) {
+    if (++_profondeur != 1) return;
+    _debutTableau = position;
+    _rangees = [];
+    _rangee = [];
+  }
+
+  void fermeTableau(int position) {
+    if (_profondeur == 0 || _profondeur-- != 1) return;
+    if (_rangees.length < 2 ||
+        !_rangees.any((r) => r.length > 1 || r.single.n > 1)) {
+      return;
+    }
+    _listes.add((debut: _debutTableau, fin: position, r: _rangees));
+  }
+
+  void ouvreCellule(int position, {bool vide = false, int colonnes = 1}) {
+    if (_profondeur != 1) return;
+    _debutCellule = position;
+    _colonnes = colonnes;
+    if (vide) fermeCellule(position);
+  }
+
+  /// Nombre de colonnes que couvre la cellule ouverte.
+  void fusion(int colonnes) {
+    if (_profondeur == 1) _colonnes = colonnes;
+  }
+
+  void fermeCellule(int position) {
+    if (_profondeur != 1) return;
+    _rangee.add((debut: _debutCellule, fin: position, n: _colonnes));
+  }
+
+  void fermeRangee() {
+    if (_profondeur != 1 || _rangee.isEmpty) return;
+    _rangees.add(_rangee);
+    _rangee = [];
+  }
+
+  /// Ouverture d'une cellule extérieure : rend le texte, gardé tel quel, de la
+  /// cellule mise en réserve, qui n'était donc pas seule dans sa rangée.
+  String? ouvreCelluleExterieure() {
+    _cellulesDeLaRangee++;
+    _listes.clear();
+    _profondeur = 0;
+    final brut = _reserve?.brut;
+    _reserve = null;
+    return brut;
+  }
+
+  /// Fermeture d'une cellule extérieure de texte [brut]. Vrai si elle est mise
+  /// en réserve : l'appelant ne l'écrit pas.
+  bool reserve(StringBuffer cellule) {
+    if (_cellulesDeLaRangee != 1 || _listes.isEmpty) return false;
+    final brut = cellule.toString();
+    final lignes = <String>[];
+    var lu = 0;
+    for (final liste in _listes) {
+      if (brut.substring(lu, liste.debut).trim().isNotEmpty) return false;
+      lu = liste.fin;
+      lignes.add(liste.r
+          .map((rangee) => rangee
+              .map((c) =>
+                  brut
+                      .substring(c.debut, c.fin)
+                      .replaceAll(_blancs, ' ')
+                      .trim() +
+                  '\t' * (c.n - 1))
+              .join('\t'))
+          .join('\n'));
+    }
+    if (brut.substring(lu).trim().isNotEmpty) return false;
+    _reserve = (
+      brut: brut.replaceAll(_blancs, ' ').trim(),
+      lignes: lignes.join('\n\n'),
+    );
+    return true;
+  }
+
+  /// Fin d'une rangée extérieure : rend les lignes d'une cellule restée seule.
+  String? finRangeeExterieure() {
+    final lignes = _reserve?.lignes;
+    _reserve = null;
+    _cellulesDeLaRangee = 0;
+    return lignes;
+  }
+}
+
 /// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
 /// comprise) dépasse [maxChars] caractères (P2-742).
 ///
@@ -140,6 +256,7 @@ String extractDocxPlainText(String documentXml,
   // et sauts de ligne d'une cellule deviennent des espaces, pour que la rangée
   // tienne sur une ligne (cellules séparées par une tabulation).
   final cellule = StringBuffer();
+  final imbriques = TableauxImbriques();
   var cursor = 0;
   var inTextRun = false;
   var celluleDepth = 0;
@@ -156,8 +273,12 @@ String extractDocxPlainText(String documentXml,
   for (final match in balisesXml(documentXml)) {
     if (inTextRun && nonLuDepth == 0) {
       final brut = documentXml.substring(cursor, match.start);
-      verifieLongueur(brut,
-          maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
+      verifieLongueur(
+          brut,
+          maxChars -
+              buffer.length -
+              imbriques.enAttente -
+              (celluleDepth > 0 ? cellule.length : 0));
       final cible = celluleDepth > 0 ? cellule : buffer;
       if (zoneASeparer && brut.isNotEmpty) {
         cible.write(celluleDepth > 0 ? ' ' : '\n');
@@ -230,46 +351,70 @@ String extractDocxPlainText(String documentXml,
           buffer.write('\n');
           zoneASeparer = false;
         }
+        buffer.write(imbriques.ouvreCelluleExterieure() ?? '');
         buffer.write('\t' * tabsEnAttente);
         tabsEnAttente = 0;
         cellule.clear();
         span = 1;
+      } else {
+        imbriques.ouvreCellule(cellule.length, vide: vide);
       }
       if (vide) {
         if (celluleDepth == 0) tabsEnAttente = 1;
       } else {
         celluleDepth++;
       }
-    } else if (celluleDepth == 1 && _isStandaloneTag(tag, 'w:gridSpan')) {
+    } else if (celluleDepth > 0 && _isStandaloneTag(tag, 'w:gridSpan')) {
       final n =
           int.tryParse(RegExp(r'w:val="(\d+)"').firstMatch(tag)?[1] ?? '');
-      if (n != null && n > 1) span = n > 64 ? 64 : n;
+      if (n != null && n > 1) {
+        if (celluleDepth == 1) {
+          span = n > 64 ? 64 : n;
+        } else {
+          imbriques.fusion(n > 64 ? 64 : n);
+        }
+      }
+    } else if (celluleDepth > 0 && _isOpeningTag(tag, 'w:tbl')) {
+      imbriques.ouvreTableau(cellule.length);
+    } else if (celluleDepth > 0 && _isClosingTag(tag, 'w:tbl')) {
+      imbriques.fermeTableau(cellule.length);
     } else if (_isClosingTag(tag, 'w:tc') && celluleDepth > 0) {
       if (celluleDepth == 1) {
-        buffer.write(cellule.toString().replaceAll(_blancs, ' ').trim());
+        if (!imbriques.reserve(cellule)) {
+          buffer.write(cellule.toString().replaceAll(_blancs, ' ').trim());
+        }
         tabsEnAttente = span;
       } else {
+        imbriques.fermeCellule(cellule.length);
         cellule.write(' ');
       }
       celluleDepth--;
     } else if (_isClosingTag(tag, 'w:tr')) {
       if (celluleDepth > 0) {
+        imbriques.fermeRangee();
         cellule.write(' ');
       } else {
-        buffer.write('\t' * (tabsEnAttente > 0 ? tabsEnAttente - 1 : 0));
+        final liste = imbriques.finRangeeExterieure();
+        if (liste != null) {
+          buffer.write(liste);
+        } else {
+          buffer.write('\t' * (tabsEnAttente > 0 ? tabsEnAttente - 1 : 0));
+        }
         buffer.write('\n');
         tabsEnAttente = 0;
       }
     }
 
     final enCours = celluleDepth > 0 ? cellule.length : 0;
-    if (buffer.length + enCours > maxChars) {
+    if (buffer.length + enCours + imbriques.enAttente > maxChars) {
       throw const ExtractedTextTooLong();
     }
 
     cursor = match.end;
   }
 
+  // Rangée jamais fermée : le texte gardé en réserve n'est pas perdu.
+  buffer.write(imbriques.finRangeeExterieure() ?? '');
   return buffer.toString();
 }
 

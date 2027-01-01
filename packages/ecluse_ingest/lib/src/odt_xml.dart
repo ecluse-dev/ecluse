@@ -37,7 +37,8 @@
 ///   `</table:table-row>` -> `\n` ; dans une cellule, paragraphes, tabulations et
 ///   sauts de ligne deviennent des espaces ; une cellule couverte
 ///   (`table:covered-table-cell`) ou répétée (`table:number-columns-repeated`) garde
-///   le même nombre de champs ; un tableau imbriqué reste dans la cellule parente.
+///   le même nombre de champs ; un tableau imbriqué reste dans la cellule parente,
+///   sauf la liste d'un encadré de mise en page : voir [TableauxImbriques].
 ///
 /// - `<text:tracked-changes>` et `<office:annotation>` (P2-875) : rien n'y est
 ///   lu. Le texte supprimé en suivi des modifications et les commentaires ne
@@ -52,7 +53,8 @@
 /// capture, aucun texte n'est copié.
 library;
 
-import 'docx_xml.dart' show balisesXml, separeImage, verifieLongueur;
+import 'docx_xml.dart'
+    show TableauxImbriques, balisesXml, separeImage, verifieLongueur;
 import 'zip_guard.dart';
 
 final RegExp _entityPattern =
@@ -97,6 +99,7 @@ String extractOdtPlainText(String contentXml,
   // Contenu de la cellule de tableau courante (P2-65), comme pour le docx : la
   // rangée tient sur une ligne, cellules séparées par une tabulation.
   final cellule = StringBuffer();
+  final imbriques = TableauxImbriques();
   var cursor = 0;
   var captureDepth = 0;
   var celluleDepth = 0;
@@ -116,8 +119,12 @@ String extractOdtPlainText(String contentXml,
   for (final match in balisesXml(contentXml)) {
     if (captureDepth > 0 && nonLuDepth == 0) {
       final brut = contentXml.substring(cursor, match.start);
-      verifieLongueur(brut,
-          maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
+      verifieLongueur(
+          brut,
+          maxChars -
+              buffer.length -
+              imbriques.enAttente -
+              (celluleDepth > 0 ? cellule.length : 0));
       final lu = _decodeXmlEntities(brut);
       if (lu.isNotEmpty) {
         if (image && !blancAvant && separeImage(dernier, lu)) {
@@ -181,14 +188,14 @@ String extractOdtPlainText(String contentXml,
           // Tableau d'une zone de texte : la cellule est nettoyée de ses
           // blancs, la séparation se pose avant elle.
           if (paragraphes > 0) buffer.write('\n');
+          buffer.write(imbriques.ouvreCelluleExterieure() ?? '');
           buffer.write('\t' * tabsEnAttente);
           tabsEnAttente = 0;
           cellule.clear();
-          final n = int.tryParse(
-              RegExp(r'table:number-columns-repeated="(\d+)"')
-                      .firstMatch(tag)?[1] ??
-                  '');
-          repetition = n != null && n > 1 ? (n > 64 ? 64 : n) : 1;
+          repetition = _colonnesRepetees(tag);
+        } else {
+          imbriques.ouvreCellule(cellule.length,
+              vide: vide, colonnes: _colonnesRepetees(tag));
         }
         if (vide || name == 'table:covered-table-cell' && vide) {
           if (celluleDepth == 0) tabsEnAttente = repetition;
@@ -197,20 +204,35 @@ String extractOdtPlainText(String contentXml,
         }
       } else if (celluleDepth > 0) {
         if (celluleDepth == 1) {
-          buffer.write(cellule.toString().replaceAll(_blancs, ' ').trim());
+          if (!imbriques.reserve(cellule)) {
+            buffer.write(cellule.toString().replaceAll(_blancs, ' ').trim());
+          }
           tabsEnAttente = repetition;
         } else {
+          imbriques.fermeCellule(cellule.length);
           cellule.write(' ');
         }
         celluleDepth--;
       }
     } else if (name == 'table:table-row' && tag.startsWith('</')) {
       if (celluleDepth > 0) {
+        imbriques.fermeRangee();
         cellule.write(' ');
       } else {
-        buffer.write('\t' * (tabsEnAttente > 0 ? tabsEnAttente - 1 : 0));
+        final liste = imbriques.finRangeeExterieure();
+        if (liste != null) {
+          buffer.write(liste);
+        } else {
+          buffer.write('\t' * (tabsEnAttente > 0 ? tabsEnAttente - 1 : 0));
+        }
         buffer.write('\n');
         tabsEnAttente = 0;
+      }
+    } else if (name == 'table:table' && celluleDepth > 0) {
+      if (_isOpeningTag(tag)) {
+        imbriques.ouvreTableau(cellule.length);
+      } else if (_isClosingTag(tag)) {
+        imbriques.fermeTableau(cellule.length);
       }
     } else if (captureDepth > 0) {
       if (_isStandaloneTag(tag, 'text:tab')) {
@@ -227,14 +249,24 @@ String extractOdtPlainText(String contentXml,
     }
 
     final enCours = celluleDepth > 0 ? cellule.length : 0;
-    if (buffer.length + enCours > maxChars) {
+    if (buffer.length + enCours + imbriques.enAttente > maxChars) {
       throw const ExtractedTextTooLong();
     }
 
     cursor = match.end;
   }
 
+  // Rangée jamais fermée : le texte gardé en réserve n'est pas perdu.
+  buffer.write(imbriques.finRangeeExterieure() ?? '');
   return buffer.toString();
+}
+
+/// Colonnes que répète une cellule (`table:number-columns-repeated`), 64 au plus.
+int _colonnesRepetees(String tag) {
+  final n = int.tryParse(
+      RegExp(r'table:number-columns-repeated="(\d+)"').firstMatch(tag)?[1] ??
+          '');
+  return n != null && n > 1 ? (n > 64 ? 64 : n) : 1;
 }
 
 /// Blancs d'ASCII seuls (pas l'espace insécable : une cellule garde les siennes).
