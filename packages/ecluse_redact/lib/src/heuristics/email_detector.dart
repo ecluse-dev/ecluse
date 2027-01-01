@@ -241,8 +241,12 @@ final class EmailDetector implements EntityDetector {
       ];
 
   static DetectedEntity _etendue(String text, DetectedEntity e, int plancher) {
-    final arobase = e.value.indexOf('@');
-    if (arobase < 0 || e.value.substring(0, arobase).contains('.')) return e;
+    // « @ » ou sa forme déguisée (« [at] »).
+    final separateur = _separateur.firstMatch(e.value);
+    if (separateur == null ||
+        e.value.substring(0, separateur.start).contains('.')) {
+      return e;
+    }
     final borne = e.start > 60 ? e.start - 60 : 0;
     final avant = text.substring(borne, e.start);
     final m = _debutDetache.firstMatch(avant);

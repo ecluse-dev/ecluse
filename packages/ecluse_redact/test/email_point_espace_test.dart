@@ -29,6 +29,11 @@ void main() {
     }
   });
 
+  test('la forme « [at] » aussi', () async {
+    final r = await Ecluse.redact('julie . balzuc [at] example.fr');
+    expect(r.maskedText, isNot(contains('julie')));
+  });
+
   test('ce qui précède un point de phrase reste lisible', () async {
     for (final (texte, reste) in [
       ('Voir p. 3 . jean@example.fr', 'Voir p. 3 . '),
