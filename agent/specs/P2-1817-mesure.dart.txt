@@ -1,0 +1,226 @@
+// Mesure P2-1817 : écritures de téléphone laissées en clair par
+// `Ecluse.redact` (ce que reçoit le LLM). 200 tirages par variante, graine 42.
+// Numéros français : tranches réservées à la fiction par l'Arcep (01 99 00,
+// 02 61 91, 03 53 01, 04 65 71, 05 36 49, 06 39 98). Numéros étrangers tirés
+// au hasard. Sortie : des comptes, jamais un numéro.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1817-mesure.dart.txt /tmp/p2-1817.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1817.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+final _h = Random(42);
+String _n(int k) => List.generate(k, (_) => _h.nextInt(10)).join();
+
+const _tranches = [
+  '019900',
+  '026191',
+  '035301',
+  '046571',
+  '053649',
+  '063998',
+];
+
+/// Dix chiffres d'un numéro fictif.
+String _fr() => '${_tranches[_h.nextInt(_tranches.length)]}${_n(4)}';
+
+String _g(String s, List<int> tailles, String sep) {
+  var i = 0;
+  return [for (final t in tailles) s.substring(i, i += t)].join(sep);
+}
+
+String _paires(String s, [String sep = ' ']) => _g(s, [2, 2, 2, 2, 2], sep);
+
+/// +33 devant neuf chiffres groupés « 6 39 98 12 34 ».
+String _int(String s) => _g(s.substring(1), [1, 2, 2, 2, 2], ' ');
+
+const _cadres = [
+  'Joindre la famille au {} demain.',
+  'Tél : {}',
+  'Son numéro est le {}, à rappeler.',
+  'Contact : {}.',
+];
+
+/// Un cas : le texte du numéro, et les morceaux qui ne doivent plus se lire.
+typedef Cas = (String, List<String>);
+
+/// [k] paires de chiffres absentes de [numero] : sinon la paire lisible d'un
+/// second numéro abrégé ferait croire que le premier l'est.
+String _autres(String numero, int k) {
+  final pris = numero.split(' ').toSet();
+  final sortie = <String>[];
+  while (sortie.length < k) {
+    final p = _n(2);
+    if (pris.add(p)) sortie.add(p);
+  }
+  return sortie.join(' ');
+}
+
+/// Un numéro seul.
+Cas _un(String ecrit) => (ecrit, [ecrit]);
+
+final Map<String, Cas Function()> _variantes = {
+  'FR paires, espaces (référence)': () => _un(_paires(_fr())),
+  'FR paires, points': () => _un(_paires(_fr(), '.')),
+  'FR paires, tirets': () => _un(_paires(_fr(), '-')),
+  'FR collé': () => _un(_fr()),
+  'FR paires, deux espaces': () => _un(_paires(_fr(), '  ')),
+  'FR paires, « .. »': () => _un(_paires(_fr(), '..')),
+  'FR paires, « - » entouré d’espaces': () => _un(_paires(_fr(), ' - ')),
+  'FR paires, espace fine insécable': () => _un(_paires(_fr(), '\u202F')),
+  'FR groupes 4-3-3': () => _un(_g(_fr(), [4, 3, 3], ' ')),
+  'FR groupes 3-3-2-2': () => _un(_g(_fr(), [3, 3, 2, 2], ' ')),
+  'FR groupes 2-4-4': () => _un(_g(_fr(), [2, 4, 4], ' ')),
+  'FR groupes 4-2-2-2': () => _un(_g(_fr(), [4, 2, 2, 2], ' ')),
+  'FR groupes 2-2-3-3': () => _un(_g(_fr(), [2, 2, 3, 3], ' ')),
+  'FR coupé par un retour à la ligne': () {
+    final p = _paires(_fr());
+    return _un('${p.substring(0, 8)}\n${p.substring(9)}');
+  },
+  'FR paires, virgules': () => _un(_paires(_fr(), ', ')),
+  '+33 6 …': () => _un('+33 ${_int(_fr())}'),
+  '+33 (0)6 …': () {
+    final s = _int(_fr());
+    return _un('+33 (0)$s');
+  },
+  '+33(0)6… collé': () => _un('+33(0)${_fr().substring(1)}'),
+  '+33 (0) 6 …': () => _un('+33 (0) ${_int(_fr())}'),
+  '(+33) 6 …': () => _un('(+33) ${_int(_fr())}'),
+  '(33) 6 …': () => _un('(33) ${_int(_fr())}'),
+  '33 6 … sans « + »': () => _un('33 ${_int(_fr())}'),
+  '0033 6 …': () => _un('0033 ${_int(_fr())}'),
+  '+33 06 … (0 sans parenthèses)': () => _un('+33 ${_paires(_fr())}'),
+  'deux numéros « / »': () {
+    final a = _paires(_fr()), b = _paires(_fr());
+    return ('$a / $b', [a, b]);
+  },
+  'deux numéros « ou »': () {
+    final a = _paires(_fr()), b = _paires(_fr());
+    return ('$a ou $b', [a, b]);
+  },
+  'deux numéros collés « / »': () {
+    final a = _fr(), b = _fr();
+    return ('$a/$b', [a, b]);
+  },
+  'second numéro abrégé « / 35 » (2 chiffres)': () {
+    final a = _paires(_fr()), b = _autres(a, 1);
+    return ('$a / $b', [a, b]);
+  },
+  'second numéro abrégé « ou 12 35 » (4 chiffres)': () {
+    final a = _paires(_fr()), b = _autres(a, 2);
+    return ('$a ou $b', [a, b]);
+  },
+  'numéro puis « poste 412 »': () {
+    final a = _paires(_fr()), b = _n(3);
+    return ('$a poste $b', [a, b]);
+  },
+  'numéro puis « (poste 4123) »': () {
+    final a = _paires(_fr()), b = _n(4);
+    return ('$a (poste $b)', [a, b]);
+  },
+  '« poste 412 » seul': () {
+    final b = _n(3);
+    return ('poste $b', [b]);
+  },
+  'numéro masqué à la saisie « 06 39 98 .. .. »': () {
+    final a = _g(_fr().substring(0, 6), [2, 2, 2], ' ');
+    return ('$a .. ..', [a]);
+  },
+  'CH +41 79 123 45 67': () =>
+      _un('+41 7${_n(1)} ${_n(3)} ${_n(2)} ${_n(2)}'),
+  'CH 079 123 45 67': () => _un('07${_n(1)} ${_n(3)} ${_n(2)} ${_n(2)}'),
+  'CH 022 123 45 67': () => _un('022 ${_n(3)} ${_n(2)} ${_n(2)}'),
+  'BE +32 470 12 34 56': () => _un('+32 47${_n(1)} ${_n(2)} ${_n(2)} ${_n(2)}'),
+  'BE 0470 12 34 56': () => _un('047${_n(1)} ${_n(2)} ${_n(2)} ${_n(2)}'),
+  'BE 0470/12.34.56': () => _un('047${_n(1)}/${_n(2)}.${_n(2)}.${_n(2)}'),
+  'BE 02 123 45 67': () => _un('02 ${_n(3)} ${_n(2)} ${_n(2)}'),
+  'LU +352 621 123 456': () => _un('+352 621 ${_n(3)} ${_n(3)}'),
+  'LU 621 123 456': () => _un('621 ${_n(3)} ${_n(3)}'),
+  'DE +49 170 1234567': () => _un('+49 17${_n(1)} ${_n(7)}'),
+  'DE 0170 1234567': () => _un('017${_n(1)} ${_n(7)}'),
+  'DE 030 12345678': () => _un('030 ${_n(8)}'),
+};
+
+final Map<String, String Function()> _temoins = {
+  'montant « 1 250 000,00 € »': () =>
+      'Montant : ${1 + _h.nextInt(9)} ${_n(3)} ${_n(3)},${_n(2)} €',
+  'budget à groupes « 06 250 000 »': () =>
+      'Budget 0${1 + _h.nextInt(9)} ${_n(3)} ${_n(3)} prévu.',
+  'référence « Réf. 2026 0412 8871 »': () => 'Réf. 2026 ${_n(4)} ${_n(4)}',
+  'référence à dix chiffres': () => 'Dossier n° 0${_n(9)} classé.',
+  'date et heure « 12/03/2026 14h30 »': () =>
+      'Vu le ${10 + _h.nextInt(19)}/0${1 + _h.nextInt(9)}/2026 14h30.',
+  'suite de dates « 01 02 2026 03 04 »': () =>
+      'Absences : 0${1 + _h.nextInt(9)} 02 2026 0${1 + _h.nextInt(9)} 04.',
+  'horaires « 08 00 12 00 14 00 »': () =>
+      'Horaires 0${_h.nextInt(10)} 00 12 00 14 00 18 00.',
+  'code-barres à treize chiffres': () => 'Code produit ${_n(13)}.',
+  'constantes « 12 08 07 98 36 »': () =>
+      'Relevé ${_n(2)} ${_n(2)} ${_n(2)} ${_n(2)} ${_n(2)}.',
+};
+
+bool _lisible(String sortie, String morceau) {
+  // Un groupe d'au moins trois chiffres du morceau, ou deux groupes de suite,
+  // encore lisible hors des jetons.
+  final nu = sortie.replaceAll(RegExp(r'\[[A-Z_]+_[0-9.]+\]'), '\u0000');
+  final groupes =
+      RegExp(r'[0-9]+').allMatches(morceau).map((m) => m[0]!).toList();
+  if (groupes.length == 1) {
+    final g = groupes.single;
+    if (g.length <= 4) return nu.contains(g);
+    for (var i = 0; i + 4 <= g.length; i++) {
+      if (nu.contains(g.substring(i, i + 4))) return true;
+    }
+    return false;
+  }
+  return groupes.any((g) =>
+      RegExp('(?<![0-9])$g(?![0-9])').hasMatch(nu) && g != '33');
+}
+
+bool _entier(String sortie, String morceau) => sortie.contains(morceau);
+
+Future<void> main() async {
+  print('| variante | en clair entier | en partie | total lisible / 200 |');
+  print('|---|---:|---:|---:|');
+  for (final MapEntry(:key, :value) in _variantes.entries) {
+    var entier = 0, partie = 0, premier = 0, second = 0;
+    for (var i = 0; i < 200; i++) {
+      final (ecrit, morceaux) = value();
+      final texte = _cadres[i % _cadres.length].replaceFirst('{}', ecrit);
+      final r = await Ecluse.redact(texte);
+      final s = r.maskedText;
+      final lus = [for (final m in morceaux) _lisible(s, m)];
+      if (!lus.contains(true)) continue;
+      if (morceaux.every((m) => _entier(s, m))) {
+        entier++;
+      } else {
+        partie++;
+      }
+      if (morceaux.length == 2) {
+        if (lus[0]) premier++;
+        if (lus[1]) second++;
+      }
+    }
+    final detail =
+        premier + second == 0 ? '' : ' (1er : $premier, 2d : $second)';
+    print('| $key | $entier | $partie | ${entier + partie}$detail |');
+  }
+  print('');
+  print('| témoin sans téléphone | masqué en TELEPHONE | masqué autrement / 200 |');
+  print('|---|---:|---:|');
+  for (final MapEntry(:key, :value) in _temoins.entries) {
+    var tel = 0, autre = 0;
+    for (var i = 0; i < 200; i++) {
+      final texte = value();
+      final s = (await Ecluse.redact(texte)).maskedText;
+      if (s.contains('[TELEPHONE_')) {
+        tel++;
+      } else if (s != texte) {
+        autre++;
+      }
+    }
+    print('| $key | $tel | $autre |');
+  }
+}

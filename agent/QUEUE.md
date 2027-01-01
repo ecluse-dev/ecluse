@@ -1881,7 +1881,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1814 | mesure | CSV et tableurs à préambule : titre, date d’édition, filtre, puis le tableau | - | fusionnée |
 | P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | à faire |
 | P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | à faire |
-| P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | à faire |
+| P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | PR ouverte |
 | P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
 | P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | fusionnée |
 | P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | à faire |
