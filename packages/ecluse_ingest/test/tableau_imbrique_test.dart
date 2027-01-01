@@ -91,15 +91,92 @@ void main() {
           extractDocxPlainText(encadre('$colonne<w:p/>')), 'Bamiquel Vortan\n');
     });
 
+    // Formes de la sonde : sans colonne de naissance, l’encadré reste aplati.
+    // En rangées, ces noms redevenaient lisibles.
+    final sansNaissance = <String, List<List<String>>>{
+      for (final e in [
+        'Usager :',
+        'Usagère :',
+        'Personne de confiance :',
+        'Personne à prévenir :',
+        'Médecin traitant :',
+      ])
+        e: [
+          [e, 'Zorvor'],
+          ['Chambre', '12'],
+        ],
+      'prénoms puis noms': [
+        ['Julie', 'Hugo'],
+        ['Zorvor', 'Quelda'],
+      ],
+      'Signataire sans deux-points': [
+        ['Signataire', 'ZORVOR'],
+        ['Chambre', '12'],
+      ],
+      'fiche avec naissance en étiquette': [
+        ['Usager :', 'Zorvor'],
+        ['Date de naissance', '13/01/1933'],
+      ],
+      'étiquette de naissance en tête de fiche': [
+        ['Date de naissance', '13/01/1933'],
+        ['Usager', 'Zorvor'],
+      ],
+      'étiquette de naissance à valeur non datée': [
+        ['Date de naissance', 'inconnue'],
+        ['Usager', 'Zorvor'],
+      ],
+      'en-tête inconnu': [
+        ['Titulaire', 'DDN'],
+        ['Zorvor', '13/01/1933'],
+      ],
+      'nom nu sous Médecin': [
+        ['Médecin', 'DDN'],
+        ['Zorvor', '13/01/1933'],
+      ],
+      'nom sous Matricule': [
+        ['Matricule', 'DDN'],
+        ['Zorvor', '13/01/1933'],
+      ],
+      'nom de naissance n’est pas une date': [
+        ['Nom de naissance', 'Zorvor'],
+        ['Chambre', '12'],
+      ],
+    };
+
+    for (final MapEntry(:key, value: table) in sansNaissance.entries) {
+      test('sonde, $key : docx et odt restent aplatis', () {
+        final attendu = '${table.expand((r) => r).join(' ')}\n';
+        final docx = _tbl([for (final r in table) _tr(r.map(_p).toList())]);
+        expect(extractDocxPlainText(encadre('$docx<w:p/>')), attendu);
+        final odt = _ot([for (final r in table) _or(r.map(_op).toList())]);
+        expect(
+            extractOdtPlainText(_ot([
+              _or([odt])
+            ])),
+            attendu);
+      });
+    }
+
+    test('rangée de titre et rangée vide avant l’en-tête de naissance', () {
+      final liste = _tbl([
+        _tr([_p('Liste 2026'), '<w:p/>']),
+        _tr(['<w:p/>', '<w:p/>']),
+        _tr([_p('Nom'), _p('Né(e) le')]),
+        _tr([_p('Bamiquel'), _p('13/01/1933')]),
+      ]);
+      expect(extractDocxPlainText(encadre('$liste<w:p/>')),
+          'Liste 2026\t\n\t\nNom\tNé(e) le\nBamiquel\t13/01/1933\n');
+    });
+
     test('cellules vides et fusionnées gardent leur colonne', () {
       final liste = _tbl([
-        _tr([_p('A'), _p('B'), _p('C')]),
+        _tr([_p('Nom'), _p('Prénom'), _p('DDN')]),
         '<w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr>${_p('x')}'
-            '</w:tc><w:tc>${_p('z')}</w:tc></w:tr>',
+            '</w:tc><w:tc>${_p('1933')}</w:tc></w:tr>',
         '<w:tr><w:tc/><w:tc>${_p('y')}</w:tc><w:tc/></w:tr>',
       ]);
       expect(extractDocxPlainText(encadre('$liste<w:p/>')),
-          'A\tB\tC\nx\t\tz\n\ty\t\n');
+          'Nom\tPrénom\tDDN\nx\t\t1933\n\ty\t\n');
     });
 
     test('imbrication profonde : aucun texte perdu', () {

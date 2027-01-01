@@ -3832,7 +3832,12 @@ d'un odt) garde le même nombre de champs ; un tableau imbriqué reste dans la c
 **Tableau dans un tableau (P2-1750).** Une liste placée dans un encadré (un tableau d'une cellule) sortait sur une seule ligne :
 ses en-têtes ne valaient plus, et ses dates de naissance partaient en clair (200 sur 200, mesure P2-1739). Elle sort maintenant
 en rangées et en cellules **si la cellule qui la porte est seule dans sa rangée, ne porte aucun autre texte, et que la liste a
-deux rangées et deux colonnes au moins**. **Restent aplatis, comme avant, et peuvent laisser des dates ou des noms en clair** :
+deux rangées et deux colonnes au moins**. Il faut aussi que **tous ses en-têtes soient connus** (Nom, Prénom, Nom et prénom,
+Patient, Résident, Salarié, Bénéficiaire, Chambre, Lit, Matricule, Médecin, Médecin traitant), qu'**une colonne de naissance porte au
+moins une date**, que chaque case sous Chambre, Lit ou Matricule ait un chiffre et chaque case sous Médecin une civilité.
+**Coût accepté** : une liste ainsi rendue suit les règles d'un tableau ordinaire ; un patronyme seul, en minuscules ou à particule
+(« Le Zorvor ») que la ligne aplatie masquait par voisinage peut alors rester lisible (40 listes sur 10 865 tirées au sort).
+**Restent aplatis, comme avant, et peuvent laisser des dates ou des noms en clair** : une liste à un autre en-tête,
 deux listes côte à côte, une liste à côté d'une étiquette ou sous une colonne, une liste précédée ou suivie d'un texte dans la
 même cellule, une liste d'une seule colonne, une liste dans un tableau déjà imbriqué. La règle n'est pas élargie : sortie de
 sa cellule, une liste perdait la colonne « Nom » ou l'étiquette « Patient : » qui masquait ses noms. Dans une liste ainsi

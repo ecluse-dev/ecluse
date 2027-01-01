@@ -129,13 +129,86 @@ bool _minuscule(String c) => c != c.toUpperCase();
 
 const _images = {'w:drawing', 'w:pict', 'w:object'};
 
+/// En-têtes d'une colonne de date de naissance, réduits à leurs lettres.
+const _entetesDeNaissance = {
+  'datedenaissance', 'datenaissance', 'datenaiss', 'naissance', 'néle',
+  'néele', 'nele', 'neele', 'ddn', 'dateofbirth', 'birthdate', 'dob', //
+};
+
+/// En-têtes, réduits à leurs lettres, des colonnes dont chaque nom reste masqué
+/// une fois la liste mise en rangées.
+const _entetesDeNoms = {
+  'nom', 'prénom', 'prenom', 'prénoms', 'prenoms', 'nomprénom', 'nomprenom',
+  'nometprénom', 'nometprenom', 'nomdenaissance', 'nomdusage', 'patient',
+  'patiente', 'résident', 'resident', 'résidente', 'residente', 'salarié',
+  'salarie', 'salariée', 'salariee', 'bénéficiaire', 'beneficiaire', //
+};
+const _entetesDeNumeros = {'chambre', 'lit', 'matricule'};
+const _entetesDeMedecin = {'médecin', 'medecin', 'médecintraitant'};
+final _civilite = RegExp(r'^(Dr|Pr|M\.|Mme)\.? ');
+
+final _nonLettres = RegExp(r'[^\p{L}]', unicode: true);
+
+/// Vrai si [rangees] est une liste à colonne de naissance que la mise en
+/// rangées protège sans rien découvrir.
+///
+/// Aplati, un tableau masque par voisinage des noms que ses rangées laissent
+/// lire. Il faut donc une rangée d'en-têtes (précédée au plus de rangées d'une
+/// seule case remplie) faite des seuls en-têtes connus, dont un de naissance
+/// avec au moins une date dessous. Sous « Chambre », « Lit » ou « Matricule »
+/// chaque case porte un chiffre, sous « Médecin » une civilité : un nom nu y
+/// resterait en clair.
+bool _listeDeNaissances(List<List<({String texte, int n})>> rangees) {
+  bool seule(List<({String texte, int n})> r) =>
+      r.where((c) => c.texte.isNotEmpty).length < 2;
+  var i = 0;
+  while (i < rangees.length && seule(rangees[i])) {
+    i++;
+  }
+  if (i == rangees.length) return false;
+  final titres = <int, String>{};
+  var colonne = 0;
+  for (final entete in rangees[i]) {
+    final titre = entete.texte.toLowerCase().replaceAll(_nonLettres, '');
+    if (!_entetesDeNaissance.contains(titre) &&
+        !_entetesDeNoms.contains(titre) &&
+        !_entetesDeNumeros.contains(titre) &&
+        !_entetesDeMedecin.contains(titre)) {
+      return false;
+    }
+    titres[colonne] = titre;
+    colonne += entete.n;
+  }
+  var datee = false;
+  for (final rangee in rangees.skip(i + 1)) {
+    if (seule(rangee)) continue;
+    var position = 0;
+    for (final c in rangee) {
+      final titre = titres[position];
+      position += c.n;
+      if (c.texte.isEmpty) continue;
+      if (_entetesDeNumeros.contains(titre) && !_chiffre.hasMatch(c.texte)) {
+        return false;
+      }
+      if (_entetesDeMedecin.contains(titre) && !_civilite.hasMatch(c.texte)) {
+        return false;
+      }
+      if (_entetesDeNaissance.contains(titre) && _chiffre.hasMatch(c.texte)) {
+        datee = true;
+      }
+    }
+  }
+  return datee;
+}
+
 /// Liste placée dans un encadré, un tableau d'une cellule (P2-1750).
 ///
 /// Aplatie dans sa cellule, elle sortait sur une seule ligne : ses en-têtes ne
 /// valaient plus, et toutes ses dates de naissance partaient en clair. Elle est
-/// écrite en rangées et en cellules **seulement** si trois conditions tiennent :
+/// écrite en rangées et en cellules **seulement** si quatre conditions tiennent :
 /// la cellule qui la porte est seule dans sa rangée, elle ne porte aucun autre
-/// texte, et le tableau imbriqué a deux rangées et deux colonnes au moins.
+/// texte, le tableau imbriqué a deux rangées et deux colonnes au moins, et il a
+/// une colonne de date de naissance ([_listeDeNaissances]).
 ///
 /// Partout ailleurs la sortie est inchangée : sortie de sa cellule, une liste
 /// perdait la colonne « Nom » ou l'étiquette « Patient : » qui masquait ses
@@ -216,15 +289,22 @@ class TableauxImbriques {
     for (final liste in _listes) {
       if (brut.substring(lu, liste.debut).trim().isNotEmpty) return false;
       lu = liste.fin;
-      lignes.add(liste.r
-          .map((rangee) => rangee
-              .map((c) =>
-                  brut
-                      .substring(c.debut, c.fin)
-                      .replaceAll(_blancs, ' ')
-                      .trim() +
-                  '\t' * (c.n - 1))
-              .join('\t'))
+      final rangees = [
+        for (final rangee in liste.r)
+          [
+            for (final c in rangee)
+              (
+                texte: brut
+                    .substring(c.debut, c.fin)
+                    .replaceAll(_blancs, ' ')
+                    .trim(),
+                n: c.n
+              )
+          ]
+      ];
+      if (!_listeDeNaissances(rangees)) return false;
+      lignes.add(rangees
+          .map((r) => r.map((c) => c.texte + '\t' * (c.n - 1)).join('\t'))
           .join('\n'));
     }
     if (brut.substring(lu).trim().isNotEmpty) return false;
