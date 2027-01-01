@@ -100,4 +100,25 @@ void main() {
       }
     }
   });
+
+  // Seconde sonde de #2434 : un nom complet devant « . adresse » reste un nom,
+  // et le dossier l'apprend.
+  test('au dossier, le nom devant l’adresse est encore appris', () async {
+    for (final (premier, nom) in [
+      ('BALZUC Karim', 'Balzuc'),
+      ('Julie Morvaux', 'Morvaux'),
+      ('MORVAUX Julie', 'Morvaux'),
+      ('Dr Julie Morvaux', 'Morvaux'),
+      ('Sophie Peldul', 'Peldul'),
+      ('Jean-Pierre Quertin', 'Quertin'),
+      ('Patient : Paul Quertin', 'Quertin'),
+      ('Patient : Morvaux', 'Morvaux'),
+      ('Patient : Peldul', 'Peldul'),
+    ]) {
+      final d = Dossier();
+      await Ecluse.redact('$premier . balzuc@example.fr', dossier: d);
+      final r = await Ecluse.redact('$nom dort.', dossier: d);
+      expect(r.maskedText, isNot(contains(nom)), reason: premier);
+    }
+  });
 }

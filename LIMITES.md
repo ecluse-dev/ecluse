@@ -3612,7 +3612,8 @@ après la valeur.
 
 **Point entouré de blancs dans une adresse (P2-1758).** « karim . balzuc@example.fr » est masqué en entier : le mot qui
 précède un point entouré de blancs part avec l'adresse quand la partie locale n'a pas déjà un point. **Restent tels
-qu'avant** : derrière une civilité (« Mme julie . balzuc@… »), où le nom est laissé au détecteur de noms, et devant une
+qu'avant** : après un autre mot de nom (capitale ou prénom, « Julie Morvaux . … »), derrière « Patient : Morvaux »,
+derrière une civilité (« Mme julie . balzuc@… »), où le nom est laissé au détecteur de noms, et devant une
 boîte générique (« . contact@… »). **Restent en clair** : « karim. balzuc@… » (un seul blanc), un début de plus d'un mot.
 À l'inverse, un mot ordinaire écrit ainsi (« Bien reçu . jean@… ») est masqué.
 

@@ -238,6 +238,30 @@ final class EmailDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// Un mot juste avant le mot visé, sur la même ligne.
+  static final RegExp _motAvant = RegExp(
+    r"(\p{L}[\p{L}\p{M}'’-]*)[ \t\u00A0\u202F]+$",
+    unicode: true,
+  );
+
+  static final RegExp _majuscule = RegExp(r'^\p{Lu}', unicode: true);
+
+  /// « Patient : Morvaux . … » : le libellé fait apprendre le patronyme seul.
+  static final RegExp _libelleDePersonne = RegExp(
+    r'(?<![\p{L}\p{M}])(?:[Pp]atiente?|PATIENTE?|[Rr]ésidente?|RÉSIDENTE?|'
+    r'[Uu]sag(?:er|ère)|[Bb]énéficiaire)[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*$',
+    unicode: true,
+  );
+
+  /// Vrai si le mot qui finit [avant] est un mot de nom (capitale ou prénom) :
+  /// le mot visé finit alors un nom complet, que le détecteur de noms doit
+  /// garder, sans quoi un dossier ne l'apprend plus (sonde de #2434).
+  static bool _finitUnNom(String avant) {
+    final mot = _motAvant.firstMatch(avant)?[1];
+    return mot != null &&
+        (_majuscule.hasMatch(mot) || _estPrenom(mot.toLowerCase(), false));
+  }
+
   /// P2-1758 : « karim . balzuc@example.fr » laissait le prénom en clair.
   /// L'adresse est étendue au mot qui précède quand sa partie locale n'a pas
   /// déjà un point, sauf derrière un intitulé ou un mot d'usage qui n'est pas
@@ -264,7 +288,12 @@ final class EmailDetector implements EntityDetector {
     final avant = text.substring(borne, e.start);
     final m = _debutDetache.firstMatch(avant);
     if (m == null || borne + m.start < plancher) return e;
-    if (_civiliteAvant.hasMatch(avant.substring(0, m.start))) return e;
+    final devant = avant.substring(0, m.start);
+    if (_civiliteAvant.hasMatch(devant) ||
+        _finitUnNom(devant) ||
+        (_majuscule.hasMatch(m[1]!) && _libelleDePersonne.hasMatch(devant))) {
+      return e;
+    }
     final bas = m[1]!.toLowerCase();
     if (!_estPrenom(bas, false) &&
         (_estIntitule(bas, false) || estMotNeutre(bas))) {
