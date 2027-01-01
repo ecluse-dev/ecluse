@@ -619,6 +619,9 @@ lignes recollées puis séparées, et les deux masquages sont réunis (P2-1223) 
 l'identifiant coupé reste masqué. **Coût** : un tel texte prend une lecture de
 plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
 (« 08h00 Quorvaux : … », « 08 h 00 Quorvaux J. »).
+Même double lecture pour une ligne d'au plus 20 caractères, sans séparateur, sous une rangée de tableau (P2-1641 :
+un pied de page « 1/2 » faisait partir en clair la date de la dernière case). **Restent en clair** : un pied de page de plus
+de 20 caractères, ou qui porte lui-même un « ; », « | », « , » ou une tabulation.
 
 ## 2. Identifiants non couverts
 
@@ -3592,10 +3595,23 @@ tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Resten
 libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
 sinistre matériel) écrit ainsi est masqué.
 
+**Colonnes d'un export de soin (P2-1754).** Sous un en-tête « IPP », « IEP », ou « N° / numéro (de) » suivi d'IPP, IEP,
+allocataire, contrat ou salarié, une case qui porte un chiffre est masquée (`;`, tabulation et les autres tableaux à
+en-tête). **Restent en clair** : « Contrat » ou « Allocataire » seuls en en-tête ; un en-tête abrégé (« N° alloc. »,
+« N° sal. ») ou suivi d'un autre mot. À l'inverse, un « contrat » commercial ou un taux d'IPP (incapacité) écrit sous ces
+en-têtes est masqué, comme un médicament quand « IPP » veut dire « inhibiteur de la pompe à protons » (« oméprazole 20 mg »,
+P2-1768).
+
+**Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
+salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro
+de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
+après la valeur.
+
 **Point entouré de blancs dans une adresse (P2-1758).** « karim . balzuc@example.fr » est masqué en entier : le mot qui
-précède un point entouré de blancs part avec l'adresse quand la partie locale n'a pas déjà un point. **Restent en
-clair** : « karim. balzuc@… » (un seul blanc), un début de plus d'un mot. À l'inverse, un mot ordinaire écrit ainsi
-(« Merci . jean@… ») est masqué.
+précède un point entouré de blancs part avec l'adresse quand la partie locale n'a pas déjà un point. **Restent tels
+qu'avant** : derrière une civilité (« Mme julie . balzuc@… »), où le nom est laissé au détecteur de noms, et devant une
+boîte générique (« . contact@… »). **Restent en clair** : « karim. balzuc@… » (un seul blanc), un début de plus d'un mot.
+À l'inverse, un mot ordinaire écrit ainsi (« Bien reçu . jean@… ») est masqué.
 
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
@@ -4081,13 +4097,18 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
 
-**Colonne de naissance après une ligne vide (P2-1692).** Une ligne vide au milieu d'une liste (`.xlsx`, `.ods`, `.odt`,
-mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant que
-la ligne porte autant de cellules et, à la même place, une date ou rien. **Masqué à tort possible** : un second tableau sans
-en-tête, de même largeur, avec des dates à la même place ; un second en-tête dont la cellule est vide à cette place, ou porte
-elle-même une date ; une ligne de texte de la forme « Besançon, 05/02/2026 » après un CSV à deux colonnes. **Restent en clair** : une suite d'une
-autre largeur, ou derrière une ligne de texte ; tout ce qui suit une case sans date (« NC », « inconnue », « 1950 ») placée après
-la ligne vide ; toute la colonne quand la ligne vide est juste sous l'en-tête (P2-1728).
+**Colonne de naissance après une ligne vide (P2-1692, P2-1728).** Une ligne vide au milieu d'une liste (`.xlsx`, `.ods`,
+`.odt`, mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant
+que la ligne porte autant de cellules. Une case sans date (« NC », « inconnue », « ? », « 1950 »), une ligne vide juste sous
+l'en-tête, une ligne de blancs ou un intertitre court (« Étage 2 ») ne l'arrêtent plus ; une date suivie d'un renvoi
+(« 04/07/1948 * ») est masquée. **Masqué à tort possible** : un second tableau sans en-tête, de même largeur, avec des dates à
+la même place, y compris derrière un titre court (« Visites ») ; un second en-tête qui porte un chiffre sans commencer par
+« Date », ou dont la case est vide à cette place (« Patient;;Motif » peut aussi être une rangée) ; une ligne « Besançon,
+05/02/2026 » après un CSV à deux colonnes (« Tours » ou « Laval » sont aussi des patronymes). **Restent en clair** : une
+suite d'une autre largeur, ou derrière une ligne de plus de 40 caractères ou qui porte une date ; après une ligne vide, tout
+ce qui suit une rangée sans aucun chiffre dont la case de naissance porte un texte hors des mentions courantes (« voir
+dossier ») : elle est prise pour un en-tête ; une date suivie d'un autre renvoi (« ° », « (1) ») ; l'année seule (« 1950 »)
+reste lisible.
 
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
@@ -4373,6 +4394,14 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   élidées (« d' »), une personne masquée sous « Nom Prénom » seulement.
   **Masqués à tort** : le même mot à majuscule derrière la même particule
   (« LA ROCHE est glissante » après « Mme La Roche »).
+- **« Salle⇥Fournisseur »** (P2-1693) : « Salle » et l'intitulé qui la suit ne
+  sont lus comme deux colonnes que sur une ligne d'en-tête : au moins trois cases
+  séparées par des tabulations, la première « Référence » ou « Désignation »,
+  toutes parmi « Référence », « Désignation »,
+  « Date de contrôle », « Livré le », « Échéance », « Salle », « Fournisseur ».
+  **Reste masqué à tort** : « Salle⇥Fournisseur » seul, tout autre en-tête, les
+  mêmes mots séparés par une espace, ou « Salle » seule sur sa ligne (c'est aussi
+  la forme d'une liste d'un nom par ligne).
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.

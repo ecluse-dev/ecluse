@@ -45,4 +45,58 @@ void main() {
       expect(r.maskedText, startsWith(reste));
     }
   });
+
+  // Sonde de #2434 : la civilité, masquée avec le nom, ne doit pas revenir.
+  test('derrière une civilité, le nom et la civilité restent masqués',
+      () async {
+    for (final nom in [
+      'M. Jean Morvaux',
+      'Mme Zyhra Balzuc',
+      'Madame Le Goff',
+      'Mme de La Tour',
+      'M. Vaudrin-Pellegat',
+      'Mme Quertin',
+      'M. Oustry',
+      'Mr Jean Morvaux',
+      'Mlle Awa Tisserel',
+      'Mme Claire Pierre',
+      'Mme Marie Rose',
+      'M. Jean',
+      'Madame Zyhra',
+    ]) {
+      for (final (blanc, locale) in [
+        (' . ', 'contact'),
+        (' . ', 'balzuc'),
+        ('\u00A0.\u00A0', 'morvaux'),
+      ]) {
+        final texte = '$nom$blanc$locale@example.fr. Il sera là demain.';
+        final r = await Ecluse.redact(texte);
+        expect(r.maskedText, startsWith('[NOM_1]$blanc[EMAIL_1]'),
+            reason: 'sonde');
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      }
+    }
+  });
+
+  test('devant « Monsieur et Madame » aussi', () async {
+    final r =
+        await Ecluse.redact('Monsieur et Madame Oustry . contact@example.fr');
+    expect(r.maskedText, 'Monsieur et [NOM_1] . [EMAIL_1]');
+  });
+
+  test('une boîte générique n’avale pas le mot qui précède', () async {
+    for (final avant in [
+      'Merci',
+      'lundi',
+      'Mairie de Dole',
+      'CHU',
+      'Bien reçu',
+      'La clinique',
+    ]) {
+      for (final boite in ['contact', 'accueil', 'secretariat']) {
+        final r = await Ecluse.redact('$avant . $boite@example.fr');
+        expect(r.maskedText, endsWith(' . [EMAIL_1]'));
+      }
+    }
+  });
 }

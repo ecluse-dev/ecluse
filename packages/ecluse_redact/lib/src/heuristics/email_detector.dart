@@ -229,10 +229,20 @@ final class EmailDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// Une civilité, au plus trois mots de nom, puis le mot visé.
+  static final RegExp _civiliteAvant = RegExp(
+    r'(?<![\p{L}\p{M}])(?:[Mm]{1,2}\.|[Mm][Rr]\.?|[Mm][Mm][Ee][Ss]?\.?|[Mm][Ll][Ll][Ee]\.?|'
+    r'[Mm]adame|MADAME|[Mm]onsieur|MONSIEUR|[Mm]ademoiselle|MADEMOISELLE)'
+    r"(?:[ \t\u00A0\u202F]+[\p{L}\p{M}'’-]+){0,3}[ \t\u00A0\u202F]+$",
+    unicode: true,
+  );
+
   /// P2-1758 : « karim . balzuc@example.fr » laissait le prénom en clair.
   /// L'adresse est étendue au mot qui précède quand sa partie locale n'a pas
   /// déjà un point, sauf derrière un intitulé ou un mot d'usage qui n'est pas
-  /// un prénom (« Merci . jean@… »).
+  /// un prénom (« Merci . jean@… »). Jamais derrière une civilité : l'adresse
+  /// étendue chevauchait « Mme Quertin », qui perdait sa civilité. Ni devant
+  /// une boîte générique (« . contact@… »), qui n'a pas de prénom détaché.
   static List<DetectedEntity> _avecDebutDetache(
           String text, List<DetectedEntity> lues) =>
       [
@@ -243,14 +253,17 @@ final class EmailDetector implements EntityDetector {
   static DetectedEntity _etendue(String text, DetectedEntity e, int plancher) {
     // « @ » ou sa forme déguisée (« [at] »).
     final separateur = _separateur.firstMatch(e.value);
-    if (separateur == null ||
-        e.value.substring(0, separateur.start).contains('.')) {
+    if (separateur == null) return e;
+    final locale = e.value.substring(0, separateur.start);
+    if (locale.contains('.') ||
+        _boitesGeneriques.contains(locale.toLowerCase())) {
       return e;
     }
     final borne = e.start > 60 ? e.start - 60 : 0;
     final avant = text.substring(borne, e.start);
     final m = _debutDetache.firstMatch(avant);
     if (m == null || borne + m.start < plancher) return e;
+    if (_civiliteAvant.hasMatch(avant.substring(0, m.start))) return e;
     final bas = m[1]!.toLowerCase();
     if (!_estPrenom(bas, false) &&
         (_estIntitule(bas, false) || estMotNeutre(bas))) {
