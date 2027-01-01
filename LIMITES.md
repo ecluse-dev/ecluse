@@ -7785,7 +7785,7 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 
 Une adresse ou un établissement s'arrête devant une civilité (« 12 rue des Lilas Mme Nom ») quand le détecteur de noms
 lit tout ce qui la suit : le nom est alors appris par le `Dossier`. Restent avalés, donc masqués sur place mais **en
-clair à la mention suivante** : un nom **sans civilité** (« … Lilas Nom Prénom »), « M » sans point, et toute suite que
+clair à la mention suivante** : un nom **sans civilité** (« … Lilas Nom Prénom »), « M » sans point devant « Nom, Prénom » (sans conséquence sur ce qui est masqué sur place), et toute suite que
 le détecteur de noms ne lit pas en entier (un second établissement collé au nom). Une civilité juste après la voie, le
 type d'établissement ou une particule fait partie du nom (« rue du Docteur Roux », « EHPAD Mme de Sévigné ») et ne coupe
 rien.

@@ -61,4 +61,30 @@ void main() {
       });
     }
   });
+
+  // Sonde : « M » sans point et « NOM, Prénom », le patronyme repartait en clair.
+  group('« M » sans point devant « NOM, Prénom »', () {
+    for (final texte in [
+      'vu au 12 rue des Lilas\tM Talnedon, Jean-Pierre bât B',
+      '12 bis avenue Victor Hugo\tM Blanc, Marie ce matin',
+      '12 bis avenue Victor Hugo\tM\tTalnedon, Paul né le 03/02/1951',
+      '12 bis avenue Victor Hugo M\tVauvallin, Marie ou Zelgaf',
+      'FAM Les Acacias M Petit, Paul bât B',
+      'Hôpital Nord M\u00a0Garde, Jean-Pierre né le 03/02/1951',
+    ]) {
+      test(texte, () async {
+        final r = await Ecluse.redact(texte);
+        for (final nom in [
+          'Talnedon',
+          'Blanc',
+          'Vauvallin',
+          'Petit',
+          'Garde'
+        ]) {
+          expect(r.maskedText, isNot(contains(nom)));
+        }
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  });
 }

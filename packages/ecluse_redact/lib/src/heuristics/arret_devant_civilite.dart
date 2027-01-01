@@ -57,6 +57,9 @@ const Set<String> _avantUnNomPropre = {
   'institut', 'pavillon', 'maison',
 };
 
+final RegExp _nomPuisVirgule = RegExp(
+    r"^(?:\p{Lu}[\p{L}\p{M}'’-]*[ \t\u00A0\u202F]*){1,4},",
+    unicode: true);
 final RegExp _codePostal = RegExp(r'(?<!\d)\d{5}(?!\d)');
 final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final RegExp _separateur = RegExp(r'[\s,–-]');
@@ -73,6 +76,13 @@ List<DetectedEntity>? _coupe(String text, DetectedEntity e) {
     }
     final civilite = e.start + m.start;
     final suite = e.start + m.end;
+    // « M » sans point devant « NOM, Prénom » : la fenêtre relue et le texte
+    // entier n'y lisent pas le même nom, et le patronyme repartirait en clair.
+    if (m.group(1) == 'M' &&
+        _nomPuisVirgule.hasMatch(text.substring(suite,
+            suite + _apres < text.length ? suite + _apres : text.length))) {
+      continue;
+    }
     final cp = _codePostal.firstMatch(text.substring(suite, e.end));
     final finDuNom = cp == null ? e.end : suite + cp.start;
     final fenetre = text.substring(
