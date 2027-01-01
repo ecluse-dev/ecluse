@@ -3790,14 +3790,99 @@ final class NameDetector implements EntityDetector {
     final avecSignature = signature == null
         ? avecDeux
         : ([...avecDeux, signature]..sort((a, b) => a.start - b.start));
+    final interpelles = _nomsInterpelles(text, avecSignature);
+    final avecInterpelles = interpelles.isEmpty
+        ? avecSignature
+        : ([...avecSignature, ...interpelles]
+          ..sort((a, b) => a.start - b.start));
     // P2-1598 : seul un empan entièrement dans les lettres de jours est écarté.
     final jours = _enTeteDeJours.allMatches(text).toList();
     return [
-      for (final e in avecSignature)
+      for (final e in avecInterpelles)
         if (!_etiquetteRefSousUnePartie(text, e) &&
             !jours.any((m) => m.start <= e.start && e.end <= m.end))
           e,
     ];
+  }
+
+  /// Un mot à majuscule au début d'une phrase, d'une ligne ou après une
+  /// virgule, suivi d'une adresse à la deuxième personne.
+  /// La majuscule est exigée avant de regarder en arrière : sans cette garde,
+  /// une longue suite de blancs serait relue à chaque position.
+  static final RegExp _interpelle = RegExp(
+    '(?=[$_majuscules])(?<=(?:^|[.!?…,\\n])$_h*)($_cap)(?='
+    // « X, tu … », « X, peux-tu … », « X, c'est bon », « X, je te … ».
+    '(?:$_h*,$_h*tu|$_h+tu$_h+(?:peux|pourras|pourrais|veux|voudrais|sais|as|'
+    'es|vas|dois|devrais)|$_h*,?$_h*(?:peux|pourrais|pourras|veux|sais|as|es)'
+    "-tu|$_h*,?$_h*c['’]est$_h+(?:bon|ok|noté|fait)|$_h*,?$_h*je$_h+te)"
+    r'(?![\wÀ-ÿ]))',
+    unicode: true,
+  );
+
+  /// Mots qui ouvrent un message et que ni le vocabulaire courant ni les mots
+  /// écartés ne portent. Liste fermée, donc incomplète : un mot d'ouverture
+  /// absent est masqué à tort devant « tu » (`LIMITES.md`).
+  static const Set<String> _jamaisInterpelles = {
+    'absolument', 'accueil', 'agenda', 'agent', 'allez', 'allo', 'allô', //
+    'ami', 'amie', 'apparemment', 'appel', 'assez', 'attention', 'avant', //
+    'aïe', 'bah', 'beaucoup', 'beh', 'beurk', 'bien', 'bienvenue', 'bilan', //
+    'bises', 'bisous', 'bof', 'bon', 'bonne', 'bordel', 'bravo', 'bref', //
+    'bureau', 'cahier', 'calme', 'car', 'carrément', 'certain', 'certes', //
+    'chut', 'chéri', 'chérie', 'clairement', 'clé', 'comme', 'comment', //
+    'compte', 'congé', 'contre', 'cool', 'copine', 'coucou', 'courage', //
+    'courrier', 'cuisine', 'côté', 'dehors', 'depuis', 'dernier', 'dis', //
+    'docteur', 'dommage', 'dont', 'doucement', 'déjà', 'désolé', 'désolée', //
+    'ergo', 'euh', 'fait', 'feu', 'feuille', 'fiche', 'fini', 'flûte', //
+    'franchement', 'félicitations', 'garde', 'globalement', 'grand', 'grave', //
+    'gros', 'génial', 'hello', 'heureusement', 'hop', 'hourra', 'hum', 'ici', //
+    'idéalement', 'impec', 'jamais', 'juré', 'juste', 'labo', 'logiquement', //
+    'lol', 'madame', 'mail', 'maintenant', 'mais', 'mal', 'malheureusement', //
+    'mdr', 'merde', 'message', 'miam', 'midi', 'mieux', 'moi', 'monsieur', //
+    'mouais', 'même', 'nan', 'navré', 'nickel', 'niveau', 'nope', 'note', //
+    'noté', 'nouvelle', 'noël', 'ok', 'okay', 'ouais', 'ouf', 'parce', //
+    'pardon', 'parfait', 'partout', 'patience', 'pause', 'pendant', //
+    'personnellement', 'petit', 'peu', 'pire', 'pis', 'plus', 'poste', //
+    'pourquoi', 'premier', 'promis', 'prêt', 'psy', 'punaise', 'putain', //
+    'pâques', 'quoi', 'rappel', 'repos', 'rien', 'salut', 'second', 'selon', //
+    'semaine', 'sincèrement', 'sinon', 'sms', 'souvent', 'stop', 'stp', //
+    'super', 'svp', 'sérieux', 'tableau', 'tantôt', 'techniquement', //
+    'théoriquement', 'tiens', 'toi', 'ton', 'top', 'toutefois', 'tranquille', //
+    'très', 'tél', 'urgent', 'veilleur', 'vite', 'vivement', 'voici', //
+    'vraisemblablement', 'waouh', 'weekend', 'wow', 'yes', 'youpi', 'zut', //
+    'évaluation', 'évidemment', //
+  };
+
+  /// P2-1797 : « Durand, tu peux venir ? » restait en clair quand « Julie, … »
+  /// était masqué (mesure P2-1781). La seule preuve est l'adresse directe : le
+  /// mot ne doit être ni courant, ni écarté ailleurs. La confiance 0.6 le
+  /// garde hors des noms qu'un `Dossier` reprend : un mot pris à tort ne se
+  /// propage pas aux autres pièces.
+  List<DetectedEntity> _nomsInterpelles(
+      String text, List<DetectedEntity> base) {
+    final ajouts = <DetectedEntity>[];
+    for (final m in _interpelle.allMatches(text)) {
+      final mot = m.group(1)!;
+      final bas = mot.toLowerCase();
+      if (mot.length < 3 ||
+          _jamaisInterpelles.contains(bas) ||
+          bas.endsWith('ment') ||
+          _estMotEcarte(mot) ||
+          estMotNeutre(bas) ||
+          estMotCourant(_foldAccents(bas)) ||
+          _isExcludedAcronym(mot.toUpperCase()) ||
+          _estMotDEtablissement(mot) ||
+          base.any((e) => e.start < m.end && e.end > m.start)) {
+        continue;
+      }
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: m.start,
+        end: m.end,
+        value: mot,
+        confidence: 0.6,
+      ));
+    }
+    return ajouts;
   }
 
   /// Une ligne réduite à un mot à majuscule initiale (ou en capitales).

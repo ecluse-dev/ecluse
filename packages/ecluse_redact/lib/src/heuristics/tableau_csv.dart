@@ -1219,6 +1219,37 @@ final _colonnesDIdentifiants = <String>{
   ],
 };
 
+/// P2-1804 (mesure P2-1789) : d'autres intitulés qui désignent une personne.
+/// Liste fermée ; « Référence », « Dossier », « Contrat », « Séjour », « Id »,
+/// « Agent » et « Adhérent » seuls n'y sont pas.
+final _colonnesDePersonne = <String>{
+  for (final p in const ['patient', 'patiente', 'resident', 'residente']) ...[
+    'id$p',
+    'identifiant$p',
+    'code$p',
+  ],
+  for (final p in _personnesDeCompte) 'code$p',
+  for (final n in const ['n', 'no', 'num', 'numero'])
+    for (final d in const ['', 'd', 'de']) ...[
+      for (final p in const ['usager', 'resident', 'residente', 'client'])
+        '$n$d$p',
+      for (final o in const ['nda', 'ins', 'secu', 'mutuelle', 'caf', 'mdph'])
+        '$n$d$o',
+    ],
+  'ipppatient',
+  'nip',
+  'nda',
+  'nsej',
+  'nosej',
+  'mat',
+  'ins',
+  'badge',
+};
+
+/// Sous ces intitulés, trois chiffres de suite : « 7h-14h » sous « Mat. » ou
+/// « 2 » sous « Badge » ne sont pas un numéro.
+final _troisChiffres = RegExp('[0-9]{3}');
+
 /// Colonnes dont la valeur est un identifiant même sans chiffre.
 const _colonnesDeConnexion = {'login', 'nomutilisateur', 'nomdutilisateur'};
 
@@ -1251,6 +1282,8 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
   return [
     for (final c in lit(_colonnesDIdentifiants))
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
+    for (final c in lit(_colonnesDePersonne))
+      if (_troisChiffres.hasMatch(text.substring(c.start, c.end))) c,
     for (final c in lit(_colonnesDeConnexion))
       if (!_etatsDeConnexion
               .contains(_normalise(text.substring(c.start, c.end))) &&
