@@ -1831,7 +1831,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | fusionnée |
 | P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | fusionnée |
 | P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | fusionnée |
-| P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | à faire |
+| P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | PR ouverte |
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | à faire |
 | P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | à faire |
