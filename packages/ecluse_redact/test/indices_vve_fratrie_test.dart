@@ -112,4 +112,62 @@ void main() {
     expect(await masque('Vve Le Goff arrive.'), isNot(contains('Goff')));
     expect(await masque('Vve ROUX arrive.'), isNot(contains('ROUX')));
   });
+
+  // Sonde de #2480 (seconde passe) : un patronyme déjà connu, au milieu de
+  // trois mots. La règle réservait les deux premiers et rendait la fin.
+  test('la fin d’un nom reste masquée quand son patronyme est connu', () async {
+    for (final (texte, fin) in [
+      ('Mme Zorvor est là.\nVve Zelgof Zorvor Dupré', 'Dupré'),
+      ('Mme Zorvor est là.\nVve Zelgof Zorvor de La Tour', 'Tour'),
+      ('Mme Zorvor est là.\nFratrie Zelgof Zorvor Le Goff', 'Goff'),
+      ('Vve Zelgof Zorvor Morvaux\nMme Zorvor est là.', 'Morvaux'),
+      (
+        'M. Bellevue passe. Avec la fratrie Zelgof Bellevue de Kerbrat.',
+        'Kerbrat'
+      ),
+      (
+        'Mme Bellevue habite Saint-Vit.\n'
+            'Chez la Vve Saint-Vit Bellevue\tde La Tour',
+        'Tour'
+      ),
+    ]) {
+      expect(await masque(texte), isNot(contains(fin)), reason: texte);
+    }
+    final dossier = Dossier();
+    await Ecluse.redact('Mme Zorvor', dossier: dossier);
+    final r = await Ecluse.redact('Vve Zelgof Zorvor Dupré', dossier: dossier);
+    expect(r.maskedText, isNot(contains('Dupré')));
+    expect(r.maskedText, isNot(contains('Zorvor')));
+  });
+
+  test('un qualificatif, une étiquette ou un sigle de la sonde reste lisible',
+      () async {
+    for (final texte in [
+      for (final q in [
+        'Solidaire', 'Fusionnelle', 'Conflictuelle', 'Adoptive', 'Utérine', //
+        'Consanguine', 'Dysfonctionnelle', 'Harmonieuse', 'Très proche', //
+        'Peu présente', 'Présente aux obsèques', 'Vue en entretien', //
+        'Demain matin', 'Pâques chez la tante', 'AED', 'PMI', 'PPE', 'GAP', //
+        'OPP', 'JAF', 'Nom : Zelgof', 'Age 12 ans', //
+      ])
+        'Fratrie $q.',
+      'Vve Chambre 12',
+      'Vve Dossier 4587',
+    ]) {
+      expect(await masque(texte), texte);
+    }
+    for (final (texte, attendu) in [
+      ('Fratrie Tél 06 12 34 56 78', 'Fratrie Tél [TELEPHONE_1]'),
+      ('Fratrie Portable 06 12 34 56 78', 'Fratrie Portable [TELEPHONE_1]'),
+      ('Vve Tel. 06 12 34 56 78', 'Vve Tel. [TELEPHONE_1]'),
+      ('Vve Domicile 3 rue Haute', 'Vve Domicile [ADRESSE_1]'),
+      ('Vve Née le 12/03/1951', 'Vve Née le [DATE_NAISSANCE_1]'),
+      ('Vve Tuteur : M. Quorvaux', 'Vve Tuteur : [NOM_1]'),
+      ('Vve Zorvor Port. 06 12 34 56 78', 'Vve [NOM_1] Port. [TELEPHONE_1]'),
+    ]) {
+      expect(await masque(texte), attendu);
+    }
+    expect(await masque('Vve Zorvor N° SS 2 51 03 25 056 123 45'),
+        startsWith('Vve [NOM_1] N° SS '));
+  });
 }

@@ -575,13 +575,22 @@ final class NameDetector implements EntityDetector {
     'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'maternelle',
     'paternelle', 'complexe', 'jumeaux', 'jumelles', 'soudee', 'unie', 'neant',
     'inconnu', 'inconnue', 'veuve', 'aide', 'pension', 'fils', 'fille', //
+    // Qualificatifs, moments et lieux d'une fratrie (sonde de #2480).
+    'solidaire', 'fusionnelle', 'conflictuelle', 'adoptive', 'uterine',
+    'consanguine', 'dysfonctionnelle', 'harmonieuse', 'tres', 'peu',
+    'presente', 'vue', 'demain', 'paques', 'pouponniere', 'creche',
+    'lieu-dit', 'maison', 'place',
+    // Étiquettes de formulaire qui suivent, avec leur donnée.
+    'tel', 'portable', 'port', 'nee', 'nir', 'nom', 'prenom', 'domicile',
+    'domiciliation', 'tuteur', 'tutrice', 'chambre', 'dossier', 'age', //
   };
 
   /// Sigles du social et du soin, quand ils sont écrits en capitales. Un sigle
   /// sans voyelle (« NC », « MDPH ») est reconnu sans liste.
   static const Set<String> _siglesApresVveFratrie = {
     'RAS', 'APA', 'GIR', 'ASE', 'AAH', 'PCH', 'CAF', 'CHU', 'CCAS', 'UDAF',
-    'SSIAD', 'EHPAD', 'AEMO', 'ITEP', 'IME', 'ESAT', 'MECS', 'OK', //
+    'SSIAD', 'EHPAD', 'AEMO', 'ITEP', 'IME', 'ESAT', 'MECS', 'OK', 'AED', //
+    'PMI', 'PPE', 'GAP', 'OPP', 'JAF', //
   };
 
   static final RegExp _voyelleDeSigle = RegExp('[AEIOUYÀÂÉÈÊËÎÏÔÙÛ]');
@@ -5219,7 +5228,8 @@ final class NameDetector implements EntityDetector {
   /// différents n'ont pas la même clé). Contient des noms : ne va que dans la
   /// mémoire de l'appel, jamais dans un message.
   String _natureDeLecture() {
-    final cle = StringBuffer('nom:');
+    // Une sous-lecture faite sans « Vve » ne vaut pas pour l'autre.
+    final cle = StringBuffer(_sansVveFratrie ? 'nom-sans-vve:' : 'nom:');
     for (final patronyme in knownSurnames) {
       cle
         ..write(patronyme.length)
@@ -5229,7 +5239,46 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
+  /// Vrai le temps de la lecture sans la règle « Vve » et « fratrie ».
+  static bool _sansVveFratrie = false;
+
+  /// « Vve » et « fratrie » ne font qu'ajouter (sonde de #2480) : le texte est
+  /// lu sans la règle, et ces entités-là sont gardées telles quelles. La
+  /// lecture avec la règle n'apporte que ce qu'elles ne couvrent pas : réservés
+  /// d'avance, « Zelgof Zorvor » empêchaient le patronyme déjà connu de prendre
+  /// « Zorvor Dupré ».
+  List<DetectedEntity> _lisNoms(String text) {
+    final avec = _lisNomsEntiers(text);
+    if (!_cueVveFratrie.hasMatch(text)) return avec;
+    final List<DetectedEntity> sans;
+    _sansVveFratrie = true;
+    try {
+      sans = _lisNomsEntiers(text);
+    } finally {
+      _sansVveFratrie = false;
+    }
+    final ajouts = <DetectedEntity>[];
+    for (final e in avec) {
+      var curseur = e.start;
+      for (final s in sans) {
+        if (s.end <= curseur || s.start >= e.end) continue;
+        if (s.start > curseur) {
+          final reste = _entiteReduite(text, e, curseur, s.start);
+          if (reste != null) ajouts.add(reste);
+        }
+        curseur = s.end;
+      }
+      if (curseur == e.start) {
+        ajouts.add(e);
+      } else if (curseur < e.end) {
+        final reste = _entiteReduite(text, e, curseur, e.end);
+        if (reste != null) ajouts.add(reste);
+      }
+    }
+    return [...sans, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  List<DetectedEntity> _lisNomsEntiers(String text) => _retireMetiersSeuls(
       text,
       _ajouteNomsComposes(
           text,
@@ -10410,7 +10459,9 @@ final class NameDetector implements EntityDetector {
     // la règle ne fait qu'ajouter. Posée plus tôt, elle réservait deux mots,
     // rendait lisible le troisième et empêchait d'apprendre le patronyme de
     // « Vve Pochet Anne » (sonde de #2480).
-    for (final match in _cueVveFratrie.allMatches(text)) {
+    for (final match in _sansVveFratrie
+        ? const <RegExpMatch>[]
+        : _cueVveFratrie.allMatches(text)) {
       var name = match.group(2)!;
       final start = match.end - name.length;
       var mots = name.split(_blancDansNom);
@@ -10422,6 +10473,8 @@ final class NameDetector implements EntityDetector {
       // Tutelle » : le second mot n'est pas pris avec le nom.
       if (mots.length > 1 &&
           (_joursSemaine.contains(mots.last) ||
+              // « N° SS » : l'étiquette d'un numéro.
+              mots.last == 'N' && text.startsWith('°', start + name.length) ||
               _motSansNomApresVveFratrie(mots.last))) {
         name = name.substring(0, name.length - mots.last.length).trimRight();
         mots = mots.sublist(0, mots.length - 1);
