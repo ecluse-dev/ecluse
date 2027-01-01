@@ -944,6 +944,8 @@ final Object _cleSansPersonnes = Object();
 final Object _cleTemoinPersonnes = Object();
 final Object _cleSansSoudees = Object();
 final Object _cleTemoinSoudees = Object();
+final Object _cleSansReprise = Object();
+final Object _cleTemoinReprise = Object();
 
 /// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue,
 /// ou quand un guillemet seul a fait lire une ligne que la lecture stricte
@@ -960,6 +962,17 @@ Future<T> avecTemoinPersonnes<T>(
 /// Exécute [corps] avec un témoin des en-têtes soudés (P2-1045).
 Future<T> avecTemoinSoudees<T>(TemoinPersonnes t, Future<T> Function() corps) =>
     runZoned(corps, zoneValues: {_cleTemoinSoudees: t});
+
+/// Exécute [corps] avec un témoin des reprises après une ligne vide (P2-1749).
+Future<T> avecTemoinReprise<T>(TemoinPersonnes t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinReprise: t});
+
+/// Exécute [corps] sans reprendre un tableau après une ligne vide (lecture
+/// d'avant P2-1749). Une cellule lue après elle réserve son texte, et le
+/// détecteur de noms n'apprenait plus le patronyme qu'elle contient : la façade
+/// unit les deux lectures, qui ne peuvent alors qu'ajouter.
+Future<T> sansReprise<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansReprise: true});
 
 /// Exécute [corps] sans lire les en-têtes soudés (lecture d'avant P2-1045).
 Future<T> sansColonnesSoudees<T>(Future<T> Function() corps) =>
@@ -2441,7 +2454,9 @@ List<CelluleNom> _cellulesSurLignes(
       final l = lignes[j];
       if (_blancs(text, l.start, l.end) ||
           text.substring(l.start, l.end) == '\r') {
-        final k = traverseVides && (sep == ';' || sep == ',')
+        final k = traverseVides &&
+                (sep == ';' || sep == ',') &&
+                drapeau(_cleSansReprise) != true
             ? _repriseApresVide(
                 text, lignes, j, sep, nbColonnes, colonnes, chiffres)
             : null;
@@ -2449,6 +2464,8 @@ List<CelluleNom> _cellulesSurLignes(
           if (l.start == l.end) break; // ligne vide : fin du tableau
         } else {
           repris = true;
+          signale<TemoinPersonnes>(
+              _cleTemoinReprise, (t) => t.appliquee = true);
           j = k - 1;
           continue;
         }

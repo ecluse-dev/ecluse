@@ -119,4 +119,28 @@ void main() {
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     });
   }
+
+  // La cellule reprise réservait son texte : le dossier n'apprenait plus un
+  // patronyme qu'il masquait dans les pièces suivantes sans la reprise.
+  for (final (nom, texte) in [
+    (
+      'Allard',
+      'Nom;Nom Prénom;Matricule\nZorvor Emma;BALZUC, Jean.;830707\n\n'
+          'Balzuc Rose;ALLARD Rose;588743\n'
+          'Quelda (Zorvor);Talnedon Julie;225897',
+    ),
+    (
+      'Vasseur',
+      'Prénom;Nom\nEmma;ALLARD Jean\nJulie;CARRÉ Rose\n\n'
+          'Paul;Balzuc, Emma Vasseur.\nRose;QUELDA Rose',
+    ),
+  ]) {
+    test('dossier : « $nom » reste appris après une ligne vide', () async {
+      final d = Dossier();
+      addTearDown(d.fermer);
+      await Ecluse.redact(texte, dossier: d);
+      final suite = await Ecluse.redact('Voir $nom.', dossier: d);
+      expect(suite.maskedText, isNot(contains(nom)));
+    });
+  }
 }
