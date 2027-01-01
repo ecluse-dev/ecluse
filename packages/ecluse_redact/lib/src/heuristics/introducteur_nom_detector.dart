@@ -1034,8 +1034,6 @@ final class IntroducteurNomDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     final sortie = <DetectedEntity>[
       if (_derriereBonjour(text) case final salue?) salue,
-  }
-
       ..._nomDevantSecondNom(text),
       ..._derriereChambre(text),
       ..._derriereCle(text),
