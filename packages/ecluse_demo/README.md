@@ -99,7 +99,7 @@ une bascule automatique).
    majuscule, secret masqué…) et le **rapport de risque de
    ré-identification** (bande, nombre approximatif de personnes qui
    partagent les indices restés visibles — âge, lieu, profession —,
-   pathologies signalées, généralisations possibles). Ce rapport porte sur
+   pathologies signalées, façons de rester plus vague). Ce rapport porte sur
    le texte masqué ; il ne modifie rien et n'est pas une garantie
    (`LIMITES.md` § 3 et § 7). Sous le rapport, le bouton **« Expliquer »**
    déplie, à la demande, le récit du calcul et ses limites
@@ -196,7 +196,7 @@ les boutons de la page ; deux étapes demandent autre chose qu'un exemple.
 | 1:45 (avertissement) | « Note de liaison (clé fausse, espacements irréguliers) » | « identifiant à clé invalide masqué : à vérifier » | l'avertissement « Un secret a été masqué » et celui du texte sans majuscule n'apparaissent sur aucun exemple : les montrer avec un texte tapé à la main (voir l'étape) |
 | 2:30 (jeton non restauré) | n'importe lequel | le mode répétition par défaut recopie les jetons intacts : la page n'écrit aucune ligne « jeton non restauré » (elle n'écrit rien quand il n'y en a aucun) | démarrer le serveur avec `ECLUSE_DEMO_REPETITION=jeton-altere` ; la page écrit alors « 1 jeton non restauré » |
 | 3:15 | « Contrat de travail » | cases grisées (NIR, RPPS, IBAN), noms à décocher | — |
-| 4:00 | « Contrat de travail » | « faible (environ … personnes partagent ces indices) », indice « lieu » | les lignes « Pathologies restées visibles » et « généralisations possibles » n'apparaissent sur aucun exemple : texte tapé à la main (voir l'étape) |
+| 4:00 | « Contrat de travail » | « faible (environ … personnes partagent ces indices) », indice « lieu » | les lignes « Maladies restées visibles » et « façons de rester plus vague » n'apparaissent sur aucun exemple : texte tapé à la main (voir l'étape) |
 
 **0:00 — Ouverture** *(page vide)*
 
@@ -257,11 +257,11 @@ ré-identification », indice « lieu »)*
 > Écluse estime combien de personnes partagent ces indices. C'est une
 > estimation, pas une garantie. »
 
-*(Les pathologies restées visibles et les généralisations possibles
+*(Les maladies restées visibles et les façons de rester plus vague
 n'apparaissent sur aucun exemple. Pour les montrer, coller un texte inventé :
 « Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour
 une maladie de Parkinson et un diabète. Son médecin traitant est le Dr Paul
-Giraud. » Dire alors : « Les pathologies restées visibles sont signalées, pas
+Giraud. » Dire alors : « Les maladies restées visibles sont signalées, pas
 comptées. »)*
 
 **4:20 — Les mesures** *(section « Ce que disent les mesures »)*
@@ -298,7 +298,7 @@ avec elle.
 | 4 | Avertissements du moteur : « Un secret a été masqué … » ; « identifiant à clé invalide masqué : à vérifier » ; « Le texte ne contient aucune majuscule : la détection des noms, adresses et établissements y est moins sûre … » | panneau « Ce qui part vers l'IA » | 1:45 |
 | 5 | « N jeton(s) non restauré(s) » | même panneau | 2:30 |
 | 6 | « Touchez un mot pour le masquer. Un nom masqué reste masqué. » | aperçu | 3:15 |
-| 7 | « Risque de ré-identification (estimation, pas une garantie) » ; « aucun indice repéré … Ce n'est pas une garantie » ; « estimation haute » ; « Pathologies restées visibles (non comptées dans l'estimation) » ; « généralisations possibles, non appliquées » | encadré de risque | 4:00 |
+| 7 | « Risque de ré-identification (estimation, pas une garantie) » ; « aucun indice repéré … Ce n'est pas une garantie » ; « estimation haute » ; « Maladies restées visibles (non comptées dans l'estimation) » ; « façons de rester plus vague, non appliquées » | encadré de risque | 4:00 |
 | 8 | « corpus synthétiques produits par le projet … pas sur les vôtres » et chaque « Réserve » (dont « n'est pas 0 ») | section « Ce que disent les mesures » | 4:20 |
 | 9 | « Session de démonstration … seuil d'agrégation abaissé à 1 … ni registre ni attestation » ; lien « Dossier de preuve (zip : rapport DPO, export AIPD imprimable, journal d'audit) » (P2-667) | bandeau d'export | 4:40 |
 | 10 | Option « Masquer les dates de naissance déduites d'un âge » : « Peut aussi masquer des dates qui ne sont pas des naissances. » | case à cocher et sa bulle, décochée par défaut | sur question seulement |

@@ -138,7 +138,7 @@ void main() {
     final a = await apercu(_sansNom, _nomManque);
     final r = await envoie(a, _sansNom, 'Résume le dossier de Tassvaux.');
     expect(r['error'],
-        startsWith('Aperçu refusé : le texte ou la consigne diffèrent'));
+        startsWith('Aperçu refusé : le texte ou la demande diffèrent'));
     expect(r['error'], isNot(contains('Tassvaux')));
     expect(espion.consigne, isNull);
   });
