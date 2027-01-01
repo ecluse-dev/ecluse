@@ -1,0 +1,10 @@
+{"forme": "temoin", "texte": "Q.-R. Session : jeudi 14h."}
+{"forme": "temoin", "texte": "A.-M. Après-midi : sortie au parc."}
+{"forme": "temoin", "texte": "A.-R. Aller-Retour : taxi commandé."}
+{"forme": "temoin", "texte": "J.-J. Rappel : vaccin."}
+{"forme": "temoin", "texte": "V.-A. Validation : en attente."}
+{"forme": "temoin", "texte": "S.-A. Sorties : deux."}
+{"forme": "temoin", "texte": "B.-O. Bloc : fermé."}
+{"forme": "temoin", "texte": "I.-V. Perfusion : terminée."}
+{"forme": "temoin", "texte": "P.-O. Consigne : à jeun."}
+{"forme": "temoin", "texte": "H.-S. Fauteuil : en panne."}

@@ -1,0 +1,117 @@
+// Mesure P2-1780 : simulation de règles « J. Nom » par-dessus la sortie de
+// `main`. Chemin : `Ecluse.redact` (ce que reçoit le LLM), sans dossier, puis
+// le motif simulé ajouté à ce qu'elle masque. La simulation n'est pas la règle
+// finale : ni dossier, ni seconde mention, ni chevauchements.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1780-mesure.dart.txt /tmp/p2-1780.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1780.dart \
+//     agent/specs/P2-1765-corpus-initiales.jsonl.txt agent/specs/P2-1780-corpus.jsonl.txt
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/mot_courant.dart';
+import 'package:ecluse_redact/src/heuristics/noms_communs_sujet.dart';
+
+const _mot = r"([A-ZÀ-Þ][a-zà-öø-ÿ]+(?:-[A-ZÀ-Þ][a-zà-öø-ÿ]+)*)";
+const _ini = r"[A-ZÀ-Þ]\.(?:-?[A-ZÀ-Þ]\.)*[ \t]+";
+final _tete = RegExp('(?:^|\\n)[ \\t]*(?:[-•*][ \\t]*)?$_ini$_mot(?=[ \\t]*:)');
+final _composee = RegExp(
+    '(?:^|\\n)[ \\t]*(?:[-•*][ \\t]*)?'
+    '[A-ZÀ-Þ]\\.-[A-ZÀ-Þ]\\.[ \\t]+$_mot(?=[ \\t]*:)');
+final _envers = RegExp('(?<![\\wÀ-ÿ])[Ee]nvers[ \\t]+$_ini$_mot(?![\\wÀ-ÿ])');
+
+const _especes = {
+  'coli', 'aureus', 'pneumoniae', 'aeruginosa', 'difficile', 'pylori', //
+  'albicans', 'influenzae', 'mirabilis', 'faecalis', 'tuberculosis',
+  'meningitidis', 'monocytogenes', 'pallidum',
+};
+
+// Écrite d'après les seuls témoins du corpus principal, après son premier
+// passage ; les témoins réservés ont été écrits avant elle.
+const _rubriques = {
+  'bilan', 'introduction', 'conclusion', 'mobilite', 'sommeil', //
+  'elimination', 'hydratation', 'toilette', 'alimentation', 'humeur',
+  'douleur', 'poids', 'tension', 'risques', 'visites', 'lui', 'tous',
+};
+
+String _plat(String s) {
+  const de = 'àâäéèêëîïôöùûüç', vers = 'aaaeeeeiioouuuc';
+  return s.toLowerCase().split('').map((c) {
+    final i = de.indexOf(c);
+    return i < 0 ? c : vers[i];
+  }).join();
+}
+
+final _regles = <String, bool Function(String)>{
+  'R0 tout mot à capitale': (m) => true,
+  'R1 hors vocabulaire courant': (m) => !estMotCourant(_plat(m)),
+  'R2 R1 + hors noms communs sujets': (m) =>
+      !estMotCourant(_plat(m)) && !nomsCommunsSujet.contains(_plat(m)),
+  'R3 R2 + hors espèces (14)': (m) =>
+      !estMotCourant(_plat(m)) &&
+      !nomsCommunsSujet.contains(_plat(m)) &&
+      !_especes.contains(_plat(m)),
+  'R4 R3 + hors rubriques (17)': (m) =>
+      !estMotCourant(_plat(m)) &&
+      !nomsCommunsSujet.contains(_plat(m)) &&
+      !_especes.contains(_plat(m)) &&
+      !_rubriques.contains(_plat(m)),
+};
+
+Future<void> main(List<String> args) async {
+  final cas = <({String forme, String texte, List<String> noms, String lu})>[];
+  for (final f in args) {
+    for (final l in File(f).readAsLinesSync()) {
+      final d = jsonDecode(l) as Map<String, dynamic>;
+      final brut = d['texte'] as String;
+      final texte = brut.replaceAll('{{', '').replaceAll('}}', '');
+      cas.add((
+        forme: d['forme'] as String,
+        texte: texte,
+        noms: [
+          for (final m in RegExp(r'\{\{(.*?)\}\}').allMatches(brut)) m[1]!,
+        ],
+        lu: (await Ecluse.redact(texte)).maskedText,
+      ));
+    }
+  }
+  final formes = {for (final c in cas) c.forme};
+  for (final e in {
+    'main': null,
+    ..._regles,
+    'R5 initiales à trait d’union seules (R2)':
+        _regles['R2 R1 + hors noms communs sujets']!,
+  }.entries) {
+    print('== ${e.key}');
+    for (final f in formes) {
+      var n = 0, total = 0;
+      final exemples = <String>[];
+      for (final c in cas.where((c) => c.forme == f)) {
+        final pris = <String>{
+          if (e.value != null)
+            for (final re
+                in e.key.startsWith('R5') ? [_composee] : [_tete, _envers])
+              for (final m in re.allMatches(c.texte))
+                if (e.value!(m[1]!)) m[1]!,
+        };
+        if (f == 'temoin') {
+          total++;
+          final touche = c.lu != c.texte || pris.isNotEmpty;
+          if (touche) {
+            n++;
+            exemples.add(c.texte);
+          }
+        } else {
+          for (final nom in c.noms) {
+            total++;
+            if (c.lu.contains(nom) && !pris.contains(nom)) n++;
+          }
+        }
+      }
+      print('  $f : $n / $total ${f == 'temoin' ? 'touchés' : 'en clair'}');
+      if (f == 'temoin' && n > 0) print('    ${exemples.join(' | ')}');
+    }
+  }
+}
