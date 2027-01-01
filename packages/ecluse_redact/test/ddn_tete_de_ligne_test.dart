@@ -40,6 +40,28 @@ void main() {
     });
   });
 
+  // P2-1261 lit « prénom⏎patronyme » : « DDN » n'est pas ce patronyme.
+  group('sous un prénom seul, « DDN » reste lisible', () {
+    for (final avant in [
+      'Julie\n',
+      'Julie\r\n',
+      'Patient : Julie\n',
+      'Nom : Zelgof\nPrénom : Julie\n',
+    ]) {
+      for (final etiquette in ['DDN : ', 'Ddn : ', 'DDN\u00A0: ', 'DDN ']) {
+        test('$avant$etiquette', () async {
+          final lu = await masque('$avant${etiquette}28/08/1972');
+          expect(lu, contains('\n$etiquette[DATE_NAISSANCE_1]'));
+          expect(lu, isNot(contains('Julie')));
+        });
+      }
+    }
+
+    test('le patronyme à la ligne suivante reste masqué', () async {
+      expect(await masque('Julie\nZelgof'), isNot(contains('Zelgof')));
+    });
+  });
+
   // Seul « DDN » seul est écarté : un nom en tête de ligne devant une date
   // reste masqué.
   group('les noms voisins restent masqués', () {

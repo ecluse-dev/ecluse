@@ -7459,6 +7459,8 @@ final class NameDetector implements EntityDetector {
       if (dernier != null && dernier.end > debut) continue;
       // P2-1311 : « Cc : » est une étiquette d'en-tête, jamais un patronyme.
       if (_etiquetteCopie.matchAsPrefix(text, debut) != null) continue;
+      // P2-1666 : « Julie⏎DDN : … », « DDN » n'est pas son patronyme.
+      if (_estSigleJamaisNom(mot)) continue;
       if (!_peutOuvrirLaLigne(text, mot, fin - mot.length)) continue;
       ajouts.add(DetectedEntity(
         type: EntityType.nom,
