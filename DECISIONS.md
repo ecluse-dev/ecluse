@@ -3931,3 +3931,12 @@ restent révisables par le mainteneur.
 403. **1er janvier, 6 h 46 (décision du pilote, révisable par le mainteneur).** Deux mesures de la démo, sept fiches. Sans code.
     1. **P2-1741** : 55 paires de gestes simultanés sur la page, aucune différence entre ce qui est montré et ce que l’IA reçoit ; trois défauts d’affichage (fiche P2-1761). **P2-1700** : onze textes de la page sur 129 gardent un mot de métier ou une faute (fiche P2-1762).
     2. **Files** des agents B et D complétées : P2-1763 à P2-1767.
+
+404. **1er janvier, 8 h 43 (décision du pilote, révisable par le mainteneur).** Deux fuites de tableaux et de PDF, et une étiquette rendue lisible (P2-1754, P2-1641, P2-1693). Sondes sans défaut bloquant sur leur version exacte.
+    1. **P2-1754** (#2426) : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » masquées. Coût accepté : un tableau de médicaments sous « IPP » (fiche P2-1768). **P2-1641** (#2417) : une ligne courte sous un tableau de PDF ne fait plus partir la date de la dernière rangée. **#2428 et #2432 écartées** : sonde bloquante sur chacune (un titre entre guillemets sur deux lignes ; des étiquettes dans un encadré), et #2428 faisait échouer trois tests existants ; leurs fuites restent ouvertes (P2-1751, P2-1750).
+    2. **P2-1693** (#2364) : « Salle » et « Fournisseur » lisibles dans un en-tête de matériel.
+    3. **Mesures sur l’ensemble** : suite de `ecluse_redact` : 15 294 tests verts ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : seuls « Salle » et « Fournisseur », dans un tel en-tête, redeviennent lisibles, aucun nom ; 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; garde de couverture : 501 470 documents identiques, 0 moins masqué.
+    4. **P2-1698 abandonnée** (mainteneur, 7 h) : « M⇥RAS » reste masqué, RAS peut être un nom. **#2409 fermée** : son code était déjà sur `main`.
+    5. **Documents** : P2-1760, limites et questions d’une référente RGPD pour la démonstration ; P2-1534, mesure du verbe masqué avec le nom ; P2-1687 (spec : patronyme derrière un mot d’unité), P2-1747 (reprise d’un nom présenté une fois), P2-1729 (profil des longs textes).
+    6. **P2-1753 abandonnée** (#2429 fermée) : dans un tableau sans en-tête, « date⇥quantité » ne se distingue pas de « naissance⇥chambre » ; la date reste masquée.
+    7. **Question ouverte au mainteneur** : accepter qu’un nom d’unité soit masqué (règle R5 de `P2-1687.md`).

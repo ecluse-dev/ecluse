@@ -3599,7 +3599,8 @@ sinistre matériel) écrit ainsi est masqué.
 allocataire, contrat ou salarié, une case qui porte un chiffre est masquée (`;`, tabulation et les autres tableaux à
 en-tête). **Restent en clair** : « Contrat » ou « Allocataire » seuls en en-tête ; un en-tête abrégé (« N° alloc. »,
 « N° sal. ») ou suivi d'un autre mot. À l'inverse, un « contrat » commercial ou un taux d'IPP (incapacité) écrit sous ces
-en-têtes est masqué.
+en-têtes est masqué, comme un médicament quand « IPP » veut dire « inhibiteur de la pompe à protons » (« oméprazole 20 mg »,
+P2-1768).
 
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
