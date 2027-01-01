@@ -2,10 +2,11 @@
 
 Pour un rendez-vous avec une référente RGPD ou un décideur, devant un écran. La page se joue en deux gestes : « Vérifier
 ce qui part », puis « Ouvrir la porte vers l'IA ». Les trois cartes « Chez vous », « Dans le sas » et « Vers l'IA » sont
-l'une sous l'autre : la page défile, la demande et le bouton restent en bas de l'écran.
+l'une sous l'autre : la page défile. La demande et le bouton restent en bas de l'écran tant qu'on est dans les trois
+cartes ; sous elles (réponse, réglages, exports), ils sortent de l'écran : remonter pour relancer.
 
-Rejoué le 1er janvier 2027 dans un navigateur piloté par script à 1280 × 800, en réponse simulée, avec des textes
-inventés. **Non rejoué** : à voix haute (les durées sont des estimations), avec une vraie IA, sur téléphone, dans un
+Rejoué le 1er janvier 2027 dans un navigateur piloté par script à 1280 × 800 et 390 × 844, en réponse simulée, avec
+des textes inventés (`agent/specs/P2-1787.md`). **Non rejoué** : à voix haute (les durées sont des estimations), avec une vraie IA, sur téléphone, dans un
 autre navigateur, ni le contenu du dossier de preuve.
 
 ## Avant le rendez-vous
@@ -23,7 +24,7 @@ autre navigateur, ni le contenu du dossier de preuve.
 Depuis `packages/ecluse_demo` : `ECLUSE_DEMO_REPETITION=1 dart run bin/serve.dart`, puis ouvrir
 `http://127.0.0.1:8080`. Le tableur d'exemple est `exemples/classeur_exemple.xlsx` ; l'image peut être un fichier
 `photo.png` de quelques octets. Déroulé repris de `agent/specs/P2-1656.md`, adapté à la page de `main` au
-commit `c4dedb61`.
+commit `c4dedb61`, rejoué sur `8e6d5c27`.
 
 </details>
 

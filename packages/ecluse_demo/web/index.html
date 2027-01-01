@@ -1551,7 +1551,10 @@
     if (busy) effaceRefusDepot();
     document.getElementById('send-btn').disabled = busy;
     document.getElementById('samples-btns').disabled = busy;
-    document.getElementById('apercu-envoyer').disabled = busy;
+    // Un dépôt qui se termine pendant une revérification ne rouvre pas la
+    // porte : le résultat gardé n'a pas encore le mot ajouté (P2-1761).
+    document.getElementById('apercu-envoyer').disabled = busy ||
+      (typeof apercu !== 'undefined' && !!apercu && !!apercu.enAttente);
     document.getElementById('dates-toggle').disabled = busy;
     FAMILLES_ETENDUES.forEach((f) => { document.getElementById('etendu-' + f).disabled = busy; });
     document.getElementById('browse-btn').disabled = busy;
@@ -2332,6 +2335,11 @@
       const mot = (document.getElementById('mot-masquer').value || '').trim();
       if (mot) motEnAttente = { mot, texte: apercu.texte };
     }
+    // Fermé pendant un ajout : plus rien n'est vérifié (P2-1761).
+    if (typeof apercu !== 'undefined' && apercu && apercu.enAttente &&
+        document.getElementById('status').textContent === 'Vérification de vos choix…') {
+      setStatus('');
+    }
     montreEtape(false);
     apercu = null;
     document.getElementById('apercu-texte').replaceChildren();
@@ -2590,7 +2598,11 @@
       const res = await demandeVerification(vise.texte, vise.consigne, vise.ajouts, vise.ajoutsConsigne);
       const data = await res.json();
       if (vue !== revision || vise !== apercu) return false;
-      if (data.error) { setStatus(data.error, true); return false; }
+      // Refusé ou annulé : le mot est retiré de l'aperçu, on le dit (P2-1761).
+      if (data.error) {
+        setStatus(data.error + ' Le mot n\'a pas été ajouté.', true);
+        return false;
+      }
       vise.id = data.apercuId;
       vise.masque = data.maskedText;
       vise.retenues = data.entities;
@@ -2600,7 +2612,8 @@
       setStatus('');
       return true;
     } catch (e) {
-      setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
+      setStatus('Erreur réseau : impossible de contacter le serveur local. ' +
+        'Le mot n\'a pas été ajouté.', true);
       return false;
     } finally {
       vise.enAttente = false;
