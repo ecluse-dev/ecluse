@@ -34,4 +34,27 @@ void main() {
       expect(sortie, isNot(contains('2 55 08 14 168 025')));
     });
   }
+
+  test('une date coupée en fin de ligne reste masquée (sonde de #2417)',
+      () async {
+    for (final suite in const ['212 : Quelda Hugo', '3. Quelda Hugo']) {
+      for (final coupee in const ['12/03/\n1950', '12/\n03/1950']) {
+        final sortie =
+            await masque('Nom;Date de naissance\nZorvor;$coupee\n$suite\n');
+        expect(sortie, isNot(contains('1950')), reason: '$coupee $suite');
+      }
+    }
+  });
+
+  test('une ligne courte entre deux rangées ne crée pas de refus', () async {
+    final sortie = await masque('Nom;Prénom;Date de naissance\n'
+        'Zorvor;Julie;12/03/1950\n8 résidents\nQuelda;Hugo;24/07/1948\n');
+    expect(sortie, isNot(contains('24/07/1948')));
+  });
+
+  test('un numéro de page centré compte sans ses blancs', () async {
+    final sortie = await masque('Nom;Date de naissance\nQuelda;24/07/1948\n'
+        '                              1/2\n');
+    expect(sortie, isNot(contains('24/07/1948')));
+  });
 }

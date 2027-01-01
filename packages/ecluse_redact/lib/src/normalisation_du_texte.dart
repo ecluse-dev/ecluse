@@ -272,12 +272,22 @@ List<RegExpMatch> _coupuresDetectees(String vue) {
   final coupures = _coupuresDeLigne.allMatches(vue).toList();
   final separees = drapeau(_cleLignesSeparees) == true;
   final temoin = drapeau(_cleTemoinTableau);
+  // P2-1641 : lecture à part, qui ne décolle que les pieds de page.
+  if (drapeau(_clePiedsSepares) == true) {
+    return [
+      for (final m in coupures)
+        if (!_courteSousTableau(vue, m)) m,
+    ];
+  }
+  if (temoin is _TemoinTableau &&
+      coupures.any((m) => _courteSousTableau(vue, m))) {
+    signale<_TemoinTableau>(_cleTemoinTableau, (t) => t.pied = true);
+  }
   if (!separees && temoin is! _TemoinTableau) return coupures;
   final autres = <RegExpMatch>[];
   for (final m in coupures) {
     if (_ouvertureDeLigne.matchAsPrefix(vue, m.end) == null &&
-        !_entreLignesDeTableau(vue, m) &&
-        !_courteSousTableau(vue, m)) {
+        !_entreLignesDeTableau(vue, m)) {
       autres.add(m);
     } else if (temoin is _TemoinTableau) {
       signale<_TemoinTableau>(_cleTemoinTableau, (t) => t.appliquee = true);
@@ -304,15 +314,16 @@ const _longueurDePied = 20;
 
 /// Vrai si [coupure] sépare une rangée de tableau d'une ligne courte sans
 /// séparateur (P2-1641) : recollé à la dernière case, un pied de page faisait
-/// d'une date de naissance un texte que la colonne ne lit plus. Comme pour
-/// [_entreLignesDeTableau], les deux lectures sont unies : un identifiant
-/// vraiment coupé là reste masqué par la première.
+/// d'une date de naissance un texte que la colonne ne lit plus. La lecture qui
+/// les sépare ne fait qu'ajouter au résultat des autres : rien de ce qu'elles
+/// masquent ne repart, et son refus éventuel est ignoré.
 bool _courteSousTableau(String vue, RegExpMatch coupure) {
   final saut = vue.indexOf('\n', coupure.start);
   var fin = vue.indexOf('\n', saut + 1);
   if (fin == -1) fin = vue.length;
-  if (fin - saut - 1 > _longueurDePied) return false;
+  // Les blancs d'un numéro de page centré ne comptent pas.
   final apres = vue.substring(saut + 1, fin);
+  if (apres.trim().length > _longueurDePied) return false;
   final avant =
       vue.substring(saut == 0 ? 0 : vue.lastIndexOf('\n', saut - 1) + 1, saut);
   const separateurs = [';', '\t', '|', ','];
@@ -321,11 +332,15 @@ bool _courteSousTableau(String vue, RegExpMatch coupure) {
 
 final Object _cleTemoinTableau = Object();
 final Object _cleLignesSeparees = Object();
+final Object _clePiedsSepares = Object();
 
 /// Témoin : mis à vrai quand une coupure recollée est entre deux lignes d'un
 /// possible tableau.
 class _TemoinTableau {
   bool appliquee = false;
+
+  /// Vrai quand une ligne courte sous un tableau a été recollée (P2-1641).
+  bool pied = false;
 }
 
 /// Blancs horizontaux admis autour d'une fin de ligne d'identifiant : ceux de
