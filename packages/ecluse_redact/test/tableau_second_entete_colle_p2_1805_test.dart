@@ -41,4 +41,18 @@ void main() {
       expect(r.maskedText, isNot(contains(valeur)), reason: valeur);
     }
   });
+
+  for (final categorie in ['Poste;Nom', 'Site;Nom', 'Type;Nom', 'Nom;DDN']) {
+    test('un rang « $categorie » n’enlève aucune colonne', () async {
+      final texte = 'Nom;Fonction\n'
+          'Zorvor;IDE\n'
+          '$categorie\n'
+          'Balzuc;ASH\n'
+          'Talnedon;AES';
+      final r = await Ecluse.redact(texte);
+      for (final valeur in ['Zorvor', 'Balzuc', 'Talnedon']) {
+        expect(r.maskedText, isNot(contains(valeur)), reason: valeur);
+      }
+    });
+  }
 }

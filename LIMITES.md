@@ -3026,7 +3026,8 @@ numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux lib
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
 **Second en-tête collé sous un tableau (P2-1805).** Il n'est relu que si toutes ses cellules remplies (au moins deux)
-sont des intitulés connus et s'il a la même largeur que le premier. Un seul intitulé inconnu (« Lit »), ou un second
+sont des intitulés connus et s'il a la même largeur que le premier. Ses colonnes s'ajoutent à celles du premier : les
+valeurs du second tableau placées sous une colonne du premier peuvent être masquées à tort. Un seul intitulé inconnu (« Lit »), ou un second
 tableau sans en-tête avec les colonnes dans un autre ordre, laisse ses noms et matricules en clair.
 
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre

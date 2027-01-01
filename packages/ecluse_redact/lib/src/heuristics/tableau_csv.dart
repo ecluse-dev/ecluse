@@ -2387,13 +2387,14 @@ List<CelluleNom> _cellulesDeColonnes(
           '${cells.length} colonnes au lieu de $nbColonnes',
         );
       }
-      // P2-1805 : un second en-tête collé sous le tableau, de même largeur. Les
-      // rangs suivants se lisent avec ses colonnes. Sans colonne cherchée chez
-      // lui, celles du premier restent : on ne masque jamais moins.
+      // P2-1805 : un second en-tête collé sous le tableau, de même largeur. Ses
+      // colonnes **s'ajoutent** à celles du premier : un rang de catégorie
+      // (« Poste;Nom ») ressemble à un en-tête, et les remplacer faisait
+      // repartir en clair les noms des rangs suivants.
       if (_rangDIntitules(text, cells)) {
         final autre = _entete(text, l, estColonne, refuseEntete);
         if (autre != null && autre.$1 == sep && autre.$3 == nbColonnes) {
-          colonnes = autre.$2;
+          colonnes = {...colonnes, ...autre.$2}.toList()..sort();
           continue;
         }
       }
