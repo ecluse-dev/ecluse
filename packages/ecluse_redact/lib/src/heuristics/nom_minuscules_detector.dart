@@ -345,14 +345,12 @@ final class NomMinusculesDetector implements EntityDetector {
   static bool _outil(String mot) => _motsOutils.contains(mot);
 
   /// P2-1767 : « bonjour madame est-ce que… » : ce qui suit la civilité est la
-  /// question, pas le nom. Liste **fermée**, comparée au mot tel qu'il est
-  /// écrit : avec une capitale, ou hors liste (« zelgo-vous »), rien ne change.
-  static const Set<String> _tournuresApresCivilite = {
-    'est-ce', 'est-il', 'est-elle', 'est-on', 'a-t-il', 'a-t-elle', 'a-t-on', //
-    'peut-on', 'peut-il', 'peut-elle', 'pouvez-vous', 'pourriez-vous',
-    'puis-je', 'avez-vous', 'auriez-vous', 'savez-vous', 'voulez-vous',
-    'allez-vous', 'serait-il', 'serait-elle', 'comment', 'qu',
-  };
+  /// question, pas le nom. Seule cette suite exacte, derrière « madame » ou
+  /// « monsieur » : les autres tournures restent masquées, « Comment » ou « Qu »
+  /// pouvant être un nom (sonde de la PR).
+  static final RegExp _estCeQue = RegExp(
+    r"est-ce[ \t\u00A0\u202F]+(?:que(?![\wÀ-ÿ-])|qu['’])",
+  );
 
   /// Particules d'un nom (« de la fontaine »), sous-ensemble des mots outils.
   static const Set<String> _particules = {'de', 'du', 'des', 'la', 'le'};
@@ -1921,8 +1919,8 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!colleAChiffre && _civilites.contains(mot)) {
         if (contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
             !_outil(mots[i + 1].group(0)!) &&
-            !_tournuresApresCivilite.contains(
-                original.substring(mots[i + 1].start, mots[i + 1].end)) &&
+            !((mot == 'madame' || mot == 'monsieur') &&
+                _estCeQue.matchAsPrefix(original, mots[i + 1].start) != null) &&
             titreAdmis(i)) {
           direct = finDuNom(i + 1);
           // P2-1335 : seul le mot lui-même est laissé ; « pr » et le mot en
