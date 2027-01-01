@@ -1,0 +1,96 @@
+{"jeu":"reglage","texte":"Douleur : calmée après paracétamol."}
+{"jeu":"reglage","texte":"Repas calme."}
+{"jeu":"reglage","texte":"Nuit calme."}
+{"jeu":"reglage","texte":"Sommeil agité vers 3h."}
+{"jeu":"reglage","texte":"Patient calme et coopérant."}
+{"jeu":"reglage","texte":"Résidente couchée à 21h."}
+{"jeu":"reglage","texte":"Toilette refusée ce matin."}
+{"jeu":"reglage","texte":"Pansement refait."}
+{"jeu":"reglage","texte":"Sonnette débranchée."}
+{"jeu":"reglage","texte":"Transit : calme."}
+{"jeu":"reglage","texte":"Comportement : agité."}
+{"jeu":"reglage","texte":"Humeur : triste."}
+{"jeu":"reglage","texte":"Appétit : refuse le dessert."}
+{"jeu":"reglage","texte":"Couloir calme."}
+{"jeu":"reglage","texte":"Étage calme jusqu'à minuit."}
+{"jeu":"reglage","texte":"Famille présente à 15h."}
+{"jeu":"reglage","texte":"Madame dort."}
+{"jeu":"reglage","texte":"Monsieur sonne."}
+{"jeu":"reglage","texte":"Tout va bien."}
+{"jeu":"reglage","texte":"Personne ne sonne."}
+{"jeu":"reglage","texte":"Chacun dort."}
+{"jeu":"reglage","texte":"Télé allumée."}
+{"jeu":"reglage","texte":"Porte fermée."}
+{"jeu":"reglage","texte":"Lit : propre."}
+{"jeu":"reglage","texte":"Escarre : calme."}
+{"jeu":"reglage","texte":"Alarme sonne sans arrêt."}
+{"jeu":"reglage","texte":"Téléphone sonne."}
+{"jeu":"reglage","texte":"Tension calme."}
+{"jeu":"reglage","texte":"Matinée agitée."}
+{"jeu":"reglage","texte":"Réveil à 6h."}
+{"jeu":"reglage","texte":"Bébé dort."}
+{"jeu":"reglage","texte":"Voisin réclame."}
+{"jeu":"reglage","texte":"Épouse pleure."}
+{"jeu":"reglage","texte":"Fils présent, calme."}
+{"jeu":"reglage","texte":"Nouveau arrivant désorienté."}
+{"jeu":"reglage","texte":"Côté B calme."}
+{"jeu":"reglage","texte":"Soirée calme au salon."}
+{"jeu":"reglage","texte":"Respiration calme."}
+{"jeu":"reglage","texte":"Glycémie : dort après resucrage."}
+{"jeu":"reglage","texte":"Constipation : refuse le laxatif."}
+{"jeu":"reserve","texte":"Constantes : calmes."}
+{"jeu":"reserve","texte":"Ambiance agitée au réfectoire."}
+{"jeu":"reserve","texte":"Perfusion débranchée."}
+{"jeu":"reserve","texte":"Veilleuse allumée."}
+{"jeu":"reserve","texte":"Aidant sonne à la porte."}
+{"jeu":"reserve","texte":"Dame réveillée à 2h."}
+{"jeu":"reserve","texte":"Pyjama refusé."}
+{"jeu":"reserve","texte":"Moral : pleure souvent."}
+{"jeu":"reserve","texte":"Ascenseur sonne."}
+{"jeu":"reserve","texte":"Volets fermés."}
+{"jeu":"reserve","texte":"Douche refusée."}
+{"jeu":"reserve","texte":"Hydratation : refuse de boire."}
+{"jeu":"reserve","texte":"Gauche calme, droite douloureuse."}
+{"jeu":"reserve","texte":"Astreinte calme."}
+{"jeu":"reserve","texte":"Week-end calme."}
+{"jeu":"reserve","texte":"Infirmière réveillée par l'appel."}
+{"jeu":"reserve","texte":"Plaie : calme, non inflammatoire."}
+{"jeu":"reserve","texte":"Chambre 12 calme."}
+{"jeu":"reserve","texte":"Dossier : a relire."}
+{"jeu":"reserve","texte":"Traitement pris, dort."}
+{"jeu":"reserve","texte":"Diurèse : a surveiller."}
+{"jeu":"reserve","texte":"Agitation calmée."}
+{"jeu":"reserve","texte":"Conjoint hurle au téléphone."}
+{"jeu":"reserve","texte":"Bassin réclamé à 4h."}
+{"jeu":"reserve","texte":"Soins refusés."}
+{"jeu":"reserve","texte":"Samedi calme."}
+{"jeu":"reserve","texte":"Dîner : refuse."}
+{"jeu":"reserve","texte":"Matelas a changer."}
+{"jeu":"reserve","texte":"Personnel réduit."}
+{"jeu":"reserve","texte":"Interne prévenu, patient endormi."}
+{"jeu":"reserve","texte":"Gorge : a examiner."}
+{"jeu":"reserve","texte":"Oxygène débranché."}
+{"jeu":"reserve","texte":"Vigile sonne."}
+{"jeu":"reserve","texte":"Salon calme."}
+{"jeu":"reserve","texte":"Miction : a pleuré de douleur."}
+{"jeu":"reserve","texte":"Lever refusé."}
+{"jeu":"reserve","texte":"Entourage pleure."}
+{"jeu":"reserve","texte":"Secteur agité."}
+{"jeu":"reserve","texte":"Brancardier sonne."}
+{"jeu":"reserve","texte":"Kiné : refuse la séance."}
+{"jeu":"paires","texte":"Douleur et Fièvre : calmées."}
+{"jeu":"paires","texte":"Repas et Toilette : refusés."}
+{"jeu":"paires","texte":"Porte et Volets : fermés."}
+{"jeu":"paires","texte":"Tension et Pouls : calmes."}
+{"jeu":"paires","texte":"Monsieur et Madame dorment."}
+{"jeu":"paires","texte":"Aide et Infirmière : calmes."}
+{"jeu":"paires","texte":"Sommeil + Humeur : agités."}
+{"jeu":"paires","texte":"Lever et Coucher : refusé."}
+{"jeu":"paires","texte":"Salon et Couloir calme."}
+{"jeu":"paires","texte":"Pyjama et Draps : changés."}
+{"jeu":"paires","texte":"Repas, Toilette, Coucher : refusés."}
+{"jeu":"paires","texte":"Tension, Pouls, Saturation : corrects."}
+{"jeu":"paires","texte":"Gauche, Droite, Milieu : calme."}
+{"jeu":"paires","texte":"Lundi, Mardi, Jeudi : agité."}
+{"jeu":"paires","texte":"Douche, Change, Soins : faits."}
+{"jeu":"paires","texte":"Fille et Gendre : calmes."}

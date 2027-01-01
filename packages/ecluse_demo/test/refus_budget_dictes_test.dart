@@ -1,3 +1,9 @@
+// Ces refus se calculent en quelques secondes au repos, mais la borne de 30 s
+// par défaut a coupé la CI quatre fois sur une machine chargée. Aucun de ces
+// tests ne mesure le temps.
+@Timeout(Duration(minutes: 3))
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

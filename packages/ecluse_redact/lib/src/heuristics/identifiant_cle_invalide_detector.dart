@@ -4,7 +4,8 @@ import 'tableau_csv.dart';
 
 /// Identifiant à clé de contrôle invalide, mais **annoncé par un libellé
 /// fort** (P2-188) : « NIR », « N° de sécurité sociale », « numéro SS »
-/// pour un NIR, « IBAN » pour un IBAN FR, « RPPS » pour un RPPS.
+/// pour un NIR, « IBAN » pour un IBAN FR, « RPPS » pour un RPPS, « FINESS » pour
+/// un FINESS (P2-1799).
 ///
 /// La règle « clé validée ou rien » (`DECISIONS.md`, 2026-06) vaut pour la
 /// **détection** d'un identifiant sans contexte — c'est le rôle de
@@ -167,6 +168,14 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Libellé fort d'un FINESS (P2-1799), avec le qualificatif des formulaires
+  /// d'établissement (géographique « ET », juridique « EJ »).
+  static final RegExp _etiquetteFiness = RegExp(
+    '(?<![A-Za-zÀ-ÿ])FINESS'
+    '(?:$_h+(?:g[ée]ographique|juridique|ET|EJ))?(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
   /// Séparateur entre deux groupes d'un candidat : un séparateur simple
   /// (espace, point, tiret) ou, depuis P2-191, **une ligne vide** (deux fins
   /// de ligne, blancs permis) que l'OCR insère au milieu d'un identifiant.
@@ -221,6 +230,11 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// vide que les autres types, derrière le libellé « ADELI » seulement. Le
   /// numéro corse (`2A`/`2B`) reste l'affaire d'`AdeliDetector`.
   static final RegExp _candidatAdeli = RegExp(
+    '$_d(?:$_sepChiffres$_d){8}',
+  );
+
+  /// FINESS (P2-1799) : 9 chiffres, mêmes tolérances que l'ADELI.
+  static final RegExp _candidatFiness = RegExp(
     '$_d(?:$_sepChiffres$_d){8}',
   );
 
@@ -310,6 +324,10 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
   /// vérifiée sur la fiche officielle, voir `LIMITES.md`).
   static bool _cleAdeliValide(String adeli) =>
       adeli.length == 9 && _cleRppsValide(adeli.padLeft(11, '0'));
+
+  /// Clé FINESS : Luhn sur 9 chiffres, comme `FinessDetector`.
+  static bool _cleFinessValide(String finess) =>
+      finess.length == 9 && isLuhnValid(finess);
 
   /// Clé RPPS (Luhn) : onze chiffres exactement, puis l'algorithme unique
   /// d'`ecluse_core` (`isLuhnValid`, exporté par P2-209 : plus de copie ici).
@@ -473,6 +491,35 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       resultats.add(
         DetectedEntity(
           type: EntityType.rpps,
+          start: c.start,
+          end: c.end,
+          value: text.substring(c.start, c.end),
+          confidence: 0.3,
+        ),
+      );
+    }
+  }
+
+  /// P2-1799 : un FINESS à clé fausse sous une colonne « FINESS ». La cellule
+  /// entière doit avoir la forme d'un FINESS ; à clé juste et de forme
+  /// ordinaire, elle reste au détecteur strict. Ne lève pas : un tableau
+  /// ambigu reste refusé par la lecture des noms.
+  static void _detecteColonneFiness(
+      String text, List<DetectedEntity> resultats) {
+    final List<CelluleNom> cellules;
+    try {
+      cellules = cellulesDeFiness(text);
+    } on TableauAmbiguException {
+      return;
+    }
+    for (final c in cellules) {
+      final m = _candidatFiness.matchAsPrefix(text, c.start);
+      if (m == null || m.end != c.end) continue;
+      final normalise = _chiffres(m.group(0)!.replaceAll(_separators, ''));
+      if (normalise.length != 9 || _cleFinessValide(normalise)) continue;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.finess,
           start: c.start,
           end: c.end,
           value: text.substring(c.start, c.end),
@@ -655,10 +702,14 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
+    _detecteType(text, _etiquetteFiness, _candidatFiness, 9, _cleFinessValide,
+        EntityType.finess, resultats,
+        iban: false);
     _detecteNirEpele(text, resultats);
     _detecteNirSansCle(text, resultats);
     _detecteColonneRpps(text, resultats);
     _detecteRppsBarres(text, resultats);
+    _detecteColonneFiness(text, resultats);
     _detecteIbanTronque(text, resultats);
     resultats.sort((a, b) => a.start - b.start);
     return resultats;
