@@ -3920,3 +3920,14 @@ restent révisables par le mainteneur.
     1. **P2-1723** (#2396), fuite du serveur de démo par requête directe : corrigée. **P2-1724** (#2399) : reprises de la page. Sondes « rien de bloquant » sur la version exacte des deux.
     2. **Mesures de l’agent E**, prises sur ses branches, le plafond l’ayant empêché d’ouvrir ses PR : dates de naissance (P2-1742), identifiants de dossier (P2-1743), adresses (P2-1744), téléphones et courriels (P2-1745). Cinq fiches, P2-1754 à P2-1758 ; les colonnes « IPP » et « IEP » d’abord.
     3. **Abandonnées**, trop de mots ordinaires masqués : P2-1727 (#2397, jusqu’à 71 % d’une famille de témoins) et P2-1722 (#2390, 72 % des communes).
+
+402. **1er janvier, 5 h 39 (décision du pilote, révisable par le mainteneur).** Cinq règles de bibliothèque, sondes « à arbitrer » ou « rien de bloquant » sur leur version exacte.
+    1. **P2-1712** (#2413) : « Julie a mal dormi », « Karim refuse » ; coût : « Nancy dort. ». **P2-1726** (#2409) : « Zelgof née Tulvec » ; coût : « Centenaire née Tulvec ». **P2-1734** (#2412) : « Appeler AS Zelgof avant midi ». **P2-1415** (#2418), fuite : « Référent : Zelgof » au-dessus de « Tél. : », « Portable : » ou « Mail : » ; coût : « Contact : Pédiatrie », le même que « Téléphone : » avait déjà. **P2-1666** (#2386) : « DDN » et « RPPS » en tête de ligne ne sont plus masqués comme des noms.
+    2. **Un conflit** entre P2-1725 et P2-1726, deux ajouts au même endroit : les deux gardés tels quels.
+    3. **Mesures sur les cinq ensemble** : suite entière de `ecluse_redact` verte (15 248 tests, 2 ignorés) ; 25 000 textes et 12 000 dossiers tirés au sort, formes visées comprises : seules les étiquettes « DDN » et « RPPS » redeviennent lisibles, aucun nom, 0 restauration fausse ; témoin 0 / 480 ; indicateur : 16 mots masqués à tort sur 6 570, inchangé, et 18 mots de noms en clair sur 467, contre 19 ; garde de couverture, 33 documents moins masqués sur 501 470, lus un par un : seules les trois lettres « DDN » y redeviennent lisibles.
+    4. **Mesures** : P2-1730 (RPPS et ADELI, rien d’urgent), P2-1731 (heures : déjà traité en P2-1631, aucune fiche tant que l’option reste éteinte). **P2-1690** : nouveau déroulé de dix minutes ; ce qu’il retire est repris en P2-1760.
+    5. **Renvoyées** : P2-1732 (#2410), « A : Douche » d’une transmission masqué ; P2-1417 (#2419), sonde bloquante ; P2-1708 (#2395), peut-être sans objet depuis P2-1692.
+
+403. **1er janvier, 6 h 46 (décision du pilote, révisable par le mainteneur).** Deux mesures de la démo, sept fiches. Sans code.
+    1. **P2-1741** : 55 paires de gestes simultanés sur la page, aucune différence entre ce qui est montré et ce que l’IA reçoit ; trois défauts d’affichage (fiche P2-1761). **P2-1700** : onze textes de la page sur 129 gardent un mot de métier ou une faute (fiche P2-1762).
+    2. **Files** des agents B et D complétées : P2-1763 à P2-1767.
