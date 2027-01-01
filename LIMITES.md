@@ -253,8 +253,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
   Sont aussi **signalés sans être restaurés** (P2-1459) : `[NOM.1]`, `[NOM n°1]`,
   `[NOM–1]`, `[NOM/1]`, `[NOM, 1]`, `[NOM_]`, `[NOM…]` et un jeton coupé net
-  (`[NOM_`, `[NOM`), libellés en capitales seulement. **Pas signalés** : un
-  jeton coupé après le libellé puis suivi d'un mot, d'un chiffre ou d'une
+  (`[NOM_`, `[NOM`), libellés en capitales seulement. De même pour un jeton
+  mis au pluriel ou groupé (P2-1694) : `[NOM_1s]` et `[NOMS_1 et 2]`, où seul
+  le premier numéro est rapporté. **Pas signalés** : un groupe de trois ou plus
+  (`[NOMS_1, 2 et 3]`), `[NOMS_1 ou 2]`, `[NOM_1S]`, un jeton coupé après le libellé puis suivi d'un mot, d'un chiffre ou d'une
   ponctuation (« [NOM a dit ») ; un crochet refermé plus loin sur la même ligne.
 - **Jeton recopié d'un autre dossier** (mesure P2-635 : 658 cas sur 680
   restaurés avec la valeur d'une autre personne, sans signal). Option
@@ -4060,6 +4062,14 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 **Analyse bénéfice / risque** : le bénéfice est la fermeture d'une fuite directe de la date de naissance complète ; le risque est un faux positif sur une colonne nommée
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
+
+**Colonne de naissance après une ligne vide (P2-1692).** Une ligne vide au milieu d'une liste (`.xlsx`, `.ods`, `.odt`,
+mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant que
+la ligne porte autant de cellules et, à la même place, une date ou rien. **Masqué à tort possible** : un second tableau sans
+en-tête, de même largeur, avec des dates à la même place ; un second en-tête dont la cellule est vide à cette place, ou porte
+elle-même une date ; une ligne de texte de la forme « Besançon, 05/02/2026 » après un CSV à deux colonnes. **Restent en clair** : une suite d'une
+autre largeur, ou derrière une ligne de texte ; tout ce qui suit une case sans date (« NC », « inconnue », « 1950 ») placée après
+la ligne vide ; toute la colonne quand la ligne vide est juste sous l'en-tête (P2-1728).
 
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
