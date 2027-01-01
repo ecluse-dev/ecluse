@@ -344,6 +344,14 @@ final class NomMinusculesDetector implements EntityDetector {
 
   static bool _outil(String mot) => _motsOutils.contains(mot);
 
+  /// P2-1767 : « bonjour madame est-ce que… » : ce qui suit la civilité est la
+  /// question, pas le nom. Seule cette suite exacte, derrière « madame » ou
+  /// « monsieur » : les autres tournures restent masquées, « Comment » ou « Qu »
+  /// pouvant être un nom (sonde de la PR).
+  static final RegExp _estCeQue = RegExp(
+    r"est-ce[ \t\u00A0\u202F]+(?:que(?![\wÀ-ÿ-])|qu['’])",
+  );
+
   /// Particules d'un nom (« de la fontaine »), sous-ensemble des mots outils.
   static const Set<String> _particules = {'de', 'du', 'des', 'la', 'le'};
 
@@ -1989,6 +1997,8 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!colleAChiffre && _civilites.contains(mot)) {
         if (contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
             !_outil(mots[i + 1].group(0)!) &&
+            !((mot == 'madame' || mot == 'monsieur') &&
+                _estCeQue.matchAsPrefix(original, mots[i + 1].start) != null) &&
             titreAdmis(i)) {
           direct = finDuNom(i + 1);
           // P2-1335 : seul le mot lui-même est laissé ; « pr » et le mot en

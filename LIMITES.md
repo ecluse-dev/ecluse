@@ -7796,6 +7796,17 @@ initiales au milieu de cette suite exacte serait lisible. Restent masqués à to
 
 **Transmissions en style télégraphique (P2-1781).** Un nom sans civilité, sans prénom connu et sans verbe de personne (« Vorlinet : dort. », « Sonnette Vorlinet », « Pimou pas mangé ») part en clair : 75 mots de noms sur 114 dans soixante messages de nuit écrits à l’aveugle, 69 avec un dossier. Les surnoms ne sont presque jamais lus (22 sur 25 en clair).
 
+## Mot de tête de transmission avant « Prénom Nom » (P2-1748, partiel)
+
+Derrière « Vu », « Vue », « Revu », « Revue », « Reçu », « Reçue », « Appelé », « Appelée », « Rdv », « RDV »,
+« Patient » et « Patiente », le patronyme est désormais repris à sa seconde mention. La première mention reste
+masquée en entier, mot de tête compris : « Vu » est aussi un patronyme. Le patronyme reste **non appris**, donc
+lisible s'il est seul, quand le mot de tête est tout en capitales (« VU »), quand le patronyme est aussi un prénom
+ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, et derrière d'autres mots de tête. À l'inverse, un mot que
+ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
+
+**Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
+
 **Nom à trois mots en minuscules (P2-1773).** « vu avec mohamed ait ouarab » et « … julie le zelgof » sont masqués en
 entier. **Restent en clair** : un patronyme homonyme d'un mot courant, d'un métier ou d'un moment (« marie le
 boulanger »), « julie le … » sans autre indice quand le prénom n'est pas lu. **Masqué à tort** : un mot rare derrière
