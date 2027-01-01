@@ -1,0 +1,65 @@
+{"forme": "temoin", "texte": "A. Bilan : à faire."}
+{"forme": "temoin", "texte": "B. Prévoir : transport."}
+{"forme": "temoin", "texte": "C. Surveillance : nuit calme."}
+{"forme": "temoin", "texte": "E. Coli : résultat positif."}
+{"forme": "temoin", "texte": "S. Aureus : isolement."}
+{"forme": "temoin", "texte": "K. Pneumoniae : isolement contact."}
+{"forme": "temoin", "texte": "P. Aeruginosa : à surveiller."}
+{"forme": "temoin", "texte": "C. Difficile : selles à recueillir."}
+{"forme": "temoin", "texte": "H. Pylori : traitement en cours."}
+{"forme": "temoin", "texte": "C. Albicans : mycose."}
+{"forme": "temoin", "texte": "H. Influenzae : prélèvement."}
+{"forme": "temoin", "texte": "S. Pneumoniae : antibiotique."}
+{"forme": "temoin", "texte": "P. Mirabilis : ECBU."}
+{"forme": "temoin", "texte": "E. Faecalis : à contrôler."}
+{"forme": "temoin", "texte": "M. Tuberculosis : masque."}
+{"forme": "temoin", "texte": "N. Meningitidis : signalement."}
+{"forme": "temoin", "texte": "L. Monocytogenes : repas à revoir."}
+{"forme": "temoin", "texte": "T. Pallidum : sérologie."}
+{"forme": "temoin", "texte": "Annexe B. Planning : à jour."}
+{"forme": "temoin", "texte": "Salle B. Réunion : 14h."}
+{"forme": "temoin", "texte": "Hépatite B. Rappel : fait."}
+{"forme": "temoin", "texte": "Vitamine D. Dosage : bas."}
+{"forme": "temoin", "texte": "Vitamine C. Comprimé : le matin."}
+{"forme": "temoin", "texte": "Groupe A. Sortie : jeudi."}
+{"forme": "temoin", "texte": "Lot C. Menuiserie : devis."}
+{"forme": "temoin", "texte": "D. Conclusion : maintien."}
+{"forme": "temoin", "texte": "I. Introduction : contexte."}
+{"forme": "temoin", "texte": "II. Évaluation : à prévoir."}
+{"forme": "temoin", "texte": "A. Toilette : aide partielle."}
+{"forme": "temoin", "texte": "B. Alimentation : mixée."}
+{"forme": "temoin", "texte": "C. Mobilité : fauteuil."}
+{"forme": "temoin", "texte": "D. Sommeil : agité."}
+{"forme": "temoin", "texte": "E. Humeur : stable."}
+{"forme": "temoin", "texte": "F. Douleur : absente."}
+{"forme": "temoin", "texte": "G. Élimination : normale."}
+{"forme": "temoin", "texte": "H. Hydratation : à surveiller."}
+{"forme": "temoin", "texte": "N. Poids : stable."}
+{"forme": "temoin", "texte": "T. Tension : normale."}
+{"forme": "temoin", "texte": "R. Risques : chute."}
+{"forme": "temoin", "texte": "V. Visites : famille."}
+{"forme": "temoin", "texte": "Agressivité envers A. Personnel soignant."}
+{"forme": "temoin", "texte": "Respect envers B. Autrui."}
+{"forme": "temoin", "texte": "Violence envers C. Soignants."}
+{"forme": "temoin", "texte": "Méfiance envers D. Tous."}
+{"forme": "temoin", "texte": "Colère envers E. Lui."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Berger}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Berger}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Petit}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Petit}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Marchand}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Marchand}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Leroy}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Leroy}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Roux}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Roux}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Blanc}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Blanc}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Moreau}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Moreau}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Fontaine}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Fontaine}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Mercier}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Mercier}}."}
+{"forme": "nom_mot_tete", "texte": "Suivi éducatif\nJ. {{Boulanger}} : rendez-vous jeudi."}
+{"forme": "nom_mot_envers", "texte": "Colère répétée envers Z. {{Boulanger}}."}
