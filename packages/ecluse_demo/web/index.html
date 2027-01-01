@@ -2074,8 +2074,12 @@
     } else {
       lignes.push('<strong>Risque de ré-identification : non évaluable.</strong> ' + escapeHtml((r.motifs || []).join(' ; ')));
     }
-    if (r.qis && r.qis.length) {
-      lignes.push('Indices restés visibles : ' + r.qis.map((q) => escapeHtml((TYPES_QI[q.type] || q.type) + ' « ' + q.texte + ' »')).join(', ') + '.');
+    // Les métiers que le calcul ne compte pas sont cités avec les autres
+    // indices (P2-1822) : la carte ne dit pas seulement âge et lieu.
+    const visibles = (r.qis || []).map((q) => (TYPES_QI[q.type] || q.type) + ' « ' + q.texte + ' »')
+      .concat((r.professions || []).map((p) => 'profession « ' + p + ' » (non comptée)'));
+    if (visibles.length) {
+      lignes.push('Indices restés visibles : ' + visibles.map(escapeHtml).join(', ') + '.');
     }
     if (r.pathologies && r.pathologies.length) {
       lignes.push('Maladies restées visibles (non comptées dans l\'estimation) : ' +

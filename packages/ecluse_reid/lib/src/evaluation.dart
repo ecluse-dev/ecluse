@@ -65,6 +65,7 @@ class Evaluation {
     this.avertissements = const [],
     this.indicesNonChiffres = const [],
     this.indicesNonComptes = const [],
+    this.metiersNonComptes = const [],
   });
 
   final EvaluationStatut statut;
@@ -97,6 +98,12 @@ class Evaluation {
   /// Tant qu'il y en a, [estimate] n'est jamais « faible » : au mieux
   /// « moyen », et la dernière des [notes] le dit.
   final List<TypeNonCompte> indicesNonComptes;
+
+  /// Les métiers restés hors du calcul ([TypeNonCompte.metier],
+  /// [TypeNonCompte.metierPasse]), « ancien » compris, pour les citer avec les
+  /// indices restés visibles (P2-1822). Même forme que [spans], sans QI ; vide
+  /// hors d'une évaluation faite.
+  final List<QiSpan> metiersNonComptes;
 
   /// Contrat d'honnêteté (spec §6), **toujours en premier**, quel que soit le
   /// statut.
@@ -155,8 +162,9 @@ Evaluation evaluateText(EcluseReference ref, String text,
     );
   }
   final indices = extraireIndicesMedicoSocial(text);
+  final metiers = <QiSpan>[];
   final nonComptes = base.statut == EvaluationStatut.evalue
-      ? _nonComptes(ref, text, base.spans, indices)
+      ? _nonComptes(ref, text, base.spans, indices, metiers)
       : const <TypeNonCompte>[];
   if (indices.isEmpty && nonComptes.isEmpty) return base;
   return Evaluation(
@@ -168,6 +176,7 @@ Evaluation evaluateText(EcluseReference ref, String text,
     avertissements: base.avertissements,
     indicesNonChiffres: indices,
     indicesNonComptes: nonComptes,
+    metiersNonComptes: metiers,
     notes: [
       ...base.notes,
       if (indices.isNotEmpty) noteIndicesNonChiffres(indices),
@@ -331,11 +340,23 @@ final RegExp _maladieNommee = _motif(
   casse: true,
 );
 
+/// « - Dr [NOM_3], médecin coordonnateur » : une liste de participants, pas la
+/// personne décrite. Le métier compte toujours contre la bande « faible » ;
+/// il n'est seulement pas cité (P2-1822). Un métier ancien reste cité.
+final RegExp _ligneDeParticipant = RegExp(
+  r'^[ \t\u00A0]*[-•*][ \t\u00A0]+(?:(?:Dr|Pr)\.?[ \t\u00A0]+)?'
+  r'\[[^\]\n]{1,40}\],[ \t\u00A0]*$',
+);
+
 String _avant(String text, int fin) =>
     text.substring(fin > 40 ? fin - 40 : 0, fin);
 
-List<TypeNonCompte> _nonComptes(EcluseReference ref, String text,
-    List<QiSpan> spans, List<IndiceMedicoSocial> indices) {
+List<TypeNonCompte> _nonComptes(
+    EcluseReference ref,
+    String text,
+    List<QiSpan> spans,
+    List<IndiceMedicoSocial> indices,
+    List<QiSpan> metiers) {
   final vus = <TypeNonCompte>{
     if (indices.isNotEmpty) TypeNonCompte.medicoSocial,
   };
@@ -358,12 +379,19 @@ List<TypeNonCompte> _nonComptes(EcluseReference ref, String text,
     for (final s in spans)
       if (s.type == QiType.profession) s,
   ]..sort((a, b) => a.start.compareTo(b.start));
+  void cite(int start, int end) => metiers.add(QiSpan(
+      type: QiType.profession,
+      start: start,
+      end: end,
+      text: text.substring(start, end)));
   var i = 0;
   for (final m in _metiers.allMatches(text)) {
     final avant = _avant(text, m.start);
     if (_metierDAutrui.hasMatch(avant)) continue;
-    if (_metierAncien.hasMatch(avant)) {
+    final ancien = _metierAncien.firstMatch(avant);
+    if (ancien != null) {
       vus.add(TypeNonCompte.metierPasse);
+      cite(m.start - (avant.length - ancien.start), m.end);
       continue;
     }
     final fin = m.end + 20 < text.length ? m.end + 20 : text.length;
@@ -372,7 +400,13 @@ List<TypeNonCompte> _nonComptes(EcluseReference ref, String text,
       i++;
     }
     final compte = i < professions.length && professions[i].start < m.end;
-    if (!compte) vus.add(TypeNonCompte.metier);
+    if (!compte) {
+      vus.add(TypeNonCompte.metier);
+      final ligne = m.start == 0 ? 0 : text.lastIndexOf('\n', m.start - 1) + 1;
+      if (!_ligneDeParticipant.hasMatch(text.substring(ligne, m.start))) {
+        cite(m.start, m.end);
+      }
+    }
   }
   final catalogue = ref.rareDiseases.isLoaded ? ref.rareDiseases : null;
   if (_maladieNommee
