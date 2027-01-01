@@ -7487,6 +7487,12 @@ mot est masqué. **Restent en clair** : un patronyme homonyme d’un mot courant
 « Roche »), sauf « Roux » et « Blanc » ; un nom en capitales ; la salutation plus bas dans le texte ; la salutation sans
 virgule. **Masqué à tort** : ce qui n’est dans aucune liste (« Bonjour Bienvenue, »). Le dossier n’apprend pas ce nom.
 
+**Civilité en minuscules ou « DR » (P2-1721).** « dr », « dr. », « DR », « pr », « mlle », « mme », « mr » et « m. » devant
+un mot à capitale masquent ce mot ; la civilité reste lisible. **Restent en clair** : un patronyme homonyme d'une commune ou
+d'un mot courant (« mme Dole », « dr Garde »), sauf « Roux » et « Blanc » ; un nom coupé de la civilité par un saut de
+ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » (« pour ») ou « DR » (« rdv pr Doliprane »).
+Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
+
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
 
