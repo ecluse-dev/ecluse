@@ -1812,7 +1812,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | fusionnée |
 | P2-1746 | code | Derrière « pr » (« pour »), le mot masqué n’est plus repris dans tout le texte | - | à faire |
 | P2-1747 | mesure | Nom présenté seulement dans une case « Occupant », après « Bonjour » ou « mme » : le reprendre ailleurs | - | fusionnée |
-| P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | à faire |
+| P2-1748 | code | FUITE : « Vu Lucie Talnedon. Talnedon a mal dormi. » laisse le second nom en clair (mesure P2-1736) | - | PR ouverte |
 | P2-1749 | code | FUITE : CSV « ; » ou « , », une ligne vide fait perdre noms et matricules (mesure P2-1706) | P2-1728 | à faire |
 | P2-1750 | code | FUITE : tableau dans un tableau, Word et LibreOffice, dates de naissance en clair (mesure P2-1739) | - | à faire |
 | P2-1751 | code | FUITE : CSV, en-tête entre guillemets sur deux lignes (mesure P2-1740) | - | à faire |
