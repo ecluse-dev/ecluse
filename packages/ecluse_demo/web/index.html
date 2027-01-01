@@ -1545,6 +1545,10 @@
     if (cible) cible.focus({ preventScroll: true });
   }
 
+  // Fichiers en cours de lecture : le glisser-déposer reste possible pendant
+  // une vérification, dont la fin ne doit pas rouvrir la porte (P2-1786).
+  let lectures = 0;
+
   function setBusy(busy) {
     const actif = document.activeElement;
     if (busy && actif && actif !== document.body) focusAvantAttente = actif;
@@ -1554,6 +1558,7 @@
     // Un dépôt qui se termine pendant une revérification ne rouvre pas la
     // porte : le résultat gardé n'a pas encore le mot ajouté (P2-1761).
     document.getElementById('apercu-envoyer').disabled = busy ||
+      (typeof lectures !== 'undefined' && lectures > 0) ||
       (typeof apercu !== 'undefined' && !!apercu && !!apercu.enAttente);
     document.getElementById('dates-toggle').disabled = busy;
     FAMILLES_ETENDUES.forEach((f) => { document.getElementById('etendu-' + f).disabled = busy; });
@@ -2570,7 +2575,8 @@
     const el = document.getElementById('apercu-avertissement');
     el.textContent = apercu.enAttente ? 'Vérification de vos choix…' : '';
     el.hidden = !apercu.enAttente;
-    document.getElementById('apercu-envoyer').disabled = apercu.enAttente;
+    document.getElementById('apercu-envoyer').disabled = apercu.enAttente ||
+      (typeof lectures !== 'undefined' && lectures > 0);
   }
 
   function renderApercuRisque(r) {
@@ -2906,6 +2912,7 @@
     if (refuseTropGros(file)) return;
     // Avertissements et nom de fichier restent ceux du texte affiché tant que
     // ce texte n'est pas remplacé : un dépôt refusé ne les efface pas (P2-774).
+    lectures++;
     setBusy(true);
     setStatus('Lecture du fichier…');
     try {
@@ -2939,6 +2946,7 @@
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
+      lectures--;
       setBusy(false);
     }
   }
