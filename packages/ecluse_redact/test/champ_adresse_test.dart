@@ -63,6 +63,10 @@ void main() {
         expect(await masque(texte), contains(forme), reason: texte);
       }
     }
+    for (final forme in ['porte 3 bis', 'Bât. 2ter']) {
+      expect(await masque('Adresse : $forme'), isNot(contains('ter')));
+      expect(await masque('Adresse : $forme'), isNot(contains('bis')));
+    }
     for (final forme in ['porte b', 'appt b, 2e étage', 'Bât. b étage 2']) {
       expect(await masque('Adresse : $forme'), isNot(contains(forme)));
     }

@@ -168,7 +168,7 @@ const _finDeMot = r'(?![\p{L}\p{M}\p{N}])';
 /// d'entrée ») ni la minuscule suivie d'un mot (« porte a gauche ») : le
 /// complément serait masqué à moitié.
 const _valeur = '(?:(?:[Nn]°|[Nn]uméro)$_h*)?'
-    '(?:\\d{1,4}[A-Za-z]?|[A-Z]\\d{0,3}|[a-z]\\d{1,3}|[a-z](?!$_h+(?!$_suiteAdmise)\\p{Ll}))'
+    '(?:\\d{1,4}(?:$_h*(?:bis|ter|quater)(?![\\p{L}\\p{N}])|[A-Za-z])?|[A-Z]\\d{0,3}|[a-z]\\d{1,3}|[a-z](?!$_h+(?!$_suiteAdmise)\\p{Ll}))'
     "(?!['’])$_finDeMot";
 
 /// Mots qui peuvent suivre une lettre seule en minuscule (« appt b étage 2 »).
