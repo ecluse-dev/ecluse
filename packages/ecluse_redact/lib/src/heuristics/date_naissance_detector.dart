@@ -283,6 +283,9 @@ final class DateNaissanceDetector implements EntityDetector {
       '|deux${_tiretNombre}mille)'
       '(?:$_tiretNombre$_ageLettres)?(?![\\wÀ-ÿ]))';
 
+  /// Mois en chiffres romains, I à XII (P2-1756).
+  static const String _moisRomain = '(?:XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)';
+
   /// « date de naissance **est** [le | du | fixée au] » (P2-917) : écrit en
   /// phrase, le libellé laissait la date en clair. Le verbe est obligatoire :
   /// un « le » seul après une fin de ligne ouvrirait « date de naissance⏎Le
@@ -348,7 +351,13 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{1,2}(?:er|ᵉʳ)?$_tiret(?:${_months.join('|')})\\.?$_tiret'
       '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
       // « douze mars mille neuf cent cinquante » (P2-1756).
-      '|(?<![\\wÀ-ÿ])$_jourLettres$_bl(?:${_moisFrancais.join('|')})$_bl'
+      // « 12.III.1950 », « 3 XII 1929 » (P2-1756).
+      '|\\d{1,2}$_b*[\\/\\-.]$_b*$_moisRomain$_b*[\\/\\-.]$_b*'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
+      '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
+      // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
+      // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
+      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_moisFrancais.join('|')})$_bl'
       '$_anneeLettres';
 
   /// Trait d'union, ou sa forme insécable et typographique.

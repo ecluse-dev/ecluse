@@ -41,6 +41,7 @@ void main() {
         'Réunion le douze mars mille neuf cent cinquante.',
         'Entrée le premier août 2020.',
         'Nom;Date de révision\nChaudière;douze mars 2026\n',
+        'Le projet est né en vingt et un mai deux mille dans le service.',
       ]) {
         expect(await _masque(texte), isNot(contains('DATE_NAISSANCE')));
       }
