@@ -298,10 +298,8 @@ IngestResult ingestPdf(
   } on PdfReadTooSlow {
     return _tooSlow(limits);
   }
-  var suiteSansEntete = false;
-  final text = _joinPages([for (final t in texts) _recolle(t)], textPages,
-      onRupture: (avant, apres) =>
-          suiteSansEntete |= _suiteDeNaissanceSansEntete(avant, apres));
+  final pagesRecollees = [for (final t in texts) _recolle(t)];
+  final text = _joinPages(pagesRecollees, textPages);
   // P2-1533 : sous des colonnes douteuses, une date de naissance n'est plus
   // rattachée à son en-tête et repartait en clair. Refus plutôt que lecture de
   // travers. Message fixe, aucun mot du document.
@@ -309,7 +307,7 @@ IngestResult ingestPdf(
   // P2-1708 : de même quand une page poursuit un tableau de naissance sans
   // pouvoir y être rattachée.
   if (doubtfulPages.isNotEmpty && _naissancesEnRangees(text) ||
-      suiteSansEntete ||
+      _suiteDeNaissanceSansEntete(pagesRecollees, textPages) ||
       _dateHorsColonneDeNaissance(text)) {
     return _refuse(
       pdfRefusalUnreadableText,
@@ -339,18 +337,12 @@ IngestResult ingestPdf(
 /// tableau continue d'une page à la suivante (P2-1491). La détection referme
 /// un tableau sur une ligne vide : les pages 2 et suivantes perdaient leur
 /// en-tête, et des dates de naissance restaient en clair.
-/// [onRupture] reçoit le texte déjà joint et la page consécutive qui n'y est pas
-/// recollée.
-String _joinPages(List<String> texts, List<int> pages,
-    {required void Function(String avant, String apres) onRupture}) {
+String _joinPages(List<String> texts, List<int> pages) {
   final out = StringBuffer();
   for (var i = 0; i < texts.length; i++) {
     if (i > 0) {
       final continues =
           pages[i] == pages[i - 1] + 1 && _tableGoesOn(texts[i - 1], texts[i]);
-      if (!continues && pages[i] == pages[i - 1] + 1) {
-        onRupture(out.toString(), texts[i]);
-      }
       out.write(continues ? '\n' : '\n\n');
     }
     out.write(texts[i]);
@@ -439,72 +431,98 @@ bool _dateHorsColonneDeNaissance(String text) {
   return false;
 }
 
-/// P2-1708 : [apres], qu'aucune jonction ne rattache à [avant], porte-t-elle
-/// une date de naissance que son en-tête n'atteint plus ? La détection suit la
-/// colonne après une ligne vide (P2-1692), mais s'arrête à la première ligne
-/// d'une autre largeur. Or une colonne de naissance vide sur plusieurs rangées
-/// perd sa case au texte extrait. Il faut : une telle coupure après la dernière
-/// date de [avant], des rangées de même largeur (à la case vide près), aucune
-/// colonne qui passe de chiffres à du texte, et une date à la place de la
-/// naissance. Un en-tête porte son libellé à cette place et n'est pas retenu.
-/// Rien n'est recollé : le document est refusé (deux tableaux sans lien
-/// recollés démasquaient des noms, P2-1640).
-bool _suiteDeNaissanceSansEntete(String avant, String apres) {
-  var colonne = -1;
-  var largeur = 0;
-  List<String>? temoin; // dernière rangée datée du tableau de naissance
-  var coupe = false; // la détection ne suit plus la colonne depuis [temoin]
-  for (final ligne in avant.split('\n')) {
-    // La ligne vide ne coupe pas la détection, ni ici le tableau.
-    if (ligne.trim().isEmpty) continue;
-    final cellules = [for (final c in ligne.split('\t')) c.trim()];
-    final i = cellules
-        .indexWhere((c) => _colonnesDeNaissance.contains(_cleDeColonne(c)));
-    if (i >= 0 && cellules.length >= 3) {
-      colonne = i;
-      largeur = cellules.length;
-      temoin = null;
-      coupe = false;
-    } else if (colonne < 0) {
-      continue;
-    } else if (cellules.length != largeur) {
-      coupe = true;
-    } else if (_fullDate.hasMatch(cellules[colonne])) {
-      temoin = cellules;
-      coupe = false;
-    } else if (cellules[colonne].isNotEmpty) {
-      coupe = true;
+/// P2-1708 : une page qu'aucune jonction ne rattache à la précédente
+/// porte-t-elle une date de naissance que son en-tête n'atteint plus ? La
+/// détection suit la colonne après une ligne vide (P2-1692), mais s'arrête à la
+/// première ligne d'une autre largeur. Or une colonne de naissance vide sur
+/// plusieurs rangées perd sa case au texte extrait. Rien n'est recollé : le
+/// document est refusé (deux tableaux sans lien recollés démasquaient des noms,
+/// P2-1640). Chaque page n'est lue qu'une fois.
+bool _suiteDeNaissanceSansEntete(List<String> texts, List<int> pages) {
+  final colonne = _ColonneDeNaissance();
+  for (var i = 0; i < texts.length; i++) {
+    if (i > 0 &&
+        pages[i] == pages[i - 1] + 1 &&
+        !_tableGoesOn(texts[i - 1], texts[i]) &&
+        colonne.coupeeAvant(texts[i])) {
+      return true;
     }
-  }
-  if (temoin == null) return false;
-
-  var premiere = true;
-  for (final ligne in apres.split('\n')) {
-    if (!ligne.contains('\t')) return false;
-    final cellules = [for (final c in ligne.split('\t')) c.trim()];
-    final entiere = cellules.length == largeur;
-    final datee = entiere && _fullDate.hasMatch(cellules[colonne]);
-    if (premiere) {
-      premiere = false;
-      if (entiere) {
-        if (cellules[colonne].isNotEmpty && !datee) return false;
-      } else if (cellules.length != largeur - 1 ||
-          cellules.any(_dateDansUneLigne.hasMatch)) {
-        return false;
-      }
-      final reference = [...temoin];
-      if (!entiere) reference.removeAt(colonne);
-      for (var c = 0; c < cellules.length; c++) {
-        final a = reference[c];
-        final b = cellules[c];
-        if (a.isEmpty || b.isEmpty) continue;
-        if (_digit.hasMatch(a) != _digit.hasMatch(b)) return false;
-      }
-    }
-    if (!entiere) coupe = true;
-    if (datee && coupe) return true;
+    colonne.lit(texts[i]);
   }
   return false;
+}
+
+/// La colonne de naissance telle que la détection la suit jusqu'ici.
+class _ColonneDeNaissance {
+  var _rang = -1;
+  var _largeur = 0;
+  List<String>? _temoin; // dernière rangée datée du tableau de naissance
+  var _coupee = false; // la détection ne suit plus la colonne depuis [_temoin]
+
+  static List<String> _cellules(String ligne) =>
+      [for (final c in ligne.split('\t')) c.trim()];
+
+  void lit(String page) {
+    for (final ligne in page.split('\n')) {
+      // La ligne vide ne coupe pas la détection, ni ici le tableau.
+      if (ligne.trim().isEmpty) continue;
+      final cellules = _cellules(ligne);
+      final i = cellules
+          .indexWhere((c) => _colonnesDeNaissance.contains(_cleDeColonne(c)));
+      if (i >= 0 && cellules.length >= 3) {
+        _rang = i;
+        _largeur = cellules.length;
+        _temoin = null;
+        _coupee = false;
+      } else if (_rang < 0) {
+        continue;
+      } else if (cellules.length != _largeur) {
+        _coupee = true;
+      } else if (_fullDate.hasMatch(cellules[_rang])) {
+        _temoin = cellules;
+        _coupee = false;
+      } else if (cellules[_rang].isNotEmpty) {
+        _coupee = true;
+      }
+    }
+  }
+
+  /// [page] poursuit-elle le tableau (même largeur à la case vide près, aucune
+  /// colonne qui passe de chiffres à du texte) avec une date à la place de la
+  /// naissance, que la coupure prive de son en-tête ? Un en-tête porte son
+  /// libellé à cette place et n'est pas retenu.
+  bool coupeeAvant(String page) {
+    final temoin = _temoin;
+    if (temoin == null) return false;
+    var coupee = _coupee;
+    var premiere = true;
+    for (final ligne in page.split('\n')) {
+      if (!ligne.contains('\t')) return false;
+      final cellules = _cellules(ligne);
+      final entiere = cellules.length == _largeur;
+      final datee = entiere && _fullDate.hasMatch(cellules[_rang]);
+      if (premiere) {
+        premiere = false;
+        if (entiere) {
+          if (cellules[_rang].isNotEmpty && !datee) return false;
+        } else if (cellules.length != _largeur - 1 ||
+            cellules.any(_dateDansUneLigne.hasMatch)) {
+          return false;
+        }
+        final reference = [...temoin];
+        if (!entiere) reference.removeAt(_rang);
+        for (var c = 0; c < cellules.length; c++) {
+          final a = reference[c];
+          final b = cellules[c];
+          if (a.isEmpty || b.isEmpty) continue;
+          if (_digit.hasMatch(a) != _digit.hasMatch(b)) return false;
+        }
+      }
+      if (!entiere) coupee = true;
+      if (datee && coupee) return true;
+    }
+    return false;
+  }
 }
 
 /// Un morceau de cellule repliée : des mots seuls, courts.
