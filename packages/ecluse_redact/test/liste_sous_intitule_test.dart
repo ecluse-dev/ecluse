@@ -55,8 +55,8 @@ void main() {
       ' 82 ans',
       ' : dort',
     ]) {
-      aucunNomEnClair(
-          await masque('Présents :\nZorvor$suite\nBalzuc'), ['Zorvor', 'Balzuc']);
+      aucunNomEnClair(await masque('Présents :\nZorvor$suite\nBalzuc'),
+          ['Zorvor', 'Balzuc']);
     }
   });
 
