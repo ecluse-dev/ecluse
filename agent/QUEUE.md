@@ -1721,7 +1721,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1654 | mesure | Page de la démo : parcours au clavier et au lecteur d’écran, zoom à 200 % | - | fusionnée |
 | P2-1655 | code | Démo : le serveur dit à la page quelles IA sont disponibles (réponse simulée, sur ce poste, en ligne) | - | fusionnée |
 | P2-1656 | spec | Déroulé de dix minutes : le réécrire pour la nouvelle page | - | fusionnée |
-| P2-1657 | mesure | Page de la démo dans Firefox et WebKit, à 768 points de large, et sans JavaScript | - | à faire |
+| P2-1657 | mesure | Page de la démo dans Firefox et WebKit, à 768 points de large, et sans JavaScript | - | PR ouverte |
 | P2-1658 | mesure | Adresses : « 12 bis rue », « appt 4 », lieu-dit, boîte postale, CEDEX, adresse sans numéro | - | fusionnée |
 | P2-1659 | mesure | Téléphones : « +33 », « 0033 », points, poste interne, numéro court, bip | - | fusionnée |
 | P2-1660 | mesure | Courriels et identifiants en ligne écrits en toutes lettres ou coupés | - | fusionnée |
