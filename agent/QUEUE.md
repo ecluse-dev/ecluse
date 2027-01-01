@@ -1856,7 +1856,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | fusionnée |
 | P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | fusionnée |
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | fusionnée |
-| P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | à faire |
+| P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | PR ouverte |
 | P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
 | P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | à faire |
 | P2-1795 | mesure | Huitième corpus avec la liste des personnes du service | - | fusionnée |
