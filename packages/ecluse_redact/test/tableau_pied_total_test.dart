@@ -72,4 +72,31 @@ void main() {
       });
     }
   }
+
+  // Sonde de #2515 : la vue normalise ces écritures, le texte d'origine (lu
+  // pour les matricules) non. Le refus doit rester.
+  for (final pied in [
+    'Total;４８',
+    'Total;٤٨',
+    'Ｔｏｔａｌ;2',
+    'Total：;2',
+    'TOTAL\u200b;2',
+    'To\u00adtal;2',
+    'Total；2',
+    '**Total**;2',
+  ]) {
+    for (final colonne in ['Matricule', 'IPP', 'Badge']) {
+      test('pied « $pied » sous « $colonne » : refus', () async {
+        final texte = 'Nom;Prénom;$colonne\nZorvor;Julie;482913\n'
+            'Vorlinet;Paul;730118\n$pied';
+        await expectLater(
+            _envoye(texte), throwsA(isA<TableauAmbiguException>()));
+      });
+    }
+  }
+
+  test('espace fine insécable avant le deux-points : pied accepté', () async {
+    final envoye = await _envoye(_tableau(';', ['Total\u202f:;20']));
+    expect(envoye, isNot(contains('AK55012')));
+  });
 }

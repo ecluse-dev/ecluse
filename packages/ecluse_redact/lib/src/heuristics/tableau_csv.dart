@@ -36,6 +36,12 @@ final class TableauAmbiguException implements Exception {
       'envoi refusé (tableau de noms ambigu).';
 }
 
+/// Ligne de total que seule la vue de détection reconnaît (« Total;４８ »).
+final class _PiedEcritAutrement extends TableauAmbiguException {
+  const _PiedEcritAutrement(int ligne)
+      : super(ligne, 'ligne de total écrite autrement');
+}
+
 /// Intervalle `[start, end)` d'une cellule de nom dans le texte d'origine.
 typedef CelluleNom = ({int start, int end});
 
@@ -1291,6 +1297,8 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
         filtrerNoms: false,
         refuseEntete: _phraseAVirgules,
       );
+    } on _PiedEcritAutrement {
+      rethrow;
     } on TableauAmbiguException {
       return const [];
     }
@@ -2490,6 +2498,11 @@ List<CelluleNom> _cellulesSurLignes(
       if (cells == null) {
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
+      // La vue normalise « Total;４８ », le texte d'origine (colonnes de
+      // matricules) non : il y garde le refus (sonde de #2515).
+      if (!html && _estUnPiedEcritAutrement(text, l, sep, nbColonnes)) {
+        throw _PiedEcritAutrement(j + 1);
+      }
       // P2-1830 : un total collé au tableau n'est pas un rang. La ligne est
       // sautée sans clore le tableau : les rangs après un sous-total restent lus.
       if (!html && _estUnPiedDeTotal(text, cells, nbColonnes)) continue;
@@ -2579,6 +2592,41 @@ List<CelluleNom> _cellulesSurLignes(
     i = j;
   }
   return sortie;
+}
+
+final _espacesDePied = RegExp('[\u1680\u2000-\u200A\u202F\u205F\u3000]');
+
+/// Ce que la vue de détection retire et qui peut se glisser dans un pied :
+/// invisibles, accents combinants, marques de gras et de code.
+final _effacesDePied =
+    RegExp('[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069'
+        '\uFEFF\u0300-\u036F\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F*_`]'
+        r'|</?(?:b|i|u|em|strong)>');
+
+/// Pleine chasse et chiffres arabes ramenés à l'ASCII, comme dans la vue.
+String _enAscii(String s) => String.fromCharCodes([
+      for (final c in s.codeUnits)
+        if (c >= 0xFF01 && c <= 0xFF5E)
+          c - 0xFEE0
+        else if (c >= 0x0660 && c <= 0x0669)
+          0x30 + c - 0x0660
+        else if (c >= 0x06F0 && c <= 0x06F9)
+          0x30 + c - 0x06F0
+        else
+          c,
+    ]);
+
+/// Vrai si la ligne n'est un pied de total qu'une fois normalisée : seuls les
+/// chiffres ASCII et les séparateurs courants lèvent le refus. Une espace fine
+/// insécable, courante en français, ne compte pas.
+bool _estUnPiedEcritAutrement(
+    String text, CelluleNom ligne, String sep, int nbColonnes) {
+  final brute =
+      text.substring(ligne.start, ligne.end).replaceAll(_espacesDePied, ' ');
+  final lue = _enAscii(brute).replaceAll(_effacesDePied, '');
+  if (lue == brute) return false;
+  final cellules = _cellules(lue, 0, lue.length, sep);
+  return cellules != null && _estUnPiedDeTotal(lue, cellules, nbColonnes);
 }
 
 /// Mots qui ouvrent un pied de total (P2-1830). Liste fermée : le refus d'une
