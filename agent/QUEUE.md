@@ -1772,7 +1772,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1705 | mesure | Derrière « Rôle : J. Mot NOM », le patronyme repris plus loin | - | fusionnée |
 | P2-1706 | mesure | Tableur et `.odt` : une ligne vide fait-elle perdre d’autres colonnes que la naissance ? | - | à faire |
 | P2-1707 | spec | Détecteur de noms : des relectures qui ne s’emboîtent plus (mesure P2-1664) | - | fusionnée |
-| P2-1708 | code | PDF : cases de naissance vides sur plusieurs pages, sans recoller deux tableaux (reprise de P2-1640) | - | à faire |
+| P2-1708 | code | PDF : cases de naissance vides sur plusieurs pages, sans recoller deux tableaux (reprise de P2-1640) | - | PR ouverte |
 | P2-1709 | code | Énumération : masquer les autres éléments à capitale quand deux au moins sont déjà des noms (spec P2-1674) | - | abandonnée (décision 397) |
 | P2-1710 | code | Planning : quand une ligne « S49 Mot » est masquée, masquer les autres lignes de même forme du bloc (spec P2-1675) | - | abandonnée (décision 397) |
 | P2-1711 | code | Liste « Nom : … » : quand une tête de ligne est masquée comme nom, masquer les têtes des autres lignes (spec P2-1676) | - | à faire |

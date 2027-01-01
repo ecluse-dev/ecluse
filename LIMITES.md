@@ -1570,6 +1570,17 @@ Limites propres au PDF :
   documents lus qui sont maintenant refusés (60 refus sur 60, aucun planning
   imprimé par ce navigateur n'est plus lu) ; LibreOffice, résultats
   identiques.
+- **Cases de naissance vides au changement de page** (P2-1708). Quand la
+  colonne reste vide sur plusieurs rangées d'affilée, sa case disparaît du
+  texte extrait et la page suivante perd son en-tête. Le document est alors
+  **refusé**, sans recollage, si la page suivante a la même largeur (à cette
+  case près), aucune colonne qui passe de chiffres à du texte et une date en
+  chiffres à la place de la naissance. **Passent encore** : une suite séparée
+  par une page blanche, une page qui commence par autre chose qu'une rangée
+  tabulée, une date écrite en toutes lettres ou avec des espaces, une rangée à
+  qui il manque deux cases. Refusé à tort : un second tableau de même largeur
+  sans libellé à la place de la naissance, dont les rangées y portent une
+  date. La cause est dans l'extraction, non corrigée ici.
 - **Cellule repliée** (P2-1533). Une cellule sur une ou deux lignes suivie du
   reste de sa rangée est recollée quand le nombre de colonnes le prouve. Les
   autres formes de repli referment toujours le tableau. Mesuré sur trente

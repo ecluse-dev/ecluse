@@ -298,12 +298,18 @@ IngestResult ingestPdf(
   } on PdfReadTooSlow {
     return _tooSlow(limits);
   }
-  final text = _joinPages([for (final t in texts) _recolle(t)], textPages);
+  var suiteSansEntete = false;
+  final text = _joinPages([for (final t in texts) _recolle(t)], textPages,
+      onRupture: (avant, apres) =>
+          suiteSansEntete |= _suiteDeNaissanceSansEntete(avant, apres));
   // P2-1533 : sous des colonnes douteuses, une date de naissance n'est plus
   // rattachée à son en-tête et repartait en clair. Refus plutôt que lecture de
   // travers. Message fixe, aucun mot du document.
   // P2-1577 : même fuite sans colonnes douteuses, quand l'en-tête sort soudé.
+  // P2-1708 : de même quand une page poursuit un tableau de naissance sans
+  // pouvoir y être rattachée.
   if (doubtfulPages.isNotEmpty && _naissancesEnRangees(text) ||
+      suiteSansEntete ||
       _dateHorsColonneDeNaissance(text)) {
     return _refuse(
       pdfRefusalUnreadableText,
@@ -333,12 +339,18 @@ IngestResult ingestPdf(
 /// tableau continue d'une page à la suivante (P2-1491). La détection referme
 /// un tableau sur une ligne vide : les pages 2 et suivantes perdaient leur
 /// en-tête, et des dates de naissance restaient en clair.
-String _joinPages(List<String> texts, List<int> pages) {
+/// [onRupture] reçoit le texte déjà joint et la page consécutive qui n'y est pas
+/// recollée.
+String _joinPages(List<String> texts, List<int> pages,
+    {required void Function(String avant, String apres) onRupture}) {
   final out = StringBuffer();
   for (var i = 0; i < texts.length; i++) {
     if (i > 0) {
       final continues =
           pages[i] == pages[i - 1] + 1 && _tableGoesOn(texts[i - 1], texts[i]);
+      if (!continues && pages[i] == pages[i - 1] + 1) {
+        onRupture(out.toString(), texts[i]);
+      }
       out.write(continues ? '\n' : '\n\n');
     }
     out.write(texts[i]);
@@ -423,6 +435,68 @@ bool _dateHorsColonneDeNaissance(String text) {
               _dateDansUneLigne.hasMatch(cellules[colonne]));
       if (!couverte) return true;
     }
+  }
+  return false;
+}
+
+/// P2-1708 : [apres], qu'aucune jonction ne rattache à [avant], en est-elle
+/// pourtant la suite, sous un en-tête de naissance ? La colonne de naissance
+/// restée vide sur plusieurs rangées perd sa case au texte extrait : les deux
+/// pages n'ont plus la même largeur, et les dates de la seconde partaient en
+/// clair. Il faut les trois : la même largeur (à la case vide près), aucune
+/// colonne qui passe de chiffres à du texte, et une date à la place de la
+/// naissance. Un en-tête porte son libellé à cette place et n'est pas retenu.
+/// Rien n'est recollé : le document est refusé (deux tableaux sans lien
+/// recollés démasquaient des noms, P2-1640).
+bool _suiteDeNaissanceSansEntete(String avant, String apres) {
+  var colonne = -1;
+  var largeur = 0;
+  List<String>? temoin; // dernière rangée datée du tableau de naissance
+  for (final ligne in avant.split('\n')) {
+    if (ligne.trim().isEmpty) {
+      colonne = -1;
+      temoin = null;
+      continue;
+    }
+    final cellules = [for (final c in ligne.split('\t')) c.trim()];
+    final i = cellules
+        .indexWhere((c) => _colonnesDeNaissance.contains(_cleDeColonne(c)));
+    if (i >= 0 && cellules.length >= 3) {
+      colonne = i;
+      largeur = cellules.length;
+      temoin = null;
+    } else if (colonne >= 0 &&
+        cellules.length == largeur &&
+        _fullDate.hasMatch(cellules[colonne])) {
+      temoin = cellules;
+    }
+  }
+  if (temoin == null) return false;
+
+  var premiere = true;
+  for (final ligne in apres.split('\n')) {
+    if (!ligne.contains('\t')) return false;
+    final cellules = [for (final c in ligne.split('\t')) c.trim()];
+    final entiere = cellules.length == largeur;
+    final datee = entiere && _fullDate.hasMatch(cellules[colonne]);
+    if (premiere) {
+      premiere = false;
+      if (entiere) {
+        if (cellules[colonne].isNotEmpty && !datee) return false;
+      } else if (cellules.length != largeur - 1 ||
+          cellules.any(_dateDansUneLigne.hasMatch)) {
+        return false;
+      }
+      final reference = [...temoin];
+      if (!entiere) reference.removeAt(colonne);
+      for (var c = 0; c < cellules.length; c++) {
+        final a = reference[c];
+        final b = cellules[c];
+        if (a.isEmpty || b.isEmpty) continue;
+        if (_digit.hasMatch(a) != _digit.hasMatch(b)) return false;
+      }
+    }
+    if (datee) return true;
   }
   return false;
 }
