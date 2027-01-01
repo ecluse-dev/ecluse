@@ -2320,7 +2320,15 @@ List<CelluleNom> _cellulesDeColonnes(
   final recollees = _enTetesRecolles(text, lignes);
   if (recollees.length == lignes.length) return lues;
   final deja = lues.toSet();
-  return [...lues, ...lire(recollees).where((c) => !deja.contains(c))];
+  try {
+    return [...lues, ...lire(recollees).where((c) => !deja.contains(c))];
+  } on TableauAmbiguException {
+    // Des appelants rattrapent ce refus et rendent une liste vide : il ferait
+    // repartir en clair ce que la lecture ordinaire a trouvé. Sans rien de
+    // lu, le refus passe (règle 4).
+    if (lues.isEmpty) rethrow;
+    return lues;
+  }
 }
 
 List<CelluleNom> _cellulesSurLignes(

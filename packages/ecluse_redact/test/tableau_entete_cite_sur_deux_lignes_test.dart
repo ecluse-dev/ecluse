@@ -119,4 +119,37 @@ void main() {
     expect(r.maskedText, isNot(contains('04/05/1971')));
     expect(r.maskedText, isNot(contains('482133')));
   });
+
+  // Seconde sonde de #2428 : un second tableau à en-tête coupé, d'une rangée
+  // d'une autre largeur, ne doit pas démasquer le premier.
+  group('un second tableau refusé ne démasque pas le premier', () {
+    for (final (colonne, valeur) in [
+      ('Matricule', 'A4587'),
+      ('Login', 'kbalzuc'),
+      ('Identifiant', 'B77213'),
+      ('IPP', '8004512'),
+      ('RPPS', '10101234560'),
+      ('NIR', '1500339123456'),
+      ('Occupant', 'J. Peldul'),
+    ]) {
+      test(colonne, () async {
+        for (final saut in ['\n', '\r\n']) {
+          for (final pied in ['Total;3', 'Masques;B4', 'Masques;B4;7;RAS']) {
+            final premier = 'Service;$colonne${saut}nord;$valeur';
+            final second = 'Article;"Code${saut}interne";$colonne$saut'
+                'Gants;A12;B1290$saut$pied';
+            for (final texte in [
+              '$premier$saut$saut$second',
+              '$second$saut$saut$premier',
+              '$premier${saut}Autre tableau$saut$second',
+            ]) {
+              final r = await Ecluse.redact(texte);
+              expect(r.maskedText, isNot(contains(valeur)));
+              expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+            }
+          }
+        }
+      });
+    }
+  });
 }
