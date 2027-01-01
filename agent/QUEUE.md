@@ -1836,7 +1836,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | à faire |
 | P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | à faire |
 | P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | à faire |
-| P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | à faire |
+| P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | PR ouverte |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
