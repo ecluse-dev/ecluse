@@ -11306,8 +11306,36 @@ final class NameDetector implements EntityDetector {
         _precedeUnNom(text, end)) {
       return null;
     }
-    return _estSurUneVoie(text, start, end) ? nom : null;
+    return _estSurUneVoie(text, start, end) ||
+            _estDerriereCiviliteBasDeCasse(text, start, dernier)
+        ? nom
+        : null;
   }
+
+  /// P2-1769 : « mme X » est repris dans le même texte par
+  /// [_nomsDerriereBasDeCasse] ; le dossier l'apprend aussi, sinon la pièce
+  /// suivante l'enverrait en clair. Mêmes gardes que la lecture : il n'apprend
+  /// que ce qu'elle reprend. « pr » veut aussi dire « pour » : écarté.
+  static bool _estDerriereCiviliteBasDeCasse(
+          String text, int start, String nom) =>
+      _nomDerriereBasDeCasse(nom) &&
+      _civiliteApprise
+          .hasMatch(text.substring(start > 80 ? start - 80 : 0, start));
+
+  /// La civilité, des initiales puis au plus un premier mot du nom
+  /// (« mme Zelgof Quorvaux »). « dr » veut aussi dire « droit » et « DR »
+  /// « direction régionale » : ils n'apprennent que derrière un mot qui
+  /// annonce une personne, ou en tête de phrase.
+  static final RegExp _civiliteApprise = RegExp(
+    r'(?:(?<![\wÀ-ÿ.’/'
+    r"'"
+    r'-])(?:mlle|mme|mr)|(?:(?<=(?:^|[\n.!?…])[ \t\u00A0\u202F]*(?:[-•*][ \t]*)?)'
+    r'|(?<=(?<![\wÀ-ÿ’'
+    r"'"
+    r'-])(?:[Pp]ar|[Aa]vec|[Aa]u|[Dd]u|[Ll]e|[Vv]oir|[Aa]ppeler)[ \t\u00A0\u202F]+))'
+    r'(?:dr\.?|DR))'
+    '$_h+(?:$_initiales){0,3}(?:$_unite$_h+)?\$',
+  );
 
   /// P2-1208 : rend X quand [value] est « X I. » (un seul mot, puis une
   /// initiale) et que X peut être un patronyme : sans quoi « Quorvaux J. :

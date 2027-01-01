@@ -7561,7 +7561,11 @@ virgule. **Masqué à tort** : ce qui n’est dans aucune liste (« Bonjour Bien
 un mot à capitale masquent ce mot ; la civilité reste lisible. **Restent en clair** : un patronyme homonyme d'une commune ou
 d'un mot courant (« mme Dole », « dr Garde »), sauf « Roux » et « Blanc » ; un nom coupé de la civilité par un saut de
 ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » (« pour ») ou « DR » (« rdv pr Doliprane »).
-Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
+Depuis P2-1769, le dossier apprend le nom derrière « dr », « DR », « mlle », « mme » et « mr », et le reprend avec sa
+capitale seulement. « dr » et « DR » n'apprennent que derrière « par », « avec », « au », « du », « le », « voir »,
+« appeler » ou en tête de phrase (« droit », « direction régionale »). Derrière « pr » et « m. », il ne l'apprend pas : écrit seul dans le document suivant, le nom reste en
+clair. **Coût** : un mot masqué à tort à la présentation (56 sur 102 mots hors liste, mesure P2-1747) l'est désormais aussi
+dans les pièces suivantes du dossier.
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
