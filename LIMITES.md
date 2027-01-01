@@ -2951,6 +2951,11 @@ après (carte de P2-341).
   « divorcée » ; un patronyme homonyme d’un mot courant ou d’une commune, sauf quelques patronymes très portés
   (« Bernard », « Roux ») ; un nom en deux mots sans trait d’union (seul le second est lu). **Masqué à tort** : un mot
   à capitale d’aucune liste devant « née X ». Le dossier n’apprend pas ce nom : seul, il reste en clair dans la suite.
+
+- **Prénom en tête devant un verbe de personne (P2-1712).** « Julie a mal dormi », « Karim refuse » : le prénom reconnu
+  est masqué devant une liste fermée de verbes (dormir, refuser, réclamer, pleurer, crier, déambuler, « va mieux »,
+  « a chuté », « est agité »…). **Restent en clair** : un autre verbe ; un prénom absent de la table ou qui est aussi un
+  mot ; un patronyme seul (« Zorbel a mal dormi »).
 - **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
   minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
   quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :
