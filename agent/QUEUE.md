@@ -1807,7 +1807,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1740 | mesure | CSV : guillemets, retour à la ligne dans une case, BOM, Windows-1252, séparateur annoncé (« sep=; ») | - | à faire |
 | P2-1741 | mesure | Page de la démo : gestes simultanés, rien ne part sans ce qui est montré | - | à faire |
 | P2-1742 | mesure | Dates de naissance : écritures non lues | - | à faire |
-| P2-1743 | mesure | Identifiants de dossier : IPP, IEP, numéro de séjour, d’allocataire, de contrat, de salarié | - | à faire |
+| P2-1743 | mesure | Identifiants de dossier : IPP, IEP, numéro de séjour, d’allocataire, de contrat, de salarié | - | PR ouverte |
 | P2-1744 | mesure | Adresses : formes non lues | - | à faire |
 | P2-1745 | mesure | Téléphones et courriels : écritures non lues | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
