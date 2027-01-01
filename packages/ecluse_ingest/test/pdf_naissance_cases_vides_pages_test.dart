@@ -126,6 +126,14 @@ void main() {
     });
   });
 
+  // La détection suit la colonne tant que les rangées gardent leur largeur :
+  // refuser perdrait un document lu sans rien laisser en clair.
+  test('des cases vides qui gardent leur place : lu et masqué', () async {
+    final lu = _lire([_page1(2), _page2]);
+    expect(lu, isA<IngestedText>());
+    await _rienEnClair(lu, [0, 1, 2, 3, 21, 22]);
+  });
+
   group('rien de plus refusé', () {
     void lu(String cas, List<_Ligne> suite) => test(cas, () {
           expect(_lire([_page1(8), suite]), isA<IngestedText>());

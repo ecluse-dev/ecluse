@@ -439,11 +439,12 @@ bool _dateHorsColonneDeNaissance(String text) {
   return false;
 }
 
-/// P2-1708 : [apres], qu'aucune jonction ne rattache à [avant], en est-elle
-/// pourtant la suite, sous un en-tête de naissance ? La colonne de naissance
-/// restée vide sur plusieurs rangées perd sa case au texte extrait : les deux
-/// pages n'ont plus la même largeur, et les dates de la seconde partaient en
-/// clair. Il faut les trois : la même largeur (à la case vide près), aucune
+/// P2-1708 : [apres], qu'aucune jonction ne rattache à [avant], porte-t-elle
+/// une date de naissance que son en-tête n'atteint plus ? La détection suit la
+/// colonne après une ligne vide (P2-1692), mais s'arrête à la première ligne
+/// d'une autre largeur. Or une colonne de naissance vide sur plusieurs rangées
+/// perd sa case au texte extrait. Il faut : une telle coupure après la dernière
+/// date de [avant], des rangées de même largeur (à la case vide près), aucune
 /// colonne qui passe de chiffres à du texte, et une date à la place de la
 /// naissance. Un en-tête porte son libellé à cette place et n'est pas retenu.
 /// Rien n'est recollé : le document est refusé (deux tableaux sans lien
@@ -452,12 +453,10 @@ bool _suiteDeNaissanceSansEntete(String avant, String apres) {
   var colonne = -1;
   var largeur = 0;
   List<String>? temoin; // dernière rangée datée du tableau de naissance
+  var coupe = false; // la détection ne suit plus la colonne depuis [temoin]
   for (final ligne in avant.split('\n')) {
-    if (ligne.trim().isEmpty) {
-      colonne = -1;
-      temoin = null;
-      continue;
-    }
+    // La ligne vide ne coupe pas la détection, ni ici le tableau.
+    if (ligne.trim().isEmpty) continue;
     final cellules = [for (final c in ligne.split('\t')) c.trim()];
     final i = cellules
         .indexWhere((c) => _colonnesDeNaissance.contains(_cleDeColonne(c)));
@@ -465,10 +464,16 @@ bool _suiteDeNaissanceSansEntete(String avant, String apres) {
       colonne = i;
       largeur = cellules.length;
       temoin = null;
-    } else if (colonne >= 0 &&
-        cellules.length == largeur &&
-        _fullDate.hasMatch(cellules[colonne])) {
+      coupe = false;
+    } else if (colonne < 0) {
+      continue;
+    } else if (cellules.length != largeur) {
+      coupe = true;
+    } else if (_fullDate.hasMatch(cellules[colonne])) {
       temoin = cellules;
+      coupe = false;
+    } else if (cellules[colonne].isNotEmpty) {
+      coupe = true;
     }
   }
   if (temoin == null) return false;
@@ -496,7 +501,8 @@ bool _suiteDeNaissanceSansEntete(String avant, String apres) {
         if (_digit.hasMatch(a) != _digit.hasMatch(b)) return false;
       }
     }
-    if (datee) return true;
+    if (!entiere) coupe = true;
+    if (datee && coupe) return true;
   }
   return false;
 }

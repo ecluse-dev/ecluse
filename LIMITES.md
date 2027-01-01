@@ -1573,9 +1573,10 @@ Limites propres au PDF :
 - **Cases de naissance vides au changement de page** (P2-1708). Quand la
   colonne reste vide sur plusieurs rangées d'affilée, sa case disparaît du
   texte extrait et la page suivante perd son en-tête. Le document est alors
-  **refusé**, sans recollage, si la page suivante a la même largeur (à cette
-  case près), aucune colonne qui passe de chiffres à du texte et une date en
-  chiffres à la place de la naissance. **Passent encore** : une suite séparée
+  **refusé**, sans recollage, si une rangée d'une autre largeur sépare la
+  dernière date lue de la page suivante, et que celle-ci a la même largeur (à
+  cette case près), aucune colonne qui passe de chiffres à du texte et une date
+  en chiffres à la place de la naissance. **Passent encore** : une suite séparée
   par une page blanche, une page qui commence par autre chose qu'une rangée
   tabulée, une date écrite en toutes lettres ou avec des espaces, une rangée à
   qui il manque deux cases. Refusé à tort : un second tableau de même largeur
