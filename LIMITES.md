@@ -3757,10 +3757,11 @@ Un tableau à virgule suivi directement d'une phrase qui contient une virgule es
 
 **« Nom » et « Matricule » seuls sur leur ligne (P2-1798).** « Nom ; Quorvaux » (ou « Nom | Quorvaux », « Nom de
 famille », « Nom d'usage », « Nom de naissance ») et « Matricule ; 48213 » sont masqués quand la ligne n'est pas un
-rang de tableau. **Restent en clair** : la même ligne « Nom » avec une tabulation ou dans un `.docx`, ou entre deux
-autres lignes à « ; » qui ne sont pas des « Matricule » ; un nom en minuscules ; un matricule sans chiffre. **Masqué à
-tort possible** : « Nom ; Cuisine » est lu comme un nom, et le mot est alors repris dans le texte et par un `Dossier`
-(« Nom ; Lever » fait masquer « il ne faut pas la lever » dans la pièce suivante).
+rang de tableau. La valeur est jugée comme dans « | Nom | Quorvaux | ». **Restent en clair** : la même ligne « Nom »
+avec une tabulation ou dans un `.docx`, ou à côté d'une autre ligne à « ; » qui n'est pas un « Matricule » ; un nom en
+minuscules ou qui est un mot courant ; un matricule sans chiffre. **Masqué à tort possible** : « Nom ; Prix » ou
+« Nom ; Lever » sont lus comme un nom, et le mot est alors repris dans le texte et par un `Dossier` (« Nom ; Lever »
+fait masquer « il ne faut pas la lever » dans la pièce suivante).
 
 **Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
 laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une

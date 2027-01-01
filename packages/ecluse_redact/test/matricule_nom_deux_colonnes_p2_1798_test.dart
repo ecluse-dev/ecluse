@@ -75,6 +75,14 @@ void main() {
     expect(await masque('Matricule;12/03/2026'), contains('12/03/2026'));
   });
 
+  test('un mot inconnu est lu comme entre deux barres', () async {
+    // Coût écrit dans LIMITES.md : « Prix » est masqué, comme « | Nom | Prix | ».
+    for (final v in ['Prix', 'Stock', 'Lever']) {
+      expect(await masque('Nom;$v'), 'Nom;[NOM_1]');
+      expect(await masque('| Nom | $v |'), '| Nom | [NOM_1] |');
+    }
+  });
+
   test('en-têtes et matériel inchangés', () async {
     for (final t in [
       'Nom;Quantité',
@@ -83,10 +91,10 @@ void main() {
       'Nom;Référence',
       'Nom;Prénom',
       'Nom;Poste occupé',
-      'Nom;Prix',
-      'Nom;Stock',
       'Nom;Article',
-      'Nom;Marque',
+      'Nom;Surnom',
+      'Nom;Paracétamol',
+      'Nom;Cuisine',
       'Nom;inconnu',
       'Nom;Néant',
       'Nom;Oui',
