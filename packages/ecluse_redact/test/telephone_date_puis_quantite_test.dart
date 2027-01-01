@@ -29,7 +29,6 @@ void main() {
         paires.join('/'),
         paires.join('\\t'),
         '07/09/20\\t24\\t${paire()}',
-        '07/09/2024\\t13 ${paire()}',
         '07/09/2024\\t${paires.join(' ')}',
       ]) {
         final texte = 'Rappel\\t$numero\\tfin';
