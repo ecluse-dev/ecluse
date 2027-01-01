@@ -3246,7 +3246,7 @@ Iterable<String> _autresMotsDuNom(String valeur, String? appris) sync* {
         motsOrdinairesAussiNoms.contains(_sansAccent(mot.toLowerCase())) ||
         _objetsDeCellule.contains(mot.toLowerCase()) ||
         const {'petit', 'accueil', 'hydratation'}.contains(mot.toLowerCase()) ||
-        _particulesDeNom.contains(mot.toLowerCase()) ||
+        _particulesJamaisApprises.contains(mot.toLowerCase()) ||
         estMotNeutre(mot.toLowerCase()) ||
         nomsCommunsSujet.contains(mot.toLowerCase()) ||
         NameDetector.estGrammatical(mot)) {
@@ -3257,7 +3257,7 @@ Iterable<String> _autresMotsDuNom(String valeur, String? appris) sync* {
 }
 
 /// Particules d'un nom (« M. Karim Das X ») : jamais apprises seules.
-const _particulesDeNom = {
+const _particulesJamaisApprises = {
   'das', 'dos', 'del', 'della', 'delle', 'dal', 'van', 'von', 'der', 'den', //
   'ben', 'bin', 'bint', 'ibn', 'ter', 'ten', 'les', 'aux',
 };
