@@ -826,26 +826,6 @@ final class NameDetector implements EntityDetector {
     'hiver', 'ferie', //
   };
 
-  /// Étiquettes de formulaire qui, suivies de « : » et d'une donnée, ne nomment
-  /// personne derrière une civilité (« dr Tél : 06… »). Sans accent. Liste fermée : « Tel »
-  /// ou « Port » sans « : » restent des noms possibles (P2-1746).
-  static const Set<String> _etiquettesApresCivilite = {
-    'tel', 'telephone', 'fax', 'mail', 'courriel', 'email', 'port', //
-    'portable', 'mobile', 'poste', 'bip', 'ligne', 'standard', 'contact', //
-    'rpps', 'adeli', 'finess', 'ipp', 'iep', 'nir', 'ddn', 'specialite', //
-    'secretariat', 'signature', //
-  };
-
-  /// « : » suivi d'une donnée (numéro, adresse de courriel) ou de rien. Suivi
-  /// de mots, « mme Adeli : absente » peut nommer quelqu'un : on masque.
-  static final RegExp _deuxPointsApres =
-      RegExp(r'[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*'
-          r'(?:[+(.]?[ \t]?\d|[^\s@]+@|\r|\n|$)');
-
-  static bool _estEtiquette(String text, String mot, int fin) =>
-      _etiquettesApresCivilite.contains(_foldAccents(mot.toLowerCase())) &&
-      _deuxPointsApres.matchAsPrefix(text, fin) != null;
-
   /// Comme [_nomsDeMaitre] : ce que [lues] masque reste masqué à l'identique,
   /// seuls les mots encore libres s'ajoutent. Confiance 0,6 : un mot pris à
   /// tort derrière « pr » ou « dr » n'est pas appris par le dossier.
@@ -878,19 +858,14 @@ final class NameDetector implements EntityDetector {
     for (final match in _civiliteBasDeCasse.allMatches(text)) {
       final premier = match.group(1)!;
       final debut = match.start + match.group(0)!.indexOf(premier, 1);
-      if (!_nomDerriereBasDeCasse(premier) ||
-          _estEtiquette(text, premier, debut + premier.length)) {
-        continue;
-      }
+      if (!_nomDerriereBasDeCasse(premier)) continue;
       // P2-1746 : « pr » veut aussi dire « pour » ; le mot est masqué sur
       // place, sans preuve pour le reprendre ailleurs.
       final prouve = !match.group(0)!.startsWith('pr');
       final second = match.group(2);
       ajoute(debut, debut + premier.length);
       if (prouve) appris.add(premier);
-      if (second != null &&
-          _nomDerriereBasDeCasse(second) &&
-          !_estEtiquette(text, second, match.end)) {
+      if (second != null && _nomDerriereBasDeCasse(second)) {
         ajoute(match.end - second.length, match.end);
         if (prouve) appris.add(second);
       }
