@@ -151,7 +151,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   tort** : un mot d'ouverture à majuscule absent des listes fermées et du vocabulaire courant, devant ces mêmes
   tournures (« Extra, tu peux venir ? »), une commune (« Vesoul, tu peux venir ? » : c'est aussi un nom de famille)
   et de même un service, un matériel, un médicament, un logiciel ou un sigle. Les approbations de la liste
-  (P2-1818), toutes absentes du fichier des noms de l'Insee, « validé » accentué compris, restent lisibles.
+  (P2-1818), toutes absentes des noms et des prénoms de l'Insee, accents ôtés, restent lisibles. « Validé », « Excellent »,
+  « Magnifique », « Splendide » et « Idem » sont attestés : ils restent masqués.
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.

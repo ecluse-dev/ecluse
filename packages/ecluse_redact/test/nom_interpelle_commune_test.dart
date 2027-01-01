@@ -1,4 +1,4 @@
-// P2-1818 : un mot d'approbation interpellé (« Validé c'est bon ») n'est pas
+// P2-1818 : un mot d'approbation interpellé (« Impeccable c'est bon ») n'est pas
 // un nom. Une commune interpellée reste masquée : elle est aussi un nom de
 // famille, et rien dans la phrase ne les distingue. Noms inventés.
 import 'dart:convert';
@@ -17,8 +17,12 @@ const _suites = [
 ];
 
 const _approbations = [
-  'Impeccable', 'Validé', 'Affirmatif', 'Entendu', //
-  'Convenu', 'Adjugé', 'Formidable', 'Excellent',
+  'Impeccable',
+  'Affirmatif',
+  'Entendu',
+  'Convenu',
+  'Adjugé',
+  'Formidable',
 ];
 
 void main() {
@@ -44,6 +48,15 @@ void main() {
         'Pareil', 'Bingo', 'Extra', 'Chouette', 'Merveilleux', 'Banco', //
       ])
         ('Julie, $n, tu peux venir ?', n),
+      for (final n in [
+        'Excellent', 'Magnifique', 'Splendide', 'Idem', 'Validé', //
+      ]) ...[
+        ('$n, tu peux venir ?', n),
+        ('Julie, $n, tu peux venir ?', n),
+        ('ZORVANEL, $n, tu peux venir ?', n),
+        ('Bonjour Mme Zorvanel. $n, tu peux venir ?', n),
+        ('$n peux-tu appeler Karim Zorvanel ?', n),
+      ],
       ('Infirmière : Lavaur\nLavaur, tu peux venir ?', '\nLavaur'),
     ]) {
       test(texte,
@@ -51,13 +64,21 @@ void main() {
     }
   });
 
-  test('aucun mot d’approbation ajouté n’est un nom de famille de l’Insee', () {
-    final octets = gzip.decode(
-        File('../ecluse_reference/assets/patronymes_effectifs.tsv.gz')
-            .readAsBytesSync());
-    final noms = {
-      for (final l in const LineSplitter().convert(utf8.decode(octets)))
-        if (!l.startsWith('#')) l.split('\t')[0],
+  test('aucun mot ajouté n’est un nom ou un prénom de l’Insee', () {
+    String lire(String fichier) => utf8.decode(gzip
+        .decode(File('../ecluse_reference/assets/$fichier').readAsBytesSync()));
+    String plier(String s) => s
+        .toUpperCase()
+        .replaceAll(RegExp('[ÉÈÊË]'), 'E')
+        .replaceAll(RegExp('[ÀÂ]'), 'A')
+        .replaceAll(RegExp('[ÎÏ]'), 'I')
+        .replaceAll(RegExp('[ÔÖ]'), 'O')
+        .replaceAll(RegExp('[ÛÙÜ]'), 'U')
+        .replaceAll('Ç', 'C');
+    final attestes = {
+      for (final f in ['patronymes_effectifs.tsv.gz', 'first_names.txt.gz'])
+        for (final l in const LineSplitter().convert(lire(f)))
+          if (!l.startsWith('#')) plier(l.split('\t')[0].trim()),
     };
     final source =
         File('lib/src/heuristics/name_detector.dart').readAsStringSync();
@@ -67,11 +88,9 @@ void main() {
       for (final m in RegExp("'([^' ]+)',").allMatches(bloc)) m[1]!,
     ];
     expect(mots, isNotEmpty);
-    // Le fichier est sans accents ; « Validé » accentué n'est pas l'écriture
-    // du patronyme « Valide », qui reste masqué.
     expect([
       for (final m in mots)
-        if (!m.contains(RegExp('[éè]')) && noms.contains(m.toUpperCase())) m,
+        if (attestes.contains(plier(m))) m,
     ], isEmpty);
   });
 }
