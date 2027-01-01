@@ -1460,7 +1460,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1392 | code | Le téléphone avale la date de la colonne voisine, effet de P2-1337 (décision 339) | P2-1391 | fusionnée |
 | P2-1393 | code | Export AIPD : textes types à jour et limites manquantes (décision 339) | - | fusionnée |
 | P2-1394 | code | Longs textes : rendre à la prose son temps d’avant P2-1223 (décision 339) | - | reportée (sonde bloquante, reprise en P2-1416) |
-| P2-1395 | code | Un garde de coût sans horloge : compter les lectures du moteur (décision 339) | - | à faire |
+| P2-1395 | code | Un garde de coût sans horloge : compter les lectures du moteur (décision 339) | - | PR ouverte |
 | P2-1396 | code | Démo et lecture de fichiers : chaque refus dit quoi faire (décision 339) | - | fusionnée |
 | P2-1397 | code | Démo : après un ajout ou un refus, proposer les autres occurrences (décision 339) | P2-1390 | fusionnée |
 | P2-1398 | code | Démo : l’aperçu au clavier, et la case « Vérifier » retenue (décision 339) | P2-1390 | fusionnée |
@@ -1480,7 +1480,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1412 | code | Sur-masquage : « l’ESAT trois semaines », reprise de P2-1378 (décision 340) | - | abandonnée (décision 357) |
 | P2-1413 | code | Heures (masquage étendu) : posologies lisibles, reprise de P2-1384 (décision 340) | - | abandonnée (décision 355) |
 | P2-1414 | mesure | Signature sans téléphone, à prénom absent de la liste courte (décision 340) | - | fusionnée |
-| P2-1415 | code | Fuite : « Référent : X » au-dessus de « Tél. : », « Portable : » ou « Mail : » (décision 343) | - | à faire |
+| P2-1415 | code | Fuite : « Référent : X » au-dessus de « Tél. : », « Portable : » ou « Mail : » (décision 343) | - | PR ouverte |
 | P2-1416 | code | Longs textes : rendre à la prose son temps d’avant P2-1223, reprise de P2-1394 (décision 343) | - | à faire |
 | P2-1417 | code | Sur-masquage : « Contentieux », « Guichet Unique » sous un formulaire prouvé (décision 343) | - | à faire |
 | P2-1418 | spec | Score de ré-identification : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 343) | - | fusionnée |
