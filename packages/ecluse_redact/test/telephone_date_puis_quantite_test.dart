@@ -13,7 +13,7 @@ void main() {
     for (final sep in ['/', '.', '-']) {
       for (var i = 0; i < 100; i++) {
         final date = '${deux(9)}$sep${deux(12)}${sep}20${20 + alea.nextInt(9)}';
-        final texte = '$date\\t${alea.nextInt(1000)}';
+        final texte = '$date\t${alea.nextInt(1000)}';
         final r = await Ecluse.redact(texte);
         expect(r.maskedText, isNot(contains('TELEPHONE')), reason: 'cas $i');
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
@@ -27,13 +27,13 @@ void main() {
       final paires = ['06', '39', '98', paire(), paire()];
       for (final numero in [
         paires.join('/'),
-        paires.join('\\t'),
-        '07/09/20\\t24\\t${paire()}',
-        '07/09/2024\\t${paires.join(' ')}',
+        paires.join('\t'),
+        '07/09/20\t24\t${paire()}',
+        '07/09/2024\t${paires.join(' ')}',
       ]) {
-        final texte = 'Rappel\\t$numero\\tfin';
+        final texte = 'Rappel\t$numero\tfin';
         final r = await Ecluse.redact(texte);
-        final fin = texte.indexOf('\\tfin');
+        final fin = texte.indexOf('\tfin');
         expect(
           r.entities.any((e) => e.start < fin && e.end >= fin),
           isTrue,
