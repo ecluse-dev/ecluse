@@ -62,4 +62,26 @@ void main() {
     expect(suite.maskedText, 'Le Doliprane est noté.');
     dossier.fermer();
   });
+
+  test('derrière « pr », le mot n’est pas repris ailleurs (P2-1746)', () async {
+    expect(await masque('rdv pr Doliprane. Le Doliprane est donné.'),
+        'rdv pr [NOM_1]. Le Doliprane est donné.');
+    expect(await masque('Vu pr Zelgof Quorvaux. Quorvaux sort.'),
+        'Vu pr [NOM_1] [NOM_2]. Quorvaux sort.');
+    // Une autre civilité le prouve : la reprise vaut alors pour tout le texte.
+    expect(await masque('mme Zelgof dort. pr Zelgof aussi. Zelgof va bien.'),
+        'mme [NOM_1] dort. pr [NOM_1] aussi. [NOM_1] va bien.');
+  });
+
+  test('une étiquette suivie de « : » n’est pas un nom (P2-1746)', () async {
+    for (final f in formes) {
+      for (final e in ['Tél', 'Fax', 'Mail', 'Port', 'Bip', 'Poste']) {
+        final texte = 'Appeler $f $e : voir la fiche.';
+        expect(await masque(texte), texte);
+      }
+    }
+    // Un patronyme suivi de « : » reste masqué.
+    expect(await masque('Appeler dr Zelgof : urgent.'),
+        'Appeler dr [NOM_1] : urgent.');
+  });
 }

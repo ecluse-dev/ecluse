@@ -7509,6 +7509,9 @@ un mot à capitale masquent ce mot ; la civilité reste lisible. **Restent en cl
 d'un mot courant (« mme Dole », « dr Garde »), sauf « Roux » et « Blanc » ; un nom coupé de la civilité par un saut de
 ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » (« pour ») ou « DR » (« rdv pr Doliprane »).
 Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
+Depuis P2-1746, le mot qui suit « pr » n'est masqué **que sur place** : « pr Zelgof. Zelgof dort. » laisse la seconde
+mention en clair, comme avant P2-1721. Derrière toutes ces civilités, « Tél : », « Fax : », « Mail : » et les autres
+étiquettes d'une liste fermée suivies de « : » ne sont pas des noms.
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».

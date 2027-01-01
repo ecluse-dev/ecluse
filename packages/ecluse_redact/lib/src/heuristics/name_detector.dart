@@ -826,6 +826,22 @@ final class NameDetector implements EntityDetector {
     'hiver', 'ferie', //
   };
 
+  /// Étiquettes de formulaire qui, suivies de « : », ne nomment personne
+  /// derrière une civilité (« dr Tél : »). Sans accent. Liste fermée : « Tel »
+  /// ou « Port » sans « : » restent des noms possibles (P2-1746).
+  static const Set<String> _etiquettesApresCivilite = {
+    'tel', 'telephone', 'fax', 'mail', 'courriel', 'email', 'port', //
+    'portable', 'mobile', 'poste', 'bip', 'ligne', 'standard', 'contact', //
+    'rpps', 'adeli', 'finess', 'ipp', 'iep', 'nir', 'ddn', 'specialite', //
+    'secretariat', 'signature', //
+  };
+
+  static final RegExp _deuxPointsApres = RegExp(r'[ \t\u00A0\u202F]*:');
+
+  static bool _estEtiquette(String text, String mot, int fin) =>
+      _etiquettesApresCivilite.contains(_foldAccents(mot.toLowerCase())) &&
+      _deuxPointsApres.matchAsPrefix(text, fin) != null;
+
   /// Comme [_nomsDeMaitre] : ce que [lues] masque reste masqué à l'identique,
   /// seuls les mots encore libres s'ajoutent. Confiance 0,6 : un mot pris à
   /// tort derrière « pr » ou « dr » n'est pas appris par le dossier.
@@ -857,14 +873,22 @@ final class NameDetector implements EntityDetector {
     final appris = <String>{};
     for (final match in _civiliteBasDeCasse.allMatches(text)) {
       final premier = match.group(1)!;
-      if (!_nomDerriereBasDeCasse(premier)) continue;
-      final second = match.group(2);
       final debut = match.start + match.group(0)!.indexOf(premier, 1);
+      if (!_nomDerriereBasDeCasse(premier) ||
+          _estEtiquette(text, premier, debut + premier.length)) {
+        continue;
+      }
+      // P2-1746 : « pr » veut aussi dire « pour » ; le mot est masqué sur
+      // place, sans preuve pour le reprendre ailleurs.
+      final prouve = !match.group(0)!.startsWith('pr');
+      final second = match.group(2);
       ajoute(debut, debut + premier.length);
-      appris.add(premier);
-      if (second != null && _nomDerriereBasDeCasse(second)) {
+      if (prouve) appris.add(premier);
+      if (second != null &&
+          _nomDerriereBasDeCasse(second) &&
+          !_estEtiquette(text, second, match.end)) {
         ajoute(match.end - second.length, match.end);
-        appris.add(second);
+        if (prouve) appris.add(second);
       }
     }
     for (final nom in appris) {
