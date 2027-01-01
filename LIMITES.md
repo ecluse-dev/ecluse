@@ -2940,6 +2940,10 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **Prénom en tête devant un verbe de personne (P2-1712).** « Julie a mal dormi », « Karim refuse » : le prénom reconnu
+  est masqué devant une liste fermée de verbes (dormir, refuser, réclamer, pleurer, crier, déambuler, « va mieux »,
+  « a chuté », « est agité »…). **Restent en clair** : un autre verbe ; un prénom absent de la table ou qui est aussi un
+  mot ; un patronyme seul (« Zorbel a mal dormi »).
 - **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
   minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
   quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :

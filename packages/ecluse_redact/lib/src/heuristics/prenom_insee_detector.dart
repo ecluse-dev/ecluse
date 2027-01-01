@@ -785,6 +785,17 @@ final class PrenomInseeDetector implements EntityDetector {
       '(?:h(?:[0-5][0-9])?|:[0-5][0-9])'
       ')(?![\\w$_minuscule$_majuscule])');
 
+  /// P2-1712 : « Julie a mal dormi », « Karim refuse » (`agent/specs/P2-1684.md`,
+  /// voie A). Verbes et attributs qui ne se disent que d'une personne, sur la
+  /// même ligne. Liste fermée, écrite avant la mesure.
+  static final RegExp _verbeDePersonne = RegExp(
+    '[ \\t\u00A0\u202F]+(?:a (?:très )?(?:(?:bien|mal) )?dormi|dort|refuse|'
+    'réclame|pleure|crie|déambule|va (?:mieux|mal)|'
+    'a (?:chuté|crié|pleuré|vomi)|'
+    'est (?:très )?(?:agitée?|angoissée?|confuse?|tombée?|somnolente?))'
+    '(?![\\w$_minuscule$_majuscule])',
+  );
+
   /// Jours et mois abrégés d'un planning (« Ven 14h », « Sam de nuit ») : ils
   /// sont aussi dans la table des prénoms. Minuscules sans accents.
   static const Set<String> _abreviationsDeCalendrier = {
@@ -813,7 +824,8 @@ final class PrenomInseeDetector implements EntityDetector {
   Iterable<DetectedEntity> _prenomsAvantHoraire(String text) sync* {
     for (final m in _motifSeul.allMatches(text)) {
       final mot = m.group(0)!;
-      if (_horaireOuPoste.matchAsPrefix(text, m.end) == null ||
+      if ((_horaireOuPoste.matchAsPrefix(text, m.end) == null &&
+              _verbeDePersonne.matchAsPrefix(text, m.end) == null) ||
           !_ouvreUnePhrase(text, m.start) ||
           !estPrenom(normName(mot))) {
         continue;
