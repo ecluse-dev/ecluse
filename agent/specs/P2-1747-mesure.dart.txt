@@ -1,0 +1,222 @@
+// Mesure P2-1747 : un nom présenté par une case « Occupant », par « Bonjour X, »
+// ou par « mme X » est-il repris ailleurs, et que gagnerait ou coûterait une
+// reprise ? Aucune correction : la reprise est simulée par-dessus la sortie de
+// `Ecluse.redact` (ce que reçoit le LLM). Noms inventés, graine 1747.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1747-mesure.dart.txt /tmp/p2-1747.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1747.dart [--detail]
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+// ignore: implementation_imports
+import 'package:ecluse_redact/src/heuristics/verbes_conjugues.dart';
+// ignore: implementation_imports
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+
+final formes = <String, String Function(String)>{
+  'case « Occupant »': (x) => 'Chambre | Occupant\n12 | $x',
+  '« Bonjour X, »': (x) => 'Bonjour $x,',
+  '« mme X »': (x) => 'Vu avec mme $x.',
+};
+
+/// Ce qui suit, plus bas ou dans la pièce suivante. `m` est le mot en
+/// minuscules, pour l'emploi ordinaire.
+final suites = <String, String Function(String)>{
+  'une fois, verbe': (x) => '$x dort mal.',
+  'une fois, sans verbe': (x) => 'Le repas de $x est prêt.',
+  'deux fois': (x) => '$x dort mal. Appeler la fille de $x.',
+};
+final suitesMots = <String, String Function(String)>{
+  'une fois, verbe de la liste': (x) => '$x demande un rappel.',
+  'une fois, autre verbe': (x) => '$x passe demain.',
+  'une fois, sans verbe': (x) => 'Voir le dossier $x.',
+  'deux fois': (x) => '$x prévu lundi. $x reporté.',
+};
+
+/// Verbes de personne, liste étroite écrite avant la première exécution.
+const verbesEtroits = [
+  'dort', 'mange', 'refuse', 'demande', 'appelle', 'a dormi', 'a mangé', //
+  'a refusé', 'a demandé', 'a appelé', 'se plaint', 'va', 'sort', 'chute',
+];
+
+/// Cent mots sans personne, hors du vocabulaire courant pour la plupart :
+/// spécialités, médicaments (DCI et marques), logiciels, métiers, lieux.
+const motsHorsListe = '''
+Plomberie Ménage Courage Copilot Demain Doliprane Paracétamol Lovenox Seresta
+Tercian Loxapac Imovane Lexomil Forlax Movicol Kardégic Lasilix Ventoline
+Titan Netsoins Doctolib Teams Outlook Excel Word Zoom Vidal Ameli Pharmagest
+Orthopédie Pédiatrie Gériatrie Cardiologie Neurologie Psychiatrie Addictologie
+Oncologie Urologie Néphrologie Kinésithérapie Ergothérapie Orthophonie
+Psychomotricité Podologie Diététique Lingerie Blanchisserie Cuisine
+Restauration Maintenance Jardinage Vaisselle Nettoyage Désinfection
+Stérilisation Brancardage Ambulance Taxi Coiffeur Pédicure Aumônier Bénévole
+Stagiaire Intérimaire Remplaçant Vacataire Intendance Secrétariat Accueil
+Standard Comptabilité Facturation Logistique Animation Loto Pétanque Belote
+Chorale Kermesse Tombola Snoezelen Balnéo Atelier Potager Réfectoire Salon
+Véranda Terrasse Parloir Infirmerie Pharmacie Vestiaire Réserve Chaufferie
+Ascenseur Tisanerie Office Local Sas Préau Patio Mezzanine
+''';
+
+List<String> inventes(int n) {
+  final r = Random(1747);
+  const a = ['Zel', 'Quor', 'Vau', 'Bri', 'Mor', 'Tal', 'Gue', 'Fal', 'Ker'];
+  const b = ['ga', 'va', 'tre', 'li', 'mo', 'du', 'ne', 'ro'];
+  const c = ['f', 'ux', 'lin', 'rc', 'nec', 'zat', 'val', 'don'];
+  final s = <String>{};
+  while (s.length < n) {
+    s.add(
+      '${a[r.nextInt(a.length)]}${b[r.nextInt(b.length)]}'
+      '${c[r.nextInt(c.length)]}',
+    );
+  }
+  return s.toList();
+}
+
+List<String> courants(int n) {
+  final r = Random(1747);
+  final l = [
+    for (final m in vocabulaireCourant)
+      if (RegExp(r'^[a-z]{5,}$').hasMatch(m)) m,
+  ]..sort();
+  l.shuffle(r);
+  return [
+    for (final m in l.take(n)) '${m[0].toUpperCase()}${m.substring(1)}',
+  ];
+}
+
+RegExp motEntier(String w) => RegExp(
+  '(?<![\\p{L}])${RegExp.escape(w)}(?![\\p{L}])',
+  unicode: true,
+  caseSensitive: false,
+);
+
+/// La reprise simulée masque-t-elle le mot dans [suite] ?
+final Map<String, bool Function(String, String)> regles = {
+  'A : toujours': (s, w) => true,
+  'B : deux occurrences au moins': (s, w) =>
+      motEntier(w).allMatches(s).length >= 2,
+  'C : verbe de personne (liste étroite)': (s, w) => RegExp(
+    '(?<![\\p{L}])${RegExp.escape(w)} (?:${verbesEtroits.join('|')})(?![\\p{L}])',
+    unicode: true,
+    caseSensitive: false,
+  ).hasMatch(s),
+  'D : B ou C': (s, w) =>
+      regles['B : deux occurrences au moins']!(s, w) ||
+      regles['C : verbe de personne (liste étroite)']!(s, w),
+  'E : verbe conjugué courant du dépôt': (s, w) => [
+    for (final m in RegExp(
+      '(?<![\\p{L}])${RegExp.escape(w)} (\\p{Ll}+)',
+      unicode: true,
+    ).allMatches(s))
+      m[1]!,
+  ].any(verbesConjuguesCourants.contains),
+};
+
+Future<void> main(List<String> args) async {
+  final detail = args.contains('--detail');
+  final noms = inventes(200);
+  final horsListe = motsHorsListe.split(RegExp(r'\s+'))
+    ..removeWhere((m) => m.isEmpty);
+  final jeux = {
+    'noms inventés': (noms, suites),
+    'mots du vocabulaire courant': (courants(100), suitesMots),
+    'mots hors liste (${horsListe.length})': (horsListe, suitesMots),
+  };
+  var restaurations = 0;
+  for (final f in formes.entries) {
+    print('\n== ${f.key}');
+    for (final j in jeux.entries) {
+      final (mots, apres) = j.value;
+      for (final mode in ['texte seul', 'Dossier']) {
+        var presentes = 0;
+        final lignes = <String, List<int>>{};
+        final restes = <String, Map<String, int>>{};
+        final exemples = <String>{};
+        for (final w in mots) {
+          final premier = f.value(w);
+          for (final s in apres.entries) {
+            final suite = s.value(w);
+            final bool presente;
+            if (mode == 'texte seul') {
+              final t = '$premier\n$suite';
+              final r = await Ecluse.redact(t);
+              if (Ecluse.restore(r.maskedText, r.mapping) != t) restaurations++;
+              final debut = premier.length + 1;
+              presente = r.entities.any(
+                (e) =>
+                    e.start < debut &&
+                    motEntier(w).hasMatch(t.substring(e.start, e.end)),
+              );
+              // Occurrences de la suite restées en clair : les entités de la
+              // suite, comptées sur les positions du texte d'entrée.
+              final clair = motEntier(w)
+                  .allMatches(t)
+                  .where((m) => m.start >= debut)
+                  .where(
+                    (m) => !r.entities.any(
+                      (e) => e.start <= m.start && m.end <= e.end,
+                    ),
+                  )
+                  .length;
+              _compte(lignes, restes, s.key, presente, clair > 0, suite, w);
+              if (presente && clair > 0) exemples.add(r.maskedText);
+            } else {
+              final d = Dossier();
+              final r1 = await Ecluse.redact(premier, dossier: d);
+              final r2 = await Ecluse.redact(suite, dossier: d);
+              d.fermer();
+              presente = motEntier(w).allMatches(premier).any(
+                (m) => r1.entities.any(
+                  (e) => e.start <= m.start && m.end <= e.end,
+                ),
+              );
+              final clair = motEntier(w).hasMatch(r2.maskedText);
+              _compte(lignes, restes, s.key, presente, clair, suite, w);
+            }
+            if (presente && s.key == apres.keys.first) presentes++;
+          }
+        }
+        print(
+          '${j.key}, $mode : masqué à la présentation $presentes / ${mots.length}',
+        );
+        for (final l in lignes.entries) {
+          final gains = [
+            for (final r in regles.keys)
+              '${r.substring(0, 1)} ${restes[l.key]![r] ?? 0}',
+          ];
+          print(
+            '  ${l.key} : encore en clair ${l.value[0]} ; '
+            'reprises par la règle : ${gains.join(', ')}',
+          );
+        }
+        if (detail) {
+          for (final e in exemples.take(3)) {
+            print('    ex. ${e.replaceAll('\n', ' / ')}');
+          }
+        }
+      }
+    }
+  }
+  print('\nrestaurations fausses (texte seul) : $restaurations');
+}
+
+/// Ne compte que les cas où le mot a été masqué à sa présentation et reste en
+/// clair ensuite : c'est là seulement qu'une reprise agit.
+void _compte(
+  Map<String, List<int>> lignes,
+  Map<String, Map<String, int>> restes,
+  String cle,
+  bool presente,
+  bool clair,
+  String suite,
+  String w,
+) {
+  final l = lignes.putIfAbsent(cle, () => [0]);
+  final r = restes.putIfAbsent(cle, () => {});
+  if (!presente || !clair) return;
+  l[0]++;
+  for (final regle in regles.entries) {
+    if (regle.value(suite, w)) r[regle.key] = (r[regle.key] ?? 0) + 1;
+  }
+}
