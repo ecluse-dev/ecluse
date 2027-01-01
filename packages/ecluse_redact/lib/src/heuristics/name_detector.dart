@@ -13,6 +13,7 @@ import 'adresse_detector.dart';
 import 'casse.dart';
 import 'communes_grandes.dart';
 import 'communes_par_departement.dart';
+import 'communes_portees.dart';
 import 'date_naissance_detector.dart';
 import 'email_detector.dart';
 import 'identifiant_detector.dart';
@@ -3772,7 +3773,24 @@ final class NameDetector implements EntityDetector {
     'très', 'tél', 'urgent', 'veilleur', 'vite', 'vivement', 'voici', //
     'vraisemblablement', 'waouh', 'weekend', 'wow', 'yes', 'youpi', 'zut', //
     'évaluation', 'évidemment', //
+    // P2-1818 : approbations, réactions et saluts.
+    'accepté', 'accordé', 'adjugé', 'adieu', 'affirmatif', 'approuvé', //
+    'banco', 'bingo', 'bisette', 'bizz', 'bonjour', 'bonsoir', 'chouette', //
+    'ciao', 'compris', 'confirmé', 'convenu', 'correct', 'enchanté', //
+    'entendu', 'exact', 'excellent', 'extra', 'fantastique', 'formidable', //
+    'idem', 'impeccable', 'magnifique', 'merveilleux', 'négatif', 'niquel', //
+    'pareil', 'reçu', 'sensationnel', 'splendide', 'superbe', 'sympa', //
+    'tchao', 'tope', 'tranquillou', 'validé', 'validée', 'volontiers', 'vu', //
   };
+
+  /// P2-1818 : une commune interpellée n'est pas un nom (voir
+  /// [communesPortees] pour ce qui reste masqué).
+  static bool _communeSeule(String mot) {
+    final cle = _cleCommune(mot);
+    return _communesDuReferentiel.contains(cle) &&
+        !communesPortees.contains(cle) &&
+        !frenchFirstNames.contains(_foldAccents(mot.toLowerCase()));
+  }
 
   /// P2-1797 : « Durand, tu peux venir ? » restait en clair quand « Julie, … »
   /// était masqué (mesure P2-1781). La seule preuve est l'adresse directe : le
@@ -3793,6 +3811,7 @@ final class NameDetector implements EntityDetector {
           estMotCourant(_foldAccents(bas)) ||
           _isExcludedAcronym(mot.toUpperCase()) ||
           _estMotDEtablissement(mot) ||
+          _communeSeule(mot) ||
           base.any((e) => e.start < m.end && e.end > m.start)) {
         continue;
       }

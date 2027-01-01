@@ -1882,7 +1882,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | à faire |
 | P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | à faire |
 | P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | à faire |
-| P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
+| P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | PR ouverte |
 | P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
