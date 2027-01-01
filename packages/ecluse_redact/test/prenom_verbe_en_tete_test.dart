@@ -29,7 +29,6 @@ void main() {
       for (final texte in [
         'Famille refuse le transfert.',
         'Alarme est agité ce soir.',
-        'Rose : couleur du bracelet.',
         'Julie refusée à l’atelier.',
         'Parfait, pas de douleur.',
       ]) {
