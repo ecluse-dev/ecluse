@@ -1871,7 +1871,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | PR ouverte |
 | P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | à faire |
 | P2-1806 | code | FUITE : Word et LibreOffice, refuser une liste d’encadré à dates de naissance restée aplatie | - | à faire |
-| P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | à faire |
+| P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | PR ouverte |
 | P2-1808 | code | En-tête de courriel dans l’ordre d’Outlook : « De : Zelgof », puis « Envoyé : », « À : », « Objet : » | - | à faire |
 | P2-1809 | mesure | Liste des personnes du service : ce que coûtent les homonymes, les fautes et les diminutifs | - | à faire |
 | P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | à faire |
