@@ -1764,7 +1764,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1697 | code | « Résident : ZELGOF J », « Usager : », « Salarié : », « Référent : », « Contact : », « Demandeur : » (mesure P2-1648) | P2-1695 | fusionnée |
 | P2-1698 | code | Une « M » suivie d’une tabulation n’est pas « M. » quand un mot en capitales la précède (mesure P2-1648) | - | à faire |
 | P2-1699 | code | « Présents : ZELGOF J, QUORVAUX M » : la liste de présence, nom puis initiale (mesure P2-1648) | P2-1697 | abandonnée (décision 393) |
-| P2-1700 | mesure | Page de la démo : chaque mot affiché, écran par écran, face au § 6 de la spec P2-1615 | - | PR ouverte |
+| P2-1700 | mesure | Page de la démo : chaque mot affiché, écran par écran, face au § 6 de la spec P2-1615 | - | fusionnée |
 | P2-1701 | mesure | Noms à particule (« de », « du », « Le », « van », « El ») : où partent-ils en clair, forme par forme | - | fusionnée |
 | P2-1702 | mesure | Signatures : les formes qui laissent encore le nom en clair | - | fusionnée |
 | P2-1703 | mesure | Nom dans un tableau sans en-tête de personne | - | fusionnée |
@@ -1805,7 +1805,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1738 | mesure | Listes de noms : séparateurs et coupures non lus | - | fusionnée |
 | P2-1739 | mesure | Word : listes et tableaux à trous (ligne vide, case « NC », tableau dans un tableau, cellule fusionnée) | - | fusionnée |
 | P2-1740 | mesure | CSV : guillemets, retour à la ligne dans une case, BOM, Windows-1252, séparateur annoncé (« sep=; ») | - | fusionnée |
-| P2-1741 | mesure | Page de la démo : gestes simultanés, rien ne part sans ce qui est montré | - | PR ouverte |
+| P2-1741 | mesure | Page de la démo : gestes simultanés, rien ne part sans ce qui est montré | - | fusionnée |
 | P2-1742 | mesure | Dates de naissance : écritures non lues | - | fusionnée |
 | P2-1743 | mesure | Identifiants de dossier : IPP, IEP, numéro de séjour, d’allocataire, de contrat, de salarié | - | fusionnée |
 | P2-1744 | mesure | Adresses : formes non lues | - | fusionnée |
@@ -1825,6 +1825,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
 | P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | à faire |
 | P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | à faire |
+| P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | à faire |
+| P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | à faire |
+| P2-1763 | mesure | Démo : le septième corpus à l’aveugle passé par la route de la page | - | à faire |
+| P2-1764 | mesure | Page de la démo : le parcours complet au clavier, et ce que lit un lecteur d’écran | - | à faire |
+| P2-1765 | mesure | Septième corpus : d’où viennent les initiales et les noms seuls en clair | - | à faire |
+| P2-1766 | code | « Mme zelgof julie » en minuscules dans un texte à capitales : masquer aussi le prénom (mesure P2-1737) | - | à faire |
+| P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10238,3 +10245,31 @@ Agent F. `packages/ecluse_redact/test/courriel_cout_autour_arobase_test.dart` a 
 ### P2-1760 (décision 402)
 
 Agent D. La P2-1690 a retiré de `SCENARIO-10-MIN.md` ce qu’il faut dire des limites, les questions d’une référente RGPD et les fichiers à préparer. Les reprendre de l’historique dans `packages/ecluse_demo/QUESTIONS-RGPD.md`, mises à jour avec `LIMITES.md` d’aujourd’hui, et citées depuis le déroulé. Retirer aussi du déroulé la ligne « On évite » sur la case supprimée (P2-1724 l’a corrigée). **Fini quand** : chaque limite citée renvoie à `LIMITES.md` ; aucune promesse que le code ne tient pas.
+
+### P2-1761 (décision 403)
+
+Agent D. Les trois défauts de `agent/specs/P2-1741.md` : porte d’apparence active pendant une revérification, « Vérification de vos choix… » qui reste après « Annuler », message d’annulation qui ne dit pas que le mot n’a pas été ajouté. **Fini quand** : un test par défaut ; les 55 paires rejouées, toujours aucune différence entre ce qui est montré et ce qui part. Sonde avant fusion.
+
+### P2-1762 (décision 403)
+
+Agent D. Les onze textes de `agent/specs/P2-1700.md`, et les erreurs d’une vraie IA qui disent « Le fournisseur LLM … » (`lib/src/llm_client.dart`). Un seul mot pour une même chose : « demande », pas « consigne » ; « courriel », pas « email » ; « F ≈ 656019.00 » dit en français courant. **Fini quand** : un test relève les textes de la page et n’y trouve aucun mot interdit du § 6 hors de la section repliée.
+
+### P2-1763 (décision 403)
+
+Agent D. `agent/specs/P2-1735-corpus.jsonl.txt`, par `/api/apercu` puis `/api/process`, avec et sans la liste des personnes. **Fini quand** : `agent/specs/P2-1763.md` donne les mots de noms en clair et les mots ordinaires masqués à tort, à côté des chiffres de P2-1735 ; et les cinq documents qui feraient la meilleure et la pire démonstration.
+
+### P2-1764 (décision 403)
+
+Agent D. Chromium, arbre d’accessibilité. Ordre des arrêts, focus visible, focus après « Vérifier », après un refus et après la réponse, annonces. Aucune dépendance nouvelle. **Fini quand** : `agent/specs/P2-1764.md` décrit chaque étape et propose au plus trois tâches.
+
+### P2-1765 (décision 403)
+
+Agent B. P2-1735 : initiale 7 sur 11, nom seul 5 sur 34, tableau 4 sur 65, signature 3 sur 34. Pour chaque mot en clair, citer la règle qui l’a laissé passer et la phrase de même forme la plus proche qui est masquée. Mesure refaite sur `main` d’aujourd’hui (décisions 400 et 402). **Ne régler aucune règle sur ce corpus.** **Fini quand** : `agent/specs/P2-1765.md` donne la cause des 27 mots et propose au plus trois tâches, avec un corpus neuf pour chacune.
+
+### P2-1766 (décision 403)
+
+Agent B. Tâche 1 de `agent/specs/P2-1737.md`. **Fini quand** : 40 sur 40 en clair, puis 0 ; « mme pain julie » ne change que pour le prénom. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ou meilleurs ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1767 (décision 403)
+
+Agent B. Une civilité en minuscules ou à capitale, suivie d’un mot grammatical en minuscules (« est-ce », « a-t-elle », « peut-on », « je », « pouvez-vous »), ne le masque plus. Liste fermée. **Fini quand** : 20 tournures écrites d’avance lisibles ; « madame zelgof » masqué comme aujourd’hui ; aucun patronyme à trait d’union démasqué. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ou meilleurs ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
