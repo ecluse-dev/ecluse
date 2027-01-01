@@ -1,0 +1,44 @@
+// P2-1805 : un second en-tête collé sous un premier tableau, colonnes dans un
+// autre ordre, n'était pas relu. Données inventées.
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+void main() {
+  for (final sep in ['\t', ';', '|']) {
+    final nom = sep == '\t' ? 'tabulation' : sep;
+    test('colonnes permutées, séparateur « $nom » : rien en clair', () async {
+      String l(List<String> c) => c.join(sep);
+      final texte = [
+        l(['Nom', 'Date de naissance', 'Matricule']),
+        l(['Zelgof', '12/03/1950', '482913']),
+        l(['Quorvaux', '04/07/1948', '175320']),
+        l(['Matricule', 'Nom', 'Date de naissance']),
+        l(['639041', 'Talnedon', '22/11/1953']),
+        l(['208457', 'Mordrin', '09/01/1961']),
+      ].join('\n');
+      final r = await Ecluse.redact(texte);
+      for (final valeur in [
+        'Zelgof', 'Quorvaux', 'Talnedon', 'Mordrin', //
+        '12/03/1950', '04/07/1948', '22/11/1953', '09/01/1961',
+        '482913', '175320', '639041', '208457',
+      ]) {
+        expect(r.maskedText, isNot(contains(valeur)), reason: valeur);
+      }
+      // Le second en-tête reste lisible.
+      expect(r.maskedText, contains(l(['Matricule', 'Nom', 'Date'])));
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
+
+  test('un rang qui contient le mot « Nom » ne change pas les colonnes',
+      () async {
+    const texte = 'Nom;Date de naissance;Matricule\n'
+        'Zelgof;12/03/1950;482913\n'
+        'Quorvaux;Nom;175320\n'
+        'Talnedon;22/11/1953;639041';
+    final r = await Ecluse.redact(texte);
+    for (final valeur in ['Zelgof', 'Quorvaux', 'Talnedon', '22/11/1953']) {
+      expect(r.maskedText, isNot(contains(valeur)), reason: valeur);
+    }
+  });
+}

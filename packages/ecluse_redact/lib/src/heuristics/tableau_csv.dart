@@ -2261,7 +2261,7 @@ List<CelluleNom> _cellulesDeColonnes(
       i++;
       continue;
     }
-    final (sep, colonnes, nbColonnes) = entete;
+    var (sep, colonnes, nbColonnes) = entete;
     // P2-1070 : un bloc qu'une ligne prouve être un formulaire n'est pas un
     // tableau, ses libellés restent lisibles. Ses noms sont lus par
     // [_valeursDeFormulaire]. Sans preuve, la lecture en tableau reste.
@@ -2387,6 +2387,16 @@ List<CelluleNom> _cellulesDeColonnes(
           '${cells.length} colonnes au lieu de $nbColonnes',
         );
       }
+      // P2-1805 : un second en-tête collé sous le tableau, de même largeur. Les
+      // rangs suivants se lisent avec ses colonnes. Sans colonne cherchée chez
+      // lui, celles du premier restent : on ne masque jamais moins.
+      if (_rangDIntitules(text, cells)) {
+        final autre = _entete(text, l, estColonne, refuseEntete);
+        if (autre != null && autre.$1 == sep && autre.$3 == nbColonnes) {
+          colonnes = autre.$2;
+          continue;
+        }
+      }
       for (final k in colonnes) {
         final c = _interieur(text, cells[k]);
         if (c.end <= c.start) continue;
@@ -2420,6 +2430,28 @@ List<CelluleNom> _cellulesDeColonnes(
     i = j;
   }
   return sortie;
+}
+
+/// Vrai si toutes les cellules remplies du rang, au moins deux, sont des
+/// intitulés connus en entier (P2-1805). Une ligne de données qui contient le
+/// mot « Nom » garde au moins une valeur qui n'en est pas un.
+bool _rangDIntitules(String text, List<CelluleNom> cells) {
+  var intitules = 0;
+  for (final cellule in cells) {
+    final c = _interieur(text, cellule);
+    final n = _normalise(text.substring(c.start, c.end));
+    if (n.isEmpty) continue;
+    if (!_entetesDeColonne.contains(n) &&
+        !_colonnesDeNoms.contains(n) &&
+        !_colonnesDePersonnes.contains(n) &&
+        !_colonnesDePrenoms.contains(n) &&
+        !_colonnesDeNaissance.contains(n) &&
+        !_colonnesDIdentifiants.contains(n)) {
+      return false;
+    }
+    intitules++;
+  }
+  return intitules >= 2;
 }
 
 /// Une saisie « libellé : valeur », puce et gras compris : deux-points entouré

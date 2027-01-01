@@ -3025,6 +3025,10 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Second en-tête collé sous un tableau (P2-1805).** Il n'est relu que si toutes ses cellules remplies (au moins deux)
+sont des intitulés connus et s'il a la même largeur que le premier. Un seul intitulé inconnu (« Lit »), ou un second
+tableau sans en-tête avec les colonnes dans un autre ordre, laisse ses noms et matricules en clair.
+
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
 téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
