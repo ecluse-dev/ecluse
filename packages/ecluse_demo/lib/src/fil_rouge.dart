@@ -109,7 +109,7 @@ Future<ResultatFilRouge> jouerFilRouge(
         'PDF-image et manuscrit sont refusés, pas lus).',
   );
 
-  // 2. Aperçu : détecter sans rien masquer, tout accepter.
+  // 2. Aperçu : masquer et garder sur ce poste, sans rien envoyer.
   final apercu = await service.propose(echantillon.text,
       instruction: echantillon.instruction);
   final parType = <String, int>{};
@@ -130,7 +130,7 @@ Future<ResultatFilRouge> jouerFilRouge(
       if (risque != null && risque.pathologies.isNotEmpty)
         '${risque.pathologies.length} pathologie(s) rattachée(s) à une '
             'personne restée(s) dans le texte masqué (information seulement).',
-      'Rien n\'est encore masqué ni envoyé.',
+      'Le texte masqué reste sur ce poste : rien n\'est encore envoyé.',
     ],
     mesure: 'Identifiants (NIR, RPPS, IBAN, FINESS) entièrement masqués : '
         'Écluse 100 %, Presidio livré 16,7 % (200 000 documents '

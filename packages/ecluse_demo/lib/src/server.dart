@@ -844,8 +844,8 @@ List<AjoutManuel> _lireAjouts(Object? brut) {
   return ajouts;
 }
 
-/// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans masquer
-/// ni appeler le LLM. La réponse porte les valeurs (elles vont au navigateur
+/// Premier temps, « Vérifier ce qui part » : masque et garde le résultat sur
+/// le serveur, sans appeler le LLM. La réponse porte les valeurs (elles vont au navigateur
 /// local, comme dans `/api/process`), jamais la table de correspondance.
 Future<Response> _handleApercu(
   Request request,
