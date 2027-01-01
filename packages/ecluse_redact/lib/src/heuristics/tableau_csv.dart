@@ -1239,33 +1239,68 @@ final _colonnesDIdentifiants = <String>{
 /// P2-1804 (mesure P2-1789) : d'autres intitulés qui désignent une personne.
 /// Liste fermée ; « Référence », « Dossier », « Contrat », « Séjour », « Id »,
 /// « Agent » et « Adhérent » seuls n'y sont pas.
+///
+/// P2-1815 : les mêmes avec l'article (« ID du patient », « N° de la
+/// mutuelle ») et ceux que suit « n° » (« Badge n° »).
 final _colonnesDePersonne = <String>{
-  for (final p in const ['patient', 'patiente', 'resident', 'residente']) ...[
-    'id$p',
-    'identifiant$p',
-    'code$p',
-  ],
-  for (final p in _personnesDeCompte) 'code$p',
-  for (final n in const ['n', 'no', 'num', 'numero'])
-    for (final d in const ['', 'd', 'de']) ...[
-      for (final p in const ['usager', 'resident', 'residente', 'client'])
-        '$n$d$p',
-      for (final o in const ['nda', 'ins', 'secu', 'mutuelle', 'caf', 'mdph'])
-        '$n$d$o',
+  for (final p in const ['patient', 'patiente', 'resident', 'residente'])
+    for (final a in _articles) ...[
+      'id$a$p',
+      'identifiant$a$p',
+      'code$a$p',
     ],
-  'ipppatient',
+  for (final p in _personnesDeCompte)
+    for (final a in _articles) 'code$a$p',
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    for (final a in _articles) ...[
+      for (final p in const ['usager', 'resident', 'residente', 'client'])
+        '$n$a$p',
+      for (final o in const ['nda', 'ins', 'secu', 'mutuelle', 'caf', 'mdph'])
+        '$n$a$o',
+      '$n${a}sej',
+    ],
+    for (final c in _colonnesSuiviesDeNumero) '$c$n',
+  ],
+  for (final a in _articles) 'ipp${a}patient',
   'nip',
   'nda',
   'nsej',
   'nosej',
-  'mat',
   'ins',
-  'badge',
+  ..._colonnesDeBadge,
+};
+
+/// « de », « d' », « du », « de la », « de l' », en forme normalisée.
+const _articles = ['', 'd', 'de', 'du', 'dela', 'del'];
+
+/// Les intitulés courts que « n° » peut suivre.
+const _colonnesSuiviesDeNumero = ['badge', 'mat', 'ins', 'nip', 'nda'];
+
+/// « Badge » et « Mat. », suivis ou non de « n° ».
+final _colonnesDeBadge = <String>{
+  for (final c in const ['badge', 'mat']) ...[
+    c,
+    for (final n in const ['n', 'no', 'num', 'numero']) '$c$n',
+  ],
 };
 
 /// Sous ces intitulés, trois chiffres de suite : « 7h-14h » sous « Mat. » ou
 /// « 2 » sous « Badge » ne sont pas un numéro.
 final _troisChiffres = RegExp('[0-9]{3}');
+
+/// P2-1815 : sous « Badge » et « Mat. », une date, un horaire ou « lot 250 »
+/// ne sont pas un numéro. Cette règle DÉMASQUE : la case entière doit avoir
+/// l'une de ces formes, « lot » ne porte que trois chiffres et l'année est en
+/// 20xx : une date de 19xx rangée là est une naissance (sonde de #2505).
+final _dateHoraireOuLot = RegExp(
+  r'^(?:(?:0?[1-9]|[12][0-9]|3[01])([/.-])(?:0?[1-9]|1[0-2])\1(?:20)[0-9]{2}'
+  r'|20[0-9]{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])'
+  '|$_heure(?:\\s*[-–]\\s*$_heure)?'
+  r'|lot\s+[0-9]{1,3})$',
+  caseSensitive: false,
+);
+
+const _heure = r'(?:[01]?[0-9]|2[0-3])\s*[h:]\s*(?:[0-5][0-9])?';
 
 /// Colonnes dont la valeur est un identifiant même sans chiffre.
 const _colonnesDeConnexion = {'login', 'nomutilisateur', 'nomdutilisateur'};
@@ -1299,8 +1334,12 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
   return [
     for (final c in lit(_colonnesDIdentifiants))
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
-    for (final c in lit(_colonnesDePersonne))
+    for (final c in lit(_colonnesDePersonne.difference(_colonnesDeBadge)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end))) c,
+    for (final c in lit(_colonnesDeBadge))
+      if (_troisChiffres.hasMatch(text.substring(c.start, c.end)) &&
+          !_dateHoraireOuLot.hasMatch(text.substring(c.start, c.end).trim()))
+        c,
     for (final c in lit(_colonnesDeConnexion))
       if (!_etatsDeConnexion
               .contains(_normalise(text.substring(c.start, c.end))) &&
