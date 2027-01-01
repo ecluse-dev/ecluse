@@ -48,13 +48,15 @@ import 'heuristics/tableau_csv.dart'
         TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
+        avecTemoinSecondEntete,
         avecTemoinSoudees,
         patronymesDeTableau,
         cellulesDeNoms,
         cellulesDIdentifiants,
         sansColonnesDePersonnes,
         sansColonnesSoudees,
-        sansRefusDeRang;
+        sansRefusDeRang,
+        sansSecondEntete;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/verbes_conjugues.dart';
@@ -1089,11 +1091,21 @@ abstract final class Ecluse {
     // P2-1045 (décision 286) : même règle pour « Nom_Abonné », un étage
     // au-dessus. La lecture sans ces en-têtes est celle d'avant, colonnes de
     // personnes comprises.
-    Future<List<DetectedEntity>> avecColonnes() async {
+    Future<List<DetectedEntity>> avecSoudees(_BudgetDictes? budget) async {
       final soudees = TemoinPersonnes();
       final tete = await avecTemoinSoudees(soudees, () => colonnes(budget));
       if (!soudees.appliquee) return tete;
       final avant = await sansColonnesSoudees(() => colonnes(null));
+      return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+
+    // P2-1805 : même règle pour un second en-tête collé sous un tableau.
+    Future<List<DetectedEntity>> avecColonnes() async {
+      final second = TemoinPersonnes();
+      final tete =
+          await avecTemoinSecondEntete(second, () => avecSoudees(budget));
+      if (!second.appliquee) return tete;
+      final avant = await sansSecondEntete(() => avecSoudees(null));
       return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
     }
 

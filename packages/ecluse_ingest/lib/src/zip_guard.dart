@@ -29,6 +29,16 @@ final class ExtractedTextTooLong implements Exception {
   String toString() => 'texte extrait au-dessus de la longueur maximale';
 }
 
+/// Levée par les extracteurs `.docx` et `.odt` quand une liste à colonne de
+/// naissance est placée dans un autre tableau (P2-1806). Le message ne cite
+/// aucun contenu.
+final class ListeEncadreeADates implements Exception {
+  const ListeEncadreeADates();
+
+  @override
+  String toString() => 'liste à dates de naissance placée dans un tableau';
+}
+
 /// Levée par [decompressBounded] quand le contenu décompressé ne correspond pas
 /// à la somme de contrôle (CRC-32) enregistrée dans l'archive : le texte lu
 /// serait altéré sans que rien ne le dise (P2-27). Le message ne cite aucun
