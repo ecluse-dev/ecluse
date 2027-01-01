@@ -7529,7 +7529,10 @@ ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » 
 Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
 Depuis P2-1746, le mot qui suit « pr » n'est masqué **que sur place** : « pr Zelgof. Zelgof dort. » laisse la seconde
 mention en clair, comme avant P2-1721. Derrière toutes ces civilités, « Tél : », « Fax : », « Mail : » et les autres
-étiquettes d'une liste fermée suivies de « : » ne sont pas des noms.
+étiquettes d'une liste fermée ne sont pas des noms quand « : » est suivi d'un numéro, d'un courriel ou de rien. Suivis
+de mots, ils sont masqués (« mme Adeli : absente »). **Restent en clair** : un patronyme homonyme d'une étiquette suivi
+d'un numéro (« mme Tel : 06… »), et « Nom : X. » suivi d'une phrase sur la même ligne, que seule la reprise depuis « pr »
+rattrapait (« Nom : Zelgof. pr Zelgof. »).
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».

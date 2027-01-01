@@ -826,8 +826,8 @@ final class NameDetector implements EntityDetector {
     'hiver', 'ferie', //
   };
 
-  /// Étiquettes de formulaire qui, suivies de « : », ne nomment personne
-  /// derrière une civilité (« dr Tél : »). Sans accent. Liste fermée : « Tel »
+  /// Étiquettes de formulaire qui, suivies de « : » et d'une donnée, ne nomment
+  /// personne derrière une civilité (« dr Tél : 06… »). Sans accent. Liste fermée : « Tel »
   /// ou « Port » sans « : » restent des noms possibles (P2-1746).
   static const Set<String> _etiquettesApresCivilite = {
     'tel', 'telephone', 'fax', 'mail', 'courriel', 'email', 'port', //
@@ -836,7 +836,11 @@ final class NameDetector implements EntityDetector {
     'secretariat', 'signature', //
   };
 
-  static final RegExp _deuxPointsApres = RegExp(r'[ \t\u00A0\u202F]*:');
+  /// « : » suivi d'une donnée (numéro, adresse de courriel) ou de rien. Suivi
+  /// de mots, « mme Adeli : absente » peut nommer quelqu'un : on masque.
+  static final RegExp _deuxPointsApres =
+      RegExp(r'[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*'
+          r'(?:[+(.]?[ \t]?\d|[^\s@]+@|\r|\n|$)');
 
   static bool _estEtiquette(String text, String mot, int fin) =>
       _etiquettesApresCivilite.contains(_foldAccents(mot.toLowerCase())) &&

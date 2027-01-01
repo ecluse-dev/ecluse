@@ -73,15 +73,28 @@ void main() {
         'mme [NOM_1] dort. pr [NOM_1] aussi. [NOM_1] va bien.');
   });
 
-  test('une étiquette suivie de « : » n’est pas un nom (P2-1746)', () async {
+  test(
+      'une étiquette suivie de « : » et d’une donnée n’est pas un nom (P2-1746)',
+      () async {
     for (final f in formes) {
       for (final e in ['Tél', 'Fax', 'Mail', 'Port', 'Bip', 'Poste']) {
-        final texte = 'Appeler $f $e : voir la fiche.';
-        expect(await masque(texte), texte);
+        for (final suite in ['', ' 4521', '\nvoir la fiche.']) {
+          final m = await masque('Appeler $f $e :$suite');
+          expect(m, contains('$e :'), reason: m);
+        }
       }
     }
     // Un patronyme suivi de « : » reste masqué.
     expect(await masque('Appeler dr Zelgof : urgent.'),
         'Appeler dr [NOM_1] : urgent.');
+  });
+
+  // Sonde : « Tel », « Adeli » ou « Nir » suivis de mots peuvent être des noms.
+  test('une étiquette homonyme d’un patronyme suivie de mots est masquée',
+      () async {
+    for (final nom in ['Tel', 'Tél', 'Adeli', 'Nir', 'Finess']) {
+      final m = await masque('Transmis à mme $nom : absente. $nom rappellera.');
+      expect(m, isNot(contains(nom)), reason: m);
+    }
   });
 }
