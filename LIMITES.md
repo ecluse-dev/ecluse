@@ -3577,6 +3577,11 @@ tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Resten
 libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
 sinistre matériel) écrit ainsi est masqué.
 
+**Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
+salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro
+de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
+après la valeur.
+
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
 travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de

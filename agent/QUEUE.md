@@ -1819,7 +1819,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1752 | code | Adresse et établissement : s’arrêter devant une civilité (mesure P2-1736) | - | à faire |
 | P2-1753 | code | Date suivie d’une quantité : « 07/09/2024⇥13 » n’est pas un téléphone (mesure P2-1739) | - | à faire |
 | P2-1754 | code | FUITE : colonnes « IPP », « IEP », « N° d’allocataire », « N° de contrat », « Numéro de salarié » (mesure P2-1743) | - | à faire |
-| P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | à faire |
+| P2-1755 | code | Identifiant groupé par trois derrière son étiquette : plus de masque partiel (mesure P2-1743) | - | PR ouverte |
 | P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | à faire |
 | P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
