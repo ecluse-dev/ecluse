@@ -1823,7 +1823,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1756 | code | Date de naissance en toutes lettres ou en chiffres romains derrière son étiquette (mesure P2-1742) | - | fusionnée |
 | P2-1757 | code | Adresse : compléments et lieu-dit dans un champ ou une colonne « Adresse » (mesure P2-1744) | - | à faire |
 | P2-1758 | code | Courriel : « karim . balzuc@example.fr » laisse le prénom en clair (mesure P2-1745) | - | à faire |
-| P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | PR ouverte |
+| P2-1759 | code | Tests de temps : un test qui chronomètre ne rend plus la CI rouge au hasard | - | fusionnée |
 | P2-1760 | doc | Démo : une page « limites et questions d’une référente RGPD », retirée du déroulé | - | fusionnée |
 | P2-1761 | code | Page de la démo : trois défauts d’affichage sous gestes simultanés (mesure P2-1741) | - | fusionnée |
 | P2-1762 | code | Page et serveur de la démo : les mots de métier restants (mesure P2-1700) | - | fusionnée |
@@ -1834,7 +1834,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1767 | code | « bonjour madame est-ce que… » : « est-ce » n’est pas un nom (mesure P2-1735) | - | fusionnée |
 | P2-1768 | code | Colonne « IPP » : un médicament ou un taux n’est pas un numéro de patient | - | à faire |
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | fusionnée |
-| P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | PR ouverte |
+| P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | fusionnée |
 | P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | à faire |
 | P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | fusionnée |
 | P2-1773 | code | Nom à trois mots en minuscules : « mohamed ait ouarab » masqué à moitié | - | à faire |
@@ -1864,8 +1864,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1797 | code | Nom interpellé : « Durand, tu peux venir ? » | - | fusionnée |
 | P2-1798 | code | « Matricule » et « Nom » derrière « ; » ou « \| », une ligne par étiquette | - | fusionnée |
 | P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | fusionnée |
-| P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | PR ouverte |
-| P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | PR ouverte |
+| P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | fusionnée |
+| P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | fusionnée |
 | P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | à faire |
 | P2-1803 | spec | Date ancienne collée à un nom : « Mme Zorvor (12/03/1948) » | - | fusionnée |
 | P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | fusionnée |
@@ -1877,13 +1877,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | à faire |
 | P2-1811 | code | Dossier : un mot d’usage appris n’est repris qu’avec sa capitale | - | à faire |
 | P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | à faire |
-| P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | PR ouverte |
+| P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | fusionnée |
 | P2-1814 | mesure | CSV et tableurs à préambule : titre, date d’édition, filtre, puis le tableau | - | à faire |
 | P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | à faire |
 | P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | à faire |
 | P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | à faire |
 | P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
-| P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | PR ouverte |
+| P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | fusionnée |
+| P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10533,3 +10534,7 @@ Agent B. Sonde de #2489 : « Impeccable c’est bon », « Validé, tu peux veni
 ### P2-1819 (décision 411)
 
 Agent D. P2-1795 en fait le levier le plus fort. Sur la page actuelle : où la trouve-t-on, combien de gestes, que se passe-t-il avec une colonne copiée d’Excel, « NOM Prénom », deux colonnes, des doublons, un titre, 300 lignes ? Reste-t-elle après un nouvel essai ? **Fini quand** : `agent/specs/P2-1819.md`, avec une proposition de place sur la page (image ou description), sans la coder.
+
+### P2-1820 (décision 412)
+
+Agent C. **En premier.** Tâche 1 de `agent/specs/P2-1813.md`, variante E (majorité). **Un mot seul est masqué aussi** (« Absents : Zorvor ») : choix du pilote, un nom en clair pèse plus qu’un mot masqué, qui se restaure. Ces mots ne sont **pas appris par le `Dossier`**. **Fini quand** : les comptes de la variante E ; « Absents : néant », « Présents : 12 », « Participants : voir feuille » lisibles ; 0 nom démasqué, texte seul et dossiers ; témoin de 480 textes et indicateur inchangés ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant.
