@@ -14,8 +14,8 @@ void main() {
       for (final e in r.entities) {
         expect(e.value, isNot(contains('\t')));
       }
-      expect('\t'.allMatches(r.maskedText).length,
-          '\t'.allMatches(texte).length);
+      expect(
+          '\t'.allMatches(r.maskedText).length, '\t'.allMatches(texte).length);
       for (final n in ['Romi', 'Emma', 'Soltan', 'Claire']) {
         expect(r.maskedText, isNot(contains(n)));
       }
@@ -32,4 +32,18 @@ void main() {
     final r = await Ecluse.redact('Romi dort.', dossier: d);
     expect(r.maskedText, isNot(contains('Romi')));
   });
+
+  // Le patch simple démasquait 79 dossiers sur 25 000 : la reprise à particule
+  // se lisait sur la table, qui n'a plus que les cellules.
+  for (final piece in ['Emma\tDe La Tour', 'Emma De La\tTour']) {
+    test(
+        'dossier : « De La Tour » reste repris après '
+        '${piece.replaceAll('\t', '→')}', () async {
+      final d = Dossier();
+      addTearDown(d.fermer);
+      await Ecluse.redact(piece, dossier: d);
+      final r = await Ecluse.redact('Revoir De La Tour demain.', dossier: d);
+      expect(r.maskedText, isNot(contains('Tour')));
+    });
+  }
 }

@@ -636,6 +636,7 @@ abstract final class Ecluse {
           if (e.key.startsWith('[NOM_')) e.value,
         for (final e in entites)
           if (e.type == EntityType.nom) e.value,
+        ...etat.nomsACheval,
       ]),
     ];
     if (reprises.isEmpty) return entites;
@@ -2290,6 +2291,10 @@ abstract final class Ecluse {
     // P2-1831 : l'apprentissage ci-dessus lit les noms entiers (le patronyme se
     // déduit de la paire) ; les jetons, eux, se posent cellule par cellule.
     final poses = _parCellule(resolved);
+    etat.nomsACheval.addAll([
+      for (final e in resolved)
+        if (e.type == EntityType.nom && e.value.contains('\t')) e.value,
+    ]);
     final utilises = <String>{};
     final buffer = StringBuffer();
     var cursor = 0;
