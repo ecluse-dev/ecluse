@@ -126,4 +126,39 @@ void main() {
         'REF-1;Lit;05/02/2026;12\n';
     expect([for (final e in detecteur.detect(t)) e.value], ['12/03/1950']);
   });
+
+  // Une ligne « étiquette;date » dit elle-même de quelle date il s'agit.
+  test('ligne étiquetée après un long titre : sa date reste lisible', () {
+    for (final etiquette in const [
+      'Date d’entrée',
+      'Date d\'entrée',
+      'Date de sortie',
+      'Livraison du',
+      'Rendez-vous',
+    ]) {
+      for (final sep in seps) {
+        final t = 'Nom${sep}Date de naissance\n'
+            'Zorvor${sep}12/03/1950\n\n'
+            'Informations générales sur l’établissement et son calendrier\n'
+            '$etiquette${sep}01/02/2026\n';
+        expect([for (final e in detecteur.detect(t)) e.value], ['12/03/1950'],
+            reason: '$etiquette $sep');
+      }
+    }
+  });
+
+  test('après une ligne étiquetée, la colonne continue', () {
+    final t = '${tete}Date d’entrée;;01/02/2026;\nTarvo;Paul;04/07/1948;104\n';
+    expect([for (final e in detecteur.detect(t)) e.value],
+        containsAll(['12/03/1950', '04/07/1948']));
+  });
+
+  test('une rangée de personne dont le voisin n’est pas une étiquette', () {
+    for (final voisin in const ['Paul', 'Datier', 'Livrais']) {
+      final t = '${tete}Tarvo;$voisin;04/07/1948;104\n';
+      expect([
+        for (final e in detecteur.detect(t)) e.value
+      ], containsAll(['04/07/1948']), reason: voisin);
+    }
+  });
 }

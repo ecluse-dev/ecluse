@@ -4105,7 +4105,9 @@ finale comprise (« Référence;Objet;Livraison;Quai; ») ; une ligne « Besanç
 (« Tours » ou « Laval » sont aussi des patronymes). **Restent en clair** : une suite d'une autre largeur, ou derrière une
 phrase de plus de 40 caractères, une ligne de plus de 80 ou un cinquième intertitre ; après une ligne vide, tout ce qui suit
 une rangée sans chiffre ni case vide dont la case de naissance porte un texte hors des mentions courantes (« non
-retrouvée ») : elle est prise pour un en-tête ; l'année seule (« 1950 ») reste lisible.
+retrouvée ») : elle est prise pour un en-tête ; l'année seule (« 1950 ») reste lisible. **Laissée lisible** : la date qui suit
+immédiatement la case « Date d'entrée », « Date de sortie », « Livraison du » ou « Rendez-vous », et elles seules (une autre
+étiquette de date peut donc encore être masquée à tort).
 
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de

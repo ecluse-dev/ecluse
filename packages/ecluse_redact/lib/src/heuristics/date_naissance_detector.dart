@@ -537,7 +537,11 @@ final class DateNaissanceDetector implements EntityDetector {
         if (coupure && _estUnEntete(champs, valeur)) break;
         final renvoi = _dateAvecRenvoi.firstMatch(valeur);
         if (renvoi != null) valeur = renvoi.group(1)!;
-        if (interrompu && _celluleDate.hasMatch(valeur)) {
+        // « Date d’entrée;01/02/2026 » dit de quelle date il s’agit : elle
+        // reste lisible, et la colonne continue.
+        final etiquetee =
+            rang > 0 && _etiquetteDAutreDate.hasMatch(champs[rang - 1].trim());
+        if (interrompu && !etiquetee && _celluleDate.hasMatch(valeur)) {
           var d = ici + champ.indexOf(valeur);
           for (var k = 0; k < rang; k++) {
             d += champs[k].length + 1;
@@ -604,6 +608,12 @@ final class DateNaissanceDetector implements EntityDetector {
         _lettre.hasMatch(v) &&
         !_valeurManquante.hasMatch(v);
   }
+
+  /// Étiquette d’une date qui n’est pas une naissance, liste fermée (P2-1772).
+  static final RegExp _etiquetteDAutreDate = RegExp(
+    r"^(?:date (?:d['’]entrée|de sortie)|livraison du|rendez-vous)\s*:?$",
+    caseSensitive: false,
+  );
 
   static final RegExp _phraseFinie = RegExp(r'[.!?…]$');
   static final RegExp _chiffre = RegExp(r'\d');
