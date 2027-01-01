@@ -1665,11 +1665,24 @@ final class NomMinusculesDetector implements EntityDetector {
       caseSensitive: true,
       unicode: true);
 
+  /// P2-1779 : la même signature sous « merci », dans un message que sa ligne
+  /// « Objet : » fait lire en casse ordinaire. Au plus une ligne la suit
+  /// (« atelier, équipe de … »). « merci » est bien plus ordinaire que
+  /// « cordialement » : les deux mots doivent pouvoir être un nom.
+  static final RegExp _signatureApresMerci = RegExp(
+      r'(?<![^\n\r])[ \t\u00A0]*merci[ \t\u00A0]*,?[ \t\u00A0]*\r?\n'
+      r'(?:[ \t\u00A0]*\r?\n)*'
+      r"[ \t\u00A0]*(\p{Ll}+(?:['’-]\p{Ll}+)*)[ \t\u00A0]+"
+      r"(\p{Ll}+(?:['’-]\p{Ll}+)*)[ \t\u00A0]*"
+      r'(?=(?:\r?\n[^\n\r]*)?\s*$)',
+      caseSensitive: true,
+      unicode: true);
+
   /// La casse de la formule est libre, celle de la signature non : la
   /// recherche se fait sur la ligne écrite en minuscules ou avec sa capitale.
   static final RegExp _formuleEnCapitale =
       RegExp(r'(?<![^\n\r])([ \t\u00A0]*)(Bien cordialement|Très cordialement|'
-          r'Cordialement)');
+          r'Cordialement|Merci)');
 
   /// Ajoute à [lus] la signature en minuscules. Aucun des deux mots ne doit
   /// être courant, et le second doit pouvoir être un nom : « bonne journée »
@@ -1679,15 +1692,17 @@ final class NomMinusculesDetector implements EntityDetector {
     final debut = max(0, text.length - 120);
     final queue = text.substring(debut).replaceAllMapped(
         _formuleEnCapitale, (m) => '${m[1]}${m[2]!.toLowerCase()}');
-    final m = _signatureApresCordialement.firstMatch(queue);
+    final cordialement = _signatureApresCordialement.firstMatch(queue);
+    final m = cordialement ?? _signatureApresMerci.firstMatch(queue);
     if (m == null) return lus;
     final premier = m.group(1)!, second = m.group(2)!;
     if (_souhait.contains(premier) ||
+        cordialement == null && !_nomPossible(premier) ||
         ![premier, second].every(_motPeuCourant) ||
         !_nomPossible(second)) {
       return lus;
     }
-    final fin = debut + queue.trimRight().length;
+    final fin = debut + queue.substring(0, m.end).trimRight().length;
     final commence = fin - second.length;
     final ouvre = queue.lastIndexOf(premier, commence - debut - 1) + debut;
     // Un prénom connu est déjà lu (« [prénom] nom ») : seul le reste encore
