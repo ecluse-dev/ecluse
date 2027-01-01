@@ -1876,7 +1876,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1809 | mesure | Liste des personnes du service : ce que coûtent les homonymes, les fautes et les diminutifs | - | PR ouverte |
 | P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | à faire |
 | P2-1811 | code | Dossier : un mot d’usage appris n’est repris qu’avec sa capitale | - | PR ouverte |
-| P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | à faire |
+| P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | PR ouverte |
 | P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | fusionnée |
 | P2-1814 | mesure | CSV et tableurs à préambule : titre, date d’édition, filtre, puis le tableau | - | PR ouverte |
 | P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | à faire |
