@@ -1836,14 +1836,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-1769 | code | Le dossier apprend le nom présenté par « mme » | - | fusionnée |
 | P2-1770 | code | Lecture des tableaux : plus d’expression régulière par lettre | - | à faire |
 | P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | à faire |
-| P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | à faire |
+| P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | fusionnée |
 | P2-1773 | code | Nom à trois mots en minuscules : « mohamed ait ouarab » masqué à moitié | - | PR ouverte |
 | P2-1774 | code | Indices fermés : « Vve », « fratrie », « chez les » | - | à faire |
 | P2-1775 | code | En-tête de courriel : « De : Zelgof » suivi d’une adresse ou d’un « Objet : » | - | fusionnée |
 | P2-1776 | mesure | Formulaire à deux colonnes « Nom;Zelgof » : ce qui reste en clair | - | fusionnée |
 | P2-1777 | mesure | Numéros RPPS, ADELI et FINESS : variantes d’écriture | - | fusionnée |
 | P2-1778 | code | Adresse : « 12b rue », lettre minuscule derrière le numéro | P2-1752 | fusionnée |
-| P2-1779 | code | Signature en minuscules dans un message qui a une majuscule | - | à faire |
+| P2-1779 | code | Signature en minuscules dans un message qui a une majuscule | - | fusionnée |
 | P2-1780 | spec | « J. Nom » en tête de ligne ou derrière « envers » | - | fusionnée |
 | P2-1781 | mesure | Huitième corpus à l’aveugle : transmissions de nuit et messages entre collègues | - | fusionnée |
 | P2-1782 | mesure | Dossier : un mot ordinaire appris à tort, combien de temps et où | - | fusionnée |
@@ -1856,27 +1856,34 @@ tâches copiées ici sont prises par l'agent.
 | P2-1789 | mesure | En-têtes de colonnes d’identifiants : lesquels ne sont pas lus | - | fusionnée |
 | P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | fusionnée |
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | fusionnée |
-| P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | à faire |
+| P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | fusionnée |
 | P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
 | P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | à faire |
 | P2-1795 | mesure | Huitième corpus avec la liste des personnes du service | - | fusionnée |
 | P2-1796 | spec | Transmissions : le nom en tête de phrase suivi d’un état de soin | P2-1795 | fusionnée |
-| P2-1797 | code | Nom interpellé : « Durand, tu peux venir ? » | - | à faire |
+| P2-1797 | code | Nom interpellé : « Durand, tu peux venir ? » | - | fusionnée |
 | P2-1798 | code | « Matricule » et « Nom » derrière « ; » ou « \| », une ligne par étiquette | - | fusionnée |
 | P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | fusionnée |
 | P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | à faire |
 | P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | à faire |
 | P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | à faire |
 | P2-1803 | spec | Date ancienne collée à un nom : « Mme Zorvor (12/03/1948) » | - | fusionnée |
-| P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | à faire |
+| P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | fusionnée |
 | P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | à faire |
 | P2-1806 | code | FUITE : Word et LibreOffice, refuser une liste d’encadré à dates de naissance restée aplatie | - | à faire |
-| P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | à faire |
+| P2-1807 | mesure | Liste de noms nus sous un intitulé (« Résidents »), en tableau et en texte | - | fusionnée |
 | P2-1808 | code | En-tête de courriel dans l’ordre d’Outlook : « De : Zelgof », puis « Envoyé : », « À : », « Objet : » | - | à faire |
 | P2-1809 | mesure | Liste des personnes du service : ce que coûtent les homonymes, les fautes et les diminutifs | - | à faire |
 | P2-1810 | code | « envers Z. Maret » : « envers » introduit un nom à initiale | - | à faire |
 | P2-1811 | code | Dossier : un mot d’usage appris n’est repris qu’avec sa capitale | - | à faire |
 | P2-1812 | spec | Dossier : laisser l’application faire oublier un mot appris à tort | - | à faire |
+| P2-1813 | spec | Une liste sous « Résidents », « Présents », « Absents » : lire ses mots comme des noms | - | à faire |
+| P2-1814 | mesure | CSV et tableurs à préambule : titre, date d’édition, filtre, puis le tableau | - | à faire |
+| P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | à faire |
+| P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | à faire |
+| P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | à faire |
+| P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
+| P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10498,3 +10505,31 @@ Agent B. Tâche 1 de `agent/specs/P2-1782.md` : 404 reprises en minuscules. Elle
 ### P2-1812 (décision 410)
 
 Agent B. Tâche 2 de `agent/specs/P2-1782.md`. **Fini quand** : l’interface, ce qui n’est jamais démasqué, et le risque d’un retrait à tort. Aucune ligne de production.
+
+### P2-1813 (décision 411)
+
+Agent C. Proposition de `agent/specs/P2-1807.md` : un patronyme inventé seul reste lisible 97 fois sur 100, et l’intitulé est le seul indice. **Fini quand** : quels intitulés, où la liste s’arrête, et le coût sur des témoins écrits d’avance (« Absents : néant », « Équipe : nuit », « Présents : 12 », « Participants : voir feuille ») ; au plus deux tâches.
+
+### P2-1814 (décision 411)
+
+Agent C. Les exports de logiciels commencent par des lignes libres, finissent par un total ou une légende. Douze gabarits écrits d’avance, 200 valeurs par colonne, texte et fichiers. **Fini quand** : noms, naissances et matricules en clair par gabarit, refus compris ; au plus trois tâches. Rien n’est corrigé.
+
+### P2-1815 (décision 411)
+
+Agent E. Fuites anciennes de la sonde de #2485 : l’article et « n° » après le mot ne sont pas lus. **Fini quand** : 0 en clair sur 50 pour chaque variante des intitulés de P2-1804 ; une date, un horaire ou « lot 250 » sous « Badge » et « Mat. » lisible. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1816 (décision 411)
+
+Agent E. Soixante textes écrits **avant** de lire le code ou les mesures : compte rendu d’hospitalisation, courrier à une famille, bilan social, lettre au juge, courriel de direction. Annoter noms, dates de naissance, adresses, numéros. **Fini quand** : ce qui part en clair par type de donnée, et les mots ordinaires masqués à tort. C’est le style à montrer en rendez-vous : dire s’il tient.
+
+### P2-1817 (décision 411)
+
+Agent A. Groupements, « +33 (0) », « poste 412 », « 06.. », deux numéros séparés par « / » ou « ou », Suisse, Belgique, Luxembourg, Allemagne. **Fini quand** : taux en clair par variante sur 200, et témoins (montants, références, dates) ; au plus trois tâches.
+
+### P2-1818 (décision 411)
+
+Agent B. Sonde de #2489 : « Impeccable c’est bon », « Validé, tu peux venir ? », « Vesoul, tu peux venir ? » masqués. Liste fermée, écrite avant de relire les témoins de la sonde. **Fini quand** : au plus 10 % par famille de témoins ; les noms de P2-1797 toujours masqués, y compris ceux qui sont aussi une commune derrière une civilité. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1819 (décision 411)
+
+Agent D. P2-1795 en fait le levier le plus fort. Sur la page actuelle : où la trouve-t-on, combien de gestes, que se passe-t-il avec une colonne copiée d’Excel, « NOM Prénom », deux colonnes, des doublons, un titre, 300 lignes ? Reste-t-elle après un nouvel essai ? **Fini quand** : `agent/specs/P2-1819.md`, avec une proposition de place sur la page (image ou description), sans la coder.
