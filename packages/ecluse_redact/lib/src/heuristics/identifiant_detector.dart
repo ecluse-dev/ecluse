@@ -126,6 +126,20 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1798 : une ligne « Matricule ; 48213 » ou « | Matricule | 48213 | »
+  /// seule. [_compte] ne prend ni « ; » ni « | » pour un séparateur, car en
+  /// prose ils ne lient rien : ici la ligne entière doit être le libellé et sa
+  /// valeur. Le groupe 1 est la valeur, qui doit porter un chiffre : « Matricule
+  /// ; Service » reste un en-tête.
+  static final RegExp _ligneMatricule = RegExp(
+    '^$_h*(?:\\|$_h*)?(?:(?:n[°º]|numéro|num\\.?)$_h*(?:de$_h+)?)?'
+    'matricule(?:$_h+$_qualite)?$_h*[;|]$_h*'
+    r'([A-Za-z0-9][A-Za-z0-9._/-]{2,39})'
+    '$_h*(?:[;|]$_h*)?\\r?\$',
+    caseSensitive: false,
+    multiLine: true,
+  );
+
   /// P2-1015 : compte bancaire étranger ou numéro de routage, **seulement**
   /// derrière un libellé de cette liste fermée. « compte » seul n'en est pas un
   /// (« compte 606100 » est une écriture comptable). Le groupe 1 est la valeur.
@@ -2017,6 +2031,22 @@ final class IdentifiantDetector implements EntityDetector {
         end: debut + valeur.length,
         value: valeur,
         // Sous les autres motifs : à étendue égale, ils l'emportent.
+        confidence: 0.6,
+      ));
+    }
+    for (final match in _ligneMatricule.allMatches(text)) {
+      final valeur = match.group(1)!.replaceFirst(RegExp(r'[./_-]+$'), '');
+      if (valeur.length < 3 ||
+          _formeDeDate.hasMatch(valeur) ||
+          !RegExp('[0-9]').hasMatch(valeur)) {
+        continue;
+      }
+      final debut = match.start + match.group(0)!.lastIndexOf(match.group(1)!);
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
         confidence: 0.6,
       ));
     }
