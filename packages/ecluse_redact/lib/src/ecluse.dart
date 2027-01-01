@@ -570,9 +570,14 @@ abstract final class Ecluse {
   static List<DetectedEntity> _avecListesSousIntitule(
       String text, List<DetectedEntity> lues) {
     final (vue, positions) = _vueDeDetection(text);
+    // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 » suivi
+    // d'une rangée), qui couperaient la liste ; elle seule lit les accents
+    // décomposés et les caractères invisibles.
     final listes = [
-      for (final e in const ListeSousIntituleDetector().detect(vue))
-        _auTexte(e, text, positions),
+      ...const ListeSousIntituleDetector().detect(text),
+      if (!identical(vue, text))
+        for (final e in const ListeSousIntituleDetector().detect(vue))
+          _auTexte(e, text, positions),
     ];
     if (listes.isEmpty) return lues;
     final complet = _complete(text, lues, listes);

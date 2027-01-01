@@ -60,6 +60,13 @@ void main() {
     }
   });
 
+  test('en tableau, « ch. 12 » ne coupe pas la colonne', () async {
+    aucunNomEnClair(
+        await masque('Chambre\tRésidents\n1\tZorvor ch. 12\n2\tBalzuc\n'
+            '3\tQuelda'),
+        ['Zorvor', 'Balzuc', 'Quelda']);
+  });
+
   test('la liste s’arrête au premier élément sans forme de nom', () async {
     final sortie = await masque('Présents :\nZorvor\nrien à signaler\nBalzuc');
     expect(sortie, contains('Balzuc'));
