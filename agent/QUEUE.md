@@ -1893,7 +1893,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | à faire |
 | P2-1827 | code | La liste des personnes du service ignore les accents | - | fusionnée |
 | P2-1828 | mesure | Liste du service : un nom à une lettre près | - | fusionnée |
-| P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | à faire |
+| P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | PR ouverte |
 | P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | abandonnée (décision 416) |
 | P2-1831 | code | Un jeton ne franchit pas une tabulation | - | à faire |
 | P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | à faire |
