@@ -3032,7 +3032,7 @@ rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffr
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
 naissance (« 12/03/1950 (73 ans) ») est révisée par P2-474, ci-dessous.
 
-**« nés le … et le … » (P2-1833).** « nés le », « nées le », « né(e)s le » sont des libellés de naissance, et la date
+**« nés le … et le … » (P2-1833).** « nés le », « nées le », « né(e)s le » sont des libellés de naissance ; derrière eux et derrière « né(e) le », la date
 qui suit immédiatement par « et le » est masquée aussi. **Restent en clair** : une troisième date, une seconde date
 écrite sans « le », ou séparée de la première par d'autres mots (« … à Lyon et le … »).
 

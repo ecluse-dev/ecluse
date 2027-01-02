@@ -14,6 +14,7 @@ void main() {
       'Ses enfants, nés le ',
       'Ses filles, nées le ',
       'Enfants né(e)s le ',
+      'Enfant(s) né(e) le ',
       'NÉS LE ',
       'Les jumeaux nés à Besançon le ',
     ]) {

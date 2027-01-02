@@ -368,10 +368,11 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// Contexte au pluriel (« nés le », « nées le », « né(e)s le », P2-1833) :
-  /// lui seul annonce une seconde date de naissance.
+  /// « nés le », « nées le », « né(e)s le » et la case de formulaire
+  /// « né(e) le » (P2-1833) : eux seuls annoncent une seconde date de
+  /// naissance. « né le » et « née le » désignent une personne.
   static final RegExp _neAuPluriel = RegExp(
-    '^(?:née?s|né\\(e\\)s)(?![\\wÀ-ÿ])',
+    '^(?:née?s|né\\(e\\)s?)(?![\\wÀ-ÿ])',
     caseSensitive: false,
   );
 
