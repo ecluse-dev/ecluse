@@ -562,12 +562,113 @@ final class MetierPatronymeDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  /// Objets, matériel, soins, signes, lieux, activités, moments, services,
+  /// effets, aliments et étiquettes de formulaire (sonde de #2590) : un tiers
+  /// des objets techniques partait masqué. Sans accent, au singulier. Liste
+  /// fermée : un mot absent reste masqué.
+  static final Set<String> _motsDeTransmission = ( // Objets.
+          'sonnette telephone portable ascenseur chaudiere radiateur '
+              'chauffage television tele climatiseur clim interphone '
+              'visiophone alarme imprimante ordinateur tablette ampoule lampe '
+              'neon interrupteur prise robinet ventilateur detecteur badge '
+              'serrure cle volet store rideau porte fenetre vitre portail '
+              'portillon barriere frigo refrigerateur congelateur four '
+              'microonde bouilloire cafetiere fontaine chariot armoire '
+              'placard chevet adaptable lit matelas fauteuil chaise table '
+              'coussin oreiller drap couverture poubelle sanibroyeur wc '
+              'douche baignoire lavabo evier radio poste telecommande '
+              'chargeur batterie pile wifi reseau logiciel fax photocopieur '
+              'scanner horloge reveil calendrier miroir tapis '
+              // Materiel.
+              'perfusion perfuseur sonde seringue pousse aiguille pansement '
+              'compresse bande catheter stomie poche tracheo tracheotomie '
+              'canule tensiometre thermometre saturometre oxymetre glucometre '
+              'lecteur aerosol nebuliseur oxygene concentrateur levemalade '
+              'verticalisateur deambulateur rollator canne bequille '
+              'contention ceinture protection change couche pilulier urinal '
+              'bassin crachoir masque gant blouse attelle orthese prothese '
+              'corset semelle '
+              // Soins.
+              'toilette rasage shampooing nursing effleurage massage '
+              'prelevement injection aspiration habillage installation '
+              'transfert surveillance pesee mobilisation kinesitherapie kine '
+              'ergotherapie orthophonie pedicurie manucure pedicure podologie '
+              'podologue coiffure soin soins distribution traitement '
+              'medicament somnifere insuline vaccin vaccination bilan '
+              'biologie irm echographie consultation rdv rendezvous glycemie '
+              'tension temperature pouls saturation poids taille imc diurese '
+              'transit selle urine gavage nutrition hydratation tabac alcool '
+              'sevrage '
+              // Signes.
+              'douleur fievre toux dyspnee nausee vomissement diarrhee '
+              'constipation rougeur oedeme escarre plaie brulure agitation '
+              'angoisse anxiete insomnie somnolence deambulation confusion '
+              'chute fugue cri pleur opposition refus prurit hematome '
+              'encombrement deglutition fausse nycthemere sueur vertige '
+              'malaise hallucination delire tremblement raideur appetit moral '
+              'humeur comportement sommeil peau bouche dent '
+              // Lieux.
+              'chambre couloir salon refectoire office infirmerie lingerie '
+              'buanderie blanchisserie terrasse jardin parc hall accueil '
+              'escalier sanitaire patio veranda vestiaire reserve pharmacie '
+              'cuisine salle bureau cour cave grenier parking garage entree '
+              'sortie etage aile pavillon secteur unite chapelle bibliotheque '
+              'local '
+              // Activites.
+              'loto gym gymnastique chant chorale lecture peinture dessin '
+              'jardinage patisserie musique danse petanque quille belote '
+              'carte jeu memoire promenade bricolage tricot couture cinema '
+              'mediation relaxation atelier animation fete anniversaire '
+              'kermesse messe culte revue journal marche balade piscine '
+              // Journee.
+              'matin midi soir nuit jour journee apresmidi releve '
+              'transmission tournee reunion staff synthese planning pause '
+              'lever coucher sieste gouter visite admission depart consigne '
+              'retour absence permission weekend point divers usage rappel '
+              'urgence suivi noel paques toussaint carnaval '
+              // Services.
+              'hopital clinique geriatrie psychiatrie pedopsychiatrie '
+              'laboratoire labo radiologie cardiologie neurologie oncologie '
+              'rhumatologie dermatologie ophtalmologie dentiste ambulance '
+              'taxi medecin infirmiere soignante psychologue psychiatre '
+              'ergotherapeute orthophoniste dieteticienne animatrice '
+              'animateur cadre coiffeur coiffeuse direction secretariat '
+              'administration entretien maintenance hotellerie restauration '
+              'mairie banque tutelle assurance mutuelle '
+              // Effets.
+              'lunettes dentier appareil montre alliance bague collier bijou '
+              'portefeuille portemonnaie sac valise gilet chausson chaussure '
+              'pantalon robe jupe pyjama chemise pull veste manteau linge '
+              'vetement bas chaussette doudou photo courrier colis argent '
+              'papier carnet livre briquet cigarette '
+              // Alimentation.
+              'repas dejeuner diner petitdejeuner collation soupe potage '
+              'puree compote yaourt fromage pain biscotte cafe the tisane jus '
+              'eau vin viande poisson legume dessert plat fruit lait creme '
+              'complement regime texture mixe hache menu boisson cantine '
+              // Etiquettes.
+              'nom prenom commune adresse ville age sexe service allergie '
+              'observation diagnostic referent date cible action resultat '
+              'patient resident motif antecedent objectif evaluation '
+              'prescription intervenant heure lieu contact ')
+      .split(' ')
+      .toSet();
+
+  static bool _motDeTransmission(String mot) {
+    final cle = _cle(mot);
+    return [
+      cle,
+      if (cle.endsWith('s') || cle.endsWith('x'))
+        cle.substring(0, cle.length - 1),
+    ].any((c) =>
+        _motsDeTransmission.contains(c) || _ciblesDeTransmission.contains(c));
+  }
+
   static List<DetectedEntity> _enTransmission(String text) {
     if (casseDuTexte(text) == CasseTexte.capitales) return const [];
     return [
       for (final m in _transmissionTelegraphique.allMatches(text))
-        if (_nomDeChamp(m.group(2)!) &&
-            !_ciblesDeTransmission.contains(_cle(m.group(2)!)))
+        if (_nomDeChamp(m.group(2)!) && !_motDeTransmission(m.group(2)!))
           _nom(text, m.start + m.group(1)!.length,
               m.start + m.group(1)!.length + m.group(2)!.length),
     ];

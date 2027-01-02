@@ -136,4 +136,18 @@ void main() {
     expect(r.maskedText, isNot(contains('Kerdin')));
     expect(Ecluse.restore(r.maskedText, r.mapping), t);
   });
+
+  test('étiquettes, objets et soins de la sonde restent lisibles', () async {
+    for (final mot in [
+      'Commune', 'Imprimante', 'Ascenseur', 'Portail', 'Frigo',
+      'Congélateur', //
+      'Tabac', 'Orthèse', 'Sonnette', 'Podologue', 'Cathéter', 'Stomie',
+      'Trachéo', 'Nycthémère', 'Point', 'Divers', 'Pâques', 'Escalier', 'Cour',
+      'Pédopsychiatrie', 'Belote', 'Pétanque',
+    ]) {
+      for (final t in ['$mot : RAS', '$mot RAS', '12 - $mot - RAS']) {
+        expect(await _masque(t), t);
+      }
+    }
+  });
 }
