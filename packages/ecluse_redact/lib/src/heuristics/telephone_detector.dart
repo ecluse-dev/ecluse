@@ -428,12 +428,9 @@ final class TelephoneDetector implements EntityDetector {
     unicode: true,
   );
 
-  /// « Son numéro est le ». Le numéro d'un lot, d'une série, d'une facture ou
-  /// d'une commande n'est pas un téléphone : il reste lisible (P2-1856).
+  /// « Son numéro est le ». Un lot ou une facture n'en est pas écarté : la
+  /// levée rendait aussi lisible « numéro de commande de portable est le … ».
   static const String _indiceNumero = r'num[ée]ro(?!\p{L})'
-      r'(?![ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+'
-      r'(?:la[ \t\u00A0\u202F]+)?)?'
-      r'(?:lot|s[ée]rie|facture|commande)(?!\p{L}))'
       r'(?:[ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+)?\p{L}+){0,2}'
       r'[ \t\u00A0\u202F]+est(?!\p{L})(?:[ \t\u00A0\u202F]+le(?!\p{L}))?';
 
@@ -570,7 +567,12 @@ final class TelephoneDetector implements EntityDetector {
           dernier.$2 >= 9 &&
           _motDerriere.matchAsPrefix(text, fin) != null &&
           // « 33 6 39 98 12 34 demain » : la dernière paire est au numéro.
-          !(_estUnIndice(libelle) && _aLaForme(text, debut, fin))) {
+          (!(_estUnIndice(libelle) && _aLaForme(text, debut, fin)) ||
+              // « Contact - 06 … 19 85 ans » : cinq paires françaises font un
+              // numéro entier, l'âge qui suit reste lisible. [_indice] lit
+              // toujours comme avant.
+              (libelle == _indiceElargi &&
+                  _cinqPaires.matchAsPrefix(text, debut)?.end == dernier.$1))) {
         fin = dernier.$1;
         total = dernier.$2;
       }

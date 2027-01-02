@@ -1,6 +1,5 @@
 // P2-1856 : « Joindre M. X au … », « Contacts : », « Contact - » et le numéro
-// entre parenthèses (sonde de #2522) ; lot, série, facture et commande
-// redeviennent lisibles. Numéros tirés au hasard (graine 1856).
+// entre parenthèses (sonde de #2522). Numéros tirés au hasard (graine 1856).
 import 'dart:math';
 
 import 'package:ecluse_redact/ecluse_redact.dart';
@@ -51,17 +50,33 @@ void main() {
     });
   }
 
-  test('lot, série, facture, commande : lisibles', () async {
+  test('derrière « numéro de … est le », rien n’est rendu lisible', () async {
     for (final texte in [
-      'Son numéro de lot est le 027 112 233.',
-      'Son numéro de série est le 0012345678.',
-      'Son numéro de facture est le 000123456.',
-      'Son numéro de commande est le 0045128871.',
-      'Son NUMÉRO\u00A0DE\u00A0LOT est le 027 112 233.',
-      'Le numéro de la facture est 000123456.',
-      'Son numéro du lot est 027 112 233.',
+      'Son numéro de commande de portable est le 079 471 88 88',
+      'Son numéro de commande est le 078 579 48 90.',
+      'Son numéro de série est le 078 579 48 90.',
+      'Son numéro de facture est le 078 579 48 90.',
+      'Son numéro de   lot est le 078 579 48 90.',
+      'Son numéro de la série est le 078 579 48 90.',
+      'Son numéro de commande est 33 6 39 98 07 45, rappeler M. Balzuc.',
+      'Pour la commande du pain, le numéro de commande est le 079 828 28 80',
     ]) {
-      expect((await Ecluse.redact(texte)).maskedText, texte, reason: texte);
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, contains('[TELEPHONE'), reason: texte);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    }
+  });
+
+  test('l’âge ou le nombre d’enfants derrière cinq paires reste lisible',
+      () async {
+    for (final (texte, suite) in [
+      ('Contact - 06 39 98 82 19 85 ans', ' 85 ans'),
+      ('Contact - 06 39 98 82 20 3 enfants', ' 3 enfants'),
+      ('Contacts : 06 39 98 82 19 85 ans', ' 85 ans'),
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, endsWith('[TELEPHONE_1]$suite'), reason: texte);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     }
   });
 
@@ -78,7 +93,7 @@ void main() {
     }
   });
 
-  test('numéro de dossier, de portable : toujours masqué', () async {
+  test('numéro de dossier, de portable : masqué', () async {
     for (final texte in [
       'Son numéro de dossier est le 0027 0412 8871.',
       'Son numéro de portable est le 079 230 97 21.',
