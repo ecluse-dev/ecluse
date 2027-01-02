@@ -4812,7 +4812,8 @@ début de phrase, ou qui suit « Responsable : », « À faire ( », précède
 « , avant le 12/03 » entre parenthèses, ou s'écrit « Pour Nom : ». Le dossier
 ne l'apprend pas.
 
-Reste **en clair** : un patronyme du vocabulaire courant ou de la liste des
+Reste **en clair** : un second nom côte à côte (« Responsable : Zelgof
+Vorzec ») ; un verbe précédé de « : » (« Direction : Zelgof valide ») ; un patronyme du vocabulaire courant ou de la liste des
 sujets de service (« Petit » passe, « Garde » non) ; un nom écrit tout en
 capitales (les sigles ont la même forme) ; un nom à particule séparée (« Le
 Goff propose ») ; une autre tournure (« Zelgof : ok », « Zelgof → »).
