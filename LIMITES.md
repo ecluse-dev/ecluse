@@ -2980,9 +2980,10 @@ après (carte de P2-341).
 - **« Kiné : Zelgof » (P2-1867).** Derrière un métier ou une fonction d'une liste fermée et deux-points, un mot à
   capitale seul dans son champ est masqué. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
   « Blanc », « Boyer ») ou un mot courant (« Petit ») ; deux mots (« Zelgof Vorzec », « Zelgof et Vorzec ») ; un mot
-  suivi d'un autre (« Zelgof mardi ») ; une fonction hors liste (« Cadre : ») ; un texte tout en capitales. Le dossier
+  suivi d'un autre (« Zelgof mardi ») ; une fonction hors liste (« Cadre : ») ; « Référent : » et « Tuteur : » (P2-1403,
+  P2-1119 : signalé ou laissé hors d'un formulaire) ; un texte tout en capitales. Le dossier
   n'apprend pas ce nom : repris seul plus loin, il reste en clair. **Masqué à tort** : 0 des 100 mots du test, mais
-  23 sur 98 d'un second jeu écrit après la règle (« Férié », « Garage », « Buanderie », « Suture »).
+  22 sur 98 d'un second jeu écrit après la règle (« Férié », « Garage », « Buanderie », « Suture »).
 - **« Appeler AS Zelgof avant midi » (P2-1734).** Le nom derrière « AS », « Psy » et les autres métiers abrégés est lu
   aussi quand « avant » ou « après » le suit, derrière une tournure de personne (« Appeler », « Vu avec »). **Restent en
   clair** : un nom en deux mots sans prénom derrière « AS » (« AS Zelgof Tulvec avant midi ») ; la même phrase sans

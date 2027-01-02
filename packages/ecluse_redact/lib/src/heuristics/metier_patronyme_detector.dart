@@ -478,9 +478,13 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// P2-1867 : « Kiné : Zelgof », « Mandataire : Zelgof » sortaient en clair.
   /// Les métiers ci-dessus, plus les abréviations et « référent », qui ne sont
   /// lus que devant les deux-points : sans eux, « AS » est le verbe avoir.
+  ///
+  /// Ni « référent » ni « tuteur » : un nom seul derrière eux, hors d'un
+  /// formulaire, est signalé ou laissé (DECISIONS.md, P2-1403 ; P2-1119).
   static final List<String> _fonctionsEtiquettes = [
-    ..._metiers.where((m) => !_personnesSuivies.contains(m)),
-    'AS', 'AES', 'AMP', 'ergo', 'psy', 'référente', 'référent', //
+    ..._metiers.where((m) =>
+        !_personnesSuivies.contains(m) && m != 'tuteur' && m != 'tutrice'),
+    'AS', 'AES', 'AMP', 'ergo', 'psy', //
   ];
 
   /// La fonction, les deux-points, puis un mot à capitale **seul dans son
@@ -503,6 +507,12 @@ final class MetierPatronymeDetector implements EntityDetector {
     r'logie|thérapie|pathie|graphie)$',
   );
 
+  /// Réponses courantes d'un champ resté sans personne. Sans accent.
+  static const Set<String> _reponsesDeChamp = {
+    'inconnu', 'inconnue', 'neant', 'idem', 'pareil', 'lui', 'elle', 'juge', //
+    'mairie',
+  };
+
   static List<DetectedEntity> _apresDeuxPoints(String text) {
     if (!text.contains(':') || casseDuTexte(text) == CasseTexte.capitales) {
       return const [];
@@ -515,7 +525,7 @@ final class MetierPatronymeDetector implements EntityDetector {
   }
 
   static bool _nomDeChamp(String mot) {
-    if (!_estUnNom(mot)) return false;
+    if (!_estUnNom(mot) || _reponsesDeChamp.contains(_cle(mot))) return false;
     final bas = mot.toLowerCase();
     final cle = _cle(mot).replaceAll('’', "'");
     final singulier =

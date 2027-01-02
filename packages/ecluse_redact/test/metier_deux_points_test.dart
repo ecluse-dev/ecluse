@@ -13,8 +13,8 @@ const _metiers = [
   'Médecin', 'Médecin traitant', 'Pharmacien', 'Infirmier', 'Infirmière',
   'Infirmière référente', 'Aide-soignante', 'Auxiliaire de vie',
   'Cadre de santé', 'Éducateur', 'Éducatrice', 'Assistante sociale',
-  'Animatrice', 'Moniteur', 'Référent', 'Référente', 'Mandataire',
-  'Mandataire judiciaire', 'Tuteur', 'Tutrice', 'Curateur', 'Curatrice',
+  'Animatrice', 'Moniteur', 'Mandataire',
+  'Mandataire judiciaire', 'Curateur', 'Curatrice',
   'Avocat', 'Notaire', 'Juge', 'Secrétaire', 'Directrice',
 ];
 
@@ -80,7 +80,7 @@ void main() {
       ),
       ('Mandataire : Zelgof', 'Mandataire : [NOM_1]'),
       ('Kiné: Zelgof.', 'Kiné: [NOM_1].'),
-      ('Tuteur : Le Zelgof (à rappeler)', 'Tuteur : [NOM_1] (à rappeler)'),
+      ('Curateur : Le Zelgof (à rappeler)', 'Curateur : [NOM_1] (à rappeler)'),
       ('IDE : Zelgof / AS : Kervella', 'IDE : [NOM_1] / AS : [NOM_2]'),
     ]) {
       expect(await _masque(texte), attendu, reason: texte);
@@ -94,6 +94,11 @@ void main() {
       'Kiné : Lundi',
       'IDE : Absente',
       'Kiné : Respiratoire',
+      'Mandataire : Inconnu',
+      'Mandataire : Néant',
+      // Signalés ou laissés par d'autres choix (P2-1403, P2-1119).
+      'Référent : Zelgof',
+      'Tuteur : Zelgof',
     ]) {
       expect(await _masque(texte), texte);
     }
