@@ -324,7 +324,8 @@ final class EtablissementDetector implements EntityDetector {
   static const Set<String> _complementsSansNom = {
     'sante', 'famille', 'familles', 'sport', 'ville', 'commune',
     'departement', 'region', 'etat', 'vie', 'jour', 'nuit', 'quartier',
-    'secteur', 'village', 'canton', //
+    'secteur', 'village', 'canton', 'chirurgie', 'medecine', 'maternite',
+    'urgences', //
   };
 
   /// Lectures de [_patternTypeQualifieComplement]. Un prénom connu dans le nom
@@ -345,6 +346,11 @@ final class EtablissementDetector implements EntityDetector {
           _complementsSansNom.contains(tete) ||
           _motsDeCategorie.contains(tete) ||
           _motsGeneriquesNormalises.contains(tete) ||
+          _qualificatifsGeneriques.contains(tete) ||
+          _qualificatifsDeService.contains(tete) ||
+          _qualificatifsDeType.contains(tete) ||
+          _categoriesCitees.contains(tete) ||
+          _adjectifOuSpecialite.hasMatch(tete) ||
           _tetesQuiNeNommentPas.contains(tete) ||
           _nonNomsApresArticle.contains(tete) ||
           _jourOuQualificatif.contains(tete) ||

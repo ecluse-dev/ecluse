@@ -53,6 +53,10 @@ void main() {
       'Le foyer médicalisé de Jour.',
       'La pharmacie du Lundi.',
       'Une école maternelle du Département.',
+      'Centre hospitalier de Gériatrie.',
+      'Le centre médical de Psychiatrie.',
+      'Le cabinet dentaire de Chirurgie.',
+      'La pharmacie des Urgences.',
     ]) {
       expect(await masque(texte), texte);
     }
