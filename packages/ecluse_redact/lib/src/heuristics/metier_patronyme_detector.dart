@@ -543,7 +543,7 @@ final class MetierPatronymeDetector implements EntityDetector {
 
   /// Têtes de ligne d'une transmission qui ne sont pas des personnes, en plus
   /// des filtres de [_nomDeChamp] : les besoins fondamentaux (V. Henderson),
-  /// des cibles de soin, des lieux et services. Sans accent. Liste fermée,
+  /// des cibles de soin, des lieux et services, des rubriques de dossier. Sans accent. Liste fermée,
   /// complétée après une première mesure des pièges (voir la PR) : un mot qui
   /// n'y est pas reste masqué à tort.
   static final Set<String> _ciblesDeTransmission = ('respiration hydratation '
@@ -552,7 +552,13 @@ final class MetierPatronymeDetector implements EntityDetector {
           'occupation loisirs moral humeur appetit douleur transit diurese '
           'gavage nursing confort agitation angoisse anxiete memoire poids '
           'ergo kine psycho taxi ambulance garage veranda buanderie cave '
-          'hall terrasse parking office vestiaire')
+          'hall terrasse parking office vestiaire '
+          // Rubriques d'un dossier ou d'un formulaire.
+          'fratrie famille enfants conjoint parents entourage aidant aidants '
+          'social religion autonomie continence audition vue tabac alcool '
+          'taille histoire divers medical paramedical cardio pulmonaire coeur '
+          'poumons digestif abdomen urinaire uro neuro conscience cutane '
+          'rhumato mollets imagerie examen')
       .split(' ')
       .toSet();
 

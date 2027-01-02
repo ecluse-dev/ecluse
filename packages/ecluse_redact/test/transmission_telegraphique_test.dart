@@ -101,6 +101,21 @@ void main() {
     expect(_secondsPieges.length, 50);
   });
 
+  // « Famille RAS » n'y est pas : déjà lu autrement sur main.
+  test('une rubrique de dossier suivie de « RAS » reste lisible', () async {
+    const rubriques = [
+      'Fratrie', 'Autonomie', 'Continence', 'Tabac', 'Alcool', //
+      'Pulmonaire', 'Digestif', 'Cutané', 'Rhumato', 'Uro', 'Imagerie',
+      'Coeur', 'Mollets', 'Conscience', 'Aidants', 'Religion', 'Taille',
+      'Divers', 'Histoire', 'Paramédical',
+    ];
+    for (final r in rubriques) {
+      for (final t in ['$r RAS', '$r : RAS', '$r  RAS']) {
+        expect(await _masque(t), t);
+      }
+    }
+  });
+
   test('ailleurs qu’en tête de ligne, ou sans état de la liste : rien',
       () async {
     for (final t in [
