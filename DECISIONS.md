@@ -4080,3 +4080,10 @@ restent révisables par le mainteneur.
     5. **Bloquées, question au mainteneur** : P2-1890 et P2-1891 (#2573) supposent un fichier des noms de famille que `ecluse_redact` n’embarque pas. La fiche du pilote ne l’avait pas vu.
     6. **En attente de P2-1884** : P2-1847, P2-1855, P2-1808.
     7. **Mesures** : tirage visant les formes changées (5 000 dossiers) contre la 422 : aucun mot démasqué, 1 606 textes plus masqués, 0 restauration fausse. Autres contrôles dans la description de la PR, fusion seulement s’ils sont verts.
+
+424. **2 janvier, 12 h 30 (décision du pilote, révisable par le mainteneur).** Deux corrections, trois mesures, un outil, un abandon.
+    1. **P2-1835** (#2543) : la liste sous « Résidents » lit la suite après « Mme Durand » ou un nom composé, et la colonne voisine. Coût accepté : « Compte Rendu » en fin de liste.
+    2. **P2-1881** (#2568) : « Tél », « Port », « Fax » ne sont plus masqués devant un vrai numéro à séparateurs. Une date à cet endroit garde le comportement d’avant.
+    3. **Mesures.** **P2-1886** (#2580) : quinze têtes d’entreprise suivies d’un nom de personne. **P2-1887** (#2581) : un nom et une initiale sans contexte. **P2-1883** (#2584) : 88 des 130 ms du premier appel viennent des détecteurs, surtout cinq ; aucune action pour l’instant.
+    4. **P2-1882** (#2582) : la garde de couverture se rejoue par tranches. Relue par le pilote ; ses totaux seront comparés à l’ancienne version à la prochaine décision avec code, avant de s’y fier.
+    5. **Abandonnée** : P2-1849 (#2569), « Né le deux mars. 20 mg » : deux versions ont remis des dates de naissance en clair pour un gain rare.

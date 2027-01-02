@@ -1899,7 +1899,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | à faire |
 | P2-1833 | code | FUITE : « nés le 03/06/2015 et le 22/10/2018 » | - | fusionnée |
 | P2-1834 | code | FUITE : références de justice et de qualité, « RC 22/0193 », « contrat de séjour n° » | - | fusionnée |
-| P2-1835 | code | Liste sous « Résidents » : la suite après « Mme Durand » ou un nom composé, et la colonne voisine | - | PR ouverte |
+| P2-1835 | code | Liste sous « Résidents » : la suite après « Mme Durand » ou un nom composé, et la colonne voisine | - | fusionnée |
 | P2-1836 | mesure | Établissements dans des courriers rédigés : lesquels partent en clair | - | fusionnée |
 | P2-1837 | code | FUITE : téléphone « 06 - 39 - 98 - 12 - 34 », « 06, 39, … », « 06..39.. », groupes 3-3-2-2 | - | fusionnée |
 | P2-1838 | code | FUITE : numéro étranger sans indicatif derrière « Joindre au », « Contact : », « Son numéro est le » | - | fusionnée |
@@ -1913,7 +1913,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | fusionnée |
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | P2-1884 | à faire |
 | P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | fusionnée |
-| P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | à faire |
+| P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | abandonnée (décision 424) |
 | P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | fusionnée |
 | P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | à faire |
 | P2-1852 | code | Démo : la liste des personnes du service dans la carte « Chez vous » | - | fusionnée |
@@ -1945,13 +1945,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-1878 | code | FUITE : en-têtes « dossier_no », « IPPNumber », « pat_num », « ref_salarie », « nom_agent », « dt_nais » | - | à faire |
 | P2-1879 | code | FUITE : références sans « n° » : « Contrat de séjour (CS-2022-3381) », « Minute : 2022/3381 et RC 23/0451 » | - | à faire |
 | P2-1880 | code | Deux numéros suisses à la suite : « 079 … 022 … » lu comme un NIR | - | à faire |
-| P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | PR ouverte |
-| P2-1882 | code | Garde de couverture : rejouer en tranches | - | PR ouverte |
-| P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | PR ouverte |
+| P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | fusionnée |
+| P2-1882 | code | Garde de couverture : rejouer en tranches | - | fusionnée |
+| P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | fusionnée |
 | P2-1884 | code | Union de lectures pour les règles qui remplacent une autre lecture | - | à faire |
 | P2-1885 | code | FUITE : « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » | - | à faire |
-| P2-1886 | mesure | Entreprises au nom d’une personne : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof », « Garage Zelgof » | - | PR ouverte |
-| P2-1887 | mesure | Nom suivi ou précédé d’une initiale sans contexte : « Zelgof J. », « Zelgof, J. », « J Zelgof » | - | PR ouverte |
+| P2-1886 | mesure | Entreprises au nom d’une personne : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof », « Garage Zelgof » | - | fusionnée |
+| P2-1887 | mesure | Nom suivi ou précédé d’une initiale sans contexte : « Zelgof J. », « Zelgof, J. », « J Zelgof » | - | fusionnée |
 | P2-1888 | code | FUITE : une date de naissance déjà masquée revient en clair plus loin : « Mme Zorvor, 12/03/1948. Rappel : 12/03/1948. » | - | à faire |
 | P2-1889 | code | FUITE : « Projet de Julie Zorvor (12/03/1948) », « Mme Zorvor, F, 12/03/1948 », « (° 12/03/1948) » | - | à faire |
 | P2-1890 | code | FUITE : « Pansement Zelgof refait », « Glycémie Martin 1,20 », « RDV dentiste Martin 14h » | - | bloquée (attend le mainteneur) |
@@ -1969,6 +1969,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1902 | code | « La demande 24.01534 attend un avis » : « 01534 attend » est lu comme une adresse | - | à faire |
 | P2-1903 | mesure | Ce qui est masqué dans une pièce et revient en clair dans la suivante | - | à faire |
 | P2-1904 | code | Banc : des dates de naissance en lettres sont comptées comme masquées à tort | - | à faire |
+| P2-1905 | code | FUITE : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof » | - | à faire |
+| P2-1906 | code | FUITE : « Zelgof J. », « Zelgof, J. » sans contexte | - | à faire |
+| P2-1907 | code | FUITE : « Présents : Julie Zorvor, Brelvik, Quelda » quand une espace insécable arrête la liste | - | à faire |
+| P2-1908 | mesure | Dixième corpus à l’aveugle : où en est-on après trente corrections ? | - | à faire |
+| P2-1909 | mesure | Exports de logiciels métier inventés : ce qui part en clair, colonne par colonne | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10958,3 +10963,23 @@ Agent C. Plusieurs règles récentes masquent sans rien apprendre au dossier (P2
 ### P2-1904 (décision 423)
 
 Agent A. Proposition de l’agent A du 2 janvier : 36 des 99 mots du témoin « mots-nombres durci » sont de vraies dates « Né le … ». **Fini quand** : elles sont comptées à part ; textes du corpus inchangés octet pour octet ; aucun fichier de `lib/` modifié.
+
+### P2-1905 (décision 424)
+
+Agent A. Règle de `agent/specs/P2-1886.md`, lue comme un **nom** ; la tête (« Taxi ») reste lisible. Écrire les pièges **avant** la règle, dont une liste fermée de qualificatifs (« Centrale », « Dentaire », « Mutualiste »…). Coût accepté : une enseigne qui n’est pas un patronyme. **Fini quand** : 0 sur 200 pour les quatre formes, pièce suivante comprise ; 10 % de pièges au plus. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1906 (décision 424)
+
+Agent A. Règle de `agent/specs/P2-1887.md`, initiale **à point** seulement. Pièges écrits avant la règle (« Vitamine B. », « Dossier A. », « Bâtiment C. »). **Fini quand** : 0 sur 200 par forme, pièce suivante comprise ; 10 % de pièges au plus. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1907 (décision 424)
+
+Agent C. Trouvé par la sonde de #2543 : tout ce qui suit l’insécable part en clair ; de même « Aucun autre » au milieu d’une liste, et un nom de quatre mots. **Fini quand** : 0 sur 200 par forme ; une phrase qui suit la liste n’est pas avalée. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1908 (décision 424)
+
+Agent F. Soixante textes neufs, écrits sans relire aucune règle : transmissions, courriers, relevés de décisions, mails, listes. Mêmes comptes que le neuvième (P2-1816), et les deux côte à côte. Sans liste, avec dossier, avec liste du service. **Fini quand** : tableau publié dans `agent/specs/`, les dix fuites les plus fréquentes nommées par leur forme. Rien n’est corrigé ; ce corpus ne sert ensuite à régler aucune règle.
+
+### P2-1909 (décision 424)
+
+Agent F. Vingt exports CSV et Excel synthétiques (planning, liste de résidents, facturation, présence), en-têtes variés, deux feuilles, cases fusionnées. **Fini quand** : taux en clair par type de colonne et par format ; trois tâches au plus proposées. Rien n’est codé.
