@@ -209,8 +209,6 @@ void main() {
     'Conseil des usagers, 12/03/2016, 10 ans.',
     'Fête des bénéficiaires (12/03/2016), 10 ans.',
     'Madame la directrice, 12/03/2016, 10 ans.',
-    'M. et Mme Quenelle, 12/06/1976, 50 ans.',
-    'Mmes Quenelle et Zorglub, 12/06/1976, 50 ans.',
     // `;` borne la phrase.
     'Madame Brinquet ; 21/11/2012 ; programme 14 ans',
     'Odile Brinquet ; 23/09/2008 ; 18 ans',

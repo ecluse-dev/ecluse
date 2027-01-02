@@ -21,11 +21,12 @@ class _Echo implements LlmClient {
 /// P2-475 : la démo et le sas peuvent fournir la date du jour à leur frontière ;
 /// P2-488 (décision 94) : seulement sur option, désactivée par défaut.
 /// P2-1802 (décision 94 révisée) : la date collée à l'âge est masquée sans
-/// l'option ; l'essai de l'option porte donc un mot entre la date et l'âge.
+/// l'option (P2-1851 : collée au nom aussi) ; l'essai de l'option met « : » après
+/// le nom et un mot entre la date et l'âge.
 /// L'horloge est injectée ici (tests indépendants de l'heure). Données
 /// synthétiques.
 void main() {
-  const texte = 'Mme Quenelle, 14/03/1958, veuve, 68 ans, vit seule.';
+  const texte = 'Mme Quenelle : 14/03/1958, veuve, 68 ans, vit seule.';
   const date = '14/03/1958';
   DateTime en2026() => DateTime(2026, 12, 9, 23, 59);
   DateTime en1996() => DateTime(1996, 12, 9);

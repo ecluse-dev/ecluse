@@ -1,9 +1,12 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'arret_devant_civilite.dart';
 import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
+import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
+import 'name_detector.dart';
 import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'vocabulaire_courant.dart';
@@ -703,6 +706,90 @@ final class EtablissementDetector implements EntityDetector {
         start: match.start,
         end: match.end,
         value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// « centre social Les Tilleuls », « maison de quartier La Ruche » (P2-1859,
+  /// règle R1 de P2-1836 : 171 sur 200 en clair en tout ou partie). Un
+  /// qualificatif de la liste fermée est exigé : « la maison Le Gall » est le
+  /// domicile d'une personne, et son nom doit rester à la lecture des noms. Le
+  /// nom s'ouvre par un article **à majuscule** suivi d'un mot à majuscule :
+  /// « le centre social. La famille » n'est pas lu.
+  static final RegExp _patternTypeQualifieArticle = RegExp(
+    r'(?<![\wÀ-ÿ])(?:[Cc]entre|[Mm]aison)'
+    r'(?:[ \t\u00A0\u202F]+(?:social|socio[- ]?culturel|culturel|médico-social'
+    r'|de[ \t]+(?:jour|loisirs|quartier|santé|vie|retraite)'
+    r"|d['’](?:accueil|hébergement|enfants|animation)"
+    r"|des[ \t]+adolescents|de[ \t]+l['’]enfance)){1,2}"
+    r'[ \t\u00A0\u202F]+'
+    r"(?:(?:Les|La|Le)[ \t\u00A0\u202F]+|L['’])"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Étiquettes de formulaire que les listes de métiers et de données ne
+  /// portent pas : « … La Ruche Nom : Zelgof », « … La Ruche Date de naissance ».
+  static const Set<String> _etiquettesApresLeNom = {
+    'nom', 'prenom', 'tel', 'date', 'contact', 'mail', //
+  };
+
+  /// « Né le : », « Personne de confiance : », « N° CAF : » : un mot à
+  /// majuscule, au plus cinq mots en minuscules ou sigles, puis deux-points.
+  static final RegExp _etiquetteADeuxPoints = RegExp(
+    r"\p{Lu}[\p{L}\p{M}'’().°-]*"
+    r"(?:[ \u00A0\u202F]+(?:\p{Ll}[\p{L}'’().°-]*|\p{Lu}{2,}\.?)){0,5}"
+    r'[ \u00A0\u202F]*:',
+    unicode: true,
+  );
+
+  /// Vrai si [mot], collé derrière le nom de l'établissement, ouvre autre chose
+  /// que lui : une civilité, un prénom, un métier, un rôle ou une étiquette.
+  static bool _finitLeNom(String mot) {
+    final cle = _normalise(mot);
+    return _civilites.contains(cle) ||
+        frenchFirstNames.contains(cle) ||
+        _etiquettesApresLeNom.contains(cle) ||
+        PrenomInseeDetector.etiquettesDeDonnee.contains(mot.toLowerCase()) ||
+        NameDetector.estMotDeRole(mot) ||
+        MetierPatronymeDetector.estMetier(mot);
+  }
+
+  /// Lectures de [_patternTypeQualifieArticle]. Le nom s'arrête devant une
+  /// tabulation ou un mot de [_finitLeNom] : « … Les Tilleuls Tuteur Zelgof »
+  /// garde le nom de la personne à la lecture des noms, qui l'apprend. Règle
+  /// qui AJOUTE du masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _typesQualifiesAArticle(String text) sync* {
+    for (final match in _patternTypeQualifieArticle.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final nom = match.group(1)!;
+      final mots = RegExp('[^ \t]+').allMatches(nom).toList();
+      final tete = _normalise(mots.first.group(0)!);
+      if (_civilites.contains(tete) ||
+          _nonNomsApresArticle.contains(tete) ||
+          _motDeRole(tete) ||
+          _tetesQuiNeNommentPas.contains(tete) ||
+          _jourOuQualificatif.contains(tete)) {
+        continue;
+      }
+      var fin = match.end;
+      for (var i = 1; i < mots.length; i++) {
+        final entre = nom.substring(mots[i - 1].end, mots[i].start);
+        if (!entre.contains('\t') &&
+            !_finitLeNom(mots[i].group(0)!) &&
+            _etiquetteADeuxPoints.matchAsPrefix(
+                    text, match.end - nom.length + mots[i].start) ==
+                null) {
+          continue;
+        }
+        fin = match.end - nom.length + mots[i - 1].end;
+        break;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: fin,
+        value: text.substring(match.start, fin),
         confidence: 0.7,
       );
     }
@@ -2017,6 +2104,8 @@ final class EtablissementDetector implements EntityDetector {
           text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());
       _ajouteEnReunissant(text, results, _ordinairesArticle(text).toList());
+      _ajouteEnReunissant(
+          text, results, _typesQualifiesAArticle(text).toList());
       _ajouteEnReunissant(text, results, _siglesEcritsAPoints(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       _ajouteEnReunissant(text, results, _entreGuillemets(text).toList());
@@ -2025,7 +2114,8 @@ final class EtablissementDetector implements EntityDetector {
       _ajouteEnReunissant(text, results, _lecturesSansLettresLiees(text));
       results.sort((a, b) => a.start - b.start);
     }
-    return [for (final e in results) arreteAvantLaSaisie(text, e)];
+    return arretDevantCivilite(
+        text, [for (final e in results) arreteAvantLaSaisie(text, e)]);
   }
 
   /// Coupe [e] à la fin de sa ligne quand la suivante est une ligne de saisie

@@ -10,6 +10,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'drapeaux.dart';
+import 'union_de_lectures.dart';
 import 'lettre_de_numero.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
@@ -70,6 +71,7 @@ import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
 import 'prolongation_particule.dart';
 import 'redact_result.dart';
+import 'reprise_dates.dart';
 import 'risque.dart';
 import 'table_de_correspondance.dart';
 import 'tete_de_nom.dart';
@@ -539,6 +541,51 @@ abstract final class Ecluse {
     ];
   }
 
+  /// P2-1884 : [_detecterUneLecture] avec les règles « qui remplacent »
+  /// allumées ; si l'une a joué, relu sans elles, au plus deux lectures quel que
+  /// soit leur nombre. Masqué : la lecture sans les règles, intacte, plus ce
+  /// que l'autre ajoute sur les passages encore en clair. Appris : les noms des
+  /// deux.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final temoin = TemoinRemplacement();
+    final avec = await runZoned(
+        () => _detecterUneLecture(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget),
+        zoneValues: {cleRemplacements: true, cleTemoinRemplacements: temoin});
+    if (!temoin.applique) return avec;
+    final sans = await _detecterUneLecture(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference);
+    // Un nom que la lecture avec les règles lit sous une entité de l'autre est
+    // porté par celle-ci : il n'est appris que si elle est bien masquée.
+    for (final nom in avec) {
+      if (nom.type != EntityType.nom || (_ajoutsCentraux[nom] ?? false)) {
+        continue;
+      }
+      for (final porteur in sans) {
+        if (porteur.start >= nom.end || nom.start >= porteur.end) continue;
+        if (porteur.type != EntityType.nom ||
+            porteur.start != nom.start ||
+            porteur.end != nom.end) {
+          (_nomsAussiAppris[porteur] ??= []).add(nom);
+        }
+        break;
+      }
+    }
+    return _avecEtablissementsAjoutes(text, sans, avec, (e) => e);
+  }
+
+  /// Noms de la lecture avec les règles « qui remplacent », portés jusqu'à
+  /// [_appliquer] par l'entité qui les recouvre.
+  static final Expando<List<DetectedEntity>> _nomsAussiAppris = Expando();
+
   /// Lecture de [_detecterSansVariantes] ; puis, pour chaque ligne qui porte un
   /// nom de la liste tapé avec une faute (P2-1840), lecture de cette ligne avec
   /// ce mot ajouté à la liste, pour ce seul appel. Seuls les noms qui couvrent
@@ -546,7 +593,7 @@ abstract final class Ecluse {
   /// variante s'apparie avec ses voisins et pourrait en laisser un hors du
   /// jeton, « Zelggof Balzuc Tessandier »), et le temps ne croît qu'avec le
   /// nombre de lignes concernées.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterUneLecture(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -631,7 +678,79 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecAutresMoities(text, etat, _avecAjoutsNonAppris(text, complet));
+    // Les mots de liste (P2-1832) après la lecture complète : ils n’en évincent
+    // rien ; les autres moitiés ensuite, pour un nom composé d’un mot de plus.
+    final avecListes =
+        _avecMotsDeListe(text, _avecAjoutsNonAppris(text, complet));
+    return _avecNaissancesReprises(
+        text, etat, _avecAutresMoities(text, etat, avecListes));
+  }
+
+  /// P2-1832 : le patronyme des listes « Mmes Prénom Nom, … », sur les seuls
+  /// passages encore en clair, et ses autres mentions quand le prénom est connu.
+  /// Sans prénom connu, le mot n'est pas appris.
+  static List<DetectedEntity> _avecMotsDeListe(
+      String text, List<DetectedEntity> lues) {
+    final ajouts = <DetectedEntity>[];
+    final centraux = <DetectedEntity>[];
+    DetectedEntity nom(int start, int end) => DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
+          confidence: 0.9,
+        );
+    for (final mot in NameDetector.motsDeListe(text)) {
+      final entite = nom(mot.start, mot.end);
+      if (!mot.apprendre) {
+        centraux.add(entite);
+        continue;
+      }
+      ajouts.add(entite);
+      final autres = RegExp(
+        '(?<![\\p{L}\\p{N}])(?:${RegExp.escape(entite.value)}|'
+        '${RegExp.escape(entite.value.toUpperCase())})(?![\\p{L}\\p{N}])',
+        unicode: true,
+      );
+      for (final m in autres.allMatches(text)) {
+        ajouts.add(nom(m.start, m.end));
+      }
+    }
+    var complet = lues;
+    for (final liste in [ajouts, centraux]) {
+      if (liste.isEmpty) continue;
+      final avant = {...complet};
+      complet = _complete(text, complet, liste);
+      if (identical(liste, centraux)) {
+        for (final ajout in complet) {
+          if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+        }
+      }
+    }
+    return complet;
+  }
+
+  /// P2-1888 : les autres écritures d'une date de naissance masquée, ici ou
+  /// dans le dossier, sur les passages encore en clair. Voir
+  /// [reprisesDeNaissance].
+  static List<DetectedEntity> _avecNaissancesReprises(
+      String text, _Etat etat, List<DetectedEntity> lues) {
+    final prefixe = '[${entityTypeLabel(EntityType.dateNaissance)}_';
+    final naissances = [
+      for (final e in etat.mapping.entries)
+        if (e.key.startsWith(prefixe)) e.value,
+      for (final e in lues)
+        if (e.type == EntityType.dateNaissance) e.value,
+    ];
+    if (naissances.isEmpty) return lues;
+    final (vue, positions) = _vueDeDetection(text);
+    final reprises = [
+      ...reprisesDeNaissance(text, naissances),
+      if (!identical(vue, text))
+        for (final e in reprisesDeNaissance(vue, naissances))
+          _auTexte(e, text, positions),
+    ];
+    return reprises.isEmpty ? lues : _complete(text, lues, reprises);
   }
 
   /// P2-1865 : « M. Dorvik-Kermel dort. » puis « Vu Dorvik-Lemel » : la moitié
@@ -705,8 +824,44 @@ abstract final class Ecluse {
       tries[i] = etendue;
       change = true;
     }
+    // P2-1893 : dans le texte même qui établit « Dorvik-Kermel », le nom
+    // double « Dorvik-Lemel », qu'aucune lecture ne couvre, part en entier.
+    // Chacune de ses parties doit pouvoir être reprise seule.
+    final ajouts = <DetectedEntity>[];
+    var voisine = 0;
+    for (final m in _composeACapitales.allMatches(text)) {
+      while (voisine < tries.length && tries[voisine].end <= m.start) {
+        voisine++;
+      }
+      if (voisine < tries.length && tries[voisine].start < m.end) continue;
+      final parties = m[0]!.split(_traitDeNomDouble);
+      final reprenables = NameDetector.partiesDeNomDouble(parties.join('-'), 1);
+      if (reprenables.length != parties.length ||
+          !reprenables.any((p) => moities.contains(p.toLowerCase())) ||
+          !parties.every((p) => seJoint(p, m[0]!))) {
+        continue;
+      }
+      // Confiance d'un ajout prudent : elle n'établit aucune autre moitié.
+      final ajout = DetectedEntity(
+          type: EntityType.nom,
+          start: m.start,
+          end: m.end,
+          value: m[0]!,
+          confidence: 0.5);
+      _ajoutsCentraux[ajout] = true;
+      ajouts.add(ajout);
+    }
+    if (ajouts.isNotEmpty) {
+      return [...tries, ...ajouts]..sort((a, b) => a.start - b.start);
+    }
     return change ? tries : entites;
   }
+
+  static final RegExp _composeACapitales = RegExp(
+      r'(?<![\p{L}\p{M}\p{N}_@.\-\u2010-\u2013])\p{Lu}[\p{L}\p{M}]+'
+      r'(?:[-\u2010-\u2013]\p{Lu}[\p{L}\p{M}]+)+'
+      r'(?![\p{L}\p{M}\p{N}_@]|[-\u2010-\u2013][\p{L}\p{M}\p{N}])',
+      unicode: true);
 
   static final RegExp _traitDeNomDouble = RegExp(r'[-\u2010-\u2013]');
   static final RegExp _premierMot =
@@ -1409,26 +1564,10 @@ abstract final class Ecluse {
     // règle additive : seuls les caractères que rien ne masque sont ajoutés.
     final avecZero = _avecEtablissementsAjoutes(
         text, avecEmails, const ZeroDeTeteDetector().detect(text), (e) => e);
-    // P2-1033 : les colonnes « Matricule », « ID client »… d'un tableau, lues
-    // sur le texte d'origine et additives, comme le zéro de tête perdu.
-    final avecColonnesDeCompte = _avecEtablissementsAjoutes(
-        text,
-        avecZero,
-        [
-          for (final c in cellulesDIdentifiants(text))
-            DetectedEntity(
-              type: EntityType.identifiant,
-              start: c.start,
-              end: c.end,
-              value: text.substring(c.start, c.end),
-              confidence: 0.7,
-            ),
-        ],
-        (e) => e);
     // P2-811 : en dernier, les suites dictées que rien n'a reconnues ne
     // complètent elles aussi que ce qui reste en clair.
-    final avecSuites = _avecEtablissementsAjoutes(text, avecColonnesDeCompte,
-        _suitesAbimees(text, avecColonnesDeCompte), (e) => e);
+    final avecSuites = _avecEtablissementsAjoutes(
+        text, avecZero, _suitesAbimees(text, avecZero), (e) => e);
     // P2-826 : un téléphone ou une date de naissance lu avec une lettre d'OCR
     // (« O6 39 98 … », « l2/O3/1950 ») se lit sur le texte d'origine et ne
     // complète, lui aussi, que ce qui reste en clair.
@@ -1493,15 +1632,33 @@ abstract final class Ecluse {
         _elisionsEnCapitales(vue, etat), (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
-    if (!supplementaires
-        .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecElisions;
-    }
+    final avecPaires = supplementaires
+            .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')
+        ? _avecEtablissementsAjoutes(
+            text,
+            avecElisions,
+            _mentionsDesPaires(vue, avecChamps),
+            (e) => _auTexte(e, text, positions))
+        : avecElisions;
+    // P2-1033 : les colonnes « Matricule », « ID client »… d'un tableau, lues
+    // sur le texte d'origine et additives. **Après toutes les lectures de
+    // noms** (P2-1877) : dans une case « kiné Zorvor 483920 », le patronyme
+    // reste un nom, que le dossier apprend ; le reste de la case est
+    // l'identifiant.
     return _avecEtablissementsAjoutes(
         text,
-        avecElisions,
-        _mentionsDesPaires(vue, avecChamps),
-        (e) => _auTexte(e, text, positions));
+        avecPaires,
+        [
+          for (final c in cellulesDIdentifiants(text))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: c.start,
+              end: c.end,
+              value: text.substring(c.start, c.end),
+              confidence: 0.7,
+            ),
+        ],
+        (e) => e);
   }
 
   /// Ce qui montre qu'une donnée décrit une personne : sans cela, la clé « nom »
@@ -2407,7 +2564,11 @@ abstract final class Ecluse {
     final sousCourriel = [
       for (final e in resolved) ...?_nomsSousCourriel[e],
     ];
-    final aApprendre = [...resolved, ...sousCourriel];
+    final aApprendre = [
+      ...resolved,
+      ...sousCourriel,
+      for (final e in resolved) ...?_nomsAussiAppris[e],
+    ];
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
       if (_ajoutsCentraux[entity] ?? false) continue;
@@ -2546,6 +2707,7 @@ abstract final class Ecluse {
         etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
+    final naissances = _jetonsParNaissance(etat);
     // P2-1831 : l'apprentissage ci-dessus lit les noms entiers (le patronyme se
     // déduit de la paire) ; les jetons, eux, se posent cellule par cellule.
     final poses = _parCellule(resolved);
@@ -2580,12 +2742,27 @@ abstract final class Ecluse {
       } else {
         final key = _identityKey(entity);
         var existant = etat.tokenByIdentity[key];
+        // P2-1888 : le même jour écrit autrement est une variante du même
+        // jeton (`[DATE_NAISSANCE_1.2]`), pour que la restauration rende
+        // exactement ce qui était écrit.
+        final jour = entity.type == EntityType.dateNaissance
+            ? jourEcrit(entity.value)
+            : null;
+        if (existant == null && jour != null) {
+          if (naissances.trouve(jour) case final base?) {
+            existant = _jetonDeSurface(base, entity.value, etat);
+            etat.tokenByIdentity[key] = existant;
+          }
+        }
         if (existant == null) {
           existant = _freshToken(
               entity.type, etat.counterByType, etat.zoneValeurs,
               depart: etat.decalage);
           etat.tokenByIdentity[key] = existant;
           etat.attribues.add(existant);
+          if (jour != null) {
+            naissances.ajoute(jour, _identiteDeDate(existant, entity.value));
+          }
         }
         token = existant;
         if (entity.type != EntityType.secret || restoreSecrets) {
@@ -2648,6 +2825,32 @@ abstract final class Ecluse {
               dateDeReference: dateDeReference),
     );
   }
+
+  /// Les jours de naissance déjà numérotés dans le dossier, chacun avec son
+  /// jeton de base et les écritures qu'il a reçues.
+  static JoursDeNaissance<_NomIdentity> _jetonsParNaissance(_Etat etat) {
+    final prefixe = '[${entityTypeLabel(EntityType.dateNaissance)}_';
+    final jours = JoursDeNaissance<_NomIdentity>();
+    final identites = <String, _NomIdentity>{};
+    for (final e in etat.mapping.entries) {
+      if (!e.key.startsWith(prefixe)) continue;
+      final numero = e.key.substring(prefixe.length, e.key.length - 1);
+      final [n, ...variante] = numero.split('.');
+      final identite = identites.putIfAbsent(
+          n, () => _identiteDeDate('$prefixe$n]', e.value));
+      identite.surfaces[e.value] = e.key;
+      if (variante.isNotEmpty) {
+        final k = int.parse(variante.first);
+        if (k > identite.variantes) identite.variantes = k;
+      }
+      if (jourEcrit(e.value) case final j?) jours.ajoute(j, identite);
+    }
+    return jours;
+  }
+
+  /// Une date de naissance porte ses variantes comme un nom (P2-400).
+  static _NomIdentity _identiteDeDate(String jeton, String valeur) =>
+      _NomIdentity(const {}, jeton, null, 0, surfaces: {valeur: jeton});
 
   /// Signalement non bloquant d'une suite dictée non reconnue (P2-267, option
   /// B de la spec P2-155) : positions et compte seulement, jamais de valeur.
