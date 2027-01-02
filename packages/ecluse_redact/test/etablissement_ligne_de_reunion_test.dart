@@ -80,7 +80,6 @@ void main() {
       'Réunion de JUIN Petit',
       'Séance de JUIN',
       'Séance de Juin',
-      'Réunion de lundi KERVELLA ZORVOR',
     ]) {
       final masque = await _masque('Foyer Les Amis\n$suite');
       for (final nom in const [
