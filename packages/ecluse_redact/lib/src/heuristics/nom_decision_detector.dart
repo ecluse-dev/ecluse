@@ -10,7 +10,8 @@ import 'name_detector.dart';
 /// trouvait en clair 2 800 fois sur 3 000.
 ///
 /// Seules des tournures qui annoncent une personne sont lues, et seul un mot
-/// absent du vocabulaire courant et de [_sujetsDeService] est pris. La règle
+/// absent du vocabulaire courant et de [_sujetsDeService] est pris ; devant un
+/// verbe de décision, il doit en plus revenir dans le texte. La règle
 /// « Nom : » en tête de ligne n'est pas retenue : elle masquait des dizaines
 /// d'étiquettes.
 ///
@@ -22,17 +23,28 @@ import 'name_detector.dart';
 /// en capitales (les sigles de service ont la même forme) ou à particule
 /// séparée (« Le Goff ») reste en clair.
 List<DetectedEntity> nomsDeDecision(String texte) {
-  final noms = <String>{
+  final lus = <(int, String)>[
     for (final (i, tournure) in _tournures.indexed)
       for (final m in tournure.allMatches(texte))
         if (_peutEtreUnPatronyme(m.namedGroup('nom')!) &&
             (_tournuresDePersonne.contains(i) ||
                 !AdresseDetector.estNomDeCommune(m.namedGroup('nom')!)))
-          m.namedGroup('nom')!,
+          (i, m.namedGroup('nom')!),
+  ];
+  if (lus.isEmpty) return const [];
+  final mentions = _motCapitalise.allMatches(texte).toList();
+  final occurrences = <String, int>{};
+  for (final m in mentions) {
+    occurrences[m[0]!] = (occurrences[m[0]!] ?? 0) + 1;
+  }
+  // Devant un verbe de décision, le mot seul ne suffit pas (arbitrage du
+  // pilote) : « Vaguemestre confirme » resterait sinon pris pour une personne.
+  final noms = <String>{
+    for (final (i, nom) in lus)
+      if (i != _devantUnVerbe || (occurrences[nom] ?? 0) > 1) nom,
   };
-  if (noms.isEmpty) return const [];
   return [
-    for (final m in _motCapitalise.allMatches(texte))
+    for (final m in mentions)
       if (noms.contains(m[0]))
         DetectedEntity(
           type: EntityType.nom,
@@ -60,13 +72,20 @@ const String _finDeMot = r'(?![\p{L}\p{N}_@-])';
 /// annoncent une personne. Ailleurs, une commune connue reste lisible
 /// (arbitrage du pilote) : « Dole confirme la salle. » ; coût, un patronyme
 /// homonyme d'une commune (« Roux propose ») y reste en clair.
-const Set<int> _tournuresDePersonne = {1, 2};
+const Set<int> _tournuresDePersonne = {2, 3};
+
+/// Rang, dans [_tournures], de « X propose » : le nom n'est pris que s'il
+/// revient ailleurs dans le texte. Connu du dossier, il est masqué avant cette
+/// passe.
+const int _devantUnVerbe = 0;
 
 final List<RegExp> _tournures = [
-  // « Zelgof propose », « Zelgof s’en charge », « Zelgof est d’accord ».
+  // « Zelgof propose », « Zelgof est d’accord ».
   '$_debut$_nom$_h+(?:propose|valide|demande|confirme|signale|'
-      'indique|précise|annonce|suggère|prépare|s[’\']en$_h+charge|'
+      'indique|précise|annonce|suggère|prépare|'
       'est$_h+d[’\']accord)$_finDeMot',
+  // « Zelgof s’en charge ».
+  '$_debut$_nom$_h+s[’\']en$_h+charge$_finDeMot',
   // « Responsable : Zelgof ».
   '(?<![\\p{L}])[Rr]esponsable$_h*:$_h*$_nom$_finDeMot',
   // « À faire (Zelgof) ».

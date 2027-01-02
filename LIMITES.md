@@ -4814,12 +4814,16 @@ référence à une personne.
 
 ### Relevé de décisions : un nom sans civilité ni prénom (P2-1857)
 
-`Ecluse.redact` masque le mot qui fait le sujet de « propose », « valide »,
+`Ecluse.redact` masque le mot qui suit « Responsable : » ou « À faire ( »,
+précède « , avant le 12/03 » entre parenthèses ou « s'en charge » en début de
+phrase, ou s'écrit « Pour Nom : ». Devant « propose », « valide »,
 « demande », « confirme », « signale », « indique », « précise »,
-« annonce », « suggère », « prépare », « s'en charge », « est d'accord » en
-début de phrase, ou qui suit « Responsable : », « À faire ( », précède
-« , avant le 12/03 » entre parenthèses, ou s'écrit « Pour Nom : ». Le dossier
-ne l'apprend pas.
+« annonce », « suggère », « prépare », « est d'accord », il ne le masque que
+si le même mot revient ailleurs dans le texte (un nom déjà connu du dossier est
+masqué par le dossier). Le dossier n'apprend rien de cette règle.
+
+**Reste en clair** : « Zelgof propose un essai. », écrit une seule fois et
+inconnu du dossier.
 
 Reste **en clair** : un second nom côte à côte (« Responsable : Zelgof
 Vorzec ») ; un verbe précédé de « : » (« Direction : Zelgof valide ») ; un patronyme du vocabulaire courant ou de la liste des
@@ -4835,7 +4839,8 @@ restent lisibles : un patronyme homonyme d'une commune (« Roux », « Blanc »,
 
 Masqué **à tort** : un mot hors de ces listes, sujet d'un de ces verbes (nom
 d'un logiciel, d'une marque, d'un organisme ou d'un service inconnu d'Écluse :
-la liste est fermée) ; une commune derrière « Responsable : » ou « À faire ( ».
+la liste est fermée) — devant un verbe de décision seulement si ce mot revient ;
+une commune derrière « Responsable : » ou « À faire ( ».
 
 ### Longue suite de blancs derrière un début d'adresse (P2-1405)
 
@@ -6680,7 +6685,7 @@ Les nouvelles lignes PN1 et PN3 sont des **taux mesurés sur ces textes**, pas u
 | Réf. | Forme | Exemple synthétique (`Ecluse.redact`, rejoué sur `main` à `9c207ce`) | Taux en clair | Mesure |
 |---|---|---|---|---|
 | PN5 | Nom de famille seul **après** le verbe ou au milieu de la phrase : « …attendait Nom au guichet » (`milieu_ligne`) | « Le colis attendait Brisemotte au guichet lundi. » → **inchangé** | **80/80 = 100 %** (95,4 à 100), pour les quatre familles de noms | #997, rejoué par P2-614 |
-| PN6 | Nom seul devant un autre verbe que « a » + participe : **depuis P2-619 (#1037), 42 des 48 phrases de la sonde de #1016 sont masquées** ; les **6 formes restées en clair** (5 depuis P2-1857) sont listées une à une dans « Après P2-619 » ci-dessous | « Garmondin a demandé à Pruvostel un rendez-vous. » → « Pruvostel » en clair | **5 phrases sur les 48** depuis P2-1857 de la sonde de #1016 (48 avant P2-619) ; autres formes vues hors de ces 48 : voir ci-dessous | #1037 (P2-619), P2-645 ; sonde de #1016 ; la file de travail n'en fait pas une promesse |
+| PN6 | Nom seul devant un autre verbe que « a » + participe : **depuis P2-619 (#1037), 42 des 48 phrases de la sonde de #1016 sont masquées** ; les **6 formes restées en clair** sont listées une à une dans « Après P2-619 » ci-dessous | « Un colis est arrivé. Garmondin demande un rendez-vous. » → **inchangé** | **6 phrases sur les 48** de la sonde de #1016 (48 avant P2-619) ; autres formes vues hors de ces 48 : voir ci-dessous | #1037 (P2-619), P2-645 ; sonde de #1016 ; la file de travail n'en fait pas une promesse |
 | PN7 | Nom de commune qui suit un nom : « Pontarlier » dans « Marcelle Brisemotte habite à Pontarlier, 25000 Besançon. » → `[NOM_1] habite à Pontarlier, [ADRESSE_1].` | **inchangé** : la commune seule n'est pas masquée, le code postal l'est | défaut antérieur, non mesuré par taux | rejoué par P2-614 |
 
 PN5 est la limite principale : **un nom de famille seul, placé après son verbe ou au milieu d'une phrase, part en clair
@@ -6695,10 +6700,10 @@ le français ; aucun taux n'est donné, ce sont six cas.
 
 | # | Phrase synthétique | Sortie de `Ecluse.redact` | Pourquoi elle reste en clair |
 |---|---|---|---|
-| 1 | « Un colis est arrivé. Garmondin demande un rendez-vous. » | `Un colis est arrivé. [NOM_1] demande un rendez-vous.` | **Masquée depuis P2-1857** : « demande » est un des verbes d'un relevé de décisions. Restent cinq formes. |
+| 1 | « Un colis est arrivé. Garmondin demande un rendez-vous. » | **inchangée** | Verbe au présent : sans lexique de verbes (optionnel, désactivé par défaut), « mot capitalisé + mot en minuscules » est trop banal pour être lu. |
 | 2 | « Un colis est arrivé. garmondin a demandé un rendez-vous. » | **inchangée** | Nom en minuscules : « il / qui / on a demandé » est partout, rien ne distingue un nom. |
 | 3 | « La fille de garmondin a été prévenue. » | **inchangée** | Même motif que le 2 : minuscules après « de ». |
-| 4 | « Un colis est arrivé. Garmondin a demandé un rendez-vous. » avec le « é » écrit en lettre + accent combinant (NFD) | **inchangée** | Les détecteurs lisent un texte sans accent combinant : « demande » devient la forme du présent. |
+| 4 | « Un colis est arrivé. Garmondin a demandé un rendez-vous. » avec le « é » écrit en lettre + accent combinant (NFD) | **inchangée** | Les détecteurs lisent un texte sans accent combinant : « demande » devient la forme du présent, comme au 1. |
 | 5 | « Garmondin a demandé à Pruvostel un rendez-vous. » | `[NOM_1] a demandé à Pruvostel un rendez-vous.` | `Garmondin` est masqué ; `Pruvostel`, après « à », ne l'est pas : aucune règle « à + nom ». |
 | 6 | « La sœur de Garmondin, Pruvostel, a appelé. » | **inchangée** | Nom suivi d'un complément ou d'une apposition entre virgules : le sujet réel est « La sœur » ; aucune règle « sœur de + nom ». |
 
