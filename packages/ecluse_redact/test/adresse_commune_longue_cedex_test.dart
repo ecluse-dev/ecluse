@@ -82,6 +82,6 @@ void main() {
       final texte = '${'70000 A B C D E F G H I J ' * n}CEDEX 9';
       final r = await Ecluse.redact(texte);
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
-    }, n: 2000);
+    }, n: 700);
   });
 }

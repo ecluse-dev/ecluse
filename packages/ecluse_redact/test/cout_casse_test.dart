@@ -8,28 +8,33 @@ import 'support/cout.dart';
 void main() {
   const minuscules = 'rdv avec m. julien chevrier au 7 impasse des '
       'charmilles, 70160 port sur saone, puis ehpad marie curie. ';
-  for (final (nom, motif) in [
-    ('minuscules', minuscules),
+  // Répétitions propres à chaque motif (P2-1892), réduites pour les deux plus
+  // lents.
+  for (final (nom, motif, taille) in [
+    ('minuscules', minuscules, 100),
     (
       'capitales',
       'RDV AVEC M. JULIEN CHEVRIER AU 7 IMPASSE DES CHARMILLES, '
-          '70160 PORT SUR SAONE, PUIS EHPAD MARIE CURIE. '
+          '70160 PORT SUR SAONE, PUIS EHPAD MARIE CURIE. ',
+      75
     ),
-    ('faux amis', 'la plaie est rose pâle et 70000 euros hors taxes '),
+    ('faux amis', 'la plaie est rose pâle et 70000 euros hors taxes ', 300),
     (
       'casse de phrase (P2-138)',
       'Rdv avec m. julien chevrier au ssiad de gray. Suivi par perrot '
-          'olivier. '
+          'olivier. ',
+      300
     ),
     (
       'casse ordinaire longue sans nom propre (P2-138)',
-      'Le patient va bien. La nuit a été calme. '
+      'Le patient va bien. La nuit a été calme. ',
+      300
     ),
   ]) {
     test('texte $nom : coût linéaire', () async {
       await expectCroissanceLineaire(
         (n) => Ecluse.redact(List.filled(n, motif).join()),
-        n: 300,
+        n: taille,
       );
     });
   }

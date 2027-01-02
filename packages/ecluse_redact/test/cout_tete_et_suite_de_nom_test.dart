@@ -18,7 +18,7 @@ void main() {
         final texte = phrase * n;
         final r = await Ecluse.redact(texte);
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
-      }, n: 500);
+      }, n: phrase == 'MME VERDELLET DEMANDE LE GOFF. ' ? 230 : 500);
     });
   }
 }

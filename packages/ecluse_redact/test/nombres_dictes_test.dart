@@ -331,12 +331,12 @@ void main() {
   });
 
   group('coût', () {
-    test('suite de mots-nombres : temps linéaire (400 000 caractères)',
+    test('suite de mots-nombres : temps linéaire (130 000 caractères)',
         () async {
       await expectCroissanceLineaire((k) async {
         final t = 'deux trois quatre ' * k;
         await Ecluse.redact(t);
-      }, n: 5600);
+      }, n: 1800);
     });
 
     test('suite ambiguë (« quatre vingt dix sept ») : temps linéaire',

@@ -163,19 +163,20 @@ void main() {
   group('coût', () {
     // Le motif de forme de jeton ne doit pas avoir de retour arrière
     // quadratique : crochets nombreux, blancs et soulignements répétés.
-    for (final marque in [
-      '[NOM_1] ',
-      '[ ',
-      '[NOM ',
-      '[NOM_ _ _ ',
-      '[NOM_1 ',
-      '\\[NOM_1.2 ',
-      '[x] ',
+    // Taille propre à chaque marque (P2-1892) : réduite pour les plus lentes.
+    for (final (marque, taille) in [
+      ('[NOM_1] ', 3300),
+      ('[ ', 6000),
+      ('[NOM ', 6000),
+      ('[NOM_ _ _ ', 3200),
+      ('[NOM_1 ', 3500),
+      ('\\[NOM_1.2 ', 2500),
+      ('[x] ', 6000),
     ]) {
       test('« $marque » répété : coût linéaire', () async {
         await expectCroissanceLineaire((n) async {
           await Ecluse.redact(marque * n);
-        }, n: 6000, raison: marque);
+        }, n: taille, raison: marque);
       });
     }
   });

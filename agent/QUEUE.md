@@ -1956,7 +1956,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1889 | code | FUITE : « Projet de Julie Zorvor (12/03/1948) », « Mme Zorvor, F, 12/03/1948 », « (° 12/03/1948) » | - | à faire |
 | P2-1890 | code | FUITE : « Pansement Zelgof refait », « Glycémie Martin 1,20 », « RDV dentiste Martin 14h » | - | bloquée (attend le mainteneur) |
 | P2-1891 | code | FUITE : « Remplacement de Martin par Durand », « Martin remplace Durand » | - | bloquée (attend le mainteneur) |
-| P2-1892 | code | Tests de coût de `ecluse_redact` : réduire la taille des 47 plus longs | - | à faire |
+| P2-1892 | code | Tests de coût de `ecluse_redact` : réduire la taille des 47 plus longs | - | PR ouverte |
 | P2-1893 | code | FUITE : dans un seul texte, « M. Dorvik-Kermel dort. Vu Dorvik-Lemel ce matin. » laisse le second nom en clair | - | à faire |
 | P2-1894 | code | FUITE : « Dorvik-Le Goff », « Dorvik-d’Arc » quand une moitié est connue | - | à faire |
 | P2-1895 | code | FUITE : derrière « Joindre au », « Contact : », un numéro étranger suivi de « /35 » part en entier | - | à faire |

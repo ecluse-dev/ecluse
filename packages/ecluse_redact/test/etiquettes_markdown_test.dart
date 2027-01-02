@@ -62,11 +62,19 @@ void main() {
   // retour arrière exponentiel : 50 000 étoiles prenaient 51 s (0,1 s sans la
   // règle). Coût mesuré par rapport de tailles (P2-100) : voir
   // `support/cout.dart`.
-  for (final marque in ['*', '_', '`', '*_`', '**a ', 'a** ']) {
+  // Taille propre à chaque marque (P2-1892) : réduite pour les deux plus lentes.
+  for (final (marque, taille) in [
+    ('*', 25000),
+    ('_', 25000),
+    ('`', 25000),
+    ('*_`', 25000),
+    ('**a ', 11000),
+    ('a** ', 11000),
+  ]) {
     test('« $marque » répété : coût linéaire', () async {
       await expectCroissanceLineaire((n) async {
         await Ecluse.redact(marque * n);
-      }, n: 25000, raison: marque);
+      }, n: taille, raison: marque);
     });
   }
 }
