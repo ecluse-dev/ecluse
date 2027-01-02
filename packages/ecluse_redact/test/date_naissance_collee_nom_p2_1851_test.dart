@@ -73,6 +73,13 @@ void main() {
       "DATE D'ÉCHÉANCE",
       'Fin de contrat',
       'Date de signature',
+      'Dernière visite',
+      'Prochain rendez-vous',
+      'Admis le',
+      'Date de sortie prévue',
+      "Date d'entrée en établissement",
+      'Entrée (jj/mm/aaaa)',
+      'Intervention',
     ];
     for (final sep in ['\t', ',']) {
       test(sep == ',' ? 'CSV à virgules' : 'tabulations', () async {
@@ -96,6 +103,15 @@ void main() {
         'Nom\tDate\nBalzuc Paul\t04/11/1948',
         'Nom\tNé à l’entrée\nBalzuc Paul\t04/11/1948',
         'Bonjour, voici l’entrée\nM. Balzuc, 04/11/1948',
+        // Sonde de #2554 : une prose à virgule n'est pas un en-tête.
+        'Bonjour, départ\nM. Balzuc, 04/11/1948 dort.',
+        'Compte rendu, visite\nM. Balzuc, 04/11/1948 est agité.',
+        'Après le repas, sortie\nM. Balzuc, 04/11/1948 dort.',
+        'Bonjour\tdépart\nM. Balzuc\t04/11/1948',
+        'Objet : suivi, date de sortie\r\nM. Balzuc, 04/11/1948',
+        'Merci, signature\nMme Zorvor, 12/03/1947 sort.\n'
+            'M. Balzuc, 04/11/1948 mange.',
+        'Nom\tDate (jj/mm/aaaa)\nBalzuc Paul\t04/11/1948',
       ]) {
         expect((await Ecluse.redact(texte)).maskedText,
             isNot(contains('04/11/1948')),

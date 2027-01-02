@@ -1083,10 +1083,26 @@ final class DateNaissanceDetector implements EntityDetector {
   /// Liste fermée : sous un intitulé inconnu (« Date »), la date reste masquée.
   static final RegExp _enteteDUneAutreDate = RegExp(
     '^(?:date\\s*(?:(?:de\\s+la|de\\s+l[\'’]|de|d[\'’]|du)\\s*)?)?'
+    '(?:(?:derni[èe]re|prochaine?)\\s+)?'
     '(?:(?:d[ée]but|fin)(?:\\s+(?:de\\s+|d[\'’]\\s*)|(?=\$)))?'
-    '(?:admission|entr[ée]e|sortie|vaccin(?:ation)?|[ée]ch[ée]ance|embauche|'
-    'contrat|signature|visite|consultation|rendez-vous|rdv|hospitalisation|'
-    'arriv[ée]e|d[ée]part|d[ée]c[èe]s|greffe|diagnostic|s[ée]jour)?\$',
+    '(?:(?:admission|admise?(?:\\(e\\))?\\s+le|entr[ée]e|sortie|intervention|'
+    'vaccin(?:ation)?|[ée]ch[ée]ance|embauche|contrat|signature|visite|'
+    'consultation|rendez-vous|rdv|hospitalisation|arriv[ée]e|d[ée]part|'
+    'd[ée]c[èe]s|greffe|diagnostic|s[ée]jour)'
+    '(?:\\s+(?:pr[ée]vue|en\\s+[ée]tablissement))?'
+    '(?:\\s*\\(jj/mm/(?:aa){1,2}\\))?)?\$',
+    caseSensitive: false,
+  );
+
+  /// Colonne des personnes. Sans elle, la ligne n'est pas lue comme un en-tête
+  /// de tableau : « Bonjour, départ » est de la prose, et la lire comme un
+  /// en-tête laissait en clair les naissances des lignes suivantes.
+  static final RegExp _enteteDesPersonnes = RegExp(
+    '^(?:nom(?:s)?(?:\\s+(?:et\\s+)?pr[ée]nom(?:s)?|\\s+de\\s+famille|'
+    '\\s+du\\s+(?:patient|r[ée]sident|salari[ée]))?|'
+    'pr[ée]nom(?:s)?(?:\\s+(?:et\\s+)?nom)?|patient(?:e|\\(e\\))?|'
+    'r[ée]sident(?:e|\\(e\\))?|salari[ée](?:e|\\(e\\))?|'
+    'b[ée]n[ée]ficiaire|usager|agent|[ée]l[èe]ve|enfant)\$',
     caseSensitive: false,
   );
 
@@ -1114,7 +1130,9 @@ final class DateNaissanceDetector implements EntityDetector {
           }
         } else {
           largeur = champs.length;
-          rangs = largeur < 2 || _chiffre.hasMatch(ligne)
+          rangs = largeur < 2 ||
+                  _chiffre.hasMatch(ligne) ||
+                  !champs.any((c) => _enteteDesPersonnes.hasMatch(_intitule(c)))
               ? const {}
               : {
                   for (var k = 0; k < largeur; k++)
@@ -1130,12 +1148,20 @@ final class DateNaissanceDetector implements EntityDetector {
   static final RegExp _avantLaCase = RegExp('[\\s"\']*');
   static final RegExp _apresLaCase = RegExp('["\'\\s:]+\$');
 
-  static bool _estUneAutreDate(String champ) {
-    final titre = champ
-        .substring(_avantLaCase.matchAsPrefix(champ)!.end)
+  /// Le champ sans guillemets, blancs ni deux-points. Un champ long n'est pas
+  /// un intitulé : il est écarté avant la dernière expression, dont le coût
+  /// croît comme le carré de sa longueur.
+  static String _intitule(String champ) {
+    final net = champ.trim();
+    if (net.length > 60) return '';
+    return net
+        .substring(_avantLaCase.matchAsPrefix(net)!.end)
         .replaceFirst(_apresLaCase, '');
+  }
+
+  static bool _estUneAutreDate(String champ) {
+    final titre = _intitule(champ);
     return titre.isNotEmpty &&
-        titre.length <= 40 &&
         _enteteDUneAutreDate.hasMatch(titre) &&
         titre.toLowerCase() != 'date';
   }

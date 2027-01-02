@@ -3051,8 +3051,10 @@ date pour le LLM (39 sur 100 antécédents inventés, années 1965 à 2026), com
 (« 00 » à « 10 » et à partir de « 28 »). De « 11 » à « 27 » elle reste lisible : une naissance de 1911 à 1927 écrite
 ainsi **reste en clair** (« Mme Zorvor, 12/03/24 » pour une personne née en 1924). Reste lisible aussi la case d'un
 tableau (tabulations ou virgules) placée sous un en-tête de date qui n'est pas une naissance (« Date d'admission »,
-« Entrée », « Sortie », « Vaccin », « Échéance »), par liste fermée : sous « Date » seul ou un intitulé inconnu, la date
-collée à un nom est masquée, comme dans un tableau sans en-tête ou après une ligne vide. Restent aussi en clair : les
+« Entrée », « Sortie », « Dernière visite », « Vaccin », « Échéance »), par liste fermée, et seulement si la ligne
+d'en-tête porte aussi une colonne des personnes (« Nom », « Prénom », « Patient », « Résident »… : sans elle, « Bonjour,
+départ » se lirait comme un en-tête) : sous « Date » seul, un intitulé inconnu ou un tableau sans colonne des
+personnes, la date collée à un nom est masquée, comme dans un tableau sans en-tête ou après une ligne vide. Restent aussi en clair : les
 années 2011 et suivantes sur quatre chiffres, une date entre crochets, derrière « : » ou « ; » ou à la ligne, un mot entre le
 nom et la date (« opérée le »), et un nom que Écluse ne masque pas (« Enfant Zorvor (12/03/1948) »). Une date derrière
 un nom de lieu (« École Jules Ferry, 19-12-1981 ») ou un intitulé de diplôme reste lisible, par listes fermées.
