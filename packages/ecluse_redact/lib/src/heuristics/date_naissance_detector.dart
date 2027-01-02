@@ -382,9 +382,27 @@ final class DateNaissanceDetector implements EntityDetector {
   static const String _jours =
       '(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)$_b+';
 
+  /// Mois et année (« janvier 1933 », « 01/1933 », P2-1853) : ils resserrent
+  /// nettement. L'année seule reste lisible, elle sert au soin.
+  ///
+  /// Jamais derrière un jour : sinon le lieu facultatif de « né à Dole le 12
+  /// mars 1933 » avale « le 12 », et le jour reste en clair.
+  static final String _moisEtAnnee = '(?<!(?:\\d(?:er|ᵉʳ)?'
+      '|(?<![\\wÀ-ÿ])$_jourLettres)$_b*[\\/\\-]?$_b*(?:\\r?\\n$_b*)?)'
+      '(?:(?:${_months.join('|')})\\.?$_bl(?:19|20)\\d{2}(?!\\d)'
+      '|(?:0?[1-9]|1[0-2])/(?:19|20)\\d{2}(?![\\d/\\-]))';
+
+  /// « née en janvier 1933 ». « né en » n'ouvre que le mois et l'année : il se
+  /// dit aussi d'une chose (« le projet est né en vingt et un mai »).
+  static final RegExp _neEn = RegExp(
+    '(?<![A-Za-z0-9À-ÿ])né(?:e)?(?:\\(e\\))?$_lieu${_bl}en$_bl($_moisEtAnnee)',
+    caseSensitive: false,
+  );
+
   /// Les formes de date reconnues (sans contexte).
   static final String _formesDeDate =
       '\\d{1,2}$_b*[\\/\\-.]$_b*\\d{1,2}$_b*[\\/\\-.]$_b*(?:\\d{4}|\\d{2}(?!\\d))'
+      '|$_moisEtAnnee'
       '|\\d{1,2}$_b+\\d{1,2}$_b+\\d{4}(?!\\d)'
       // « 13 01 33 » (P2-1843) : sans séparateur écrit, le jour et le mois
       // doivent être plausibles, et « ch » sans numéro derrière est une
@@ -493,11 +511,15 @@ final class DateNaissanceDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
+    final lus = _pattern.allMatches(text).toList();
+    final finsLues = {for (final m in lus) m.end};
     for (final match in [
-      ..._pattern.allMatches(text),
+      ...lus,
       // Aucun recouvrement : les formes de [_pattern] exigent un séparateur,
       // un mois écrit ou huit chiffres.
       ..._sixChiffres.allMatches(text),
+      // [_pattern] lit déjà « né à Dole en … » (le « en » fait partie du lieu).
+      ..._neEn.allMatches(text).where((m) => !finsLues.contains(m.end)),
     ]) {
       final lu = match.group(1)!;
       final start = match.end - lu.length;

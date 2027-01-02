@@ -3036,7 +3036,7 @@ séparateur (« née le 12 03 1950 »). Elles sont désormais détectées (11 te
 le », « DDN »… toujours obligatoire ; les négatifs restent non détectés : année sur 5 chiffres,
 jour sur 3 chiffres, date sans contexte) ; banc inchangé octet pour octet. **Restent non
 détectées, par choix de périmètre** (le détecteur exige un contexte de naissance et une date
-complète) : une année ou un mois et une année seuls (« née en 1950 », « né en mars 1950 »), un
+complète) : une année seule (« née en 1950 » ; le mois et l'année sont lus depuis P2-1853, plus bas), un
 âge seul (« âgé de 73 ans »). Ce sont des quasi-identifiants que le masquage ne retire pas ; le
 rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffres, mais pas une
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
@@ -3051,6 +3051,14 @@ libellé de naissance est masqué (et se restaure). **Restent en clair** : mois 
 **« nés le … et le … » (P2-1833).** « nés le », « nées le », « né(e)s le » sont des libellés de naissance ; derrière eux et derrière « né(e) le », la date
 qui suit immédiatement par « et le » est masquée aussi. **Restent en clair** : une troisième date, une seconde date
 écrite sans « le », ou séparée de la première par d'autres mots (« … à Lyon et le … »).
+
+libellé de naissance est masqué (et se restaure). **Restent en clair** : année seule.
+
+**Mois et année (P2-1853, décision du mainteneur).** « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » sont masqués
+derrière un libellé de naissance ou dans une colonne de naissance (année 1900 à 2099). **L'année seule reste lisible**
+(« née en 1933 », « DDN : 1933 ») : elle sert au soin. **Masqué à tort** : « né en mars 2019 » dit d'une chose (un projet,
+un dispositif). **Restent en clair** : sans libellé, année à deux chiffres (« 01/33 »), « janvier de l'année 1933 ».
+Derrière un chiffre ou un nombre en lettres, « mois année » n’est pas lu seul : la date entière, avec son jour, passe devant.
 
 **Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
 « n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :
@@ -3393,8 +3401,8 @@ une colonne de naissance ; sans libellé, ils restent en clair. Les séparateurs
 Depuis P2-1756, derrière un libellé de naissance ou dans une colonne de naissance, sont lus le mois en chiffres romains
 (« 12.III.1950 », « 3 XII 1929 ») et le jour en toutes lettres (« douze mars 1950 », « douze mars mille neuf cent
 cinquante ») : 0 date en clair sur 100 par étiquette, graines 1742 et 7, `Ecluse.redact` seul. **Restent non détectées** :
-ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou derrière « né en » ; un mois et une année
-seuls, ou une année seule.
+ces mêmes écritures sans libellé (entre parenthèses ou entre virgules) ; un mois et une année
+seuls sans étiquette, ou une année seule.
 Depuis P2-1793, l'année en lettres est lue aussi avec « septante », « octante », « huitante », « nonante » et « soixante
 et douze », coupée par une fin de ligne, et un jour en lettres accepte un mois abrégé (« douze sept. 1950 »).
 **Masqué à tort** : « Poids de naissance : 3 V 2000 g » ; un mot-nombre en minuscules ou tout en capitales qui ouvre la ligne suivante (« deux chutes ») ; un nombre à deux chiffres juste après « Né le deux mars. » (« 20 mg »). Un mot-nombre à
