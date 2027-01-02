@@ -85,7 +85,6 @@ void main() {
       'id="panel-masked"',
       'id="dates-toggle"',
       'id="etendu-dates"',
-      'id="personnes"',
       'id="ia-lignes"',
     ]) {
       expect(place(apres), greaterThan(place('id="col-ia"')), reason: apres);

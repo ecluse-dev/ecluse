@@ -8,7 +8,9 @@ import 'package:test/test.dart';
 /// jamais l'horloge. Données synthétiques.
 void main() {
   const reference = (2026, 12, 9);
-  const texte = 'Mme Quenelle, 14/03/1958, 68 ans, vit seule.';
+  // « veuve » sépare la date de l'âge : sans l'option, la règle P2-1802 (date
+  // collée à un âge, toujours active) ne la lit pas.
+  const texte = 'Mme Quenelle, 14/03/1958, veuve, 68 ans, vit seule.';
   const date = '14/03/1958';
 
   test('sans paramètre : la date reste en clair (comportement inchangé)',
@@ -20,7 +22,8 @@ void main() {
 
   test('redact : la date est masquée et restaurée à l\'identique', () async {
     final r = await Ecluse.redact(texte, dateDeReference: reference);
-    expect(r.maskedText, '[NOM_1], [DATE_NAISSANCE_1], 68 ans, vit seule.');
+    expect(
+        r.maskedText, '[NOM_1], [DATE_NAISSANCE_1], veuve, 68 ans, vit seule.');
     expect(Ecluse.restore(r.maskedText, r.mapping), texte);
   });
 

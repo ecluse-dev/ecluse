@@ -1,0 +1,187 @@
+// Mesure P2-1836 : établissements des courriers rédigés, par forme. Rien n'est
+// corrigé ; les règles sont simulées par-dessus la sortie de `Ecluse.redact`.
+// Noms inventés (graine 1836) ; les témoins, écrits avant les règles, ne
+// nomment aucun lieu.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   python3 bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42 --out /tmp/temoin.jsonl
+//   cp agent/specs/P2-1836-mesure.dart.txt /tmp/p2-1836.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1836.dart /tmp/travail.jsonl /tmp/temoin.jsonl
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const debuts = ['Zor', 'Bri', 'Vel', 'Kra', 'Mou', 'Tal', 'Fen', 'Gro', 'Pel', 'Sar'];
+const milieux = ['be', 'ma', 'ti', 'lo', 'ran', 'vi'];
+const fins = ['lle', 'nde', 'tte', 'sson', 'gne', 'ret', 'val', 'mont'];
+const images = ['Les Tilleuls', 'La Ruche', 'La Traverse', 'Les Charmettes',
+  'Le Cap', 'Les Quatre Saisons', 'La Roseraie', 'Le Verger', 'Les Glycines',
+  'La Passerelle'];
+
+/// Formes relevées dans P2-1816. `{N}` : nom inventé ; `{I}` : nom imagé.
+const formes = <String, List<String>>{
+  'A type + « Les X » (imagé)': ['EHPAD {I}', 'centre social {I}',
+    'centre d’accueil {I}', 'maison d’enfants {I}', 'maison d’accueil {I}',
+    'maison des adolescents {I}', 'maison des usagers {I}'],
+  'B « foyer X » et type nu + nom': ['foyer {N}', 'laboratoire {N}',
+    'clinique {N}', 'résidence {N}', 'polyclinique {N}'],
+  'C type + qualificatif + nom': ['unité de soins de longue durée {N}',
+    'service d’aide à domicile {N}', 'hôpital de proximité {N}',
+    'foyer médicalisé {N}', 'centre socioculturel {N}'],
+  'D type + qualificatif + de/des/du + nom': [
+    'hôpital intercommunal de la {N}', 'clinique ophtalmologique de la {N}',
+    'établissement de santé mentale du {N}', 'association tutélaire des {N}',
+    'groupe hospitalier des {N}', 'école maternelle des {N}',
+    'cabinet dentaire mutualiste de {N}', 'pharmacie du {N}'],
+  'E service Y du CH de Z': ['service de gériatrie du CH de {N}',
+    'service des urgences du CH de {N}', 'service {N} du CH de {N}'],
+  'F sigle + nom': ['EHPAD {N}', 'IME {N}', 'ESAT {N}', 'MAS {N}', 'SSIAD {N}',
+    'CMP {N}', 'CH de {N}', 'SAVS {N}', 'SAMSAH {N}', 'CAMSP {N}'],
+};
+const phrases = [
+  'Elle est suivie par {} depuis mars.',
+  'Nous avons rencontré l’équipe de {} lundi.',
+  'Un bilan de {} est joint au dossier.',
+  'Il retourne vivre près de {}.',
+  'Courrier adressé à {} ce jour.',
+];
+
+/// Témoins : le même genre de phrase, sans nom de lieu.
+const temoins = [
+  'la maison de retraite la plus proche', 'le centre social de la commune',
+  'une association tutélaire du département', 'la pharmacie du quartier',
+  'l’école maternelle de ses enfants', 'le foyer médicalisé prévu',
+  'l’hôpital de proximité le plus adapté', 'la clinique de la ville',
+  'le laboratoire habituel', 'le service d’aide à domicile',
+  'l’unité de soins de longue durée', 'le centre d’accueil de jour',
+  'la maison des usagers', 'le groupe hospitalier de rattachement',
+  'le cabinet dentaire du village', 'l’EHPAD La semaine prochaine',
+  'le foyer Les jours de fête', 'la résidence Le samedi matin',
+  'le centre social. La famille', 'la pharmacie. Les traitements',
+  'l’école primaire du secteur', 'le foyer familial', 'la maison d’accueil spécialisée',
+  'le centre hospitalier de secteur', 'l’association des Familles',
+  'le service de Soins Infirmiers', 'la clinique du Sport', 'l’hôpital de Jour',
+  'le centre de Santé', 'la maison de Santé', 'le foyer de Vie',
+  'le laboratoire de biologie médicale', 'l’association France Alzheimer',
+  'la résidence principale', 'le centre médico-psychologique',
+  'la maison départementale des personnes handicapées',
+  'l’école de la deuxième chance', 'le groupe scolaire actuel',
+  'le service social du CH', 'la polyclinique privée',
+];
+
+const _tete = r'(?:[Ee]hpad|EHPAD|[Cc]entre|[Mm]aison|[Ff]oyer|[Ll]aboratoire|'
+    r'[Cc]linique|[Pp]olyclinique|[Rr]ésidence|[Uu]nité|[Ss]ervice|[Hh]ôpital|'
+    r'[Éé]tablissement|[Aa]ssociation|[Gg]roupe|[Éé]cole|[Cc]abinet|[Pp]harmacie)';
+const _qual = r'(?: (?:d’|de |des |à |en )?[\p{Ll}-]+){0,4}?';
+const _nom = r'\p{Lu}[\p{Ll}’-]+(?: (?:aux |de |d’)?\p{Lu}[\p{Ll}’-]+){0,3}';
+
+final regles = <String, RegExp>{
+  'R1 type + article à capitale + nom': RegExp(
+      '(?<![\\p{L}])$_tete$_qual (?:(?:Les|La|Le) |L’)($_nom)', unicode: true),
+  'R2 type + qualificatifs + de/des/du + nom': RegExp(
+      '(?<![\\p{L}])$_tete$_qual (?:de la |de l’|des |du |de )($_nom)',
+      unicode: true),
+  'R3 type + qualificatifs + nom propre': RegExp(
+      '(?<![\\p{L}])$_tete$_qual ((?!(?:Les|La|Le|L’))$_nom)', unicode: true),
+};
+
+final _lettre = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// 0 : tout masqué ; 1 : à moitié ; 2 : tout en clair.
+int etat(String t, int a, int b, bool Function(int) couvert) {
+  var n = 0, libres = 0;
+  for (var i = a; i < b; i++) {
+    if (!_lettre.hasMatch(t[i])) continue;
+    n++;
+    if (!couvert(i)) libres++;
+  }
+  return libres == 0 ? 0 : (libres == n ? 2 : 1);
+}
+
+Future<void> main(List<String> args) async {
+  final r = Random(1836);
+  String nom() => '${debuts[r.nextInt(10)]}${milieux[r.nextInt(6)]}${fins[r.nextInt(8)]}';
+  print('## En clair par forme (200 tirages)');
+  for (final f in formes.entries) {
+    var clair = 0, moitie = 0;
+    final reste = {for (final k in regles.keys) k: 0};
+    var toutes = 0;
+    var nomsEnClair = 0, nomsTires = 0;
+    for (var i = 0; i < 200; i++) {
+      var v = f.value[i % f.value.length].replaceAll('{I}', images[(i ~/ 7) % 10]);
+      while (v.contains('{N}')) {
+        v = v.replaceFirst('{N}', nom());
+      }
+      final t = phrases[(i ~/ 3) % 5].replaceFirst('{}', v);
+      final a = t.indexOf(v), b = a + v.length;
+      final res = await Ecluse.redact(t);
+      bool base(int j) => res.entities.any((e) => e.start <= j && j < e.end);
+      // Les seuls noms inventés ou imagés : ce qui désigne le lieu.
+      final propres = RegExp('${debuts.join('|')}')
+          .allMatches(v)
+          .map((m) => (a + m.start, a + v.indexOf(' ', m.start) < a ? b : a + v.indexOf(' ', m.start)))
+          .toList();
+      for (final (x, y) in propres) {
+        nomsTires++;
+        if (etat(t, x, y, base) != 0) nomsEnClair++;
+      }
+      final e = etat(t, a, b, base);
+      if (e == 1) moitie++;
+      if (e == 2) clair++;
+      if (e == 0) continue;
+      bool avec(Iterable<RegExp> rs, int j) =>
+          base(j) ||
+          rs.any((x) => x.allMatches(t).any((m) => m.start <= j && j < m.end));
+      for (final g in regles.entries) {
+        if (etat(t, a, b, (j) => avec([g.value], j)) != 0) {
+          reste[g.key] = reste[g.key]! + 1;
+        }
+      }
+      if (etat(t, a, b, (j) => avec(regles.values, j)) != 0) toutes++;
+    }
+    print('${f.key} : entier en clair $clair, à moitié $moitie ; restent avec '
+        '${reste.values.join(' / ')} (R1/R2/R3), $toutes avec les trois'
+        '${nomsTires == 0 ? '' : ' ; noms inventés en clair $nomsEnClair / $nomsTires'}');
+  }
+  final jeux = <String, List<String>>{
+    'témoins': [
+      for (final p in phrases)
+        for (final g in temoins) p.replaceFirst('{}', g),
+    ],
+    for (var k = 0; k < args.length; k++)
+      (k == 0 ? 'textes de travail' : 'témoin sans donnée'): [
+        for (final l in File(args[k]).readAsLinesSync())
+          (jsonDecode(l) as Map)['text'] as String,
+      ],
+  };
+  print('## Coût : textes où la règle masque un caractère de plus');
+  for (final j in jeux.entries) {
+    final n = {for (final k in regles.keys) k: 0};
+    var toutes = 0;
+    for (final t in j.value) {
+      final res = await Ecluse.redact(t);
+      var un = false;
+      for (final g in regles.entries) {
+        final plus = g.value.allMatches(t).any((m) {
+          for (var i = m.start; i < m.end; i++) {
+            if (_lettre.hasMatch(t[i]) &&
+                !res.entities.any((e) => e.start <= i && i < e.end)) {
+              return true;
+            }
+          }
+          return false;
+        });
+        if (plus) {
+          n[g.key] = n[g.key]! + 1;
+          un = true;
+        }
+      }
+      if (un) toutes++;
+    }
+    print('${j.key} (${j.value.length}) : ${n.values.join(' / ')} (R1/R2/R3), '
+        '$toutes avec les trois');
+  }
+}

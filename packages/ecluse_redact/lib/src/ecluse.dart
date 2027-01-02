@@ -49,6 +49,7 @@ import 'heuristics/tableau_csv.dart'
         TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
+        avecTemoinReprise,
         avecTemoinSecondEntete,
         avecTemoinSoudees,
         patronymesDeTableau,
@@ -57,6 +58,7 @@ import 'heuristics/tableau_csv.dart'
         sansColonnesDePersonnes,
         sansColonnesSoudees,
         sansRefusDeRang,
+        sansReprise,
         sansSecondEntete;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
@@ -536,10 +538,75 @@ abstract final class Ecluse {
     ];
   }
 
+  /// Lecture de [_detecterSansVariantes] ; puis, pour chaque ligne qui porte un
+  /// nom de la liste tapé avec une faute (P2-1840), lecture de cette ligne avec
+  /// ce mot ajouté à la liste, pour ce seul appel. Seuls les noms qui couvrent
+  /// une variante sont réunis à la première lecture : elle reste entière (la
+  /// variante s'apparie avec ses voisins et pourrait en laisser un hors du
+  /// jeton, « Zelggof Balzuc Tessandier »), et le temps ne croît qu'avec le
+  /// nombre de lignes concernées.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final variantes = detectors != null
+        ? const <String, Set<String>>{}
+        : _variantesAUneFaute(_vueDeDetection(text).$1, etat.fournis._noms);
+    final sans = await _detecterSansVariantes(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (variantes.isEmpty) return sans;
+    final copie = etat.copie()
+      ..fournis._noms.addAll(variantes.keys)
+      // La règle des noms « déjà masqués » (P2-1279) suit le nom déformé.
+      ..nomsDejaMasques.addAll([
+        for (final v in variantes.entries)
+          if (v.value.every(etat.nomsDejaMasques.contains)) v.key,
+      ]);
+    final date = dateDeReference ?? _dateDuDossier(etat);
+    final ajouts = <DetectedEntity>[];
+    for (final ligne in _ligne.allMatches(text)) {
+      final (vue, positions) = _vueDeDetection(ligne[0]!);
+      final occurrences = [
+        for (final m in _motDuTexte.allMatches(vue))
+          if (variantes.containsKey(m[0]!.toLowerCase()))
+            ligne.start + (positions == null ? m.start : positions[m.start]),
+      ];
+      if (occurrences.isEmpty) continue;
+      // Une mémoire neuve : les lectures dépendent de la liste.
+      final lues = await avecMemoire(() => _detecterSansVariantes(
+          ligne[0]!, copie, detectors, supplementaires, formesVerbales, date));
+      for (final e in lues) {
+        final debut = ligne.start + e.start;
+        final fin = ligne.start + e.end;
+        if (e.type != EntityType.nom ||
+            !occurrences.any((i) => debut <= i && i < fin)) {
+          continue;
+        }
+        ajouts.add(DetectedEntity(
+          type: e.type,
+          start: debut,
+          end: fin,
+          value: e.value,
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        ));
+      }
+    }
+    return unionAdditive(sans, ajouts, texteNoms: text);
+  }
+
+  static final RegExp _ligne = RegExp(r'[^\r\n]+');
+
   /// Lecture de [_detecterAvecReprises], puis les initiales des personnes
   /// nommées dans le texte ou le dossier (P2-1360), en tout dernier et
   /// additives : elles ne sont pas apprises comme des patronymes.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterSansVariantes(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -613,9 +680,33 @@ abstract final class Ecluse {
 
   static final RegExp _blancDeLigne = RegExp(r'^[ \t\u00A0\u202F]+$');
 
+  /// P2-1827 : la lecture avec les écritures sans accent de la liste est
+  /// additive sur le RÉSULTAT. « Zelou Quervaz » reconnu d'après « Zélou
+  /// Quervaz » coupait la lecture de « Quervaz de La Fontaine » : si une
+  /// écriture a été ajoutée, seconde lecture sans elle, puis union. Tout
+  /// caractère masqué sans la règle reste masqué.
+  static Future<List<DetectedEntity>> _detecterAvecReprises(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    Future<List<DetectedEntity>> lecture() => _lectureAvecReprises(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference, budget);
+    final temoin = _TemoinAccents();
+    final tete =
+        await runZoned(lecture, zoneValues: {_cleTemoinAccents: temoin});
+    if (!temoin.appliquee) return tete;
+    final sans = await runZoned(lecture, zoneValues: {_cleSansAccents: true});
+    return unionAdditive(sans, tete, texteNoms: text);
+  }
+
   /// Lecture de [_detecterSansMinuscules], puis les noms déjà masqués repris
   /// écrits tout en minuscules (P2-1279), additifs.
-  static Future<List<DetectedEntity>> _detecterAvecReprises(
+  static Future<List<DetectedEntity>> _lectureAvecReprises(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -629,7 +720,10 @@ abstract final class Ecluse {
     if (detectors != null) return entites;
     final (vue, positions) = _vueDeDetection(text);
     final reprises = [
-      ..._reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites)),
+      ..._reprisesEnMinuscules(vue, {
+        ..._nomsAReprendre(etat, entites),
+        ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+      }),
       // P2-1639 : « de la Tour » après « Mme Jeanne de la Tour ».
       ..._reprisesAParticule(vue, [
         for (final e in etat.mapping.entries)
@@ -1126,13 +1220,29 @@ abstract final class Ecluse {
     }
 
     // P2-1805 : même règle pour un second en-tête collé sous un tableau.
-    Future<List<DetectedEntity>> avecColonnes() async {
+    Future<List<DetectedEntity>> avecSeconds(_BudgetDictes? budget) async {
       final second = TemoinPersonnes();
       final tete =
           await avecTemoinSecondEntete(second, () => avecSoudees(budget));
       if (!second.appliquee) return tete;
       final avant = await sansSecondEntete(() => avecSoudees(null));
       return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+
+    // P2-1749 : même règle pour un tableau repris après une ligne vide. Ce que
+    // la reprise ajoute n'est jamais appris : un mot ordinaire pris pour une
+    // rangée ne doit pas être masqué dans tout le dossier.
+    Future<List<DetectedEntity>> avecColonnes() async {
+      final reprise = TemoinPersonnes();
+      final tete = await avecTemoinReprise(reprise, () => avecSeconds(budget));
+      if (!reprise.appliquee) return tete;
+      final avant = await sansReprise(() => avecSeconds(null));
+      final complet = _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+      final lues = Set<DetectedEntity>.identity()..addAll(avant);
+      for (final ajout in complet) {
+        if (!lues.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
+      return complet;
     }
 
     // P2-960 (reprise, décision 278) : un patronyme appris derrière une
@@ -1595,8 +1705,19 @@ abstract final class Ecluse {
         ? patronymesDeTableau(vue,
             ecarte: _motCourantDeCellule, marqueurs: marqueurs)
         : const <String>{};
+    // P2-1827 : la liste de l'application vaut aussi sans ses accents.
+    final deListe = {
+      ...etat.fournis._noms,
+      ..._ecrituresSansAccent(vue, etat.fournis._noms),
+    };
+    // Les noms « déjà masqués » (le sas) gardent leur règle, sous toutes leurs
+    // écritures.
+    final dejaMasques = {
+      ...etat.nomsDejaMasques,
+      ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+    };
     // P2-902 : un marqueur qu'une autre source établit reste un nom.
-    marqueurs.removeAll({...deTableau, ...patronymes, ...etat.fournis._noms});
+    marqueurs.removeAll({...deTableau, ...patronymes, ...deListe});
     final base = detectors ??
         (patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
@@ -1607,7 +1728,7 @@ abstract final class Ecluse {
             : _sansMarqueursSeuls(
                 _detecteursAvecPatronymes(
                     {...patronymes, ...deTableau, ...marqueurs},
-                    etat.fournis._noms,
+                    deListe,
                     formesVerbales,
                     // P2-902 : un objet d'une cellule (« Gants ») n'est pas
                     // rattrapé en minuscules ; il le reste avec sa capitale.
@@ -1619,8 +1740,7 @@ abstract final class Ecluse {
                     {
                       // Un prénom qui s'écrit aussi comme un sigle clinique
                       // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
-                      for (final n in etat.fournis._noms
-                          .difference(etat.nomsDejaMasques))
+                      for (final n in deListe.difference(dejaMasques))
                         if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));
@@ -2226,8 +2346,10 @@ abstract final class Ecluse {
     // P2-1242 : un nom lu dans une colonne « Nom » n'était repris que dans le
     // même texte ; dans la pièce suivante, « Vu Malvaux ce matin. » partait en
     // clair. Repris seul, tel quel, s'il est bien masqué ici.
-    final deTableau =
-        patronymesDeTableau(vue, ecarte: _motCourantDeCellule, marqueurs: {});
+    // Sans la reprise après une ligne vide (P2-1749) : rien de ce qu'elle lit
+    // n'est appris.
+    final deTableau = sansReprise(() =>
+        patronymesDeTableau(vue, ecarte: _motCourantDeCellule, marqueurs: {}));
     if (deTableau.isNotEmpty) {
       for (final e in aApprendre) {
         if (e.type != EntityType.nom) continue;

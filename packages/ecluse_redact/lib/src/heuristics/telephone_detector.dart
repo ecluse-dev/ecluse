@@ -428,6 +428,33 @@ final class TelephoneDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// P2-1838 : « Joindre (la famille) au », « Contact : », « Son numéro est
+  /// le » annoncent aussi un numéro, mais en prose : derrière eux, seules les
+  /// formes de [_formeNationale] sont lues.
+  static final RegExp _indice = RegExp(
+    r'(?<!\p{L})(?:'
+    r'(?:joindre|joignable)(?!\p{L})[^\n.:;!?0-9]{0,40}?(?<!\p{L})au(?!\p{L})'
+    r'|contact(?!\p{L})[ \t\u00A0\u202F]*:'
+    r'|num[ée]ro(?!\p{L})'
+    r'(?:[ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+)?\p{L}+){0,2}'
+    r'[ \t\u00A0\u202F]+est(?!\p{L})(?:[ \t\u00A0\u202F]+le(?!\p{L}))?'
+    r')[ \t\u00A0\u202F]*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Les chiffres d'un numéro national étranger (à « 0 » de tête : Suisse,
+  /// Belgique, Allemagne, neuf à douze chiffres), d'un mobile luxembourgeois
+  /// (« 621 123 456 ») ou d'un numéro français écrit « 33 6 … » sans « + ».
+  static final RegExp _formeNationale = RegExp(
+    r'^(?:0[0-9]{8,11}|33[1-9][0-9]{8}|6[2-9]1[0-9]{6})$',
+  );
+
+  static final RegExp _nonChiffre = RegExp('[^0-9]');
+
+  static bool _aLaForme(String text, int debut, int fin) => _formeNationale
+      .hasMatch(text.substring(debut, fin).replaceAll(_nonChiffre, ''));
+
   static final RegExp _groupeLibelle = RegExp(
     '[ .\\-/\u00A0\u202F]{0,2}(?:\\(\\+?([0-9]{1,5})\\)|([0-9]{1,15}))',
   );
@@ -458,9 +485,9 @@ final class TelephoneDetector implements EntityDetector {
 
   /// P2-1052 : derrière un libellé de téléphone, 7 à 15 chiffres sont un
   /// numéro, quelle que soit leur forme.
-  static Iterable<(int, int)> _libelles(String text) sync* {
+  static Iterable<(int, int)> _libelles(String text, RegExp libelle) sync* {
     Set<int>? datesEtHeures;
-    for (final m in _libelle.allMatches(text)) {
+    for (final m in libelle.allMatches(text)) {
       final debut = m.end;
       var fin = debut;
       if (text.startsWith('(+', fin)) {
@@ -510,7 +537,9 @@ final class TelephoneDetector implements EntityDetector {
           dernierLong > 0 &&
           dernierLong <= 2 &&
           dernier.$2 >= 9 &&
-          _motDerriere.matchAsPrefix(text, fin) != null) {
+          _motDerriere.matchAsPrefix(text, fin) != null &&
+          // « 33 6 39 98 12 34 demain » : la dernière paire est au numéro.
+          !(libelle == _indice && _aLaForme(text, debut, fin))) {
         fin = dernier.$1;
         total = dernier.$2;
       }
@@ -520,6 +549,7 @@ final class TelephoneDetector implements EntityDetector {
         continue;
       }
       if (_unite.matchAsPrefix(text, fin) != null) continue;
+      if (libelle == _indice && !_aLaForme(text, debut, fin)) continue;
       yield (debut, fin);
     }
   }
@@ -793,7 +823,76 @@ final class TelephoneDetector implements EntityDetector {
       _ajouteNonCouvert(text, debut, reel.end, posees, ajoute);
     }
     results.sort((a, b) => a.start - b.start);
-    return _reunis(text, _reunis(text, results, _international(text).toList()),
-        _libelles(text).toList());
+    final libelles = _reunis(
+        text,
+        _reunis(text, results, _international(text).toList()),
+        _libelles(text, _libelle).toList());
+    final lus = _reunis(text, libelles, _libelles(text, _indice).toList());
+    return [...lus, ..._secondsAbreges(text, lus)]
+      ..sort((a, b) => a.start - b.start);
+  }
+
+  /// Second numéro abrégé derrière un numéro lu (P2-1839) : « … 12 34 / 35 »,
+  /// « … 12 34 ou 12 35 ». Une à quatre paires de chiffres. Ce qui suit doit le
+  /// laisser être un numéro ([_peutFinirUnNumero]).
+  static final RegExp _secondAbrege = RegExp(
+    r'[ \t\u00A0\u202F]*(?:/|(?<=[ \t\u00A0\u202F])ou(?=[ \t\u00A0\u202F]))'
+    r'[ \t\u00A0\u202F]*(\d{2}(?:[ .\-\u00A0\u202F]\d{2}){0,3})'
+    r'(?![\p{L}\d])',
+    unicode: true,
+  );
+
+  /// Un chiffre collé par un signe (date), un millier (« 12 000 »), une unité
+  /// ou une voie : ce n'était pas une fin de numéro.
+  static final RegExp _suiteDeNombre = RegExp(
+    r'^(?:[.,/:\-]\d|[ \u00A0\u202F]\d{3}(?!\d)|[ \t\u00A0\u202F]*(?:[%€°]|'
+    r'H/|(?:EUR|Rue|Avenue|Boulevard|Chemin|Route|Impasse|Allées?|Place)'
+    r'(?!\p{L})))',
+    unicode: true,
+  );
+
+  /// Premier mot qui suit, sur la même ligne, quand il est en minuscules.
+  static final RegExp _motEnMinuscules = RegExp(
+    r'^[ \t\u00A0\u202F]*,?[ \t\u00A0\u202F]*(\p{Ll}\p{L}*)',
+    unicode: true,
+  );
+
+  /// Mots de liaison qui suivent un numéro. Tout autre mot en minuscules
+  /// (« h », « fois », « mg », « janvier », « résidents ») dit un compte.
+  static const Set<String> _apresUnNumero = {
+    'à', 'au', 'aux', 'ce', 'demain', 'après', 'avant', 'pour', 'si', 'ou', //
+    'et', 'en', 'le', 'la', 'les', 'l', 'de', 'du', 'des', 'd', 'chez', //
+    'merci', 'svp', 'sinon', 'puis', 'mais', 'dès', 'jusqu', 'sur', 'entre',
+    'selon', 'lors', 'matin', 'soir',
+  };
+
+  static bool _peutFinirUnNumero(String text, int fin) {
+    final suite =
+        text.substring(fin, fin + 20 < text.length ? fin + 20 : text.length);
+    if (_suiteDeNombre.hasMatch(suite)) return false;
+    final mot = _motEnMinuscules.firstMatch(suite)?.group(1);
+    return mot == null || _apresUnNumero.contains(mot);
+  }
+
+  /// Entités à part : le numéro qui précède garde son jeton.
+  static Iterable<DetectedEntity> _secondsAbreges(
+      String text, List<DetectedEntity> lus) sync* {
+    for (final e in lus) {
+      final m = _secondAbrege.matchAsPrefix(text, e.end);
+      if (m == null) continue;
+      if (!_peutFinirUnNumero(text, m.end)) continue;
+      // « 02/04 09/10 » : un numéro lu dans une suite à barres, suivi d'une
+      // barre collée, est une liste de dates.
+      if (e.value.contains('/') && text.startsWith('/', e.end)) continue;
+      final debut = m.end - m.group(1)!.length;
+      if (lus.any((x) => x.start < m.end && debut < x.end)) continue;
+      yield DetectedEntity(
+        type: EntityType.telephone,
+        start: debut,
+        end: m.end,
+        value: m.group(1)!,
+        confidence: 0.8,
+      );
+    }
   }
 }

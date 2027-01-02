@@ -1,0 +1,70 @@
+import sys, zipfile, io, json, pathlib, threading, urllib.request
+from playwright.sync_api import sync_playwright
+S=pathlib.Path(sys.argv[1]); D=S/'f'; D.mkdir(exist_ok=True)
+def w(n,b): (D/n).write_bytes(b); return str(D/n)
+def z(parts):
+    b=io.BytesIO()
+    with zipfile.ZipFile(b,'w') as f:
+        for k,v in parts.items(): f.writestr(k,v)
+    return b.getvalue()
+def pdf():
+    o=[b'<</Type/Catalog/Pages 2 0 R>>',b'<</Type/Pages/Kids[3 0 R]/Count 1>>',b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>']
+    out=b'%PDF-1.4\n';off=[]
+    for i,x in enumerate(o,1): off.append(len(out)); out+=b'%d 0 obj'%i+x+b'endobj\n'
+    xr=len(out); out+=b'xref\n0 4\n0000000000 65535 f \n'+b''.join(b'%010d 00000 n \n'%p for p in off)
+    return out+b'trailer<</Size 4/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF'%xr
+def tbl(r): return '<w:tbl>'+''.join('<w:tr>'+''.join('<w:tc>'+(c if c.startswith('<') else '<w:p><w:r><w:t>%s</w:t></w:r></w:p>'%c)+'</w:tc>' for c in l)+'</w:tr>' for l in r)+'</w:tbl>'
+liste=tbl([['Nom','Prénom','Date de naissance','Chambre'],['Bamiquel','Julie','13/01/1933','12']])
+encadre=z({'word/document.xml':'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+tbl([[liste]])+'</w:body></w:document>'})
+files={'image':w('photo.png',b'\x89PNG\r\n'),'docx abîmé':w('note.docx',b'PK\x03\x04abc'),'fichier trop gros':w('gros.txt',b'a'*(15*1024*1024)),
+ 'PDF sans texte (scan)':w('scan.pdf',pdf()),'liste encadrée (Word)':w('liste.docx',encadre),'texte extrait trop long':w('long.txt',b'Bonjour. '*70000)}
+lourd='M. Jean Dupont est là. '+'dossier dix cinquante quatre vingt neuf quatre vingt deux quatre vingt seize huit praticien zéro huit cinq zéro cinq deux quatre six deux; '*300
+pre=['Alice','Bruno','Chloé','David','Emma','Fabien','Gaëlle','Hugo','Inès','Jules','Karine','Louis','Manon','Nathan','Olivia','Paul','Rose','Simon','Théa','Victor','Zoé','Adrien','Brigitte','Cédric','Delphine','Éric','Florence','Gilles','Hélène','Julien','Laure','Marc']
+syl=['ba','ko','lu','mi','no','pra','ti','vel','zo','ran','du','fer','gal','jou','mon','pel','qui','sab','tor','val','cha','bro','lin','mar','ner','sel','ver','dor','fon','gui','lam','pon']
+noms=(pre[i%32]+' '+(syl[i//32%32]+syl[i%32]+'elli').capitalize() for i in range(1100))
+trop='\n'.join('Mme %s est présente.'%n for n in noms)
+texts={'texte vide':('',None),'demande vide':('Mme Julie Martin.',''),'tableau ambigu':('Nom;Prénom;Chambre\nMartin;Julie\nDurand;Paul;12;3\n',None),
+ 'plus de 500 000 caractères':('Bonjour à tous. '*32000,None),'trop de nombres dictés':(lourd,None),'plus de 999 personnes':(trop,None)}
+res=[]
+def lit(p):
+    return p.evaluate('''()=>{const vis=e=>e&&!e.closest('[hidden]')&&e.offsetParent!==null;
+      const t=id=>{const e=document.getElementById(id);return vis(e)?e.innerText.trim():''};
+      const inv=id=>{const e=document.getElementById(id);if(!vis(e))return false;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
+      return {etat:t('status'),encart:t('depot-refus'),vu:inv('status')&&!!t('status')||inv('depot-refus'),large:document.documentElement.scrollWidth>innerWidth}}''')
+def attend(p):
+    p.wait_for_function('''()=>{const s=document.getElementById('status').textContent,r=document.getElementById('depot-refus');return (!r.hidden)||(s&&!/en cours|Lecture du/.test(s))}''',timeout=240000)
+    p.wait_for_timeout(700)
+with sync_playwright() as pw:
+    b=pw.chromium.launch()
+    for W,H in ((1280,800),(390,844)):
+        def page(port=8769):
+            p=b.new_page(viewport={'width':W,'height':H}); p.goto('http://127.0.0.1:%d/'%port); p.wait_for_timeout(1500); return p
+        def note(n,p,**k):
+            r=dict(cas=n,largeur=W,**lit(p),**k); res.append(r); print(json.dumps(r,ensure_ascii=False),flush=True); p.screenshot(path=str(D/('%d-%d.png'%(W,len(res)))))
+        def essai(n,fn):
+            try: fn()
+            except Exception as e: print('ECHEC',n,W,str(e)[:200],flush=True)
+        for n,f in files.items():
+            def g():
+                p=page(); p.set_input_files('#file-input',f); attend(p); note(n,p); p.close()
+            essai(n,g)
+        for n,(t,i) in texts.items():
+            def g():
+                p=page(); p.evaluate('([t,i])=>{const f=document.getElementById("free-text");f.value=t;f.dispatchEvent(new Event("input"));if(i!==null)document.getElementById("instruction").value=i}',[t,i]); p.click('#send-btn'); attend(p); note(n,p); p.close()
+            essai(n,g)
+        def ia():
+            p=page(8770); p.fill('#free-text','Mme Julie Martin va bien.'); p.click('#send-btn'); p.wait_for_selector('#apercu-envoyer:visible'); p.click('#apercu-envoyer'); p.wait_for_timeout(1500); attend(p); note('IA en panne',p); p.close()
+        essai('ia',ia)
+        def occupe():
+            op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            gros='Mme Julie Martin habite 12 rue Pasteur à Dole. '*3000
+            def lance():
+                try: op.open(urllib.request.Request('http://127.0.0.1:8769/api/apercu',json.dumps({'text':gros,'instruction':'x'}).encode(),{'content-type':'application/json'}),timeout=600).read()
+                except Exception as e: pass
+            th=[threading.Thread(target=lance) for _ in range(2)]
+            p=page(); p.fill('#free-text','Mme Julie Martin va bien.'); [t.start() for t in th]; p.wait_for_timeout(1500); p.click('#send-btn'); attend(p); note('analyses occupées',p); p.close(); [t.join() for t in th]
+        essai('occupe',occupe)
+        def coupe():
+            p=page(); p.fill('#free-text','Mme Julie Martin va bien.'); p.route('**/api/apercu',lambda r:r.abort()); p.click('#send-btn'); attend(p); note('serveur injoignable',p); p.close()
+        essai('coupe',coupe)
+json.dump(res,open(S/'refus.json','w'),ensure_ascii=False)
