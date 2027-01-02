@@ -92,10 +92,43 @@ void main() {
     // Une autre annotation chiffrée reste celle d'une personne.
     for (final ligne in [
       'Balzuc : 1 g à midi',
-      'Balzuc : 2 par jour de sortie'
+      'Balzuc : 2 par jour de sortie',
+      'Balzuc : 2 par jour',
     ]) {
       aucunNomEnClair(await masque('Présents :\n$ligne'), ['Balzuc']);
     }
+  });
+
+  test('rien de ce que la lecture précédente masquait ne repasse en clair',
+      () async {
+    for (final texte in [
+      'Présents : Zorvor, Atelier Peinture, Salon Bleu',
+      'Présents : Zorvor, Cadre De Nuit, Infirmière Coordinatrice',
+      'Présents : Zorvor, Médecin Coordonnateur',
+      'Présents :\nZorvor\nCadre Santé\nMédecin Coordonnateur',
+      'Résidents\n- Zorvor\n- Ordre Du Jour\n- Points Abordés',
+      'Présents : Balzuc, Mme Zorvor, Matin',
+      'Présents :\nBalzuc\nM. Zorvor\nDirection',
+      'Présents : Balzuc, Mme Zorvor, Salon, Terrasse',
+      'Résidents :\nBalzuc : 2 par jour',
+      'Résidents : Balzuc : 1/j, Zorvor : 1/j',
+      'Résidents\tPassages\nBalzuc : 2 fois par jour\tx\nZorvor - 2 par jour\ty',
+      'Résidents\tVisite\nZorvor\t2\n\t3\nMatin\t4\nSoir\t1',
+      'Présents\tAbsents\nZorvor\tSalon Bleu\nAtelier Peinture\tMatin\n'
+          'Jardin Nord\tSoir',
+      'Présents : Zorvor, Clinique Du Parc',
+      'Absents :\r\nZorvor\r\nClinique Du Parc\r\n',
+    ]) {
+      aucunNomEnClair(await masque(texte), ['Zorvor', 'Balzuc']);
+    }
+    // Ici la lecture précédente ne masquait que le premier élément.
+    aucunNomEnClair(
+        await masque('Présents :\nZorvor\nBalzuc Matin\nQuelda Nuit'),
+        ['Zorvor']);
+    aucunNomEnClair(
+        await masque(
+            'Résidents\tChambre\nZorvor\t12\nUnité Nord\t\nBalzuc\t14'),
+        ['Zorvor']);
   });
 
   test('le dossier n\'apprend rien de ces listes', () async {
