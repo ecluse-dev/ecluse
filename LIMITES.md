@@ -7922,3 +7922,9 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+**Autre moitié d'un nom double (P2-1865).** Après « M. Dorvik-Kermel dort. », « Vu Dorvik-Lemel » est masqué en entier :
+la mention d'une moitié connue s'étend au mot à capitale relié par un trait d'union, sans rien apprendre de plus. Ne
+s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
+autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
+en clair.

@@ -565,8 +565,95 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecListesSousIntitule(text, complet);
+    return _avecAutresMoities(
+        text, etat, _avecListesSousIntitule(text, complet));
   }
+
+  /// P2-1865 : « M. Dorvik-Kermel dort. » puis « Vu Dorvik-Lemel » : la moitié
+  /// apprise passait devant la lecture du nom entier et laissait « -Lemel » en
+  /// clair. La mention s'étend, des deux côtés, au mot à capitale relié par un
+  /// trait d'union. L'entité étendue n'apprend rien. Restent tels quels : un
+  /// saint, une commune, un jour, un mois, un mot de service.
+  static List<DetectedEntity> _avecAutresMoities(
+      String text, _Etat etat, List<DetectedEntity> entites) {
+    if (!text.contains(_traitDeNomDouble)) return entites;
+    final moities = <String>{
+      for (final p in _appris(etat.patronymes))
+        p.substring(p.startsWith(_marqueMetier) || p.startsWith(_marqueLiaison)
+            ? 1
+            : 0),
+      for (final e in entites)
+        if (e.type == EntityType.nom)
+          ...NameDetector.partiesDeNomDouble(e.value, e.confidence),
+    }.map((p) => p.toLowerCase()).toSet();
+    if (moities.isEmpty) return entites;
+
+    bool seJoint(String mot, String compose) =>
+        !const {'saint', 'sainte', 'st', 'ste'}.contains(mot.toLowerCase()) &&
+        !_choseDUneDonnee(mot) &&
+        !AdresseDetector.estNomDeCommune(compose);
+
+    final tries = [...entites]..sort((a, b) => a.start - b.start);
+    var change = false;
+    for (var i = 0; i < tries.length; i++) {
+      final e = tries[i];
+      if (e.type != EntityType.nom) continue;
+      // Les bornes des voisines : l'extension ne les mord jamais.
+      final plancher = i == 0 ? 0 : tries[i - 1].end;
+      final plafond = i + 1 == tries.length ? text.length : tries[i + 1].start;
+      var debut = e.start;
+      var fin = e.end;
+      if (moities
+          .contains(_dernierMot.firstMatch(e.value)?.group(0)?.toLowerCase())) {
+        while (true) {
+          final m = _motAccoleApres.matchAsPrefix(text, fin);
+          if (m == null ||
+              m.end > plafond ||
+              !seJoint(m[1]!, text.substring(debut, m.end))) {
+            break;
+          }
+          fin = m.end;
+        }
+      }
+      if (moities
+          .contains(_premierMot.firstMatch(e.value)?.group(0)?.toLowerCase())) {
+        while (true) {
+          final depart = max(plancher, debut - 40);
+          final m = _motAccoleAvant.firstMatch(text.substring(depart, debut));
+          if (m == null ||
+              !seJoint(m[1]!, text.substring(depart + m.start, fin))) {
+            break;
+          }
+          debut = depart + m.start;
+        }
+      }
+      if (debut == e.start && fin == e.end) continue;
+      final etendue = DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: e.confidence,
+        provenance: e.provenance,
+      );
+      _ajoutsCentraux[etendue] = true;
+      tries[i] = etendue;
+      change = true;
+    }
+    return change ? tries : entites;
+  }
+
+  static final RegExp _traitDeNomDouble = RegExp(r'[-\u2010-\u2013]');
+  static final RegExp _premierMot =
+      RegExp(r'^\p{Lu}[\p{L}\p{M}]*', unicode: true);
+  static final RegExp _dernierMot =
+      RegExp(r'(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}]*$', unicode: true);
+  static final RegExp _motAccoleApres = RegExp(
+      r'[-\u2010-\u2013](\p{Lu}[\p{L}\p{M}]+)(?![\p{L}\p{M}\p{N}_@])',
+      unicode: true);
+  static final RegExp _motAccoleAvant = RegExp(
+      r'(?<![\p{L}\p{M}\p{N}_@.])(\p{Lu}[\p{L}\p{M}]+)[-\u2010-\u2013]$',
+      unicode: true);
 
   /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
   /// seuls passages encore en clair. Marqués : ni le texte ni le dossier ne les
