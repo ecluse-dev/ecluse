@@ -1,0 +1,107 @@
+// P2-1887 : à copier dans packages/ecluse_redact/zz.dart, puis `dart run zz.dart CORPUS.jsonl…`.
+// Noms inventés. Mesure `Ecluse.redact` avec un `Dossier` (ce que reçoit le LLM).
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const radicaux = ['Zelg', 'Balz', 'Taln', 'Quorv', 'Vorl', 'Brir', 'Ostr', 'Dorv', 'Telm', 'Kerv'];
+const finales = [
+  'of', 'uc', 'edon', 'aux', 'inet', 'usset', 'elin', 'ik', 'ard', 'adec', //
+  'ac', 'ier', 'ot', 'ais', 'oux', 'an', 'ec', 'in', 'el', 'y',
+];
+const initiales = 'ABCDEFGHIJKLMNOPRSTV';
+// (forme, écriture) : N le nom, I l'initiale.
+const formes = {
+  'N I.': 'N I.',
+  'N, I.': 'N, I.',
+  'I N': 'I N',
+};
+const debuts = ['X', 'X : présent ce matin.', 'X doit repasser.', '- X'];
+const fils = [
+  'Vu X lundi.',
+  'La visite de X est notée.',
+  'Appel reçu, X rappellera demain.',
+  'Transmis à X pour le planning.',
+];
+const pieges = [
+  'Vitamine B.', 'Vitamine D.', 'Hépatite C.', 'Hépatite B.', 'Bâtiment B.', //
+  'Escalier A.', 'Bloc C.', 'Groupe A.', 'Classe B.', 'Zone D.', 'Lot B.',
+  'Phase A.', 'Annexe C.', 'Type A.', 'Aile B.', 'Salle C.', 'Niveau A.',
+  'Catégorie B.', 'Échelon C.', 'Poste E.', 'Plan B.', 'Option C.',
+];
+
+// Règle candidate : mot à capitale (hors liste de têtes de pièges) et initiale
+// à point, ou « Nom, I. ».
+const tetes = {
+  'vitamine', 'hépatite', 'bâtiment', 'escalier', 'bloc', 'groupe', 'classe', //
+  'zone', 'lot', 'phase', 'annexe', 'type', 'aile', 'salle', 'niveau',
+  'catégorie', 'échelon', 'poste', 'plan', 'option',
+};
+final regle = RegExp(
+    r"(?<![\p{L}\p{N}])(\p{Lu}[\p{Ll}'’-]{2,}),?[ \t]+\p{Lu}\.(?![\p{L}\p{N}])",
+    unicode: true);
+
+Future<void> main(List<String> args) async {
+  final noms = [for (final r in radicaux) for (final f in finales) '$r$f'];
+  print('| forme | place | en clair, pièce 1 (sur 200) | dont initiale seule masquée | en clair, pièce suivante |');
+  print('|---|---|---:|---:|---:|');
+  for (final MapEntry(key: forme, value: ecriture) in formes.entries) {
+    for (final (place, modeles) in [('début de ligne', debuts), ('au fil du texte', fils)]) {
+      var un = 0, deux = 0, seule = 0;
+      for (var i = 0; i < noms.length; i++) {
+        final ecrit = ecriture
+            .replaceFirst('N', noms[i])
+            .replaceFirst('I', initiales[i % initiales.length]);
+        final texte = modeles[i % modeles.length].replaceFirst('X', ecrit);
+        final d = Dossier();
+        final a = await Ecluse.redact(texte, dossier: d);
+        final b = await Ecluse.redact('${noms[i]} rappelle.', dossier: d);
+        if (a.maskedText.contains(noms[i])) {
+          un++;
+          if (a.maskedText.contains('[')) seule++;
+        }
+        if (b.maskedText.contains(noms[i])) deux++;
+      }
+      print('| $forme | $place | $un | $seule | $deux |');
+    }
+  }
+  final masques = <String>[];
+  for (final p in pieges) {
+    final texte = 'Voir $p Suite demain.';
+    final r = await Ecluse.redact(texte);
+    if (r.maskedText != texte) masques.add(p);
+  }
+  print('pièges masqués par main : ${masques.length} / ${pieges.length} ${masques.join(" ")}');
+  final nus = pieges.where(regle.hasMatch).length;
+  final filtres = pieges
+      .where((p) => regle.allMatches(p).any((m) => !tetes.contains(m.group(1)!.toLowerCase())))
+      .length;
+  print('règle candidate : pièges lus nue $nus / ${pieges.length}, filtrée $filtres (liste écrite d’après ces pièges)');
+  // « J Zelgof » : initiale sans point. Coût de la forme nue, hors « A ».
+  final sansPoint = RegExp(
+      r"(?<![\p{L}\p{N}'’.-])[B-Z][ \t]\p{Lu}\p{Ll}{2,}",
+      unicode: true);
+  print('« I N » nue : pièges lus ${pieges.where((p) => sansPoint.hasMatch('Voir $p Suite demain.')).length} / ${pieges.length}');
+  for (final chemin in args) {
+    final n = File(chemin)
+        .readAsLinesSync()
+        .where((l) => sansPoint.hasMatch((jsonDecode(l) as Map)['text'] as String))
+        .length;
+    print('« I N » nue : $n textes de travail touchés');
+  }
+  for (final chemin in args) {
+    var textes = 0, lus = 0;
+    final mots = <String, int>{};
+    for (final ligne in File(chemin).readAsLinesSync()) {
+      textes++;
+      final texte = (jsonDecode(ligne) as Map)['text'] as String;
+      for (final m in regle.allMatches(texte)) {
+        if (tetes.contains(m.group(1)!.toLowerCase())) continue;
+        lus++;
+        mots[m.group(1)!] = (mots[m.group(1)!] ?? 0) + 1;
+      }
+    }
+    print('$textes textes : $lus lectures de la règle filtrée ; mots : ${mots.keys.take(30).join(", ")}');
+  }
+}
