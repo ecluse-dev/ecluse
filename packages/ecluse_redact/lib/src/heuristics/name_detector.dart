@@ -10527,7 +10527,12 @@ final class NameDetector implements EntityDetector {
           // après lui.
           (mots.last.length > 1 && mots.last != 'Me' ||
               _suiteDeCivilite.matchAsPrefix(text, match.end) != null)) {
-        name = name.substring(0, name.length - mots.last.length).trimRight();
+        // « Vve Zelgof M Chambre 12 » : un « M » sans point peut être
+        // l’initiale du prénom. Il reste pris avec le nom, comme avant ; il est
+        // seulement écarté des contrôles qui suivent.
+        if (mots.last != 'M' || text.startsWith('.', match.end)) {
+          name = name.substring(0, name.length - mots.last.length).trimRight();
+        }
         mots = mots.sublist(0, mots.length - 1);
       }
       if (particule.isNotEmpty && _civilitesApresUnNom.contains(mots.first)) {

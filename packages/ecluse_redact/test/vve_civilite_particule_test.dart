@@ -56,6 +56,24 @@ void main() {
     expect(await masque('Vve SAVS Les Tilleuls'), isNot(contains('Tilleuls')));
   });
 
+  // Seconde sonde de #2551 : « M » sans point est peut-être une initiale.
+  test('un « M » sans point ne repart pas en clair', () async {
+    for (final suite in [
+      'Chambre 12', 'RAS', 'RDV mardi', 'GIR 2', 'Lundi 3 mai', //
+      'Fille présente', 'Est absente.',
+    ]) {
+      for (final indice in ['Vve', 'La fratrie']) {
+        final texte = '$indice Zelgof M $suite';
+        expect(await masque(texte), '$indice [NOM_1] $suite', reason: texte);
+      }
+    }
+    for (final texte in ['Vve Zelgof M Belcourt', 'Vve Zelgof M. Belcourt']) {
+      final sortie = await masque(texte);
+      expect(sortie, isNot(contains('Zelgof')), reason: texte);
+      expect(sortie, isNot(contains('Belcourt')), reason: texte);
+    }
+  });
+
   // Sonde de #2551 : « Médecin » est aussi un patronyme. Une garde sur les
   // deux-points le laissait en clair ; le masquer en trop est le coût accepté.
   test('« Médecin » reste masqué, avec ou sans deux-points', () async {
