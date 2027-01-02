@@ -68,8 +68,9 @@ final class PatronymesRefusesException implements Exception {
 /// « Marchand ») ou une commune (« Vesoul ») est masqué partout où il s'écrit
 /// avec une majuscule, y compris dans « Petit déjeuner » : l'application le
 /// déclenche en le fournissant. La comparaison se fait mot à mot : un nom à
-/// particule (« de La Fontaine ») ou à plusieurs mots ne correspond à rien, et
-/// un pluriel ou une faute ne sont pas rattrapés. Deux noms de la liste côte à
+/// particule (« de La Fontaine ») ou à plusieurs mots ne correspond à rien. Un
+/// pluriel n'est pas rattrapé ; des fautes de frappe, seules la lettre doublée
+/// et l'échange de deux lettres le sont (P2-1840). Deux noms de la liste côte à
 /// côte (« Verdier Lenoir ») donnent un seul jeton.
 ///
 /// **Opacité**, même règle que `TableDeCorrespondance` : [toString] ne dit que
@@ -288,3 +289,66 @@ const Map<String, String> _lettresSansAccent = {
   'ï': 'i', 'ñ': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', //
   'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ý': 'y', 'ÿ': 'y', //
 };
+
+/// Longueur à partir de laquelle une entrée d'un seul mot est aussi reconnue
+/// écrite avec une faute de frappe (P2-1840). En dessous, la mesure P2-1828
+/// trouve trop de mots ordinaires à une faute d'un nom.
+const int _lettresPourUneFaute = 6;
+
+/// Mots de [texte] qui sont une entrée de [noms] avec **une lettre doublée**
+/// (« Zelggof ») ou **deux lettres voisines échangées** (« Zeglof »), accents
+/// repliés. Rend pour chacun (en minuscules, comme il est écrit) les entrées
+/// qu'il déforme.
+///
+/// Ni lettre oubliée ni lettre voisine sur le clavier : « matin » serait pris
+/// pour « Martin ». La variante vaut pour le seul appel, elle n'entre jamais
+/// dans la liste du dossier ; le texte n'est pas réécrit.
+Map<String, Set<String>> _variantesAUneFaute(String texte, Set<String> noms) {
+  final entrees = <String, Set<String>>{};
+  for (final nom in noms) {
+    if (nom.length < _lettresPourUneFaute || !_motEntier.hasMatch(nom)) {
+      continue;
+    }
+    entrees.putIfAbsent(_replie(nom), () => {}).add(nom);
+  }
+  final variantes = <String, Set<String>>{};
+  if (entrees.isEmpty) return variantes;
+  final vus = <String>{};
+  for (final m in _motDuTexte.allMatches(texte)) {
+    final bas = m[0]!.toLowerCase();
+    if (bas.length < _lettresPourUneFaute ||
+        !vus.add(bas) ||
+        noms.contains(bas)) {
+      continue;
+    }
+    final cle = _replie(bas);
+    for (var i = 0; i + 1 < cle.length; i++) {
+      final String candidat;
+      if (cle[i] == cle[i + 1]) {
+        candidat = cle.substring(0, i) + cle.substring(i + 1);
+      } else {
+        candidat =
+            cle.substring(0, i) + cle[i + 1] + cle[i] + cle.substring(i + 2);
+      }
+      final trouvees = entrees[candidat];
+      if (trouvees != null) {
+        variantes.putIfAbsent(bas, () => {}).addAll(trouvees);
+      }
+    }
+  }
+  return variantes;
+}
+
+final RegExp _motDuTexte = RegExp(r'\p{L}[\p{L}\p{M}]*', unicode: true);
+final RegExp _motEntier = RegExp(r'^\p{L}+$', unicode: true);
+
+String _replie(String mot) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  final cle = StringBuffer();
+  for (var i = 0; i < mot.length; i++) {
+    final j = avec.indexOf(mot[i]);
+    cle.write(j < 0 ? mot[i] : sans[j]);
+  }
+  return cle.toString();
+}

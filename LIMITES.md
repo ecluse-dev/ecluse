@@ -5471,8 +5471,14 @@ l'application déclenche en la fournissant :
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par
   une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
-  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel, une faute ou
-  une variante d'accent ne sont pas rattrapés.
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel ou une
+  variante d'accent ne sont pas rattrapés.
+- **Deux fautes de frappe seulement (P2-1840)**, pour un mot de la liste d'au
+  moins six lettres : une lettre doublée (« Zelggof ») ou deux lettres voisines
+  échangées (« Zeglof »), accents repliés. Une lettre oubliée, ajoutée, remplacée
+  ou tapée à côté n'est pas rattrapée, ni un nom plus court, ni un nom composé
+  avec trait d'union ou apostrophe. Un mot ordinaire à l'une de ces deux fautes
+  d'un nom de la liste est masqué.
 - **Une entrée de plusieurs mots vaut aussi pour chacun (P2-1574).** « Julie
   Zorbanec » ou « ZORBANEC Julie » (jusqu'à quatre mots) masquent « Zorbanec »
   et « Julie » écrits seuls, avec leur coût : chaque mot de l'entrée qui est aussi
