@@ -69,6 +69,7 @@ import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
 import 'prolongation_particule.dart';
 import 'redact_result.dart';
+import 'reprise_dates.dart';
 import 'risque.dart';
 import 'table_de_correspondance.dart';
 import 'tete_de_nom.dart';
@@ -565,7 +566,31 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecListesSousIntitule(text, complet);
+    return _avecNaissancesReprises(
+        text, etat, _avecListesSousIntitule(text, complet));
+  }
+
+  /// P2-1888 : les autres écritures d'une date de naissance masquée, ici ou
+  /// dans le dossier, sur les passages encore en clair. Voir
+  /// [reprisesDeNaissance].
+  static List<DetectedEntity> _avecNaissancesReprises(
+      String text, _Etat etat, List<DetectedEntity> lues) {
+    final prefixe = '[${entityTypeLabel(EntityType.dateNaissance)}_';
+    final naissances = [
+      for (final e in etat.mapping.entries)
+        if (e.key.startsWith(prefixe)) e.value,
+      for (final e in lues)
+        if (e.type == EntityType.dateNaissance) e.value,
+    ];
+    if (naissances.isEmpty) return lues;
+    final (vue, positions) = _vueDeDetection(text);
+    final reprises = [
+      ...reprisesDeNaissance(text, naissances),
+      if (!identical(vue, text))
+        for (final e in reprisesDeNaissance(vue, naissances))
+          _auTexte(e, text, positions),
+    ];
+    return reprises.isEmpty ? lues : _complete(text, lues, reprises);
   }
 
   /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
@@ -2320,6 +2345,7 @@ abstract final class Ecluse {
         etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
+    final naissances = _jetonsParNaissance(etat);
     final utilises = <String>{};
     final buffer = StringBuffer();
     var cursor = 0;
@@ -2347,12 +2373,27 @@ abstract final class Ecluse {
       } else {
         final key = _identityKey(entity);
         var existant = etat.tokenByIdentity[key];
+        // P2-1888 : le même jour écrit autrement est une variante du même
+        // jeton (`[DATE_NAISSANCE_1.2]`), pour que la restauration rende
+        // exactement ce qui était écrit.
+        final jour = entity.type == EntityType.dateNaissance
+            ? jourEcrit(entity.value)
+            : null;
+        if (existant == null && jour != null) {
+          if (naissances.trouve(jour) case final base?) {
+            existant = _jetonDeSurface(base, entity.value, etat);
+            etat.tokenByIdentity[key] = existant;
+          }
+        }
         if (existant == null) {
           existant = _freshToken(
               entity.type, etat.counterByType, etat.zoneValeurs,
               depart: etat.decalage);
           etat.tokenByIdentity[key] = existant;
           etat.attribues.add(existant);
+          if (jour != null) {
+            naissances.ajoute(jour, _identiteDeDate(existant, entity.value));
+          }
         }
         token = existant;
         if (entity.type != EntityType.secret || restoreSecrets) {
@@ -2415,6 +2456,32 @@ abstract final class Ecluse {
               dateDeReference: dateDeReference),
     );
   }
+
+  /// Les jours de naissance déjà numérotés dans le dossier, chacun avec son
+  /// jeton de base et les écritures qu'il a reçues.
+  static JoursDeNaissance<_NomIdentity> _jetonsParNaissance(_Etat etat) {
+    final prefixe = '[${entityTypeLabel(EntityType.dateNaissance)}_';
+    final jours = JoursDeNaissance<_NomIdentity>();
+    final identites = <String, _NomIdentity>{};
+    for (final e in etat.mapping.entries) {
+      if (!e.key.startsWith(prefixe)) continue;
+      final numero = e.key.substring(prefixe.length, e.key.length - 1);
+      final [n, ...variante] = numero.split('.');
+      final identite = identites.putIfAbsent(
+          n, () => _identiteDeDate('$prefixe$n]', e.value));
+      identite.surfaces[e.value] = e.key;
+      if (variante.isNotEmpty) {
+        final k = int.parse(variante.first);
+        if (k > identite.variantes) identite.variantes = k;
+      }
+      if (jourEcrit(e.value) case final j?) jours.ajoute(j, identite);
+    }
+    return jours;
+  }
+
+  /// Une date de naissance porte ses variantes comme un nom (P2-400).
+  static _NomIdentity _identiteDeDate(String jeton, String valeur) =>
+      _NomIdentity(const {}, jeton, null, 0, surfaces: {valeur: jeton});
 
   /// Signalement non bloquant d'une suite dictée non reconnue (P2-267, option
   /// B de la spec P2-155) : positions et compte seulement, jamais de valeur.
