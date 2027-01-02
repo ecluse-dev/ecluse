@@ -1289,6 +1289,45 @@ final _colonnesDePersonne = <String>{
 /// « de », « d' », « du », « de la », « de l' », en forme normalisée.
 const _articles = ['', 'd', 'de', 'du', 'dela', 'del'];
 
+/// Les personnes soignées ou accompagnées, pour « IPP du … » et « N° de dossier
+/// du … » (P2-1844).
+const _personnesSoignees = [
+  'patient', 'patiente', 'resident', 'residente', 'enfant', //
+];
+
+/// P2-1844 : « ID de l'agent », « Identifiant du salarié », « IPP de la
+/// résidente », « Matricule n° », « RPPS n° ».
+///
+/// Lus **à part** des ensembles d'origine, jamais avec eux : une ligne de
+/// formulaire « ID de l'agent;481516 » au-dessus d'un tableau serait sinon
+/// prise pour son en-tête, et le vrai en-tête ne serait plus lu.
+final _colonnesDePersonne2 = <String>{
+  for (final a in _articles) ...[
+    for (final p in const [..._personnesDeCompte, 'enfant']) ...[
+      'id$a$p',
+      'identifiant$a$p',
+    ],
+    for (final p in _personnesSoignees) 'ipp$a$p',
+  ],
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    'matricule$n',
+    'rpps$n',
+  ],
+};
+
+/// « Badge d'accès n° » et « N° de dossier du patient », où une date ou un lot
+/// reste lisible comme sous « Badge ».
+final _colonnesDeBadge2 = <String>{
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    'badgedacces$n',
+    for (final a in _articles)
+      for (final p in _personnesSoignees) ...[
+        '${n}dossier$a$p',
+        '${n}dedossier$a$p',
+      ],
+  ],
+};
+
 /// Les intitulés courts que « n° » peut suivre.
 const _colonnesSuiviesDeNumero = ['badge', 'mat', 'ins', 'nip', 'nda'];
 
@@ -1302,7 +1341,10 @@ final _colonnesDeBadge = <String>{
 
 /// Sous ces intitulés, trois chiffres de suite : « 7h-14h » sous « Mat. » ou
 /// « 2 » sous « Badge » ne sont pas un numéro.
-final _troisChiffres = RegExp('[0-9]{3}');
+///
+/// P2-1844 : ou trois paires à un même séparateur (« 48 15 16 », « 48.15.16 »).
+final _troisChiffres = RegExp(
+    r'[0-9]{3}|(?<![0-9])[0-9]{2}([ .\u00A0\u202F])[0-9]{2}\1[0-9]{2}(?![0-9])');
 
 /// P2-1815 : sous « Badge » et « Mat. », une date, un horaire ou « lot 250 »
 /// ne sont pas un numéro. Cette règle DÉMASQUE : la case entière doit avoir
@@ -1348,10 +1390,12 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
     }
   }
 
-  return [
+  final sortie = [
     for (final c in lit(_colonnesDIdentifiants))
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
-    for (final c in lit(_colonnesDePersonne.difference(_colonnesDeBadge)))
+    for (final c in lit(_colonnesDePersonne
+        .difference(_colonnesDeBadge)
+        .difference(_colonnesDIdentifiants)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end))) c,
     for (final c in lit(_colonnesDeBadge))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end)) &&
@@ -1364,26 +1408,51 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
           _normalise(text.substring(c.start, c.end)).isNotEmpty)
         c,
   ];
+  // P2-1844 : en plus des lectures ci-dessus, sans redonner une case déjà lue.
+  final lues = {for (final c in sortie) c.start};
+  for (final c in [
+    ...lit(_colonnesDePersonne2),
+    for (final c in lit(_colonnesDeBadge2))
+      if (!_dateHoraireOuLot.hasMatch(text.substring(c.start, c.end).trim())) c,
+  ]) {
+    if (_troisChiffres.hasMatch(text.substring(c.start, c.end)) &&
+        lues.add(c.start)) {
+      sortie.add(c);
+    }
+  }
+  return sortie..sort((a, b) => a.start.compareTo(b.start));
 }
 
 /// En-têtes d'une colonne de numéros RPPS, en forme normalisée (P2-1380) :
 /// « RPPS », « N° RPPS », « Numéro RPPS ». Liste fermée.
 const _colonnesRpps = {'rpps', 'nrpps', 'norpps', 'numrpps', 'numerorpps'};
 
+/// P2-1844 : « RPPS n° ». Lu à part (voir [_colonnesDePersonne2]).
+const _colonnesRppsSuivies = {'rppsn', 'rppsno', 'rppsnum', 'rppsnumero'};
+
 /// Cellules des colonnes « RPPS » des tableaux à en-tête de [text] (P2-1380) :
 /// l'en-tête est le libellé qui, en prose, fait masquer un numéro à clé
 /// fausse. Ne lève pas, comme [cellulesDIdentifiants].
 List<CelluleNom> cellulesDeRpps(String text) {
-  try {
-    return _cellulesDeColonnes(
-      text,
-      _colonnesRpps.contains,
-      filtrerNoms: false,
-      refuseEntete: _phraseAVirgules,
-    );
-  } on TableauAmbiguException {
-    return const [];
+  List<CelluleNom> lit(Set<String> colonnes) {
+    try {
+      return _cellulesDeColonnes(
+        text,
+        colonnes.contains,
+        filtrerNoms: false,
+        refuseEntete: _phraseAVirgules,
+      );
+    } on TableauAmbiguException {
+      return const [];
+    }
   }
+
+  final sortie = [...lit(_colonnesRpps)];
+  final lues = {for (final c in sortie) c.start};
+  for (final c in lit(_colonnesRppsSuivies)) {
+    if (lues.add(c.start)) sortie.add(c);
+  }
+  return sortie..sort((a, b) => a.start.compareTo(b.start));
 }
 
 /// En-têtes d'une colonne de NIR, en forme normalisée (P2-1539). Liste fermée :
