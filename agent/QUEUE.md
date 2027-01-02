@@ -1976,6 +1976,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-1909 | mesure | Exports de logiciels métier inventés : ce qui part en clair, colonne par colonne | - | à faire |
 | P2-1910 | code | Embarquer la liste légère des noms de famille (accord du mainteneur, 2 janvier, 12 h 35) | - | à faire |
 | P2-1911 | code | Le dossier n’apprend plus une étiquette ou une fonction après une civilité (« Mme Téléphone », « Dr Référent ») | - | à faire |
+| P2-1912 | code | FUITE : au dossier, un nom vu derrière une adresse ou un établissement n’est pas appris (« Mme de Zelgof », « Docteur Talnedon 2e étage », espace insécable) | - | à faire |
+| P2-1913 | code | FUITE : noms composés à particule ou apostrophe quand une moitié est connue (« Quorvaux-de-Talnek », « Zelgof-N’Diaye », « Drouvier-Saint-Balzuc ») | P2-1894 | à faire |
+| P2-1914 | code | « Blanc-Seing », « Franche-Comté » masqués après « M. Blanc-Zelgof », « M. Comté-Zelgof » | P2-1893 | à faire |
+| P2-1915 | code | FUITE : « DDN : le 12 mars 1933 », « DDN : 12 mars, 1933 », « DDN : 01-1933 », « née Zelgof en mars 1933 » | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10993,3 +10997,19 @@ Agent A. **Avant toute autre.** `agent/specs/P2-1184.md`, seuil de **500 naissan
 ### P2-1911 (décision 425)
 
 Agent A. Trouvé par la sonde de #2578, et déjà vrai sans adresse. Liste fermée d’étiquettes et de fonctions qui ne sont **pas** des patronymes de `patronymes_effectifs.tsv.gz` ; dans le doute, le mot reste appris. Le masque de la première pièce ne change pas. **Fini quand** : 0 étiquette masquée dans la pièce suivante sur trente ; 0 nom perdu. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1912 (décision 425)
+
+Agent B. Trouvé par la sonde de #2578 : « 12 rue des Lilas Mme de Zelgof », « … Docteur Talnedon 2e étage », « … Mme Vauvallin » avec une espace insécable, puis « Rappeler <nom> demain. » en clair. **Fini quand** : 0 sur 200 par forme dans la pièce suivante ; aucun mot ordinaire de plus appris sur les textes de travail. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1913 (décision 425)
+
+Agent B. Après P2-1894, même règle. Trouvé par la sonde de #2583. Une commune réelle (« Franche-Comté », « Saint-Claude ») reste lisible. **Fini quand** : 0 sur 200 par forme, texte seul et pièce suivante ; 0 commune masquée sur trente. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1914 (décision 425)
+
+Agent B. Trouvé par la sonde de #2583. Liste fermée de composés français et de régions, écrite avant la règle ; dans le doute, le mot reste masqué. **Fini quand** : 10 % de témoins au plus pour « Blanc » et « Comté » ; 0 nom perdu. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1915 (décision 425)
+
+Agent F. Après P2-1853, trouvé par sa sonde ; de même « né à Dole 12e mars 1933 » qui laisse le jour lisible. L’année seule reste lisible. **Fini quand** : 0 sur 200 par forme ; les échéances et dates de réunion restent lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.

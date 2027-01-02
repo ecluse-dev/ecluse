@@ -4093,3 +4093,4 @@ restent révisables par le mainteneur.
     2. **Limite connue de cette version légère** : elle contient les noms répandus, pas les rares. `agent/specs/P2-1184.md` mesure 71 à 80 % des noms rares encore en clair dans deux familles sur trois à ce seuil.
     3. **P2-1884** (#2578) : union de lectures, une règle neuve n’efface plus ce que `main` lisait déjà. Coût accepté : un mot placé après « Mme » ou « Dr » derrière une adresse est appris par le dossier, comme il l’est déjà sans adresse (P2-1911 le réduit) ; un tiers de temps en plus quand la règle joue.
     4. **P2-1853** (#2570) : « DDN : janvier 1933 », « née en janvier 1933 » masqués ; l’année seule reste lisible. Coût accepté : « Le projet est né en mars 2019 ».
+    5. **Coût mesuré de P2-1884** : sur 8 000 dossiers visés, trois fois la particule « Le » redevient lisible devant un nom qui, lui, reste masqué (« Le [NOM_6] »).
