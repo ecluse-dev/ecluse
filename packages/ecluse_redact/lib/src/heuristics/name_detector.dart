@@ -8660,10 +8660,11 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _unChiffre = RegExp(r'\d');
 
-  /// Numéro français de dix chiffres dont les premiers groupes sont séparés
-  /// comme ceux d'une date.
+  /// Vrai numéro français : dix chiffres en cinq paires, le même séparateur
+  /// partout. Une date de naissance suivie d'un âge, d'une autre date ou d'une
+  /// heure (« 05/03/1933 88 ans ») n'en est pas un : le mot devant reste masqué.
   static final RegExp _numeroASeparateurs =
-      RegExp(r'0[1-9][./-]\d{2}[./-]\d{2}(?:[ \u00A0./-]?\d{2}){2}(?!\d)');
+      RegExp(r'0[1-9]([./-])\d{2}\1\d{2}\1\d{2}\1\d{2}(?!\d)');
 
   /// Sigles de formulaire qui, seuls devant une date, ne sont pas un nom.
   static bool _estSigleJamaisNom(String mot) =>

@@ -47,4 +47,33 @@ void main() {
       expect(await masque('Tel : $date'), isNot(startsWith('Tel')));
     }
   });
+
+  test(
+      'une date de naissance suivie d’un nombre, d’une date ou d’une heure '
+      'ne vaut pas un numéro', () async {
+    const etiquettes = [
+      'Port', 'Tel', 'Tél', 'Fax', 'Mob', 'Portable', 'Mobile', 'Gsm', //
+    ];
+    const suites = [
+      '05/03/1933 88 ans',
+      '01.02.1941 12',
+      '02-01-1946 12 rue des Tests',
+      '03/04/1950 04 porte B',
+      '05/03/1978 12/03/2026',
+      '05/03/1978 14/02/2026',
+      '05/03/1978 14h30',
+      '05.03.1978 08:15',
+      '09-11-1950 75 kg',
+      '05/03/33 08 15',
+    ];
+    for (final etiquette in etiquettes) {
+      for (final lien in [' - ', ' : ', ', ', ' ; ', ' | ']) {
+        for (final suite in suites) {
+          final texte = '$etiquette$lien$suite';
+          expect(await masque(texte), isNot(startsWith(etiquette)),
+              reason: texte);
+        }
+      }
+    }
+  });
 }
