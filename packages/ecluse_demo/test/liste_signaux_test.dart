@@ -110,6 +110,59 @@ void main() {
         isTrue);
   });
 
+  test('S1 : un nom dans un courriel, une adresse web ou un identifiant',
+      () async {
+    const noms = [
+      'zorvor', 'vorzec', 'talvat', 'zelgof', 'quorvaux', //
+      'zorbanec', 'quivoudic', 'dorvik', 'tulvec', 'lemel',
+    ];
+    final familles = <String, String Function(String)>{
+      'courriel': (n) => 'Mme X a écrit depuis julie.$n@exemple.fr.',
+      'adresse': (n) => 'Dossier ouvert : https://exemple.fr/usagers/$n.',
+      'identifiant': (n) => 'Mme X, session julie_$n, connectée.',
+    };
+    final aTort = <String, int>{};
+    for (final f in familles.entries) {
+      for (final n in noms) {
+        final liste = 'Julie ${n[0].toUpperCase()}${n.substring(1)}';
+        final r = await apercu(f.value(n), liste);
+        aTort[f.key] =
+            (aTort[f.key] ?? 0) + (r.containsKey('motsOrdinaires') ? 1 : 0);
+      }
+    }
+    expect(aTort, {'courriel': 0, 'adresse': 0, 'identifiant': 0});
+    // Le même mot, écrit aussi dans la phrase, reste signalé.
+    final r = await apercu('Le petit dort, voir petit@exemple.fr.', 'Petit');
+    expect(r['motsOrdinaires'], ['Petit']);
+  });
+
+  test('S2 : un nom long ou une parenthèse ne sont pas des colonnes', () async {
+    for (final liste in [
+      'Mme Julie Zorvor née Vorzec',
+      'Zorvor Julie épouse Le Goff',
+      'M. Jean Pierre Le Quorvaux',
+      'DE LA TOUR DU PIN Anne',
+      'Julie Zorvor (fille de Mme Talvat)',
+      'Zorvor, Julie\nVorzec, Karim',
+      'Julie Zorvor, Karim Vorzec, Anne Talvat',
+    ]) {
+      final r = await apercu('Nuit calme.', liste);
+      expect(r.containsKey('titreOuColonnes'), isFalse, reason: liste);
+    }
+  });
+
+  test('S2 : un titre connu ou un export à virgules sont signalés', () async {
+    for (final liste in [
+      'Nom,Prénom,Chambre,Unité,Régime\nZorvor,Julie,12,A,normal',
+      'Zorvor\tJulie\t12\nVorzec\tKarim\t14',
+      'Résidents :\nJulie Zorvor',
+      'Unité Jardin\nJulie Zorvor',
+    ]) {
+      final r = await apercu('Nuit calme.', liste);
+      expect(r.containsKey('titreOuColonnes'), isTrue, reason: liste);
+    }
+  });
+
   test('le texte masqué est le même avec et sans l\'avertissement', () async {
     const texte = 'Le petit dort. Mme Zorbanec aussi.';
     final avec = await apercu(texte, 'Petit\nZorbanec');
