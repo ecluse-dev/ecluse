@@ -3050,7 +3050,7 @@ date pour le LLM (39 sur 100 antécédents inventés, années 1965 à 2026), com
 12/06/1976 ») ; elle reste restaurée dans la réponse. Sur deux chiffres, la date est masquée dans le doute
 (« 00 » à « 10 » et à partir de « 28 »). De « 11 » à « 27 » elle reste lisible : une naissance de 1911 à 1927 écrite
 ainsi **reste en clair** (« Mme Zorvor, 12/03/24 » pour une personne née en 1924). Reste lisible aussi la case d'un
-tableau (tabulations ou virgules) placée sous un en-tête de date qui n'est pas une naissance (« Date d'admission »,
+tableau (tabulations ou virgules), quand elle ne porte qu'une date, placée sous un en-tête de date qui n'est pas une naissance (« Date d'admission »,
 « Entrée », « Sortie », « Dernière visite », « Vaccin », « Échéance »), par liste fermée, et seulement si la ligne
 d'en-tête porte aussi une colonne des personnes (« Nom », « Prénom », « Patient », « Résident »… : sans elle, « Bonjour,
 départ » se lirait comme un en-tête) : sous « Date » seul, un intitulé inconnu ou un tableau sans colonne des

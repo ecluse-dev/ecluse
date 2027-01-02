@@ -112,6 +112,9 @@ void main() {
         'Merci, signature\nMme Zorvor, 12/03/1947 sort.\n'
             'M. Balzuc, 04/11/1948 mange.',
         'Nom\tDate (jj/mm/aaaa)\nBalzuc Paul\t04/11/1948',
+        'Patient, sortie\nM. Balzuc, 04/11/1948 dort.',
+        'Patient, sortie\nM. Zorvor, 12/03/1947 sort.\n'
+            'M. Balzuc, 04/11/1948 mange.',
       ]) {
         expect((await Ecluse.redact(texte)).maskedText,
             isNot(contains('04/11/1948')),

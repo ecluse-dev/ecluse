@@ -1122,7 +1122,9 @@ final class DateNaissanceDetector implements EntityDetector {
         if (rangs.isNotEmpty && champs.length == largeur) {
           var ici = debut;
           for (var k = 0; k < champs.length; k++) {
-            if (rangs.contains(k)) {
+            // La case doit n'être qu'une date : « Patient, sortie » suivi
+            // de « M. X, 04/11/1948 dort. » est de la prose, pas un tableau.
+            if (rangs.contains(k) && _caseDate.hasMatch(champs[k])) {
               final blancs = _avantLaCase.matchAsPrefix(champs[k])!.end;
               cases.add(ici + blancs);
             }
@@ -1145,6 +1147,7 @@ final class DateNaissanceDetector implements EntityDetector {
     return cases;
   }
 
+  static final RegExp _caseDate = RegExp('^[\\s"\']*$_dateChiffres["\'\\s]*\$');
   static final RegExp _avantLaCase = RegExp('[\\s"\']*');
   static final RegExp _apresLaCase = RegExp('["\'\\s:]+\$');
 
