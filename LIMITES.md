@@ -8018,3 +8018,13 @@ la mention d'une moitié connue s'étend au mot à capitale relié par un trait 
 s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
 autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
 en clair.
+
+## Règles « qui remplacent » : union de lectures (P2-1884, P2-1752)
+
+Une adresse ou un établissement collé à « Mme Talnedon » reste masqué en entier,
+comme avant : rien n'est raccourci. Le `Dossier` apprend en plus le nom, repris
+dans les pièces suivantes. **Restent en clair** dans ces pièces : le nom derrière
+un « M » sans point suivi de « NOM, Prénom ». **Appris à tort**, comme le fait
+déjà la même civilité hors d'une adresse : « Mme La Directrice », « Dr
+Cardiologie » derrière une adresse font masquer « Directrice », « Cardiologie »
+dans la suite du dossier. Coût : un texte où la règle joue est lu deux fois.
