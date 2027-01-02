@@ -806,6 +806,75 @@ final class MetierPatronymeDetector implements EntityDetector {
     return _estUnNom(mot) ? m.end : null;
   }
 
+  /// P2-1905 : « Taxi Zelgof », « Pharmacie Zelgof » sortaient en clair
+  /// (199 noms inventés sur 200, `agent/specs/P2-1886.md`). Le mot désigne le
+  /// plus souvent le patron : il est lu comme un **nom**, la tête reste
+  /// lisible. Liste fermée, reprise de la mesure ; « Auto-école » n'y est pas
+  /// (le mot « école » en fait un établissement).
+  static const List<String> _enseignes = [
+    'taxi', 'taxis', 'ambulances', 'pharmacie', 'cabinet', 'garage', //
+    'boulangerie', 'boucherie', 'transports', 'laboratoire', 'optique',
+    'menuiserie', 'plomberie', 'pompes funèbres',
+  ];
+
+  /// La tête en minuscules, à initiale capitale ou en capitales, puis un mot à
+  /// capitale, particule comprise, et un second mot (« Paul Zelgof »).
+  static final RegExp _apresEnseigne = RegExp(
+    '(?<![\\wÀ-ÿŒœ-])(?:${_enseignes.map(_motif).join('|')})$_h'
+    '((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL][\'’])?($_mot))'
+    '(?![\\wÀ-ÿ])(?:$_h($_mot)(?![\\wÀ-ÿ]))?',
+  );
+
+  /// Ce qui qualifie une enseigne, un véhicule ou un rendez-vous sans nommer
+  /// personne, en plus des listes du fichier. Écrite d'après la langue, sans
+  /// accent ; le féminin et le pluriel sont formés à la lecture. Les saints
+  /// (« Ambulances Saint-Michel ») sont écartés à part.
+  static final Set<String> _qualitesDEnseigne = ('adapte agree ancien annule '
+          'aller artisanal associatif assis bio biologique central chauffage '
+          'chevalin chirurgical collectif communal confirme conseil '
+          'conventionne couche demain dentaire departemental funeraire ferme '
+          'general halal hospitalier infirmier interieur international '
+          'intercommunal jurassien liberal livraison marbrerie medical '
+          'medicalise ministeriel mutualiste national nord sud est ouest '
+          'nouveau ok ouvert parisien paramedical particulier populaire '
+          'prevu prive principal public radiologie regional reserve retour '
+          'reuni rural sanitaire scolaire secondaire social solidaire '
+          'traditionnel universitaire urbain velo vert veterinaire')
+      .split(' ')
+      .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
+      .followedBy(const [
+    'artisanale', 'artisanales', 'communale', 'communales', 'parisienne', //
+    'parisiennes', 'jurassienne', 'jurassiennes', 'traditionnelle',
+    'traditionnelles', 'nouvelle', 'nouvelles',
+  ]).toSet();
+
+  static bool _nomDEnseigne(String mot) {
+    final cle = _cle(mot);
+    return _nomDeChamp(mot) &&
+        !_qualitesDEnseigne.contains(cle) &&
+        !RegExp(r'^sainte?(?:-|$)').hasMatch(cle);
+  }
+
+  static List<DetectedEntity> _derriereUneEnseigne(
+      String text, String origine) {
+    final noms = <DetectedEntity>[];
+    for (final m in _apresEnseigne.allMatches(text)) {
+      final mot = m.group(2)!;
+      if (!_nomDEnseigne(mot)) continue;
+      // La fin du premier mot : le second n'est lu que derrière un prénom.
+      var fin = m.start + m.group(0)!.indexOf(m.group(1)!) + m.group(1)!.length;
+      final debut = fin - m.group(1)!.length;
+      final second = m.group(3);
+      if (second != null &&
+          _prenoms.estPrenom(normName(mot)) &&
+          _nomDEnseigne(second)) {
+        fin = m.end;
+      }
+      noms.add(_nom(origine, debut, fin));
+    }
+    return noms;
+  }
+
   /// P2-985 : mots courants qui, derrière un métier, restent masqués comme
   /// avant mais ne sont **jamais appris** : repris, un mot mal lu se
   /// propagerait à tout le texte et à tout le dossier. La liste ne retire aucun
@@ -977,6 +1046,7 @@ final class MetierPatronymeDetector implements EntityDetector {
         noms.add(_nom(origine, m.end - m.group(1)!.length, fin));
       }
     }
+    noms.addAll(_derriereUneEnseigne(text, origine));
     return _union(origine, noms);
   }
 }
