@@ -4,7 +4,9 @@ import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
+import 'vocabulaire_courant.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
 /// démonstration**.
@@ -292,6 +294,96 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Qualificatifs qui, entre un type et « de / du / des », disent d'un lieu
+  /// de soin, de vie ou d'école (P2-1860). Liste fermée, sans nom propre :
+  /// « le cabinet de Zelgof » n'en porte pas et reste à la lecture des noms.
+  static const String _qualificatifDeLieu = r'(?:(?:de|d[’'
+      r"'])[ \u00A0\u202F]*)?(?:intercommunale?|ophtalmologique|dentaire|"
+      r'mutualiste|tutélaire|hospitali(?:er|ère)|maternelle|élémentaire|'
+      r'primaire|médico[- ]social|médicalisée?|médicale?|spécialisée?|'
+      r'psychiatrique|gériatrique|départementale?|régionale?|communale?|'
+      r'privée?|publique|social|santé|mentale|proximité)';
+
+  /// « clinique ophtalmologique de la Lanterne », « établissement de santé
+  /// mentale du Vallon » (P2-1860, règle R2 de P2-1836 : 200 sur 200 en clair).
+  /// Un qualificatif est exigé, sauf pour « pharmacie du / de la / des ».
+  static final RegExp _patternTypeQualifieComplement = RegExp(
+    r'(?<![\wÀ-ÿ])(?:'
+    r'(?:(?:[Cc]entre|[Mm]aison|[Ff]oyer|[Ll]aboratoire|[Cc]linique|'
+    r'[Pp]olyclinique|[Rr]ésidence|[Hh]ôpital|[Éé]tablissement|'
+    r'[Aa]ssociation|[Gg]roupe|[Éé]cole|[Cc]abinet|[Pp]harmacie|[Ii]nstitut)'
+    '(?:[ \u00A0\u202F]+$_qualificatifDeLieu){1,3}'
+    r'[ \u00A0\u202F]+'
+    r'(?:de[ \u00A0\u202F]+la[ \u00A0\u202F]+|de[ \u00A0\u202F]+l[’'
+    r"'][ \u00A0\u202F]*|(?:de|du|des)[ \u00A0\u202F]+|d[’']))"
+    r'|[Pp]harmacie[ \u00A0\u202F]+(?:de[ \u00A0\u202F]+la|du|des)'
+    r'[ \u00A0\u202F]+)'
+    '($_word(?:[ \u00A0\u202F]+$_word){0,3})',
+  );
+
+  /// Mots à majuscule qui, derrière le complément, ne désignent aucun lieu
+  /// (formes normalisées) : « l’association tutélaire des Familles ».
+  static const Set<String> _complementsSansNom = {
+    'sante', 'famille', 'familles', 'sport', 'ville', 'commune',
+    'departement', 'region', 'etat', 'vie', 'jour', 'nuit', 'quartier',
+    'secteur', 'village', 'canton', 'chirurgie', 'medecine', 'maternite',
+    'urgences', //
+  };
+
+  static final RegExp _motACapitaleSuivant = RegExp(
+      r'[ \t\u00A0\u202F\r\n(\-–’'
+      r"']+(\p{Lu}\p{L}*)",
+      unicode: true);
+
+  /// Lectures de [_patternTypeQualifieComplement]. Rien n'est lu si le nom est
+  /// un prénom ou s'il est suivi d'un autre mot à majuscule : la personne reste
+  /// à la lecture des noms, qui l'apprend ; en prendre la moitié l'en
+  /// empêcherait. Règle qui AJOUTE du masquage. Ne lit que la forme, jamais
+  /// n'imprime la valeur.
+  static Iterable<DetectedEntity> _typesQualifiesAComplement(
+      String text) sync* {
+    for (final match in _patternTypeQualifieComplement.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final nom = match.group(1)!;
+      final mots = RegExp('[^ \u00A0\u202F]+').allMatches(nom).toList();
+      final cles = [for (final m in mots) _normalise(m.group(0)!)];
+      final tete = cles.first;
+      if (_civilites.contains(tete) ||
+          _complementsSansNom.contains(tete) ||
+          _motsDeCategorie.contains(tete) ||
+          _motsGeneriquesNormalises.contains(tete) ||
+          _qualificatifsGeneriques.contains(tete) ||
+          _qualificatifsDeService.contains(tete) ||
+          _qualificatifsDeType.contains(tete) ||
+          _categoriesCitees.contains(tete) ||
+          _adjectifOuSpecialite.hasMatch(tete) ||
+          _tetesQuiNeNommentPas.contains(tete) ||
+          _nonNomsApresArticle.contains(tete) ||
+          _jourOuQualificatif.contains(tete) ||
+          _motDeRole(tete)) {
+        continue;
+      }
+      // Un seul mot (deux après « Saint »), et aucun autre mot à majuscule
+      // derrière, sauf une civilité : « de Kiné Zelgof » absorbé empêcherait
+      // le dossier d'apprendre « Zelgof » (sonde de #2557).
+      final n =
+          mots.length > 1 && const {'saint', 'sainte'}.contains(tete) ? 2 : 1;
+      if (n == 1 && frenchFirstNames.contains(tete)) continue;
+      final fin = match.end - nom.length + mots[n - 1].end;
+      final suivant = _motACapitaleSuivant.matchAsPrefix(text, fin)?.group(1);
+      if (suivant != null && !_civilites.contains(_normalise(suivant))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: fin,
+        value: text.substring(match.start, fin),
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Types qu'aucune liste ne lisait (P2-926, mesure P2-922 : 36 / 36 en
   /// clair), suivis d'un nom À ARTICLE : « Centre médico-psychologique des
   /// Sapins », « Association Les Tilleuls », « unité La Roselière ». Sans
@@ -364,6 +456,70 @@ final class EtablissementDetector implements EntityDetector {
           !_tetesQuiNeNommentPas.contains(_normalise(m)) &&
           !_nonNomsApresArticle.contains(_normalise(m)) &&
           (_motDeNature(_normalise(m)) || _nommeUnCentre(m)))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// P2-1788 (mesure P2-1663 : 36 noms sur 36 en clair) : « Institut », « FJT »
+  /// et « Centre hospitalier » suivis d'**un seul** mot à capitale. Jamais à
+  /// travers une tabulation ni devant un second mot à capitale (« Institut
+  /// Marie Curie » reste au détecteur de noms).
+  static final RegExp _patternTypeSuiviDUnSeulNom = RegExp(
+    r'(?<![\wÀ-ÿ])(?:[Ii]nstitut|FJT|[Cc]entre[ \u00A0\u202F]+hospitalier)'
+    r'[ \u00A0\u202F]+'
+    r"([A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ]+(?:['’-][A-ZÀ-ÖØ-ÞŒ]?[a-zà-öø-ÿœ]+)*)"
+    r'(?![\wÀ-ÿ])'
+    r'(?![ \u00A0\u202F]+[A-ZÀ-ÖØ-ÞŒ])'
+    // Une étiquette : « Effectif : 12 », « Capacité 20 », « Tél. ».
+    r'(?![ \u00A0\u202F]*(?::|=|\t|n[°º]|\d{1,4}(?!\d)))',
+  );
+
+  /// Têtes (formes normalisées) qui ne nomment pas : étiquettes, mois,
+  /// situation ou fonction que le vocabulaire courant ne porte pas.
+  static const Set<String> _pasUnNomApresInstitut = {
+    'ne', 'nee', 'tel', 'temoin', 'ferme', 'fermee', 'mars', 'avril', 'mai', //
+    'juin', 'juillet', 'aout', 'nord', 'sud', 'est', 'ouest', 'central',
+    'national', 'francais', 'superieur', 'thermal', 'parking', 'accueil',
+    'secretariat', 'intercommunal', 'retour',
+    // Sonde de #2469 : étiquettes avalées avec le type.
+    'nom', 'prenom', 'patient', 'agent', 'medecin', 'occupant',
+    'remarques', 'evaluation', 'compte', 'bilan',
+    // Politesse, adverbes, mots d'usage et services.
+    'merci', 'cordialement', 'bonjour', 'propose', 'attention', 'depuis',
+    'avant', 'pendant', 'selon', 'toutefois', 'voisin', 'demande',
+    'maternite', 'radiologie', 'pediatrie', 'admissions',
+    'imagerie', 'reanimation', 'medico-educatif', 'medico-professionnel',
+    'medico',
+  };
+
+  static final RegExp _adjectifDInstitut =
+      RegExp(r'(?:iques?|aires?|icale?s?|ionale?s?|erale?s?)$');
+
+  /// Lectures de [_patternTypeSuiviDUnSeulNom]. Règle qui AJOUTE du masquage.
+  static Iterable<DetectedEntity> _typeSuiviDUnSeulNom(String text) sync* {
+    for (final match in _patternTypeSuiviDUnSeulNom.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final tete = match.group(1)!;
+      final cle = _normalise(tete);
+      if (_pasUnNomApresInstitut.contains(cle) ||
+          PrenomInseeDetector.etiquettesDeDonnee.contains(tete.toLowerCase()) ||
+          _adjectifDInstitut.hasMatch(cle) ||
+          _etiquettesDeFormulaire.contains(cle) ||
+          _civilites.contains(cle) ||
+          _motsDeCategorie.contains(cle) ||
+          _jourOuQualificatif.contains(cle) ||
+          _qualificatifsGeneriques.contains(cle) ||
+          _fonctionsDeCentre.contains(cle) ||
+          estMotNeutre(tete.toLowerCase()) ||
+          vocabulaireCourant.contains(cle)) {
         continue;
       }
       yield DetectedEntity(
@@ -1856,6 +2012,7 @@ final class EtablissementDetector implements EntityDetector {
       results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
       _ajouteEnReunissant(text, results, _typesAArticle(text).toList());
+      _ajouteEnReunissant(text, results, _typeSuiviDUnSeulNom(text).toList());
       _ajouteEnReunissant(
           text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());
@@ -1863,6 +2020,8 @@ final class EtablissementDetector implements EntityDetector {
       _ajouteEnReunissant(text, results, _siglesEcritsAPoints(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       _ajouteEnReunissant(text, results, _entreGuillemets(text).toList());
+      _ajouteEnReunissant(
+          text, results, _typesQualifiesAComplement(text).toList());
       _ajouteEnReunissant(text, results, _lecturesSansLettresLiees(text));
       results.sort((a, b) => a.start - b.start);
     }

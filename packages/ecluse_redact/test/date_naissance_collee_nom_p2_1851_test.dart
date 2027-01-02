@@ -95,6 +95,28 @@ void main() {
       });
     }
 
+    test('une cellule avec heure ou mention reste lisible', () async {
+      for (final sep in ['\t', ',']) {
+        for (final suite in [
+          ' 14:00',
+          ' 14h',
+          '.',
+          ';',
+          ' (prévue)',
+          ' matin',
+          ' - MCO',
+          ' J+2',
+          ' ?',
+          ' au 14/03/2008',
+        ]) {
+          final texte = 'Nom${sep}Entrée\nZorvor Julie${sep}12/03/2008$suite';
+          expect((await Ecluse.redact(texte)).maskedText,
+              contains('12/03/2008$suite'),
+              reason: texte);
+        }
+      }
+    });
+
     test('la dispense s’arrête avec le tableau', () async {
       for (final texte in [
         'Nom\tEntrée\nZorvor Julie\t12/03/2008\n\nBalzuc Paul\t04/11/1948',

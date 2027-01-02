@@ -65,10 +65,11 @@ void main() {
   // « Brielle » n'est connu que de la table INSEE : couper à la tabulation
   // laissait le patronyme en clair dans la pièce suivante.
   for (final prenom in ['Lucie', 'Brielle']) {
-    test('« $prenom⇥$x » reste une seule personne, patronyme appris', () async {
+    // P2-1831 : un jeton par cellule ; le patronyme de la paire reste appris.
+    test('« $prenom⇥$x » : un jeton par cellule, patronyme appris', () async {
       final (a, b) =
           await dossierDeDeux('Prof $prenom\t$x', 'Bilan : $x absent.');
-      expect(a, 'Prof [NOM_1]');
+      expect(a, 'Prof [NOM_1]\t[NOM_2]');
       expect(b, isNot(contains(x)));
     });
   }
@@ -82,8 +83,8 @@ void main() {
     expect(b, 'Bilan : Cardiologie fermée.');
   });
 
-  test('une particule suivie d’une tabulation n’est pas coupée', () async {
+  test('une particule suivie d’une tabulation reste masquée', () async {
     final r = await Ecluse.redact('Prof Van\tBrivaldet');
-    expect(r.maskedText, 'Prof [NOM_1]');
+    expect(r.maskedText, 'Prof [NOM_1]\t[NOM_2]');
   });
 }

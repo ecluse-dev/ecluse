@@ -24,7 +24,8 @@ import 'tableau_csv.dart';
 ///
 /// Formats couverts : `JJ/MM/AAAA`, `JJ-MM-AAAA`, `JJ.MM.AAAA` (année sur 2 ou
 /// 4 chiffres, blancs facultatifs autour des séparateurs : `12 / 03 / 1950`),
-/// blancs seuls (`12 03 1950`, contexte obligatoire), `JJMMAA` collé derrière
+/// blancs seuls (`12 03 1950` ou `12 03 50`, contexte obligatoire),
+/// `12/mars/1950`, `12 du 03 1950`, `AAAAMMJJ` collée (P2-1843), `JJMMAA` collé derrière
 /// « DDN » ou « né(e) le » seulement, ISO `AAAA-MM-JJ`, et la
 /// forme textuelle française
 /// `12 mars 1985` (dont l'ordinal `1er mars 1985`). La date peut suivre son
@@ -350,7 +351,7 @@ final class DateNaissanceDetector implements EntityDetector {
   /// du projet »), « DDN [:] », « DOB [:] ».
   static final String _contexte =
       // Le tiret bas n'interdit plus le départ : « patient_date_of_birth ».
-      '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:${_bl}le)?$_b*:?'
+      '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?s?$_lieu(?:${_bl}le)?$_b*:?'
       '|n\\.$_b+le$_b*:?'
       // Avant le libellé nu, qui s'arrêterait devant « de l'employé ».
       '|(?:date$_s*(?:de$_s+)?naissance|date$_s*of$_s*birth|DDN|DOB)$_deQui'
@@ -385,7 +386,20 @@ final class DateNaissanceDetector implements EntityDetector {
   static final String _formesDeDate =
       '\\d{1,2}$_b*[\\/\\-.]$_b*\\d{1,2}$_b*[\\/\\-.]$_b*(?:\\d{4}|\\d{2}(?!\\d))'
       '|\\d{1,2}$_b+\\d{1,2}$_b+\\d{4}(?!\\d)'
+      // « 13 01 33 » (P2-1843) : sans séparateur écrit, le jour et le mois
+      // doivent être plausibles, et « ch » sans numéro derrière est une
+      // quantité ou une référence, pas la suite d'une date.
+      '|(?:0?[1-9]|[12]\\d|3[01])$_b+(?:0?[1-9]|1[0-2])$_b+\\d{2}(?!\\d)'
+      '(?!$_b*ch(?![\\wÀ-ÿ])(?!$_b*\\.?$_b*(?:n°$_b*)?\\d))'
+      // « 13/janv/1933 », « 13 du 01 1933 » (P2-1843).
+      '|\\d{1,2}(?:er|ᵉʳ)?$_b*/$_b*(?:${_months.join('|')})\\.?$_b*/$_b*'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
+      '|\\d{1,2}(?:er|ᵉʳ)?$_bl'
+      'du$_bl(?:0?[1-9]|1[0-2])$_bl'
+      '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d))'
       '|\\d{4}-\\d{2}-\\d{2}'
+      // AAAAMMJJ collée (P2-1843), exports de logiciels.
+      '|(?:19|20)\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])(?!\\d)'
       // Date compacte JJMMAAAA (exports de logiciels), bornes de jour et de mois.
       '|(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\\d{2}(?!\\d)'
       '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))'
@@ -411,12 +425,27 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// « nés le », « nées le », « né(e)s le » et la case de formulaire
+  /// « né(e) le » (P2-1833) : eux seuls annoncent une seconde date de
+  /// naissance. « né le » et « née le » désignent une personne.
+  static final RegExp _neAuPluriel = RegExp(
+    '^(?:née?s|né\\(e\\)s?)(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// « … et le 22/10/2018 », essayée seulement au bout d'une date lue derrière
+  /// [_neAuPluriel] : « réunis le … et le … » n'est pas touché.
+  static final RegExp _secondeDate = RegExp(
+    '${_bl}et${_bl}le$_bl(?:$_jours)?($_formesDeDate)',
+    caseSensitive: false,
+  );
+
   /// Six chiffres collés JJMMAA (« DDN 280872 », « né(e) le 191082 »,
   /// P2-1665). Sans siècle ni séparateur, c'est aussi la forme d'un numéro de
   /// lot ou d'une référence : seuls ces deux libellés l'ouvrent, et le jour
   /// et le mois doivent être plausibles.
   static final RegExp _sixChiffres = RegExp(
-    '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu${_bl}le|n\\.$_b+le'
+    '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?s?$_lieu${_bl}le|n\\.$_b+le'
     '|DDN|D\\.D\\.N\\.?)'
     '$_sepContexte(?:$_jours)?'
     '((?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])\\d{2})(?!\\d)',
@@ -479,6 +508,19 @@ final class DateNaissanceDetector implements EntityDetector {
           start: start,
           end: start + group.length,
           value: group,
+          confidence: 0.7,
+        ),
+      );
+      if (!_neAuPluriel.hasMatch(match.group(0)!)) continue;
+      final seconde = _secondeDate.matchAsPrefix(text, match.end);
+      if (seconde == null) continue;
+      final date = seconde.group(1)!;
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: seconde.end - date.length,
+          end: seconde.end,
+          value: date,
           confidence: 0.7,
         ),
       );
@@ -1122,9 +1164,11 @@ final class DateNaissanceDetector implements EntityDetector {
         if (rangs.isNotEmpty && champs.length == largeur) {
           var ici = debut;
           for (var k = 0; k < champs.length; k++) {
-            // La case doit n'être qu'une date : « Patient, sortie » suivi
-            // de « M. X, 04/11/1948 dort. » est de la prose, pas un tableau.
-            if (rangs.contains(k) && _caseDate.hasMatch(champs[k])) {
+            // Entre virgules, la case ne doit pas continuer en phrase :
+            // « Patient, sortie » suivi de « M. X, 04/11/1948 dort. » est de
+            // la prose. Entre tabulations, c'est un tableau.
+            if (rangs.contains(k) &&
+                (sep == '\t' || _caseDate.hasMatch(champs[k]))) {
               final blancs = _avantLaCase.matchAsPrefix(champs[k])!.end;
               cases.add(ici + blancs);
             }
@@ -1147,7 +1191,13 @@ final class DateNaissanceDetector implements EntityDetector {
     return cases;
   }
 
-  static final RegExp _caseDate = RegExp('^[\\s"\']*$_dateChiffres["\'\\s]*\$');
+  /// Une date, au plus suivie de ce qu'un export y ajoute : heure, signe,
+  /// parenthèse, « - SIGLE » ou une seconde date.
+  static final RegExp _caseDate = RegExp('^[\\s"\']*$_dateChiffres'
+      '(?:[ ]{1,3}(?:\\d{1,2}[:hH]\\d{0,2}(?::\\d{2})?|J\\+\\d+|au[ ]+'
+      '\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{2,4}|-[ ]+[A-Z]{2,6}|'
+      '\\([^()]{0,20}\\)|matin|soir))?[ ]{0,3}[.;?]?["\'\\s]*\$');
+
   static final RegExp _avantLaCase = RegExp('[\\s"\']*');
   static final RegExp _apresLaCase = RegExp('["\'\\s:]+\$');
 

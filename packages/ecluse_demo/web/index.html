@@ -888,7 +888,7 @@
       <h2><label for="free-text">Votre texte</label></h2>
       <div id="depot-refus" class="depot-refus" role="alert" hidden>
         <h3 id="refus-titre"></h3>
-        <p>Rien n'a été envoyé à l'IA.</p>
+        <p id="refus-rien">Rien n'a été envoyé à l'IA.</p>
         <p id="refus-fichier"></p>
         <p><strong>Pourquoi :</strong> <span id="refus-motif"></span></p>
         <p class="refus-quoi">Ce que vous pouvez faire</p>
@@ -1496,14 +1496,23 @@
   // Motif d'un refus de taille ou de budget (P2-815), montré près de la zone de
   // dépôt. C'est le message fixe du serveur, posé en texte : jamais un extrait
   // du texte, jamais de HTML.
-  function afficheRefusDepot(message) {
+  // P2-1862 : le geste suit la cause ([cause] : 'tableau', 'serveur', sinon
+  // taille ou budget). Serveur muet : on ne sait pas si l'envoi est parti.
+  function afficheRefusDepot(message, cause) {
     const zone = document.getElementById('depot-refus');
+    const muet = cause === 'serveur';
+    if (muet) message = 'Erreur réseau : impossible de contacter le serveur local.';
     message = motsCourants(message);
     document.getElementById('refus-motif').textContent = message;
-    direRefus('Ce texte n\'est pas parti.', '', [
-      'Raccourcir le texte, ou l\'envoyer en plusieurs parties.',
-      'Suivre le conseil du motif ci-dessus, s\'il en donne un.',
-    ]);
+    document.getElementById('refus-rien').hidden = muet;
+    direRefus(muet ? 'La démo ne répond plus.' : 'Ce texte n\'est pas parti.', '', muet
+      ? ['Copiez votre texte, relancez la démo, puis rechargez la page.']
+      : [
+          cause === 'tableau'
+            ? 'Corriger le tableau, puis recommencer.'
+            : 'Raccourcir le texte, ou l\'envoyer en plusieurs parties.',
+          'Suivre le conseil du motif ci-dessus, s\'il en donne un.',
+        ]);
     zone.hidden = false;
     zone.scrollIntoView({ block: 'nearest' });
   }
@@ -1511,10 +1520,17 @@
   // P2-1618 : le refus d'un fichier le nomme. Aucun conseil ne propose de
   // coller à la main sans relire : un fichier refusé peut porter des noms que
   // la lecture n'aurait pas reconnus.
-  function nommeRefus(fichier) {
+  // [geste] vient du serveur : 'saisir' (scan) ou 'couper' (trop gros).
+  function nommeRefus(fichier, geste) {
+    // Ni une image, ni un scan, ni un fichier trop gros ne passent « dans un
+    // autre format ».
+    const image = geste === 'saisir' || /^image\//.test(fichier.type) ||
+      /\.(png|jpe?g|gif|bmp|tiff?|webp|heic|avif|svg)$/i.test(fichier.name);
     direRefus('Ce fichier n\'est pas parti.', 'Fichier : ' + fichier.name + texteInchange().replace(/^ /, '. '), [
       'Suivre le conseil du motif ci-dessus, s\'il en donne un, puis redéposer le fichier.',
-      'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
+      image ? 'Saisir le texte du document, puis relire « Ce qui part ».'
+        : geste === 'couper' ? 'Couper le document en plusieurs parties.'
+        : 'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
       'Si vous collez le texte à la main, relire chaque ligne de « Ce qui part » avant d\'ouvrir la porte vers l\'IA.',
     ]);
     document.getElementById('depot-refus').scrollIntoView({ block: 'nearest' });
@@ -2519,6 +2535,7 @@
       const res = await demandeVerification(text, instruction, [], []);
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
+      if (res.status === 422) afficheRefusDepot(data.error, 'tableau');
       if (data.error) { setStatus(data.error, true); return; }
       if (vue !== revision) { setStatus('Modifié pendant l\'analyse : vérifiez à nouveau.'); return; }
       apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], enAttente: false, personnes: data.personnes, masque: data.maskedText, retenues: data.entities };
@@ -2531,6 +2548,7 @@
       // Au clavier et au lecteur d'écran, on repart du titre de l'aperçu.
       document.getElementById('apercu-titre').focus();
     } catch (e) {
+      afficheRefusDepot('', 'serveur');
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
     } finally {
       setBusy(false);
@@ -2668,7 +2686,7 @@
       return true;
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local. ' +
-        'Le mot n\'a pas été ajouté.', true);
+        'Le mot n\'a pas été ajouté. Copiez votre texte, relancez la démo, puis rechargez la page.', true);
       return false;
     } finally {
       vise.enAttente = false;
@@ -2860,6 +2878,7 @@
       // Refusé, les cartes ne décrivent plus rien qui puisse partir.
       fermerApercu();
       if (res.status === 413) afficheRefusDepot(data.error);
+      if (res.status === 422) afficheRefusDepot(data.error, 'tableau');
       if (data.error) { videColonnes(); setStatus(data.error, true); return; }
       renderResult(data);
       setStatus(motEnAttente
@@ -2869,6 +2888,7 @@
       // La requête a pu partir : l'aperçu ne resservira pas.
       fermerApercu();
       videColonnes();
+      afficheRefusDepot('', 'serveur');
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
     } finally {
       setBusy(false);
@@ -2952,7 +2972,7 @@
     if (file.size <= TAILLE_MAX_DEPOT) return false;
     const motif = 'Fichier trop gros : le dépôt accepte un fichier de moins de 15 Mio. Il n\'a été ni lu ni envoyé.';
     afficheRefusDepot(motif);
-    nommeRefus(file);
+    nommeRefus(file, 'couper');
     setStatus(motif + texteInchange(), true);
     return true;
   }
@@ -2964,9 +2984,12 @@
     lectures++;
     setBusy(true);
     setStatus('Lecture du fichier…');
+    // Un fichier illisible par le navigateur n'accuse pas la démo.
+    let demande = false;
     try {
       const buffer = await file.arrayBuffer();
       const bytes = bytesToBase64(new Uint8Array(buffer));
+      demande = true;
       const res = await fetch('/api/ingest', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -2975,7 +2998,7 @@
       const data = await res.json();
       if (data.error) {
         afficheRefusDepot(data.error);
-        nommeRefus(file);
+        nommeRefus(file, data.geste);
         setStatus(data.error + texteInchange(), true);
         return;
       }
@@ -2994,6 +3017,7 @@
       afficheAvertissementsIngestion(data.avertissements);
       setStatus('Fichier chargé : relisez le texte avant de l\'envoyer.');
     } catch (e) {
+      if (demande) afficheRefusDepot('', 'serveur');
       setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
       lectures--;
