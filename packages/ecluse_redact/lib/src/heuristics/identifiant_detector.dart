@@ -1623,8 +1623,20 @@ final class IdentifiantDetector implements EntityDetector {
     '|[ée]v[èée]nement$_h+ind[ée]sirable(?:$_h+grave)?'
     ')(?![A-Za-zÀ-ÿ])'
     '(?:$_h+est(?![A-Za-zÀ-ÿ]))?'
-    '$_h*(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=#\\u001F]$_h*)?',
+    // P2-1879 : « Contrat de séjour (CS-2022-3381) ».
+    '$_h*(?:\\($_h*)?(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=#\\u001F]$_h*)?',
     caseSensitive: false,
+  );
+
+  /// P2-1879 : « Minute : 2022/3381 » et « RC 23/0451 », sans « n° ». Les deux
+  /// mots sont courants (« par minute : 120-140 », « RC 123 456 789 » au
+  /// registre) : seule la forme « année et numéro » est lue. « RC » garde sa
+  /// casse.
+  static final RegExp _referenceNue = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:(?:[Mm]inute|MINUTE)$_h*[:=#\\u001F]'
+    '|RC(?![A-Za-z])(?:$_h*[:=#\\u001F])?)$_h*'
+    r'((?:(?:19|20)[0-9]{2}[/\-]|[0-9]{2}/)[0-9]{3,6})'
+    r'(?![0-9A-Za-z]|[.,/\-][0-9])',
   );
 
   /// Au besoin des lettres de tête (« RC », « CS », « EI », « A »), puis des
@@ -1693,7 +1705,28 @@ final class IdentifiantDetector implements EntityDetector {
         confidence: 0.25,
       ));
     }
+    for (final match in _referenceNue.allMatches(text)) {
+      final valeur = match.group(1)!;
+      // « 2025/2026 » est un exercice ; « 2025/2031 » reste un numéro.
+      if (_deuxAnneesSuivies(valeur) ||
+          _suiteDeMontant.matchAsPrefix(text, match.end) != null) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: match.end - valeur.length,
+        end: match.end,
+        value: valeur,
+        confidence: 0.25,
+      ));
+    }
     return trouves;
+  }
+
+  static bool _deuxAnneesSuivies(String valeur) {
+    if (!_plageDAnnees.hasMatch(valeur)) return false;
+    final debut = int.parse(valeur.substring(0, 4));
+    return int.parse(valeur.substring(valeur.length - 4)) == debut + 1;
   }
 
   // --- Numéros du médico-social (P2-1268) -------------------------------------
