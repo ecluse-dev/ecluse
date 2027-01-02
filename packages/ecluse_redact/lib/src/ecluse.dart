@@ -50,6 +50,7 @@ import 'heuristics/tableau_csv.dart'
         TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
+        avecTemoinReprise,
         avecTemoinSecondEntete,
         avecTemoinSoudees,
         patronymesDeTableau,
@@ -58,6 +59,7 @@ import 'heuristics/tableau_csv.dart'
         sansColonnesDePersonnes,
         sansColonnesSoudees,
         sansRefusDeRang,
+        sansReprise,
         sansSecondEntete;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
@@ -1173,13 +1175,29 @@ abstract final class Ecluse {
     }
 
     // P2-1805 : même règle pour un second en-tête collé sous un tableau.
-    Future<List<DetectedEntity>> avecColonnes() async {
+    Future<List<DetectedEntity>> avecSeconds(_BudgetDictes? budget) async {
       final second = TemoinPersonnes();
       final tete =
           await avecTemoinSecondEntete(second, () => avecSoudees(budget));
       if (!second.appliquee) return tete;
       final avant = await sansSecondEntete(() => avecSoudees(null));
       return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+
+    // P2-1749 : même règle pour un tableau repris après une ligne vide. Ce que
+    // la reprise ajoute n'est jamais appris : un mot ordinaire pris pour une
+    // rangée ne doit pas être masqué dans tout le dossier.
+    Future<List<DetectedEntity>> avecColonnes() async {
+      final reprise = TemoinPersonnes();
+      final tete = await avecTemoinReprise(reprise, () => avecSeconds(budget));
+      if (!reprise.appliquee) return tete;
+      final avant = await sansReprise(() => avecSeconds(null));
+      final complet = _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+      final lues = Set<DetectedEntity>.identity()..addAll(avant);
+      for (final ajout in complet) {
+        if (!lues.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
+      return complet;
     }
 
     // P2-960 (reprise, décision 278) : un patronyme appris derrière une
@@ -2283,8 +2301,10 @@ abstract final class Ecluse {
     // P2-1242 : un nom lu dans une colonne « Nom » n'était repris que dans le
     // même texte ; dans la pièce suivante, « Vu Malvaux ce matin. » partait en
     // clair. Repris seul, tel quel, s'il est bien masqué ici.
-    final deTableau =
-        patronymesDeTableau(vue, ecarte: _motCourantDeCellule, marqueurs: {});
+    // Sans la reprise après une ligne vide (P2-1749) : rien de ce qu'elle lit
+    // n'est appris.
+    final deTableau = sansReprise(() =>
+        patronymesDeTableau(vue, ecarte: _motCourantDeCellule, marqueurs: {}));
     if (deTableau.isNotEmpty) {
       for (final e in aApprendre) {
         if (e.type != EntityType.nom) continue;

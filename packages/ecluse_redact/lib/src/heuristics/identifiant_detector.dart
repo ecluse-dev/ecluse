@@ -1606,6 +1606,96 @@ final class IdentifiantDetector implements EntityDetector {
               ),
       ];
 
+  // --- Justice et qualité (P2-1834) -------------------------------------------
+
+  /// Liste **fermée** de libellés de courriers rédigés (mesure P2-1816) : le
+  /// libellé seul, liaison comprise. La casse y est libre ; la valeur est lue à
+  /// part, par [_valeurDeJustice]. « page 24/77 » ou « loi n° 2002-2 » n'ont
+  /// aucun de ces libellés.
+  static final RegExp _libelleDeJustice = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:'
+    'r[ée]pertoire$_h+civil'
+    '|(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:de$_h+(?:la$_h+)?)?minute'
+    '|minute$_h*(?:n[°º]|no\\.|numéro)'
+    '|(?:r[ée]f[ée]rence|r[ée]f\\.?)$_h*(?:du|de)$_h+dossier'
+    '|(?:(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:(?:de|du)$_h+)?)?'
+    'contrat$_h+de$_h+s[ée]jour'
+    '|[ée]v[èée]nement$_h+ind[ée]sirable(?:$_h+grave)?'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?![A-Za-zÀ-ÿ]))?'
+    '$_h*(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=#\\u001F]$_h*)?',
+    caseSensitive: false,
+  );
+
+  /// Au besoin des lettres de tête (« RC », « CS », « EI », « A »), puis des
+  /// chiffres et leurs groupes. Détaché par un blanc, le préfixe est en
+  /// capitales (« page 245 » n'en est pas un), hors « rc 22/0193 ». Un groupe
+  /// séparé d'un blanc part avec le numéro (« CS 2026 1187 »), sauf une date ou
+  /// un montant.
+  static final RegExp _valeurDeJustice = RegExp(
+    // « CONTRAT DE SÉJOUR DU 12/03/2026 » : « DU » n'est pas un préfixe.
+    '(?!(?:DU|DE|AU|LE|LA|EN|ET|OU)(?![A-Za-z]))'
+    '(?:[A-Z]{1,8}$_h?|[A-Za-z]{1,8}[\\-./_]|(?:rc|cs|ei)$_h)?'
+    '[0-9]+(?:$_h?/$_h?[0-9]+'
+    // Des chiffres d'abord : jamais raccourcis devant « bis ».
+    '|[\\-._](?:[0-9][A-Z0-9]*|[A-Z]+[0-9]*(?![a-zà-ÿ])'
+    '|[a-z](?![A-Za-zÀ-ÿ]))'
+    '|$_h(?!$_pasUnGroupe)[0-9]{3,6}(?![0-9A-Za-z]|[.,/][0-9]|$_h?€))*'
+    // « 2026-0457bis », « 2451a » : le suffixe collé part avec le numéro.
+    '(?:(?:bis|ter|quater|[a-z])(?![A-Za-zÀ-ÿ0-9]))?',
+  );
+
+  /// Sans « n° », « contrat de séjour » et « évènement indésirable » sont aussi
+  /// des titres (« : 1250 € », « : 180 jours ») : seule la forme d'une référence
+  /// est alors lue (« CS-0931-B », « 2026/0457 »).
+  static final RegExp _titreDeJustice =
+      RegExp('contrat|ind[ée]sirable', caseSensitive: false);
+  static final RegExp _annonceDeNumero =
+      RegExp(r'n[°º]|no\.|num', caseSensitive: false);
+  static final RegExp _formeDeReference = RegExp(
+    r'^(?:[A-Za-z]{1,8}[\-./_]|[0-9]{2,4}[\-/])[0-9]{3}',
+  );
+
+  static final RegExp _lettresDeTete = RegExp(r'^[A-Za-z]+[^0-9]*');
+
+  static final RegExp _dateEntiere = RegExp(
+    r'^(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}[/.-]\d{1,2}[/.-]\d{1,2})$',
+  );
+
+  /// Trois chiffres au moins (« n° 3 » est un rang) ; ni une année seule ni
+  /// une date.
+  static List<DetectedEntity> _referencesDeJustice(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final libelle in _libelleDeJustice.allMatches(text)) {
+      final lu = _valeurDeJustice.matchAsPrefix(text, libelle.end);
+      if (lu == null) continue;
+      final valeur = lu.group(0)!;
+      final annonce = libelle.group(0)!;
+      if (_titreDeJustice.hasMatch(annonce) &&
+          !_annonceDeNumero.hasMatch(annonce) &&
+          (!_formeDeReference.hasMatch(valeur) ||
+              _plageDAnnees.hasMatch(valeur))) {
+        continue;
+      }
+      if (_suiteDeMontant.matchAsPrefix(text, lu.end) != null ||
+          _chiffres.allMatches(valeur).length < 3 ||
+          _annee.hasMatch(valeur) ||
+          // La date se juge sans ses lettres de tête (« LE12/03/2026 »).
+          _dateEntiere.hasMatch(valeur.replaceFirst(_lettresDeTete, ''))) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: lu.start,
+        end: lu.end,
+        value: valeur,
+        // Comme les pièces : un détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
+
   // --- Numéros du médico-social (P2-1268) -------------------------------------
 
   /// « Allocataire CAF : 1234567 K », « N° d'allocataire 1234567 ». La lettre
@@ -2150,6 +2240,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
+    trouves.addAll(_referencesDeJustice(text));
     trouves.addAll(_numerosDeSoin(text));
     trouves.addAll(_numerosDeContrat(text));
     trouves.addAll(_badges(text));
