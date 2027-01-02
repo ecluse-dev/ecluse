@@ -5558,8 +5558,8 @@ l'application déclenche en la fournissant :
   distincts, une passe sur 397 documents prend environ trois fois plus de temps
   qu'avec 0 nom (voir `bench/ETAT.md`).
 
-**La liste dans la démo (P2-1561).** La page a un champ « Personnes connues »
-(une personne par ligne, ou un fichier CSV lu par le navigateur). La démo ne
+**La liste dans la démo (P2-1561).** Dans la carte « Chez vous », sous « Votre texte », la page a
+une liste « Personnes du service » (une personne par ligne, ou un fichier CSV lu par le navigateur). La démo ne
 passe pas les lignes telles quelles : **chaque mot** devient une entrée (et la
 ligne entière, jusqu'à quatre mots), civilités, titres de colonne et particules
 seules mis à part ; un mot refusé (lettre seule, sigle en capitales) ou portant

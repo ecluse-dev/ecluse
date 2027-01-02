@@ -235,6 +235,6 @@ En cas de retard, sauter dans cet ordre : le choix de l'IA (étape 7), le dossie
 - **Une liste de personnes en PDF** : des dates de naissance ont été mesurées en clair dans de telles listes.
 - **Un planning Word ou Excel avec « Nom Prénom » dans une seule colonne** : le code du premier jour peut être masqué
   avec le nom.
-- **Une liste de personnes connues prise d'un export à colonnes** : des mots ordinaires peuvent alors être
+- **Une liste « Personnes du service » prise d'un export à colonnes** : des mots ordinaires peuvent alors être
   masqués partout.
 - Dire « conforme », « anonyme » ou « tout est masqué ».

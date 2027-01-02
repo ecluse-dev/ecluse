@@ -46,7 +46,7 @@ valable sur de vrais documents.
 | « Plusieurs personnes sur le même poste ? » | Non : pas d'authentification, un utilisateur par poste. | § 6, « Poste partagé » |
 | « Et un formulaire ? » | Pas toujours. « Ville : Besançon » suivi de « Tuteur : Drouvier » laisse « Drouvier » en clair. | « Libellés de rôle d'un formulaire » |
 | « Les codes et mots de passe ? » | Seulement derrière certains libellés ou sous certaines formes. « Code PIN de Mme Le Goff : 4821 » est masqué ; « Son code PIN est le 4821 » et « Code secret de Mme Le Goff : 4821 » partent en clair. | § 2, « Codes de carte et codes PIN » |
-| « Et les noms que je connais déjà ? » | « Personnes connues » les masque. Elle ne protège que les personnes de la liste, et peut masquer d'autres mots d'un fichier CSV. | « La liste dans la démo » |
+| « Et les noms que je connais déjà ? » | « Personnes du service », dans la carte « Chez vous », les masque. Elle ne protège que les personnes de la liste, et peut masquer d'autres mots d'un fichier CSV. | « La liste dans la démo » |
 | « Les dates et les communes ? » | Lisibles par défaut, sauf les dates de naissance reconnues. Deux options, incomplètes. | « Masquage étendu en option » (dates, communes) |
 | « Et la dictée vocale ? » | Écluse ne reçoit pas d'audio. Un texte déjà transcrit n'est couvert qu'en partie, sans avertissement. | « Texte dicté » |
 | « Un très long document ? » | Au-delà de 500 000 caractères, le texte est refusé en entier. Aucune durée promise en dessous. | « Texte dicté », puce « Un texte long sans nombre dicté » |
