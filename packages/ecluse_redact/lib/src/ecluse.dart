@@ -563,7 +563,51 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecListesSousIntitule(text, complet);
+    return _avecListesSousIntitule(text, _avecMotsDeListe(text, complet));
+  }
+
+  /// P2-1832 : le patronyme des listes « Mmes Prénom Nom, … », sur les seuls
+  /// passages encore en clair, et ses autres mentions quand le prénom est connu.
+  /// Sans prénom connu, le mot n'est pas appris.
+  static List<DetectedEntity> _avecMotsDeListe(
+      String text, List<DetectedEntity> lues) {
+    final ajouts = <DetectedEntity>[];
+    final centraux = <DetectedEntity>[];
+    DetectedEntity nom(int start, int end) => DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
+          confidence: 0.9,
+        );
+    for (final mot in NameDetector.motsDeListe(text)) {
+      final entite = nom(mot.start, mot.end);
+      if (!mot.apprendre) {
+        centraux.add(entite);
+        continue;
+      }
+      ajouts.add(entite);
+      final autres = RegExp(
+        '(?<![\\p{L}\\p{N}])(?:${RegExp.escape(entite.value)}|'
+        '${RegExp.escape(entite.value.toUpperCase())})(?![\\p{L}\\p{N}])',
+        unicode: true,
+      );
+      for (final m in autres.allMatches(text)) {
+        ajouts.add(nom(m.start, m.end));
+      }
+    }
+    var complet = lues;
+    for (final liste in [ajouts, centraux]) {
+      if (liste.isEmpty) continue;
+      final avant = {...complet};
+      complet = _complete(text, complet, liste);
+      if (identical(liste, centraux)) {
+        for (final ajout in complet) {
+          if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+        }
+      }
+    }
+    return complet;
   }
 
   /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les

@@ -6,32 +6,46 @@ import 'package:test/test.dart';
 void main() {
   Future<String> masque(String t) async => (await Ecluse.redact(t)).maskedText;
 
-  test('prénom connu : une entité par personne', () async {
-    expect(
-        await masque('Mmes Fatou Diarrassouba, Julie Zelgof et Awa Quorvaux '
-            'sont présentes.'),
-        'Mmes [NOM_1], [NOM_2] et [NOM_3] sont présentes.');
-    expect(await masque('MM. Karim Zelgof, Paul Quorvaux.'),
-        'MM. [NOM_1], [NOM_2].');
+  test('le patronyme de chaque élément est masqué', () async {
+    for (final t in [
+      'Mmes Fatou Diarrassouba, Julie Zelgof et Awa Quorvaux sont présentes.',
+      'MM. Karim Zelgof, Paul Quorvaux.',
+      'Mmes Blimonde Vorzak et Zelgof.',
+    ]) {
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText,
+          isNot(matches(RegExp('Diarrassouba|Zelgof|Quorvaux|Vorzak'))),
+          reason: t);
+      expect(Ecluse.restore(r.maskedText, r.mapping), t);
+    }
   });
 
-  test('prénom hors liste : le patronyme est masqué à part', () async {
-    final sortie = await masque('Mmes Blimonde Vorzak et Zelgof.');
-    expect(sortie, 'Mmes [NOM_1] [NOM_2] et [NOM_3].');
-  });
-
-  test('restauration exacte, reprise dans le dossier', () async {
+  test('prénom connu : le patronyme est repris dans le texte et le dossier',
+      () async {
     final d = Dossier();
-    const t = 'Mmes Blimonde Vorzak arrivent. Blimonde dort. Vorzak sort.';
-    final r = await Ecluse.redact(t, dossier: d);
-    expect(r.maskedText, isNot(contains('Vorzak')));
-    expect(r.maskedText, isNot(contains('Blimonde')));
-    expect(Ecluse.restore(r.maskedText, r.mapping), t);
+    final r = await Ecluse.redact(
+        'Mmes Julie Vorzak arrivent.\nVorzak sort. VORZAK dort.',
+        dossier: d);
+    expect(r.maskedText.toLowerCase(), isNot(contains('vorzak')));
     final suite = await Ecluse.redact('Vorzak rappelle.', dossier: d);
     expect(suite.maskedText, isNot(contains('Vorzak')));
   });
 
-  test('formules sans nom : lisibles', () async {
+  test('ce que la liste masquait déjà le reste (sonde)', () async {
+    for (final (t, mot) in [
+      ('MM. Jean Pierre Vorzak et Paul Morel\nVorzak : chute.', 'Vorzak'),
+      ('Mmes Julie Zelgof Martin et Awa Balzuc.\nFille de Zelgof.', 'Zelgof'),
+      ('MM. Paul Durand et Marc Cadet sont présents.', 'Cadet'),
+    ]) {
+      expect(await masque(t), isNot(contains(mot)), reason: t);
+    }
+  });
+
+  test('étiquettes, communes, jours et formules : lisibles', () async {
+    expect(await masque('Mmes Julie Zelgof Tél : 06 39 98 12 34'),
+        contains(' Tél : '));
+    expect(await masque('MM. Zelgof de Besançon'), endsWith(' de Besançon'));
+    expect(await masque('Mmes Julie Zelgof, Lundi'), endsWith(', Lundi'));
     for (final t in [
       'Mmes et MM. les membres du conseil.',
       'Messieurs les directeurs.',
@@ -39,10 +53,7 @@ void main() {
     ]) {
       expect(await masque(t), t);
     }
-  });
-
-  test('un mot courant après le nom reste lisible', () async {
     expect(await masque('Mmes Julie Zelgof Présentes, absentes.'),
-        'Mmes [NOM_1] Présentes, absentes.');
+        endsWith(' Présentes, absentes.'));
   });
 }

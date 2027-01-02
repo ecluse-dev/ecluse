@@ -524,18 +524,89 @@ final class NameDetector implements EntityDetector {
 
   /// Civilités au pluriel (P2-69) : « Mmes Quenelle et Dupont », « MM. Quenelle et
   /// Dupont », « Mesdames… », « Messieurs… ». Une personne par nom : chaque unité
-  /// est une entité séparée, jamais un seul jeton pour deux personnes. Un
-  /// élément peut porter un prénom puis un patronyme (P2-1832) : la liste
-  /// s'arrêtait au prénom et le patronyme partait en clair.
+  /// est une entité séparée, jamais un seul jeton pour deux personnes.
   static final RegExp _civilitePlurielle = RegExp(
     r'(?<![\wÀ-ÿ])(?:Mmes|Mlles|MM\.|Mesdames|Messieurs)'
     '$_h+'
-    '($_nomPluriel(?:$_separateurDeListe$_nomPluriel){0,3})',
+    '($_unite(?:(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_unite){0,3})',
   );
 
-  static const String _nomPluriel = '$_unite(?:$_h+$_unite){0,2}';
+  /// Listes « Mmes Prénom Nom, Prénom Nom » (P2-1832) : les mots que la liste
+  /// de [_civilitePlurielle] laisse derrière le premier de chaque élément.
+  /// Lecture **à part**, faite après toutes les autres par la façade : elle
+  /// n'ajoute que sur les passages encore en clair et ne change rien à ce qui
+  /// est lu ou appris sans elle. `apprendre` : le prénom est connu, le mot peut
+  /// être repris et appris comme un patronyme.
+  static List<({int start, int end, bool apprendre})> motsDeListe(String text) {
+    final trouves = <({int start, int end, bool apprendre})>[];
+    for (final match in _listeAPrenoms.allMatches(text)) {
+      final groupe = match.group(1)!;
+      final debutGroupe = match.end - groupe.length;
+      var debutElement = 0;
+      var apresPrenomNom = false;
+      for (final separateur in [
+        ..._entreElements.allMatches(groupe),
+        null,
+      ]) {
+        final element =
+            groupe.substring(debutElement, separateur?.start ?? groupe.length);
+        final base = debutGroupe + debutElement;
+        debutElement = separateur?.end ?? groupe.length;
+        final mots = _uniteAt.allMatches(element).toList();
+        if (mots.isEmpty) break;
+        final prenomConnu = _looksLikeKnownFirstName(mots.first.group(0)!);
+        bool peutEtreUnNom(String unite) {
+          final mot = unite.split(_blancDansNom).last;
+          final cle = _foldAccents(mot.toLowerCase());
+          return _nomDerriereTitre(mot) &&
+              !_joursEtMois.contains(cle) &&
+              (prenomConnu ||
+                  (!unite.startsWith('de ') &&
+                      !estMotCourant(cle, aussiEs: true)));
+        }
+
+        // Après un élément « Prénom Nom », la liste d'origine s'est arrêtée :
+        // le premier mot des éléments suivants est à lire aussi.
+        if (apresPrenomNom && peutEtreUnNom(mots.first.group(0)!)) {
+          trouves.add((
+            start: base + mots.first.start,
+            end: base + mots.first.end,
+            apprendre: false,
+          ));
+        }
+        var i = 1;
+        for (; i < mots.length; i++) {
+          if (!peutEtreUnNom(mots[i].group(0)!)) break;
+          trouves.add((
+            start: base + mots[i].start,
+            end: base + mots[i].end,
+            apprendre: prenomConnu,
+          ));
+        }
+        if (mots.length > 1) apresPrenomNom = true;
+        // Un mot qui n'est pas un nom ferme la liste.
+        if (i < mots.length) break;
+      }
+    }
+    return trouves;
+  }
+
+  static const String _blanc = r'[ \u00A0\u202F]';
+  static const String _nomDeListe = '$_unite(?:$_blanc+$_unite){0,3}';
   static const String _separateurDeListe = '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)';
   static final RegExp _entreElements = RegExp(_separateurDeListe);
+  static final RegExp _listeAPrenoms = RegExp(
+    r'(?<![\wÀ-ÿ])(?:Mmes|Mlles|MM\.|Mesdames|Messieurs)'
+    '$_h+'
+    '($_nomDeListe(?:$_separateurDeListe$_nomDeListe){0,3})'
+    // Une étiquette (« Tél : ») n'est pas un mot de la liste.
+    '(?![\\wÀ-ÿ])(?!$_h*:)',
+  );
+  static const Set<String> _joursEtMois = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre',
+  };
 
   /// Mots de parenté et de religion qui annoncent un nom (P2-69) : « la famille
   /// Quenelle », « les époux Quenelle », « Sœur Marie-Pierre Quenelle », « Père
@@ -9709,9 +9780,11 @@ final class NameDetector implements EntityDetector {
     for (final match in _civilitePlurielle.allMatches(text)) {
       final groupe = match.group(1)!;
       final debutGroupe = match.end - groupe.length;
-      void ajoute(int start, int end) {
+      for (final u in _uniteAt.allMatches(groupe)) {
+        final start = debutGroupe + u.start;
+        final end = debutGroupe + u.end;
         final name = text.substring(start, end);
-        if (_motDeLiaison(name) || claimed.overlaps(start, end)) return;
+        if (_motDeLiaison(name) || claimed.overlaps(start, end)) continue;
         results.add(
           DetectedEntity(
             type: EntityType.nom,
@@ -9723,48 +9796,6 @@ final class NameDetector implements EntityDetector {
         );
         surnameSources.add(name);
         claimed.add(start, end);
-      }
-
-      var debutElement = 0;
-      for (final separateur in [
-        ..._entreElements.allMatches(groupe),
-        null,
-      ]) {
-        final element =
-            groupe.substring(debutElement, separateur?.start ?? groupe.length);
-        final base = debutGroupe + debutElement;
-        debutElement = separateur?.end ?? groupe.length;
-        final mots = _uniteAt.allMatches(element).toList();
-        if (mots.isEmpty) continue;
-        // Les mots qui suivent le premier, tant qu'ils peuvent être un nom.
-        // Sans prénom connu devant, un mot courant accordé (« Directeurs »)
-        // n'est pas pris.
-        final prenomConnu = _looksLikeKnownFirstName(mots.first.group(0)!);
-        var suivants = 1;
-        while (suivants < mots.length) {
-          final mot = mots[suivants].group(0)!.split(_blancDansNom).last;
-          if (!_nomDerriereTitre(mot) ||
-              (!prenomConnu &&
-                  estMotCourant(_foldAccents(mot.toLowerCase()),
-                      aussiEs: true))) {
-            break;
-          }
-          suivants++;
-        }
-        final premier = (base + mots.first.start, base + mots.first.end);
-        final fin = base + mots[suivants - 1].end;
-        if (suivants > 1 && prenomConnu && !claimed.overlaps(premier.$1, fin)) {
-          ajoute(premier.$1, fin);
-        } else {
-          // Prénom hors liste : le premier mot reste lu comme avant (il était
-          // appris et repris), le patronyme s'ajoute à part.
-          ajoute(premier.$1, premier.$2);
-          for (var i = 1; i < suivants; i++) {
-            ajoute(base + mots[i].start, base + mots[i].end);
-          }
-        }
-        // Un mot qui n'est pas un nom ferme la liste, comme avant.
-        if (suivants < mots.length) break;
       }
     }
 

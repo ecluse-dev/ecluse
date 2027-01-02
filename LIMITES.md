@@ -7902,7 +7902,9 @@ deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots
 
 ## Listes « Mmes Prénom Nom, … » (P2-1832)
 
-- Un prénom hors liste donne deux jetons pour une personne (« Mmes [NOM_1]
-  [NOM_2] »), un par mot.
+- Une personne « Prénom Nom » donne deux jetons (« Mmes [NOM_1] [NOM_2] »),
+  un par mot.
+- Prénom hors liste : le patronyme est masqué dans la liste mais n'est pas
+  repris plus loin.
 - Restent en clair, comme avant : « mmes » en minuscules, liste tout en
   capitales, « Mesdemoiselles », le cinquième nom d'une liste et les suivants.
