@@ -480,8 +480,24 @@ final class TelephoneDetector implements EntityDetector {
 
   static final RegExp _nonChiffre = RegExp('[^0-9]');
 
-  static bool _aLaForme(String text, int debut, int fin) => _formeNationale
-      .hasMatch(text.substring(debut, fin).replaceAll(_nonChiffre, ''));
+  /// P2-1895 : « 33 6 39 98 12 34/35 », « -35 », « (35) », « /68 69 » : la fin
+  /// d'un second numéro, écrite derrière le premier. Ses chiffres ajoutés
+  /// cassaient la forme attendue et le numéro entier restait en clair.
+  static final RegExp _secondNumeroAbrege = RegExp(
+    '(?:[ \u00A0\u202F]?[/\\-–][ \u00A0\u202F]?[0-9]{2}'
+    '(?:[ \u00A0\u202F][0-9]{2}){0,4}'
+    '|[ \u00A0\u202F]?\\([0-9]{2}\\))\$',
+  );
+
+  static bool _estNational(String numero) =>
+      _formeNationale.hasMatch(numero.replaceAll(_nonChiffre, ''));
+
+  static bool _aLaForme(String text, int debut, int fin) {
+    final lu = text.substring(debut, fin);
+    if (_estNational(lu)) return true;
+    final abrege = _secondNumeroAbrege.firstMatch(lu);
+    return abrege != null && _estNational(lu.substring(0, abrege.start));
+  }
 
   static final RegExp _groupeLibelle = RegExp(
     '[ .\\-/\u00A0\u202F]{0,2}(?:\\(\\+?([0-9]{1,5})\\)|([0-9]{1,15}))',
