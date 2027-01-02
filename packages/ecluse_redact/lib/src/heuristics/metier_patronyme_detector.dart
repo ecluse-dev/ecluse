@@ -475,6 +475,71 @@ final class MetierPatronymeDetector implements EntityDetector {
     return !(capitales && NameDetector.estSigleExclu(mot));
   }
 
+  /// P2-1867 : « Kiné : Zelgof », « Mandataire : Zelgof » sortaient en clair.
+  /// Les métiers ci-dessus, plus les abréviations et « référent », qui ne sont
+  /// lus que devant les deux-points : sans eux, « AS » est le verbe avoir.
+  ///
+  /// Ni « référent » ni « tuteur » : un nom seul derrière eux, hors d'un
+  /// formulaire, est signalé ou laissé (DECISIONS.md, P2-1403 ; P2-1119).
+  static final List<String> _fonctionsEtiquettes = [
+    ..._metiers.where((m) =>
+        !_personnesSuivies.contains(m) && m != 'tuteur' && m != 'tutrice'),
+    'AS', 'AES', 'AMP', 'ergo', 'psy', //
+  ];
+
+  /// La fonction, les deux-points, puis un mot à capitale **seul dans son
+  /// champ** : fin de ligne ou ponctuation derrière lui. « Kiné : Marche avec
+  /// canne » est une consigne, pas un nom.
+  static final RegExp _apresEtiquette = RegExp(
+    '(?<![\\wÀ-ÿŒœ-])(?:${_fonctionsEtiquettes.map(_motif).join('|')})'
+    '(?:$_h(?:$_precision|de jour|de garde|traitante?|judiciaire)){0,2}'
+    '(?:$_h)?:(?:$_h)?'
+    '((?:(?:Le|La|De|Du|Van|El|Al|Ben|Da|Di|EL|DA|DI|AL|BEN|LE|LA|DE|DU)$_h'
+    "|[DL]['’])?($_mot))"
+    '(?=(?:$_h)?(?:\\.(?![\\wÀ-ÿ])|[,;/|()\\[\\]\r\n–—]|-$_h|\$))',
+  );
+
+  /// Terminaisons d'actes et d'états. Plus étroites que
+  /// [_terminaisonOrdinaire] : « Lemaire », « Vasseur », « Chérif » sont des
+  /// noms courants.
+  static final RegExp _terminaisonDeChamp = RegExp(
+    r'(?:ées?|tions?|sions?|ement|iques?|ibles?|ables?|ités?|ives?|'
+    r'logie|thérapie|pathie|graphie)$',
+  );
+
+  /// Réponses courantes d'un champ resté sans personne. Sans accent.
+  static const Set<String> _reponsesDeChamp = {
+    'inconnu', 'inconnue', 'neant', 'idem', 'pareil', 'lui', 'elle', 'juge', //
+    'mairie',
+  };
+
+  static List<DetectedEntity> _apresDeuxPoints(String text) {
+    if (!text.contains(':') || casseDuTexte(text) == CasseTexte.capitales) {
+      return const [];
+    }
+    return [
+      for (final m in _apresEtiquette.allMatches(text))
+        if (_nomDeChamp(m.group(2)!))
+          _nom(text, m.end - m.group(1)!.length, m.end),
+    ];
+  }
+
+  static bool _nomDeChamp(String mot) {
+    if (!_estUnNom(mot) || _reponsesDeChamp.contains(_cle(mot))) return false;
+    final bas = mot.toLowerCase();
+    final cle = _cle(mot).replaceAll('’', "'");
+    final singulier =
+        cle.endsWith('s') ? cle.substring(0, cle.length - 1) : cle;
+    return !_terminaisonDeChamp.hasMatch(bas) &&
+        !estMotCourant(cle, aussiEs: true) &&
+        !_suitesDeFonction.contains(cle) &&
+        !_suitesDeFonction.contains(singulier) &&
+        !_etatsDePersonne.contains(cle) &&
+        !_motsNonAppris.contains(cle.replaceAll("'", '')) &&
+        !motsNeutres.contains(bas) &&
+        !verbesDeConsigne.contains(bas);
+  }
+
   /// P2-1153 : « IDE BENALI », « ide benali », « AS Brelard » : la forme la plus
   /// courante d'une transmission, que [_apresMetier] ne lit pas (capitales,
   /// minuscules, « AS » et « psy » hors liste). Seuls les métiers abrégés, plus
@@ -857,7 +922,12 @@ final class MetierPatronymeDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final lus = _derriereUnMetier(text);
-    final abreges = _apresFonctionAbregee(text);
+    // P2-1867 : comme les fonctions abrégées, ces noms ne sont pas repris
+    // ailleurs ([lecturesApprenables]) : un mot mal lu s'y propagerait.
+    final abreges = [
+      ..._apresFonctionAbregee(text),
+      ..._apresDeuxPoints(text),
+    ];
     if (abreges.isEmpty) return lus;
     return _union(text, [...lus, ...abreges]);
   }
