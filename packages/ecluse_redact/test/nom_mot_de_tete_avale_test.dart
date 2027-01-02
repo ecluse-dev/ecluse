@@ -35,12 +35,17 @@ void main() {
     'Vu Julie Infirmière',
     'Vu Julie Anh-Thu',
     'VU Julie Talnedon',
-    'Vu\tLucie Talnedon',
   ]) {
     test('reste masqué en entier : $texte', () async {
       expect((await Ecluse.redact(texte)).maskedText, '[NOM_1]');
     });
   }
+
+  // P2-1831 : le jeton ne franchit pas la tabulation.
+  test('reste masqué en entier : Vu⇥Lucie Talnedon', () async {
+    expect((await Ecluse.redact('Vu\tLucie Talnedon')).maskedText,
+        '[NOM_1]\t[NOM_2]');
+  });
 
   test('reste masqué : Patient Julie Née le, Reçu Julie Domicile', () async {
     expect((await Ecluse.redact('Patient Julie Née le 03/04/1951')).maskedText,

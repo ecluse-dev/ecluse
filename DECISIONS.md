@@ -4051,3 +4051,32 @@ restent révisables par le mainteneur.
     1. **P2-1826** (#2538) : Écluse ajoute 5,0 Mo et 31 Mio de mémoire à une application ; 131 ms au premier appel, 4 ms ensuite (Linux, 2 cœurs). Windows n’est pas mesuré. **P2-1845** (#2547) : seize intitulés techniques d’identifiant sur vingt-cinq laissent le numéro en clair.
     2. **Dix-neuf fiches**, P2-1865 à P2-1883, tirées des comptes rendus des agents et d’un essai du pilote sur `main`. En tête : P2-1865, un nom double déjà vu laisse en clair la moitié d’un autre nom double dans la pièce suivante.
     3. **Règle du mainteneur, 2 janvier, 3 h 42** : toutes les vingt minutes, le pilote vérifie que chaque agent et chaque sonde a du travail d’avance, et relance ceux qui sont arrêtés.
+
+421. **2 janvier, 5 h 01 (décision du pilote, révisable par le mainteneur).** Quatre fuites fermées, la liste du service plus tolérante et mieux placée. Sondes « à arbitrer », sans régression, sur leur version exacte.
+    1. **Liste du service.** **P2-1840** (#2528) : une lettre doublée ou deux lettres échangées, à partir de six lettres. **P2-1854** (#2541) : « Le Goff » écrit avec une espace insécable, une tabulation ou deux espaces. Coût accepté : « Le Bon » dans la liste masque aussi « le bon » autrement espacé, comme le faisait déjà l’espace simple. **P2-1852** (#2545) : la liste passe dans la carte « Chez vous » de la page ; seul le nombre de lignes est affiché.
+    2. **P2-1839** (#2537) : second numéro abrégé (« 06 39 98 12 34 / 35 », « ou 12 35 »). Coût accepté : derrière un numéro, « ou 70 Vesoul » et la fin d’une date de carte (« 04/29 ») sont masqués.
+    3. **P2-1802** (#2486) : date de naissance à côté d’un âge, masquée par défaut jusqu’à l’année 2010 (le mainteneur, 2 janvier). Coût accepté : « Chaudière 20 ans (12/03/2006) ».
+    4. **P2-1844** (#2546) : colonnes « ID de l’agent », « IPP du résident », « N° de dossier du patient », « RPPS n° ». Le budget de la fiche est revu : une date ou un lot rangé sous ces intitulés peut être masqué.
+    5. **P2-1847** (#2526) n’est pas dans cette décision : elle attend P2-1865, sans quoi un nom double laisse sa moitié en clair.
+    6. **P2-1858** (#2553, spec) : une règle neuve qui prend la place d’une autre fait perdre soit le masquage (62 cas), soit le nom appris (85 cas). Retenu : lire deux fois, sans la règle puis avec, et garder l’union (P2-1884). Conséquence acceptée : une telle règle ne peut plus raccourcir ce qui est déjà masqué. Fiches P2-1884 à P2-1887.
+    7. **Mesures sur l’ensemble** : 25 000 textes et 12 000 dossiers tirés au sort, puis deux tirages visant les formes changées (6 000 dossiers, et 8 000 avec liste du service) : aucun mot démasqué, 4 155 puis 2 389 textes plus masqués, 0 restauration fausse ; témoin 0 / 480 ; indicateur inchangé (16 / 6 570 et 18 / 467) ; suite entière et garde de couverture : résultats dans la description de la PR, fusion seulement si elles sont vertes.
+
+422. **2 janvier, 10 h 28 (décision du pilote, révisable par le mainteneur).** Huit fuites fermées, deux corrections de la démo, trois mesures, un abandon.
+    1. **Noms.** **P2-1850** (#2530, réponse du mainteneur) : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités ; une spécialité ou un sigle absent de la liste est masqué aussi. **P2-1865** (#2555) : l’autre moitié d’un nom double ne reste plus en clair dans la pièce suivante.
+    2. **Établissements. P2-1860** (#2557) : « clinique ophtalmologique de la Lanterne ».
+    3. **Téléphones. P2-1856** (#2540) : numéro étranger derrière « Contacts : », « Joindre M. X au ». **P2-1837** (#2560) : « 06 - 39 - … », « 06, 39, … », « 06..39.. ». Coût accepté : une référence derrière « contact » ou « n° » peut être lue comme un téléphone.
+    4. **Dates de naissance. P2-1843** (#2548) : « 13 01 33 », « 13/janv/1933 », « 19330113 ». **P2-1833** (#2549) : « nés le … et le … ».
+    5. **Démo. P2-1870 et P2-1831** (#2561, qui remplace #2519) : un jeton par cellule, sans qu’un nom retenu s’échappe. **P2-1861** (#2558) : « Date » n’est plus masqué dans les exemples. **P2-1862** (#2559) : une panne de l’IA locale n’est plus dite « en ligne ».
+    6. **Mesures.** **P2-1871** (#2564) : les tests de coût font un tiers de la suite. **P2-1872** (#2562) : un nom seul derrière un acte reste en clair 19 fois sur 20, 0 s’il a été présenté une fois. **P2-1873** (#2563) : même constat pour deux noms reliés ; 0 avec la liste du service.
+    7. **Abandonnée** : P2-1822 (#2536), citer la profession : après trois versions, 42 métiers de tiers étaient encore prêtés à la personne.
+    8. **Retirées de cette décision** : P2-1847 (#2526) et P2-1855 (#2551). Réunies aux autres, elles laissaient repartir un nom dans trois dossiers sur 12 000 ; elles attendent l’union de lectures (P2-1884).
+    9. **Mesures sur l’ensemble** : trois tirages visant les formes changées (12 000 dossiers) : aucun mot démasqué, 3 890 textes plus masqués, 0 restauration fausse. Les autres contrôles sont dans la description de la PR, fusion seulement s’ils sont verts.
+
+423. **2 janvier, 11 h 24 (décision du pilote, révisable par le mainteneur).** Deux fuites fermées, deux mesures, un abandon, sept fiches.
+    1. **P2-1867** (#2566) : « Kiné : Zelgof », « Mandataire : Zelgof » : le nom seul derrière un métier et deux-points. Coût accepté : « Kiné : Suspendu », « Mandataire : Udaf ». « Tuteur : » et « Référent : » gardent le comportement décidé (P2-1119, P2-1403).
+    2. **P2-1788** (#2469) : « Institut X », « FJT X », « Centre hospitalier X ». Coût accepté : « l’Institut Oncologie » est masqué aussi.
+    3. **Mesures.** **P2-1869** (#2571) : 26 tournures de relève sur 30 laissent un nom seul en clair ; 0 s’il a été présenté une fois, ou s’il est sur la liste du service. **P2-1846** (#2575) : numéros de dossier au fil d’une phrase.
+    4. **Abandonnée** : P2-1857 (#2544), « Zelgof propose » : après quatre versions, 80 % des logiciels et des sigles étaient masqués dans un relevé de décisions.
+    5. **Bloquées, question au mainteneur** : P2-1890 et P2-1891 (#2573) supposent un fichier des noms de famille que `ecluse_redact` n’embarque pas. La fiche du pilote ne l’avait pas vu.
+    6. **En attente de P2-1884** : P2-1847, P2-1855, P2-1808.
+    7. **Mesures** : tirage visant les formes changées (5 000 dossiers) contre la 422 : aucun mot démasqué, 1 606 textes plus masqués, 0 restauration fausse. Autres contrôles dans la description de la PR, fusion seulement s’ils sont verts.

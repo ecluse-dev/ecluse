@@ -1,0 +1,188 @@
+// P2-1846 : numéro de dossier au fil d'une phrase, mesuré par Ecluse.redact.
+// Données synthétiques, graine 42. Copier dans packages/ecluse_redact/tool/m.dart,
+// puis : dart run tool/m.dart
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const tournures = <String>[
+  'Merci de reprendre le dossier {n} avant vendredi.',
+  'Le dossier {n} a été transmis ce matin.',
+  'La demande est référencée sous {n} depuis mardi.',
+  'Le courrier est référencé sous le numéro {n} chez nous.',
+  'Le recours a été enregistré au {n} par le greffe.',
+  'La plainte est enregistrée sous le {n} désormais.',
+  'Nous le suivons sous la référence {n} pour la suite.',
+  'Merci de rappeler la référence {n} à chaque appel.',
+  'Réf. {n}, réponse attendue sous huit jours.',
+  'Notre référence : {n}, à reporter sur le courrier.',
+  'Le tout est classé sous {n} au secrétariat.',
+  'Il est inscrit sous le {n} au registre.',
+  'Dans l’affaire {n}, l’audience est reportée.',
+  'Le dossier porte le {n} depuis son ouverture.',
+  'Le dossier ({n}) reste incomplet.',
+  'Son numéro de suivi est le {n} depuis hier.',
+  'La pièce est archivée sous la cote {n} au sous-sol.',
+  'La demande {n} attend un avis médical.',
+  'Le dossier MDPH {n} est en cours d’examen.',
+  'Dossier {n} : pièces manquantes.',
+];
+
+const temoins = <String, List<String>>{
+  'article de loi': [
+    'Voir l’article L. {a}-{b} du code.',
+    'Selon le décret n° {y}-{c} du ministère.',
+    'La loi {y}-{c} est applicable.',
+    'Le texte est référencé sous le décret {y}-{c} du ministère.',
+  ],
+  'lot': [
+    'Le lot {n} est périmé.',
+    'Retirer le lot référencé sous {n} du stock.',
+    'Lot enregistré au {n} par la pharmacie.',
+  ],
+  'commande': [
+    'La commande {n} est arrivée.',
+    'Commande enregistrée sous le {n} hier.',
+    'Rappeler la référence {n} du bon de commande.',
+  ],
+  'référence produit': [
+    'Réf. {n}, gants taille M, en rupture.',
+    'Article au catalogue sous la référence {n}.',
+    'Le modèle est classé sous {n} chez le fournisseur.',
+  ],
+  'page': [
+    'Voir page {c} du classeur.',
+    'Le détail figure pages {a}-{b} du dossier.',
+  ],
+  'chambre': [
+    'La chambre {c} est libre.',
+    'Le dossier de la chambre {c} est à jour.',
+  ],
+  'montant': [
+    'Le reste à charge est de {c} € par mois.',
+    'Un total de {n} euros est enregistré au budget.',
+    'Le dossier {c} 000 € est voté.',
+  ],
+  'année': [
+    'Le rapport {y}-{y2} est prêt.',
+    'Le dossier {y} est clos.',
+    'Les dossiers {y}/{y2} sont archivés.',
+  ],
+  'date': [
+    'Le courrier est enregistré au {d}.',
+    'Le dossier du {d} est complet.',
+  ],
+  'protocole': [
+    'La procédure référencée sous PR-{a}-{b} s’applique.',
+    'Fiche qualité classée sous FQ-{c} au bureau.',
+    'Le formulaire Cerfa {n} est à remplir.',
+  ],
+};
+
+const noms = ['M. Zorvor', 'Mme Nevranz', 'Julie Morvaux', 'Paul Balzuc'];
+
+/// Mots qui annoncent une marchandise, pas une personne.
+final _marchandise = RegExp(
+    r'\b(?:[Ll]ot|[Cc]ommande|[Aa]rticle|[Mm]odèle|stock|Cerfa|catalogue|rupture)\b');
+
+/// Règles envisagées, pour en chiffrer le coût : rien n'est corrigé ici.
+const _val = r'((?:[A-Z]{1,3}[-/])?\d{2,4}[-/.]\d{3,6}|\d{6,10})(?![\wÀ-ÿ])';
+final regles = <String, RegExp>{
+  'A « référencé/enregistré/classé/inscrit/archivé … sous|au »':
+      RegExp('(?:référencée?|enregistrée?|classée?|inscrite?|archivée?) '
+          '(?:sous|au) (?:(?:le |la )?(?:numéro |référence |cote )?)$_val'),
+  'B « dossier » + valeur à séparateur ou 6 chiffres':
+      RegExp('[Dd]ossier(?: [A-Z]{2,6})? \\(?$_val'),
+  'C « référence » / « Réf. » + valeur':
+      RegExp('(?:[Rr]éférence|[Rr]éf\\.) ?:? ?$_val'),
+  'D « dossier|affaire » (+ « porte le ») + valeur':
+      RegExp(r'(?:[Dd]ossier|[Aa]ffaire)(?: porte le)? \(?'
+          '$_val'),
+};
+
+Future<void> main() async {
+  final alea = Random(42);
+  int n(int a, int b) => a + alea.nextInt(b - a);
+  String chiffres(int k) =>
+      [for (var i = 0; i < k; i++) alea.nextInt(10)].join();
+  String numero() => switch (alea.nextInt(5)) {
+        0 => '${n(20, 28)}-${chiffres(4)}',
+        1 => '${n(2019, 2028)}/${chiffres(4)}',
+        2 => '${n(20, 28)}.${chiffres(5)}',
+        3 => 'AB-${n(20, 28)}-${chiffres(4)}',
+        _ => '${n(1, 10)}${chiffres(5)}',
+      };
+
+  final reprises = <String, int>{};
+  final sansMarchandise = <String, int>{};
+  var textes = 0, fauxRestaures = 0;
+  Future<bool> enClair(String texte, String valeur) async {
+    final r = await Ecluse.redact(texte);
+    textes++;
+    if (Ecluse.restore(r.maskedText, r.mapping) != texte) fauxRestaures++;
+    return r.maskedText.contains(valeur);
+  }
+
+  print('tournure | en clair seul /200 | avec nom /200 | règle qui la lit');
+  for (final t in tournures) {
+    var seul = 0, avec = 0;
+    final lue = <String, int>{};
+    for (var i = 0; i < 200; i++) {
+      final v = numero();
+      final phrase = t.replaceAll('{n}', v);
+      if (await enClair(phrase, v)) {
+        seul++;
+        for (final r in regles.entries) {
+          if (r.value.hasMatch(phrase)) {
+            if (!_marchandise.hasMatch(phrase)) {
+              sansMarchandise[r.key] = (sansMarchandise[r.key] ?? 0) + 1;
+            }
+            lue[r.key] = (lue[r.key] ?? 0) + 1;
+            reprises[r.key] = (reprises[r.key] ?? 0) + 1;
+          }
+        }
+      }
+      if (await enClair('${noms[i % noms.length]} : $phrase', v)) avec++;
+    }
+    print('$t | $seul | $avec | '
+        '${lue.entries.map((e) => '${e.key[0]} ${e.value}').join(', ')}');
+  }
+
+  print(
+      '\nfamille témoin | masqués sur main /200 | touchés par A | B | C | D | puis sans les phrases à mot de marchandise : A | C');
+  for (final f in temoins.entries) {
+    var masques = 0;
+    final cout = [0, 0, 0, 0];
+    final filtre = [0, 0];
+    for (var i = 0; i < 200; i++) {
+      final modele = f.value[i % f.value.length];
+      final y = n(2019, 2027);
+      final phrase = modele
+          .replaceAll('{n}', numero())
+          .replaceAll('{a}', '${n(100, 900)}')
+          .replaceAll('{b}', '${n(1, 30)}')
+          .replaceAll('{c}', '${n(10, 999)}')
+          .replaceAll('{y2}', '${y + 1}')
+          .replaceAll('{y}', '$y')
+          .replaceAll('{d}', '${n(10, 28)}/0${n(1, 9)}/$y');
+      final r = await Ecluse.redact(phrase);
+      textes++;
+      if (Ecluse.restore(r.maskedText, r.mapping) != phrase) fauxRestaures++;
+      if (r.maskedText != phrase) masques++;
+      var k = 0;
+      for (final regle in regles.values) {
+        if (regle.hasMatch(phrase)) {
+          cout[k]++;
+          if (!_marchandise.hasMatch(phrase) && (k == 0 || k == 2)) {
+            filtre[k ~/ 2]++;
+          }
+        }
+        k++;
+      }
+    }
+    print('${f.key} | $masques | ${cout.join(' | ')} | ${filtre.join(' | ')}');
+  }
+  print('\nnuméros en clair seuls que chaque règle lirait : $reprises');
+  print('idem, phrases à mot de marchandise écartées : $sansMarchandise');
+  print('textes : $textes ; restaurations fausses : $fauxRestaures');
+}

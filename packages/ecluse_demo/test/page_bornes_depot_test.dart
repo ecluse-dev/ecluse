@@ -10,7 +10,10 @@ import 'package:test/test.dart';
 /// texte. Lus dans `web/index.html`, sans navigateur ; le comportement réel est
 /// rejoué dans la PR avec Chromium.
 void main() {
-  final html = File('web/index.html').readAsStringSync();
+  // Sans la liste des personnes du service (P2-1852), placée entre les boutons
+  // et la phrase des formats : les fenêtres ci-dessous visent le dépôt.
+  final html = File('web/index.html').readAsStringSync().replaceFirst(
+      RegExp(r'<details class="personnes".*?</details>', dotAll: true), '');
 
   String corps(String debut, [int n = 1500]) {
     final i = html.indexOf(debut);
@@ -43,7 +46,7 @@ void main() {
   test('un refus de dépôt ou de taille est montré dans la zone, en texte', () {
     expect(html, contains('id="depot-refus"'));
     expect(corps('id="depot-refus"', 120), contains('role="alert" hidden'));
-    final f = corps('function afficheRefusDepot(message)', 400);
+    final f = corps('function afficheRefusDepot(message, cause)', 400);
     expect(f, contains("getElementById('depot-refus')"));
     expect(f, contains('.textContent = message'));
     expect(f, isNot(contains('innerHTML')));

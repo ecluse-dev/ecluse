@@ -1,0 +1,71 @@
+# Mesure P2-1858. Étapes : extraire (ext2.py), rejouer chaque tête et sa base avec
+# P2-1858-mesure.dart.txt, compter (cmp2.py). S = dossier de travail avec c<PR>.json
+# (gh api repos/ecluse-dev/ecluse/issues/<PR>/comments).
+
+# ---- ext2.py
+import json,re,sys
+S=sys.argv[1]
+def dec(s): return s.replace('⏎','\n').replace('\\n','\n').replace('⇥','\t').replace('\\t','\t').replace('⍽','\u00a0')
+L=[]
+for n in ['2434','2438','2440','2479','2498']:
+    for k,c in enumerate(json.load(open(f'{S}/c{n}.json'))):
+        body=c['body']
+        if not body.startswith('**Sonde'): continue
+        m=re.search(r'base ([0-9a-f]{7,}),? +(?:et )?t[êe]te ([0-9a-f]{7,})',body.split('\n')[0])
+        cas=[];vus=set()
+        for l in body.split('\n'):
+            if not l.startswith('|') or 'RÉGRESSION' not in l: continue
+            parts=re.findall(r'`([^`]*)`',l.split('|')[1])
+            if not parts: continue
+            if '⟶' in parts[0]: parts=re.split(r'\s*⟶\s*(?:puis)?\s*',parts[0])
+            key=tuple(dec(p).strip() for p in parts)
+            if key not in vus: vus.add(key);cas.append(list(key))
+        if not m: print('sans en-tête',n,body.split('\n')[0],file=sys.stderr); continue
+        if cas:
+            tag=f'{n}_{m[2][:7]}'
+            json.dump(cas,open(f'{S}/k{tag}.json','w'),ensure_ascii=False)
+            L.append((tag,m[1],m[2],len(cas)))
+for t in L: print(*t)
+# ---- cmp2.py
+import json,sys
+S=sys.argv[1]; suf=sys.argv[2]
+tot={}
+for l in open(f'{S}/rounds.txt'):
+    tag=l.split()[0]; pr=tag.split('_')[0]
+    cas=json.load(open(f'{S}/k{tag}.json'))
+    b=json.load(open(f'{S}/b_{tag}.out')); h=json.load(open(f'{S}/{suf}_{tag}.out'))
+    t=tot.setdefault(pr,[0,0,0,0])
+    for c,x,y in zip(cas,b,h):
+        perte=[bool(set(p)-set(q)) for p,q in zip(x,y)]
+        t[0]+=1
+        if perte[0]: t[1]+=1
+        elif any(perte): t[2]+=1
+        else: t[3]+=1
+s=[0]*4
+for pr,t in tot.items():
+    print(f'| #{pr} | '+' | '.join(map(str,t))+' |'); s=[a+b for a,b in zip(s,t)]
+print('| total | '+' | '.join(map(str,s))+' |')
+# ---- prototype « apprendre tous les candidats » (arbre jetable)
+import sys
+p=sys.argv[1]+'/packages/ecluse_redact/lib/src/ecluse.dart'
+s=open(p).read()
+a="    final aApprendre = [...resolved, ...sousCourriel];\n"
+assert a in s
+s=s.replace(a,a+"""    // PROTOTYPE P2-1858 : apprendre aussi des candidats que la résolution des
+    // chevauchements a écartés.
+    for (final e in const NameDetector().detect(text)) {
+      final p = NameDetector.patronymeEtabli(e.value, e.confidence);
+      if (p != null) etat.patronymes.add(p.toLowerCase());
+    }
+""")
+open(p,'w').write(s)
+# ---- témoin des lieux au nom d’une personne
+import json,sys,itertools
+S=sys.argv[1]
+formes=['Il habite {n} rue {x}.','Rendez-vous au 12 avenue {x}, 25000 Besançon.','Adresse : 3 place {x}\nVille : Dole','Transfert à l’EHPAD {x} prévu.','Elle est au collège {x} depuis septembre.']
+noms=['Victor Hugo','Jean Moulin','Louis Pasteur','Jean Jaurès','Léon Gambetta','Louise Michel','Marie Curie','Charles de Gaulle','Anatole France','Jules Ferry','des Lilas','du Lac','de la Fontaine','des Tilleuls','de l’Église','Saint Martin','du Maréchal Foch','Pierre Brossolette','des Anciens Combattants','de la République']
+cas=[]
+for f,x in itertools.product(formes,noms):
+    mot=x.split()[-1].replace('l’','')
+    cas.append([f.format(n=12,x=x.replace('des ','des ')), f'Le {mot} sera fermé lundi, voir {mot}.'])
+json.dump(cas,open(f'{S}/ktem.json','w'),ensure_ascii=False)

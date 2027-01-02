@@ -33,6 +33,7 @@ import 'heuristics/liste_sous_intitule_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/mot_courant.dart';
+import 'heuristics/nom_apres_unite_detector.dart';
 import 'heuristics/nom_derriere_que_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
@@ -385,11 +386,11 @@ abstract final class Ecluse {
     final familles = Set<FamilleEtendue>.of(etendu);
     Future<List<DetectedEntity>> lit(
             _Etat etat, List<Detector> extra, Set<String> formes) async =>
-        _etendues(
+        _parCellule(_etendues(
             text,
             await _detecter(
                 text, etat, detectors, extra, formes, dateDeReference),
-            familles);
+            familles));
     final extra =
         _supplementaires(maladiesRares, prenomsInsee, detectors == null);
     final formes = formesVerbales ?? const <String>{};
@@ -538,10 +539,75 @@ abstract final class Ecluse {
     ];
   }
 
+  /// Lecture de [_detecterSansVariantes] ; puis, pour chaque ligne qui porte un
+  /// nom de la liste tapé avec une faute (P2-1840), lecture de cette ligne avec
+  /// ce mot ajouté à la liste, pour ce seul appel. Seuls les noms qui couvrent
+  /// une variante sont réunis à la première lecture : elle reste entière (la
+  /// variante s'apparie avec ses voisins et pourrait en laisser un hors du
+  /// jeton, « Zelggof Balzuc Tessandier »), et le temps ne croît qu'avec le
+  /// nombre de lignes concernées.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final variantes = detectors != null
+        ? const <String, Set<String>>{}
+        : _variantesAUneFaute(_vueDeDetection(text).$1, etat.fournis._noms);
+    final sans = await _detecterSansVariantes(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (variantes.isEmpty) return sans;
+    final copie = etat.copie()
+      ..fournis._noms.addAll(variantes.keys)
+      // La règle des noms « déjà masqués » (P2-1279) suit le nom déformé.
+      ..nomsDejaMasques.addAll([
+        for (final v in variantes.entries)
+          if (v.value.every(etat.nomsDejaMasques.contains)) v.key,
+      ]);
+    final date = dateDeReference ?? _dateDuDossier(etat);
+    final ajouts = <DetectedEntity>[];
+    for (final ligne in _ligne.allMatches(text)) {
+      final (vue, positions) = _vueDeDetection(ligne[0]!);
+      final occurrences = [
+        for (final m in _motDuTexte.allMatches(vue))
+          if (variantes.containsKey(m[0]!.toLowerCase()))
+            ligne.start + (positions == null ? m.start : positions[m.start]),
+      ];
+      if (occurrences.isEmpty) continue;
+      // Une mémoire neuve : les lectures dépendent de la liste.
+      final lues = await avecMemoire(() => _detecterSansVariantes(
+          ligne[0]!, copie, detectors, supplementaires, formesVerbales, date));
+      for (final e in lues) {
+        final debut = ligne.start + e.start;
+        final fin = ligne.start + e.end;
+        if (e.type != EntityType.nom ||
+            !occurrences.any((i) => debut <= i && i < fin)) {
+          continue;
+        }
+        ajouts.add(DetectedEntity(
+          type: e.type,
+          start: debut,
+          end: fin,
+          value: e.value,
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        ));
+      }
+    }
+    return unionAdditive(sans, ajouts, texteNoms: text);
+  }
+
+  static final RegExp _ligne = RegExp(r'[^\r\n]+');
+
   /// Lecture de [_detecterAvecReprises], puis les initiales des personnes
   /// nommées dans le texte ou le dossier (P2-1360), en tout dernier et
   /// additives : elles ne sont pas apprises comme des patronymes.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterSansVariantes(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -565,26 +631,117 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecListesSousIntitule(text, complet);
+    return _avecAutresMoities(text, etat, _avecAjoutsNonAppris(text, complet));
   }
 
-  /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
-  /// seuls passages encore en clair. Marqués : ni le texte ni le dossier ne les
-  /// apprennent.
-  static List<DetectedEntity> _avecListesSousIntitule(
+  /// P2-1865 : « M. Dorvik-Kermel dort. » puis « Vu Dorvik-Lemel » : la moitié
+  /// apprise passait devant la lecture du nom entier et laissait « -Lemel » en
+  /// clair. La mention s'étend, des deux côtés, au mot à capitale relié par un
+  /// trait d'union. L'entité étendue n'apprend rien. Restent tels quels : un
+  /// saint, une commune, un jour, un mois, un mot de service.
+  static List<DetectedEntity> _avecAutresMoities(
+      String text, _Etat etat, List<DetectedEntity> entites) {
+    if (!text.contains(_traitDeNomDouble)) return entites;
+    final moities = <String>{
+      for (final p in _appris(etat.patronymes))
+        p.substring(p.startsWith(_marqueMetier) || p.startsWith(_marqueLiaison)
+            ? 1
+            : 0),
+      for (final e in entites)
+        if (e.type == EntityType.nom)
+          ...NameDetector.partiesDeNomDouble(e.value, e.confidence),
+    }.map((p) => p.toLowerCase()).toSet();
+    if (moities.isEmpty) return entites;
+
+    bool seJoint(String mot, String compose) =>
+        !const {'saint', 'sainte', 'st', 'ste'}.contains(mot.toLowerCase()) &&
+        !_choseDUneDonnee(mot) &&
+        !AdresseDetector.estNomDeCommune(compose);
+
+    final tries = [...entites]..sort((a, b) => a.start - b.start);
+    var change = false;
+    for (var i = 0; i < tries.length; i++) {
+      final e = tries[i];
+      if (e.type != EntityType.nom) continue;
+      // Les bornes des voisines : l'extension ne les mord jamais.
+      final plancher = i == 0 ? 0 : tries[i - 1].end;
+      final plafond = i + 1 == tries.length ? text.length : tries[i + 1].start;
+      var debut = e.start;
+      var fin = e.end;
+      if (moities
+          .contains(_dernierMot.firstMatch(e.value)?.group(0)?.toLowerCase())) {
+        while (true) {
+          final m = _motAccoleApres.matchAsPrefix(text, fin);
+          if (m == null ||
+              m.end > plafond ||
+              !seJoint(m[1]!, text.substring(debut, m.end))) {
+            break;
+          }
+          fin = m.end;
+        }
+      }
+      if (moities
+          .contains(_premierMot.firstMatch(e.value)?.group(0)?.toLowerCase())) {
+        while (true) {
+          final depart = max(plancher, debut - 40);
+          final m = _motAccoleAvant.firstMatch(text.substring(depart, debut));
+          if (m == null ||
+              !seJoint(m[1]!, text.substring(depart + m.start, fin))) {
+            break;
+          }
+          debut = depart + m.start;
+        }
+      }
+      if (debut == e.start && fin == e.end) continue;
+      final etendue = DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: e.confidence,
+        provenance: e.provenance,
+      );
+      _ajoutsCentraux[etendue] = true;
+      tries[i] = etendue;
+      change = true;
+    }
+    return change ? tries : entites;
+  }
+
+  static final RegExp _traitDeNomDouble = RegExp(r'[-\u2010-\u2013]');
+  static final RegExp _premierMot =
+      RegExp(r'^\p{Lu}[\p{L}\p{M}]*', unicode: true);
+  static final RegExp _dernierMot =
+      RegExp(r'(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}]*$', unicode: true);
+  static final RegExp _motAccoleApres = RegExp(
+      r'[-\u2010-\u2013](\p{Lu}[\p{L}\p{M}]+)(?![\p{L}\p{M}\p{N}_@])',
+      unicode: true);
+  static final RegExp _motAccoleAvant = RegExp(
+      r'(?<![\p{L}\p{M}\p{N}_@.])(\p{Lu}[\p{L}\p{M}]+)[-\u2010-\u2013]$',
+      unicode: true);
+
+  /// En tout dernier, sur les seuls passages encore en clair : les noms d'une
+  /// liste sous intitulé (P2-1820), puis le mot derrière un mot d'unité
+  /// (P2-1850). Marqués : ni le texte ni le dossier ne les apprennent.
+  static List<DetectedEntity> _avecAjoutsNonAppris(
       String text, List<DetectedEntity> lues) {
     final (vue, positions) = _vueDeDetection(text);
-    // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 » suivi
-    // d'une rangée), qui couperaient la liste ; elle seule lit les accents
-    // décomposés et les caractères invisibles.
-    final listes = [
-      ...const ListeSousIntituleDetector().detect(text),
-      if (!identical(vue, text))
-        for (final e in const ListeSousIntituleDetector().detect(vue))
-          _auTexte(e, text, positions),
-    ];
-    if (listes.isEmpty) return lues;
-    final complet = _complete(text, lues, listes);
+    var complet = lues;
+    for (final detecteur in const <EntityDetector>[
+      ListeSousIntituleDetector(),
+      NomApresUniteDetector(),
+    ]) {
+      // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 »
+      // suivi d'une rangée), qui couperaient la liste ; elle seule lit les
+      // accents décomposés et les caractères invisibles.
+      final trouves = [
+        ...detecteur.detect(text),
+        if (!identical(vue, text))
+          for (final e in detecteur.detect(vue)) _auTexte(e, text, positions),
+      ];
+      if (trouves.isNotEmpty) complet = _complete(text, complet, trouves);
+    }
+    if (identical(complet, lues)) return lues;
     final avant = {...lues};
     for (final ajout in complet) {
       if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
@@ -665,6 +822,7 @@ abstract final class Ecluse {
           if (e.key.startsWith('[NOM_')) e.value,
         for (final e in entites)
           if (e.type == EntityType.nom) e.value,
+        ...etat.nomsACheval,
       ]),
     ];
     if (reprises.isEmpty) return entites;
@@ -2049,6 +2207,74 @@ abstract final class Ecluse {
     ]);
   }
 
+  static final RegExp _cellule = RegExp(r'[^\t]+');
+
+  /// P2-1870 : [entites] où les cellules d'un même nom sont rendues à la
+  /// mention entière, quand elles y sont toutes. Un appelant qui retient les
+  /// patronymes sur une mention complète (le sas de la démo) la lirait sinon
+  /// mot par mot, et ne retiendrait rien de « Prénom→Nom » : le nom repartirait
+  /// en clair au message suivant.
+  static List<DetectedEntity> mentionsEntieres(List<DetectedEntity> entites) =>
+      _reunit(entites);
+
+  /// Cellule posée → nom entier et nombre de ses cellules, pour [_reunit].
+  static final Expando<(DetectedEntity, int)> _entierDe = Expando();
+
+  /// P2-1831 : un nom qui franchit une tabulation devient un empan par cellule,
+  /// sans quoi la rangée envoyée au modèle perd une cellule. Seuls la
+  /// tabulation et les blancs qui la touchent redeviennent lisibles.
+  static List<DetectedEntity> _parCellule(List<DetectedEntity> entites) => [
+        for (final e in entites)
+          if (e.type != EntityType.nom || !e.value.contains('\t'))
+            e
+          else
+            ..._cellulesDe(e),
+      ];
+
+  static List<DetectedEntity> _cellulesDe(DetectedEntity e) {
+    final parts = [
+      for (final m in _cellule.allMatches(e.value))
+        if (m[0]!.trim() case final valeur when valeur.isNotEmpty)
+          DetectedEntity(
+            type: e.type,
+            start: e.start + m.start + m[0]!.indexOf(valeur),
+            end: e.start + m.start + m[0]!.indexOf(valeur) + valeur.length,
+            value: valeur,
+            confidence: e.confidence,
+            tier: e.tier,
+            provenance: e.provenance,
+          ),
+    ];
+    for (final part in parts) {
+      _entierDe[part] = (e, parts.length);
+      // Ce qui n'est pas appris en entier ne l'est pas non plus par cellule.
+      if (_ajoutsCentraux[e] ?? false) _ajoutsCentraux[part] = true;
+    }
+    return parts;
+  }
+
+  /// Rend à [_appliquer] le nom entier quand toutes ses cellules sont gardées
+  /// par l'aperçu : le dossier apprend alors le patronyme de la paire, comme
+  /// par [redact]. Une cellule refusée laisse les autres telles quelles.
+  static List<DetectedEntity> _reunit(List<DetectedEntity> entites) {
+    final presentes = <DetectedEntity, int>{};
+    for (final e in entites) {
+      final entier = _entierDe[e]?.$1;
+      if (entier != null) presentes[entier] = (presentes[entier] ?? 0) + 1;
+    }
+    final sortie = <DetectedEntity>[];
+    final rendus = <DetectedEntity>{};
+    for (final e in entites) {
+      final lien = _entierDe[e];
+      if (lien == null || presentes[lien.$1] != lien.$2) {
+        sortie.add(e);
+      } else if (rendus.add(lien.$1)) {
+        sortie.add(lien.$1);
+      }
+    }
+    return sortie;
+  }
+
   static Future<RedactResult> _redact(
     String text,
     _Etat etat,
@@ -2083,7 +2309,7 @@ abstract final class Ecluse {
     // dossier : si l'écriture échoue, rien n'est masqué ni attribué. Les
     // comptes sont ceux des entités détectées, secrets compris.
     await journal?.enregistrerMasquage(
-        moteur: moteur, comptes: AuditChain.countsOf(resolved));
+        moteur: moteur, comptes: AuditChain.countsOf(_parCellule(resolved)));
     return _appliquer(
         text, resolved, etat, options.restoreSecrets, options.riskReference,
         dateDeReference: dateDeReference);
@@ -2320,6 +2546,13 @@ abstract final class Ecluse {
         etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
+    // P2-1831 : l'apprentissage ci-dessus lit les noms entiers (le patronyme se
+    // déduit de la paire) ; les jetons, eux, se posent cellule par cellule.
+    final poses = _parCellule(resolved);
+    etat.nomsACheval.addAll([
+      for (final e in resolved)
+        if (e.type == EntityType.nom && e.value.contains('\t')) e.value,
+    ]);
     final utilises = <String>{};
     final buffer = StringBuffer();
     var cursor = 0;
@@ -2338,7 +2571,7 @@ abstract final class Ecluse {
       }
     }
 
-    for (final entity in resolved) {
+    for (final entity in poses) {
       ecritLitteraux(entity.start);
       buffer.write(text.substring(cursor, entity.start));
       final String token;
@@ -2373,7 +2606,7 @@ abstract final class Ecluse {
         for (final token in utilises)
           if (etat.mapping.containsKey(token)) token: etat.mapping[token]!
       }),
-      entities: resolved,
+      entities: poses,
       warnings: [
         if (secretCount > 0)
           'Un secret a été masqué ($secretCount occurrence'

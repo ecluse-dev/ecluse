@@ -172,6 +172,9 @@
   }
   strong.etiq:not([class*="tag-"]) { background: var(--border); }
   #free-text { min-height: 15rem; border-radius: 22px; padding: 1.1rem 1.2rem; line-height: 1.6; }
+  /* P2-1852 : sur téléphone ou sur un écran bas, la ligne « Personnes du
+     service » tient aussi au-dessus de la barre. */
+  @media screen and (max-width: 900px), screen and (max-height: 790px) { #free-text { height: 15rem; } }
   /* Petit écran : le champ tient au-dessus de la barre. */
   @media screen and (max-height: 700px) { #free-text { min-height: 9rem; height: 11rem; } }
   .colonne-chez.dragover { border-color: var(--vif); background: var(--carte-ia); }
@@ -793,8 +796,12 @@
   .etendu-choix { flex: 1 1 14rem; }
   .etendu-choix .verif { min-height: 2rem; }
   .etendu-choix p { margin: 0; font-size: 0.8rem; color: var(--muted); }
-  .personnes { margin: 0.6rem 0; }
-  .personnes summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
+  /* P2-1852 : dans « Chez vous », une ligne au repos, le panneau sur place. */
+  .dropzone .personnes > summary {
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem;
+    padding: 6px 0; color: var(--text); font-weight: 600;
+  }
+  .personnes-geste { color: var(--teal-dark); text-decoration: underline; }
   .personnes textarea { min-height: 6rem; }
   .personnes p { margin: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
   #personnes-etat:empty { margin: 0; }
@@ -881,7 +888,7 @@
       <h2><label for="free-text">Votre texte</label></h2>
       <div id="depot-refus" class="depot-refus" role="alert" hidden>
         <h3 id="refus-titre"></h3>
-        <p>Rien n'a été envoyé à l'IA.</p>
+        <p id="refus-rien">Rien n'a été envoyé à l'IA.</p>
         <p id="refus-fichier"></p>
         <p><strong>Pourquoi :</strong> <span id="refus-motif"></span></p>
         <p class="refus-quoi">Ce que vous pouvez faire</p>
@@ -898,6 +905,23 @@
           </select>
           <button type="button" id="charger-exemple" hidden>Charger cet exemple</button>
         </div>
+        <details class="personnes" id="personnes">
+          <summary>
+            <span>Personnes du service : <span id="personnes-nombre">aucune</span>.</span>
+            <span class="personnes-geste" id="personnes-geste">Ajouter la liste</span>
+          </summary>
+          <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
+          <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
+              aria-describedby="personnes-limite"></textarea>
+          <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
+          <p>La page ne l'enregistre pas dans le navigateur : après un rechargement, redonnez-la.</p>
+          <p class="personnes-boutons">
+            <button type="button" id="personnes-fichier-btn">Charger un tableau (CSV)…</button>
+            <button type="button" id="personnes-effacer">Effacer la liste</button>
+            <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
+          </p>
+          <p id="personnes-etat" role="status"></p>
+        </details>
         <p id="dropzone-filename"></p>
         <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
         <details>
@@ -1050,7 +1074,7 @@
     <summary id="reglages-titre">Réglages</summary>
     <div class="controls">
       <label class="verif" for="dates-toggle"
-          title="Exemple : « Mme X, 14/03/1958, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
+          title="Une date collée à un âge est déjà masquée. Cette case va plus loin, par exemple « Mme X, 14/03/1958, veuve, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
         <input type="checkbox" id="dates-toggle" autocomplete="off" />
         Masquer les dates de naissance déduites d'un âge
       </label>
@@ -1076,20 +1100,6 @@
     </div>
     <p>Plus vous masquez, moins l'IA a de contexte pour répondre.</p>
   </fieldset>
-
-  <details class="personnes" id="personnes">
-    <summary>Personnes connues (facultatif)</summary>
-    <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
-    <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
-        aria-describedby="personnes-limite"></textarea>
-    <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
-    <p class="personnes-boutons">
-      <button type="button" id="personnes-fichier-btn">Charger un tableau (CSV)…</button>
-      <button type="button" id="personnes-effacer">Effacer la liste</button>
-      <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
-    </p>
-    <p id="personnes-etat" role="status"></p>
-  </details>
 
   <div class="choix-ia">
     <fieldset>
@@ -1486,14 +1496,23 @@
   // Motif d'un refus de taille ou de budget (P2-815), montré près de la zone de
   // dépôt. C'est le message fixe du serveur, posé en texte : jamais un extrait
   // du texte, jamais de HTML.
-  function afficheRefusDepot(message) {
+  // P2-1862 : le geste suit la cause ([cause] : 'tableau', 'serveur', sinon
+  // taille ou budget). Serveur muet : on ne sait pas si l'envoi est parti.
+  function afficheRefusDepot(message, cause) {
     const zone = document.getElementById('depot-refus');
+    const muet = cause === 'serveur';
+    if (muet) message = 'Erreur réseau : impossible de contacter le serveur local.';
     message = motsCourants(message);
     document.getElementById('refus-motif').textContent = message;
-    direRefus('Ce texte n\'est pas parti.', '', [
-      'Raccourcir le texte, ou l\'envoyer en plusieurs parties.',
-      'Suivre le conseil du motif ci-dessus, s\'il en donne un.',
-    ]);
+    document.getElementById('refus-rien').hidden = muet;
+    direRefus(muet ? 'La démo ne répond plus.' : 'Ce texte n\'est pas parti.', '', muet
+      ? ['Copiez votre texte, relancez la démo, puis rechargez la page.']
+      : [
+          cause === 'tableau'
+            ? 'Corriger le tableau, puis recommencer.'
+            : 'Raccourcir le texte, ou l\'envoyer en plusieurs parties.',
+          'Suivre le conseil du motif ci-dessus, s\'il en donne un.',
+        ]);
     zone.hidden = false;
     zone.scrollIntoView({ block: 'nearest' });
   }
@@ -1501,10 +1520,17 @@
   // P2-1618 : le refus d'un fichier le nomme. Aucun conseil ne propose de
   // coller à la main sans relire : un fichier refusé peut porter des noms que
   // la lecture n'aurait pas reconnus.
-  function nommeRefus(fichier) {
+  // [geste] vient du serveur : 'saisir' (scan) ou 'couper' (trop gros).
+  function nommeRefus(fichier, geste) {
+    // Ni une image, ni un scan, ni un fichier trop gros ne passent « dans un
+    // autre format ».
+    const image = geste === 'saisir' || /^image\//.test(fichier.type) ||
+      /\.(png|jpe?g|gif|bmp|tiff?|webp|heic|avif|svg)$/i.test(fichier.name);
     direRefus('Ce fichier n\'est pas parti.', 'Fichier : ' + fichier.name + texteInchange().replace(/^ /, '. '), [
       'Suivre le conseil du motif ci-dessus, s\'il en donne un, puis redéposer le fichier.',
-      'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
+      image ? 'Saisir le texte du document, puis relire « Ce qui part ».'
+        : geste === 'couper' ? 'Couper le document en plusieurs parties.'
+        : 'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
       'Si vous collez le texte à la main, relire chaque ligne de « Ce qui part » avant d\'ouvrir la porte vers l\'IA.',
     ]);
     document.getElementById('depot-refus').scrollIntoView({ block: 'nearest' });
@@ -2429,7 +2455,19 @@
       + (comptes.numeros ? ' Les numéros et les dates ne sont pas pris. Un nom collé à un chiffre ne l\'est pas non plus : écrivez-le sans le chiffre.' : ''));
   }
 
+  // P2-1852 : la ligne repliée dit combien de lignes sont données, jamais
+  // lesquelles : l'écran peut être vu en rendez-vous.
+  function compteListe() {
+    const n = document.getElementById('personnes-liste').value
+      .split(/[\r\n]+/).filter((l) => l.trim()).length;
+    document.getElementById('personnes-nombre').textContent =
+      n === 0 ? 'aucune' : n + (n > 1 ? ' lignes' : ' ligne');
+    document.getElementById('personnes-geste').textContent =
+      n === 0 ? 'Ajouter la liste' : 'Modifier';
+  }
+
   function listeModifiee() {
+    compteListe();
     direPersonnes('');
     revientAuDebut('Liste modifiée : vérifiez à nouveau.');
   }
@@ -2497,6 +2535,7 @@
       const res = await demandeVerification(text, instruction, [], []);
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
+      if (res.status === 422) afficheRefusDepot(data.error, 'tableau');
       if (data.error) { setStatus(data.error, true); return; }
       if (vue !== revision) { setStatus('Modifié pendant l\'analyse : vérifiez à nouveau.'); return; }
       apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], enAttente: false, personnes: data.personnes, masque: data.maskedText, retenues: data.entities };
@@ -2509,6 +2548,7 @@
       // Au clavier et au lecteur d'écran, on repart du titre de l'aperçu.
       document.getElementById('apercu-titre').focus();
     } catch (e) {
+      afficheRefusDepot('', 'serveur');
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
     } finally {
       setBusy(false);
@@ -2646,7 +2686,7 @@
       return true;
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local. ' +
-        'Le mot n\'a pas été ajouté.', true);
+        'Le mot n\'a pas été ajouté. Copiez votre texte, relancez la démo, puis rechargez la page.', true);
       return false;
     } finally {
       vise.enAttente = false;
@@ -2838,6 +2878,7 @@
       // Refusé, les cartes ne décrivent plus rien qui puisse partir.
       fermerApercu();
       if (res.status === 413) afficheRefusDepot(data.error);
+      if (res.status === 422) afficheRefusDepot(data.error, 'tableau');
       if (data.error) { videColonnes(); setStatus(data.error, true); return; }
       renderResult(data);
       setStatus(motEnAttente
@@ -2847,6 +2888,7 @@
       // La requête a pu partir : l'aperçu ne resservira pas.
       fermerApercu();
       videColonnes();
+      afficheRefusDepot('', 'serveur');
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
     } finally {
       setBusy(false);
@@ -2930,7 +2972,7 @@
     if (file.size <= TAILLE_MAX_DEPOT) return false;
     const motif = 'Fichier trop gros : le dépôt accepte un fichier de moins de 15 Mio. Il n\'a été ni lu ni envoyé.';
     afficheRefusDepot(motif);
-    nommeRefus(file);
+    nommeRefus(file, 'couper');
     setStatus(motif + texteInchange(), true);
     return true;
   }
@@ -2942,9 +2984,12 @@
     lectures++;
     setBusy(true);
     setStatus('Lecture du fichier…');
+    // Un fichier illisible par le navigateur n'accuse pas la démo.
+    let demande = false;
     try {
       const buffer = await file.arrayBuffer();
       const bytes = bytesToBase64(new Uint8Array(buffer));
+      demande = true;
       const res = await fetch('/api/ingest', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -2953,7 +2998,7 @@
       const data = await res.json();
       if (data.error) {
         afficheRefusDepot(data.error);
-        nommeRefus(file);
+        nommeRefus(file, data.geste);
         setStatus(data.error + texteInchange(), true);
         return;
       }
@@ -2972,6 +3017,7 @@
       afficheAvertissementsIngestion(data.avertissements);
       setStatus('Fichier chargé : relisez le texte avant de l\'envoyer.');
     } catch (e) {
+      if (demande) afficheRefusDepot('', 'serveur');
       setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
       lectures--;
@@ -2992,8 +3038,13 @@
       fileInput.value = '';
     });
 
+    // P2-1852 : la liste est dans la colonne, mais un fichier lâché sur elle
+    // ne doit pas devenir « Votre texte ».
+    const surLaListe = (e) => document.getElementById('personnes').contains(e.target);
+
     ['dragenter', 'dragover'].forEach((eventName) => {
       dropzone.addEventListener(eventName, (e) => {
+        if (surLaListe(e)) return;
         e.preventDefault();
         dropzone.classList.add('dragover');
       });
@@ -3001,12 +3052,14 @@
 
     ['dragleave', 'drop'].forEach((eventName) => {
       dropzone.addEventListener(eventName, (e) => {
+        if (surLaListe(e)) return dropzone.classList.remove('dragover');
         e.preventDefault();
         dropzone.classList.remove('dragover');
       });
     });
 
     dropzone.addEventListener('drop', (e) => {
+      if (surLaListe(e)) return;
       const files = e.dataTransfer && e.dataTransfer.files;
       if (files && files.length > 0) ingestFile(files[0]);
     });
@@ -3020,7 +3073,7 @@
     window.addEventListener('dragover', (e) => {
       if (!porteDesFichiers(e)) return;
       e.preventDefault();
-      if (!dropzone.contains(e.target)) e.dataTransfer.dropEffect = 'none';
+      if (!dropzone.contains(e.target) || surLaListe(e)) e.dataTransfer.dropEffect = 'none';
     });
     window.addEventListener('drop', (e) => {
       if (porteDesFichiers(e)) e.preventDefault();

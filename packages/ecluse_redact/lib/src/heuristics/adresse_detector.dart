@@ -1223,6 +1223,10 @@ final class AdresseDetector implements EntityDetector {
         if (k.isNotEmpty) k,
   };
 
+  /// P2-1865 : [nom] est-il, en entier, le nom d'une commune du référentiel ?
+  static bool estNomDeCommune(String nom) =>
+      _toutesLesCommunes.contains(_cleCommune(nom));
+
   /// Vrai si [nom] est une commune du référentiel, en entier. Un mot seul qui
   /// est aussi un prénom est refusé : il peut désigner une personne.
   static bool _estCommuneConnue(String nom) =>

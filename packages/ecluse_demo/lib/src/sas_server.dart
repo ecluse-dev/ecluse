@@ -344,7 +344,9 @@ final class SasSession {
   ({String text, int entities}) _attribue(RedactResult result, String texte,
       {required bool duDossier}) {
     lastUse = _maintenant();
-    for (final e in result.entities) {
+    // P2-1870 : une rangée « Prénom→Nom » donne un jeton par cellule, mais se
+    // retient comme une seule mention.
+    for (final e in Ecluse.mentionsEntieres(result.entities)) {
       if (e.type != EntityType.nom) continue;
       _retiensPatronymes(
           e.value, texte.substring(max(0, e.start - 40), e.start));

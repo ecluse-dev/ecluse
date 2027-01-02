@@ -1,0 +1,199 @@
+// Mesure P2-1873 : deux noms reliés sans civilité. Rien n’est codé dans la
+// bibliothèque. Données inventées ; graine 1873.
+//
+//   cp agent/specs/P2-1873-mesure.dart.txt /tmp/p2-1873.dart
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   python3 bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42 --out /tmp/temoin.jsonl
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1873.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt /tmp/travail.jsonl /tmp/temoin.jsonl
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+// ignore: implementation_imports
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+
+const _accents = {
+  'à': 'a', 'â': 'a', 'ä': 'a', 'ç': 'c', 'é': 'e', 'è': 'e', 'ê': 'e', //
+  'ë': 'e', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'û': 'u', //
+  'ü': 'u', 'ÿ': 'y',
+};
+String _cle(String m) =>
+    m.toLowerCase().split('').map((c) => _accents[c] ?? c).join();
+
+List<String> _inventes(Random a) {
+  const d = ['Br', 'K', 'Z', 'V', 'T', 'M', 'Qu', 'Pl', 'Gr', 'D'];
+  const v = ['a', 'e', 'i', 'o', 'u', 'ou', 'an', 'el'];
+  const f = ['nec', 'lin', 'gof', 'zec', 'rel', 'vaz', 'din', 'mont', 'ac', 'ry'];
+  final noms = <String>{};
+  while (noms.length < 200) {
+    noms.add(d[a.nextInt(d.length)] +
+        v[a.nextInt(v.length)] +
+        (a.nextBool() ? 'r' : 'l') +
+        v[a.nextInt(v.length)] +
+        f[a.nextInt(f.length)]);
+  }
+  return noms.toList();
+}
+
+final _attestes = <String>{};
+
+List<String> _tires(Random a) {
+  final noms = <String>[];
+  final cumul = <int>[];
+  var somme = 0;
+  final brut = utf8.decode(gzip.decode(
+      File('packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz')
+          .readAsBytesSync()));
+  for (final l in const LineSplitter().convert(brut)) {
+    if (l.startsWith('#')) continue;
+    final c = l.split('\t');
+    noms.add(c[0]);
+    _attestes.add(_cle(c[0]));
+    somme += int.parse(c[1]);
+    cumul.add(somme);
+  }
+  final tirage = <String>{};
+  while (tirage.length < 200) {
+    final x = a.nextInt(somme);
+    var bas = 0, haut = cumul.length - 1;
+    while (bas < haut) {
+      final m = (bas + haut) >> 1;
+      if (cumul[m] > x) {
+        haut = m;
+      } else {
+        bas = m + 1;
+      }
+    }
+    final n = noms[bas];
+    if (RegExp(r'^[A-Za-z]{3,}$').hasMatch(n)) {
+      tirage.add(n[0].toUpperCase() + n.substring(1).toLowerCase());
+    }
+  }
+  return tirage.toList();
+}
+
+
+
+const _n = r'([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]{2,})';
+/// Tournure → (phrase, motif simulé à deux captures).
+final Map<String, (String Function(String, String), String)> _liaisons = {
+  'A / B': ((a, b) => '$a / $b', '$_n / $_n'),
+  'A/B': ((a, b) => 'Nuit : $a/$b.', '$_n/$_n'),
+  'Remplacement de A par B': ((a, b) => 'Remplacement de $a par $b.', 'Remplacement de $_n par $_n'),
+  'A remplace B': ((a, b) => '$a remplace $b.', '$_n remplace $_n'),
+  'A absente, B présente': ((a, b) => '$a absente, $b présente.', '$_n absente?, $_n présente?'),
+  'A & B': ((a, b) => '$a & $b en renfort.', '$_n & $_n'),
+  'A + B': ((a, b) => '$a + $b le matin.', '$_n \\+ $_n'),
+  'A ou B': ((a, b) => 'Voir $a ou $b.', '$_n ou $_n'),
+  'A puis B': ((a, b) => '$a puis $b.', '$_n puis $_n'),
+  'Échange A - B': ((a, b) => 'Échange $a - $b.', '[Éé]change $_n - $_n'),
+  'témoin : A et B sont sortis': ((a, b) => '$a et $b sont sortis.', '$_n et $_n sont'),
+};
+
+const _pieges = [
+  'Dole / Besançon', 'Lundi / Mardi', 'Matin/Soir', 'Belfort / Montbéliard', 'Nuit : Dole/Arbois.',
+  'Remplacement de Seresta par Lexomil.', 'Remplacement de Mepilex par Duoderm.', 'Doliprane remplace Dafalgan.',
+  'Fortimel remplace Clinutren.', 'Cuisine absente, Lingerie présente.', 'Tena & Molicare en stock.',
+  'Braun + Seca le matin.', 'Voir Minjoz ou Pasteur.', 'Besançon puis Dijon.', 'Échange Noël - Pâques.',
+  'Vittel et Evian sont servies.', 'Orange / Free', 'Renault & Peugeot en prêt.', 'Lyon ou Dijon.',
+  'Janvier puis Février.', 'Excel / Word', 'Pharmacie remplace Lingerie.', 'Rose / Lilas',
+  'Tilleuls / Glycines', 'Doubs / Jura',
+];
+
+final Map<String, bool Function(String, String)> _gardes = {
+  'sans garde': (a, b) => true,
+  'les deux hors vocabulaire courant': (a, b) =>
+      !vocabulaireCourant.contains(_cle(a)) && !vocabulaireCourant.contains(_cle(b)),
+  'les deux hors vocabulaire courant et au fichier des noms': (a, b) => [a, b].every((m) =>
+      !vocabulaireCourant.contains(_cle(m)) && _attestes.contains(_cle(m))),
+};
+
+bool _lisible(String masque, String mot) =>
+    RegExp('(?<![A-Za-zÀ-ÿ])${RegExp.escape(mot)}(?![A-Za-zÀ-ÿ])').hasMatch(masque);
+
+Future<void> main(List<String> args) async {
+  final alea = Random(1873);
+  final ech = {'inventés': _inventes(alea), 'fichier des noms': _tires(alea)};
+  // Paires de noms distincts : chaque nom avec le suivant.
+  final paires = {
+    for (final e in ech.entries)
+      e.key: [for (var i = 0; i < 200; i++) (e.value[i], e.value[(i + 1) % 200])]
+  };
+  print('## Noms en clair sur 400 (200 paires, `Ecluse.redact`)\n');
+  print('| Liaison | inventés, texte seul | fichier, texte seul | inventés, liste du service | fichier, liste du service |');
+  print('|---|---:|---:|---:|---:|');
+  for (final l in _liaisons.entries) {
+    final c = <int>[];
+    for (final liste in [false, true]) {
+      for (final pp in paires.values) {
+        var n = 0;
+        for (final (a, b) in pp) {
+          final d = Dossier();
+          if (liste) d.ajouterPatronymes(PatronymesConnus([a, b]));
+          final r = await Ecluse.redact(l.value.$1(a, b), dossier: d);
+          d.fermer();
+          if (_lisible(r.maskedText, a)) n++;
+          if (_lisible(r.maskedText, b)) n++;
+        }
+        c.add(n);
+      }
+    }
+    print('| ${l.key} | ${c.join(' | ')} |');
+  }
+
+  List<Map<String, dynamic>> jsonl(String f) => [
+        for (final l in File(f).readAsLinesSync()) jsonDecode(l) as Map<String, dynamic>
+      ];
+  final personnes = {
+    for (final d in jsonl(args[1]))
+      d['text'] as String: (d['personnes'] as List).cast<List<dynamic>>()
+  };
+  final jeux = <String, List<String>>{
+    'P2-1781': [
+      for (final d in jsonl(args[0]))
+        (d['texte'] as String).replaceAll(RegExp(r'\{\{.*?\}\}'), '…')
+    ],
+    'travail': [for (final d in jsonl(args[1])) d['text'] as String],
+    'témoin 480': [for (final d in jsonl(args[2])) d['text'] as String],
+    'pièges (25)': _pieges,
+  };
+  final masques = <String, String>{};
+  print('\n## Règle simulée par liaison : noms lus (sur 400 inventés / 400 du fichier), coût en mots\n');
+  print('| Liaison | Garde | inventés | fichier | ${jeux.keys.join(' | ')} |');
+  print('|---|---|---:|---:|${'---:|' * jeux.length}');
+  for (final l in _liaisons.entries) {
+    final motif = RegExp('(?<![\\p{L}])${l.value.$2}(?![\\p{L}])', unicode: true);
+    for (final g in _gardes.entries) {
+      final lus = [
+        for (final pp in paires.values)
+          [
+            for (final (a, b) in pp)
+              for (final m in motif.allMatches(l.value.$1(a, b)))
+                if (g.value(m[1]!, m[2]!)) 2
+          ].fold(0, (x, y) => x + y)
+      ];
+      final couts = <int>[];
+      for (final j in jeux.entries) {
+        var n = 0;
+        for (final t in j.value) {
+          for (final m in motif.allMatches(t)) {
+            if (!g.value(m[1]!, m[2]!)) continue;
+            final r = masques[t] ??= (await Ecluse.redact(t)).maskedText;
+            for (final mot in [m[1]!, m[2]!]) {
+              final debut = m.start + m[0]!.indexOf(mot);
+              if ((personnes[t] ?? const []).any((s) =>
+                  debut < (s[1] as int) && debut + mot.length > (s[0] as int))) {
+                continue;
+              }
+              if (_lisible(r, mot)) n++;
+            }
+          }
+        }
+        couts.add(n);
+      }
+      print('| ${l.key} | ${g.key} | ${lus.join(' | ')} | ${couts.join(' | ')} |');
+    }
+  }
+}
