@@ -309,6 +309,8 @@ final class DateNaissanceDetector implements EntityDetector {
   static final String _contexte =
       // Le tiret bas n'interdit plus le départ : « patient_date_of_birth ».
       '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:${_bl}le)?$_b*:?'
+      // « née en janvier 1933 » (P2-1853).
+      '|né(?:e)?(?:\\(e\\))?$_lieu${_bl}en(?![\\wÀ-ÿ])'
       '|n\\.$_b+le$_b*:?'
       // Avant le libellé nu, qui s'arrêterait devant « de l'employé ».
       '|(?:date$_s*(?:de$_s+)?naissance|date$_s*of$_s*birth|DDN|DOB)$_deQui'
@@ -342,6 +344,10 @@ final class DateNaissanceDetector implements EntityDetector {
   /// Les formes de date reconnues (sans contexte).
   static final String _formesDeDate =
       '\\d{1,2}$_b*[\\/\\-.]$_b*\\d{1,2}$_b*[\\/\\-.]$_b*(?:\\d{4}|\\d{2}(?!\\d))'
+      // Mois et année (« janvier 1933 », « 01/1933 », P2-1853) : ils
+      // resserrent nettement. L'année seule reste lisible, elle sert au soin.
+      '|(?:${_months.join('|')})\\.?$_bl(?:19|20)\\d{2}(?!\\d)'
+      '|(?:0?[1-9]|1[0-2])/(?:19|20)\\d{2}(?![\\d/\\-])'
       '|\\d{1,2}$_b+\\d{1,2}$_b+\\d{4}(?!\\d)'
       // « 13 01 33 » (P2-1843) : sans séparateur écrit, le jour et le mois
       // doivent être plausibles, et « ch » sans numéro derrière est une
