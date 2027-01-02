@@ -143,7 +143,16 @@ final class NameDetector implements EntityDetector {
   /// l'appelant a déjà établi par une mention certaine. Un mot courant égal à
   /// un de ces patronymes (« Petit déjeuner » avec un patient nommé Petit) est
   /// masqué : sur-masquage assumé, voir `LIMITES.md` § 5.4.
-  const NameDetector({this.knownSurnames = const {}});
+  const NameDetector({this.knownSurnames = const {}}) : _formesEnvers = true;
+
+  /// Lecture sans les formes de P2-1847 : celle d'avant, que
+  /// [_lectureAvecEnvers] réunit à la nouvelle.
+  const NameDetector._sansFormesEnvers(this.knownSurnames)
+      : _formesEnvers = false;
+
+  /// Vrai si « ENVERS », « envers d’ » et la liste derrière un mot écarté sont
+  /// lus (P2-1847).
+  final bool _formesEnvers;
 
   final Set<String> knownSurnames;
 
@@ -1021,9 +1030,15 @@ final class NameDetector implements EntityDetector {
   /// Bilan » en tête de ligne, « salle B. Prévoir », « hépatite B. Contrôle »
   /// restent intacts.
   ///
-  /// « envers » se lit aussi en capitales et devant l'élision « d’ »
-  /// (« envers d’A. Zelgof », P2-1847).
   static final RegExp _initialeIntroduite = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|[Rr]eçue?|'
+    '[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer|[Ee]nvers)'
+    '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
+  );
+
+  /// Les mêmes, avec « envers » en capitales et devant l'élision « d’ »
+  /// (« envers d’A. Zelgof », P2-1847).
+  static final RegExp _initialeIntroduiteEnvers = RegExp(
     '(?<![\\wÀ-ÿ\'’-])(?:(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|'
     '[Rr]eçue?|[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer)'
     '$_h+|(?:[Ee]nvers|ENVERS)$_h+(?:[dD][\'’])?)'
@@ -1048,8 +1063,10 @@ final class NameDetector implements EntityDetector {
         !RegExp('^[$_majuscules]{2,}\$').hasMatch(mot)) {
       return false;
     }
-    return !_patronymeApresInitiale(
-        '${mot[0]}${mot.substring(1).toLowerCase()}');
+    // Le vocabulaire courant ne contient, par construction, aucun nom des
+    // fichiers de l'Insee.
+    return vocabulaireCourant.contains(_foldAccents(mot.toLowerCase())) ||
+        !_patronymeApresInitiale('${mot[0]}${mot.substring(1).toLowerCase()}');
   }
 
   /// Qualificatif d'un groupe écarté (« Personnel soignant, B. Zelgof ») :
@@ -8544,10 +8561,10 @@ final class NameDetector implements EntityDetector {
       final etats = etatsDePatronymes(knownSurnames);
       if (!etats.compose && !_uneParticuleCapitales.hasMatch(text)) {
         return _patronymeDerriereLibelle(
-            text, _prolongeParticulesCapitales(text, _detectLecture(text)));
+            text, _prolongeParticulesCapitales(text, _lectureAvecEnvers(text)));
       }
       final principale =
-          NameDetector(knownSurnames: etats.tete)._detectLecture(text);
+          NameDetector(knownSurnames: etats.tete)._lectureAvecEnvers(text);
       final avant = Interrupteurs.regleParticule;
       List<DetectedEntity> plancher;
       // Les voisins relisent les noms avec la règle : leurs empans ne valent pas
@@ -8557,8 +8574,8 @@ final class NameDetector implements EntityDetector {
       _empansVoisinsTexte = null;
       try {
         Interrupteurs.regleParticule = false;
-        plancher =
-            NameDetector(knownSurnames: etats.plancher)._detectLecture(text);
+        plancher = NameDetector(knownSurnames: etats.plancher)
+            ._lectureAvecEnvers(text);
       } finally {
         Interrupteurs.regleParticule = avant;
       }
@@ -8570,6 +8587,23 @@ final class NameDetector implements EntityDetector {
       _videCachesDeLecture();
     }
   }
+
+  /// [_detectLecture], jamais moins masquée qu'avant P2-1847 : un patronyme
+  /// réservé derrière une initiale ne doit pas empêcher de lire « nom connu +
+  /// mot suivant » (« ENVERS J. ZELGOF DORVIK » quand « Zelgof » est connu).
+  /// Sur un texte qui porte « envers », l'ancienne lecture est donc réunie à la
+  /// nouvelle.
+  List<DetectedEntity> _lectureAvecEnvers(String text) {
+    if (!_motEnvers.hasMatch(text)) return _detectLecture(text);
+    final sans =
+        NameDetector._sansFormesEnvers(knownSurnames)._detectLecture(text);
+    _debutsVoisins = null;
+    _finsMaxVoisins = null;
+    _empansVoisinsTexte = null;
+    return _unionAdditive(text, sans, _detectLecture(text));
+  }
+
+  static final RegExp _motEnvers = RegExp('[Ee]nvers|ENVERS');
 
   /// Dernier mot en capitales d'une entité (lettres, apostrophe et trait
   /// d'union), pour [_prolongeParticulesCapitales].
@@ -10339,7 +10373,9 @@ final class NameDetector implements EntityDetector {
       }
     }
 
-    for (final match in _initialeIntroduite.allMatches(text)) {
+    final introduites =
+        _formesEnvers ? _initialeIntroduiteEnvers : _initialeIntroduite;
+    for (final match in introduites.allMatches(text)) {
       // « envers A. Personnel soignant » (P2-1810) : ne retire rien aux autres
       // tournures, cet introducteur est le seul à écarter ces mots.
       final envers = match.group(0)!.toLowerCase().startsWith('envers');
@@ -10350,7 +10386,7 @@ final class NameDetector implements EntityDetector {
               _ecarteApresEnvers(match.group(1)!, enCapitales: enCapitales)) &&
           ajouteApresInitiale(match)) {
         ajouteListeDInitiales(match.end);
-      } else if (envers) {
+      } else if (envers && _formesEnvers) {
         lisListeApresEcart(match.end);
       }
     }

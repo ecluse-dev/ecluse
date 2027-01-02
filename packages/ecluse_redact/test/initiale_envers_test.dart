@@ -78,4 +78,37 @@ void main() {
       expect(r.maskedText, t);
     }
   });
+
+  test('P2-1847 : un nom double dont la tête est connue reste entier (sonde)',
+      () async {
+    for (final t in [
+      'Zelgof est revenu.\nAGRESSIVITÉ ENVERS J. ZELGOF DORVIK.',
+      'AGRESSIVITÉ ENVERS J. BRINENEC QUORVEL.\nM. BRINENEC dort.',
+      'M. BERGER dort.\nENVERS A. PERSONNEL, B. BERGER BALZUC.',
+      'AGRESSIVITÉ ENVERS J. ZELGOF DORVIK CE SOIR.\nFille : Karim Zelgof.',
+    ]) {
+      final r = await Ecluse.redact(t);
+      for (final n in ['DORVIK', 'QUORVEL', 'BALZUC']) {
+        expect(r.maskedText, isNot(contains(n)),
+            reason: '$t → ${r.maskedText}');
+      }
+      expect(Ecluse.restore(r.maskedText, r.mapping), t);
+    }
+    final d = Dossier();
+    await Ecluse.redact('Mme Brinenec est arrivée.', dossier: d);
+    final r =
+        await Ecluse.redact('Colère envers d’A. Brinenec Quorvel.', dossier: d);
+    expect(r.maskedText, isNot(contains('Quorvel')), reason: r.maskedText);
+    d.fermer();
+  });
+
+  test('P2-1847 : en capitales, un mot d’usage reste lisible (sonde)',
+      () async {
+    for (final t in [
+      'AGITATION ENVERS B. DOULEUR.',
+      'AGITATION ENVERS B. HYGIÈNE.',
+    ]) {
+      expect((await Ecluse.redact(t)).maskedText, t);
+    }
+  });
 }
