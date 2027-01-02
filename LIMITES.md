@@ -3042,6 +3042,17 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Date collée à un nom (P2-1851).** « Mme Zorvor (12/03/1948) », « Zorvor Julie 12/03/48 », « ZORVOR Paul -
+12/03/1948 », « Mme Zorvor° 12/03/1948 » : une date `jj/mm/aa(aa)` collée à un nom **déjà masqué** (parenthèse,
+virgule, « du », « ° », « * », tiret ou blanc) est masquée jusqu'à l'année **2010**, borne fixe écrite dans le code
+(elle vieillit : le détecteur ne lit pas l'horloge). **Coût accepté** : la date d'un antécédent écrit ainsi perd sa
+date pour le LLM (39 sur 100 antécédents inventés, années 1965 à 2026), comme la date d'un couple (« M. et Mme X,
+12/06/1976 ») ; elle reste restaurée dans la réponse. Sur deux chiffres, la date est masquée dans le doute
+(« 12/03/08 »), sauf « 25 » à « 27 » : une naissance de 1925 à 1927 écrite ainsi **reste en clair**. Restent aussi en
+clair : les années 2011 et suivantes, une date entre crochets, derrière « : » ou « ; » ou à la ligne, un mot entre le
+nom et la date (« opérée le »), et un nom que Écluse ne masque pas (« Enfant Zorvor (12/03/1948) »). Une date derrière
+un nom de lieu (« École Jules Ferry, 19-12-1981 ») ou un intitulé de diplôme reste lisible, par listes fermées.
+
 **Date de naissance à côté d'un âge (P2-1802).** « Patiente de 78 ans (12/03/48) », « Femme de 78 ans du 12/03/1948 »,
 « M. Zorvor, 12-03-1948, 78 ans » : la date est masquée sans mot de naissance et sans date de référence, quand au plus
 quelques signes la séparent de « N ans » (blancs, virgule, parenthèses, tiret, « du ») et que « année de la date + âge »
