@@ -1925,7 +1925,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1858 | spec | Dossier : une détection nouvelle ne doit jamais empêcher d’apprendre le nom qu’elle recouvre | - | à faire |
 | P2-1859 | code | FUITE : « centre social Les Tilleuls », « maison de quartier La Ruche » | - | à faire |
 | P2-1860 | code | FUITE : « clinique ophtalmologique de la Lanterne », « établissement … du X » | - | à faire |
-| P2-1861 | code | Démo : « Date » masqué comme un nom dans deux des sept exemples | - | à faire |
+| P2-1861 | code | Démo : « Date » masqué comme un nom dans deux des sept exemples | - | PR ouverte |
 | P2-1862 | code | Démo : une panne de l’IA dit vrai, et chaque refus propose un geste qui aide | - | à faire |
 | P2-1863 | code | Démo : prévenir quand une entrée de la liste du service est aussi un mot courant, ou un titre | - | à faire |
 | P2-1864 | code | « Établissement : ESAT Les Ateliers du Sillon ⏎ Réunion du 5 février » : la ligne suivante est avalée | - | à faire |
