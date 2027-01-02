@@ -61,4 +61,41 @@ void main() {
       expect(detecteur.detect(texte), isEmpty, reason: texte);
     }
   });
+
+  // Sonde de #2598 : le suffixe ne décide jamais si c'est un numéro.
+  for (final apres in [
+    for (final s in ['-35', '(35)', '/68 69', '-12', '-85'])
+      for (final u in ['euros', 'EUR', '€', 'km', 'kg', 'mm', 'ans', 'unités'])
+        ' $s $u',
+  ]) {
+    test('numéro suivi de « $apres » : masqué, le reste lisible', () {
+      for (final indice in indices) {
+        for (final numero in [
+          '33 6 39 98 12 34',
+          '621 123 456',
+          '0151 12345678',
+        ]) {
+          final texte = '$indice$numero$apres.';
+          final debut = indice.length;
+          final lus = detecteur.detect(texte);
+          expect(
+              lus.any(
+                  (e) => e.start <= debut && e.end >= debut + numero.length),
+              isTrue,
+              reason: texte);
+          expect(lus.any((e) => e.end > debut + numero.length + 4), isFalse,
+              reason: texte);
+        }
+      }
+    });
+  }
+
+  test('le suffixe n’entame ni la date ni l’heure qui suit', () {
+    for (final suite in ['12/03/1950', '14:00', '14 h', '12.03.1950']) {
+      final texte = 'Contact : 691 123 456/35 $suite';
+      final limite = texte.length - suite.length;
+      expect(detecteur.detect(texte).every((e) => e.end <= limite), isTrue,
+          reason: texte);
+    }
+  });
 }

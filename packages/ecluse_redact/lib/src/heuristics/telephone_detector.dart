@@ -480,24 +480,8 @@ final class TelephoneDetector implements EntityDetector {
 
   static final RegExp _nonChiffre = RegExp('[^0-9]');
 
-  /// P2-1895 : « 33 6 39 98 12 34/35 », « -35 », « (35) », « /68 69 » : la fin
-  /// d'un second numéro, écrite derrière le premier. Ses chiffres ajoutés
-  /// cassaient la forme attendue et le numéro entier restait en clair.
-  static final RegExp _secondNumeroAbrege = RegExp(
-    '(?:[ \u00A0\u202F]?[/\\-–][ \u00A0\u202F]?[0-9]{2}'
-    '(?:[ \u00A0\u202F][0-9]{2}){0,4}'
-    '|[ \u00A0\u202F]?\\([0-9]{2}\\))\$',
-  );
-
-  static bool _estNational(String numero) =>
-      _formeNationale.hasMatch(numero.replaceAll(_nonChiffre, ''));
-
-  static bool _aLaForme(String text, int debut, int fin) {
-    final lu = text.substring(debut, fin);
-    if (_estNational(lu)) return true;
-    final abrege = _secondNumeroAbrege.firstMatch(lu);
-    return abrege != null && _estNational(lu.substring(0, abrege.start));
-  }
+  static bool _aLaForme(String text, int debut, int fin) => _formeNationale
+      .hasMatch(text.substring(debut, fin).replaceAll(_nonChiffre, ''));
 
   static final RegExp _groupeLibelle = RegExp(
     '[ .\\-/\u00A0\u202F]{0,2}(?:\\(\\+?([0-9]{1,5})\\)|([0-9]{1,15}))',
@@ -600,6 +584,48 @@ final class TelephoneDetector implements EntityDetector {
       if (_unite.matchAsPrefix(text, fin) != null) continue;
       if (_estUnIndice(libelle) && !_aLaForme(text, debut, fin)) continue;
       yield (debut, fin);
+    }
+  }
+
+  /// P2-1895 : « 33 6 39 98 12 34/35 », « -35 », « (35) », « /68 69 » : la fin
+  /// d'un second numéro, écrite derrière le premier.
+  static final RegExp _secondNumeroAbrege = RegExp(
+    '[ \u00A0\u202F]?(?:[/\\-–][ \u00A0\u202F]?[0-9]{2}'
+    // Une paire de plus n'entame ni une date ni une heure.
+    '(?:[ \u00A0\u202F][0-9]{2}(?![0-9]|[ \u00A0\u202F]?[/:hH]|[.\\-][0-9])){0,4}'
+    '|\\([0-9]{2}\\))(?![0-9])',
+  );
+
+  /// Derrière un tel suffixe, ce qui en fait un âge, un montant ou une mesure.
+  static final RegExp _pasUnSuffixe = RegExp(
+    r'(?:[ \u00A0\u202F]*(?:ans?|mois|€|%|\$|£|euros?|EUR|mm|cm|km|kg|m²|m2|'
+    r'unités)(?!\p{L})|\p{L})',
+    unicode: true,
+  );
+
+  /// Les numéros suivis d'un second numéro abrégé, derrière un indice : ses
+  /// chiffres ajoutés cassaient la forme attendue et tout restait en clair.
+  ///
+  /// Lecture **ajoutée** : la forme est jugée sur le numéro seul, et le suffixe
+  /// ne fait que le prolonger. Rien de ce que [_libelles] lit n'est retiré.
+  static Iterable<(int, int)> _abreges(String text, RegExp libelle) sync* {
+    for (final m in libelle.allMatches(text)) {
+      var debut = m.end;
+      if (text.startsWith('(+', debut)) debut += 1;
+      if (text.startsWith('+', debut)) debut += 1;
+      var fin = debut;
+      (int, int)? lu;
+      // Quinze chiffres au plus, donc quinze groupes au plus.
+      for (var i = 0; i < 15; i++) {
+        final g = _groupeLibelle.matchAsPrefix(text, fin);
+        if (g == null) break;
+        fin = g.end;
+        final suffixe = _secondNumeroAbrege.matchAsPrefix(text, fin);
+        if (suffixe == null || !_aLaForme(text, debut, fin)) continue;
+        final prolonge = _pasUnSuffixe.matchAsPrefix(text, suffixe.end) == null;
+        lu = (m.end, prolonge ? suffixe.end : fin);
+      }
+      if (lu != null) yield lu;
     }
   }
 
@@ -902,7 +928,10 @@ final class TelephoneDetector implements EntityDetector {
     final elargis =
         _reunis(text, indices, _libelles(text, _indiceElargi).toList());
     final lus = _reunis(text, elargis, _rares(text).toList());
-    return [...lus, ..._secondsAbreges(text, lus)]
+    final abreges = _reunis(text, lus, _abreges(text, _indice).toList());
+    final complets =
+        _reunis(text, abreges, _abreges(text, _indiceElargi).toList());
+    return [...complets, ..._secondsAbreges(text, complets)]
       ..sort((a, b) => a.start - b.start);
   }
 
