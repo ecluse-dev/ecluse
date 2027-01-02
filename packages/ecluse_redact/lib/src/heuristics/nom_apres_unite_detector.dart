@@ -71,6 +71,30 @@ final class NomApresUniteDetector implements EntityDetector {
     'gestion', 'qualite', 'hygiene', 'securite', 'environnement',
     'recherche', 'achat', 'achats', 'logistique', 'social', 'educatif',
     'psychologie', 'culturel', 'soins',
+    // Métiers du même répertoire (agent de blanchisserie, de restauration,
+    // d’accueil, de stérilisation, animateur) et « cuisine », son lieu.
+    'accueil', 'animation', 'blanchisserie', 'cuisine', 'sterilisation',
+    // Auxiliaires médicaux (code de la santé publique, quatrième partie,
+    // livre III).
+    'kinesitherapie', 'masso-kinesitherapie', 'ergotherapie',
+    'psychomotricite', 'orthophonie', 'orthoptie', 'podologie', 'pedicurie',
+    'dietetique', 'audioprothese', 'optique',
+    // Mêmes DES et leurs formations transversales : nom tiré des intitulés
+    // (« psychiatrie de l’enfant », « médecine palliative », « médecine
+    // physique et de réadaptation »).
+    'pedopsychiatrie', 'palliatif', 'palliative', 'readaptation',
+    // Jours, mois et fêtes du calendrier (demande du pilote, 2 janvier).
+    // « Janvier », « Avril », « Noël » ou « Toussaint » sont aussi des noms de
+    // famille : derrière un mot d’unité ils restent lisibles, comme sur main.
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre',
+    'noel', 'paques', 'toussaint', 'ascension', 'pentecote',
+    // Étiquettes de formulaire qui suivent « de l’unité », « du service » :
+    // « Nom de l’unité Tél 06… ».
+    'tel', 'telephone', 'date', 'nom', 'prenom', 'libelle', 'chambre', 'ville',
+    'age', 'poste', 'adresse', 'code', 'numero', 'courriel', 'mail', 'fax',
+    'lit',
   };
 
   static String _plat(String s) => s
@@ -94,7 +118,8 @@ final class NomApresUniteDetector implements EntityDetector {
       final mot = match.group(1)!;
       final plat = _plat(mot);
       if (_lisibles.contains(plat) ||
-          plat.split('-').every((m) => estMotCourant(m, aussiEs: true))) {
+          plat.split('-').every((m) =>
+              estMotCourant(m, aussiEs: true) || _lisibles.contains(m))) {
         continue;
       }
       trouves.add(DetectedEntity(

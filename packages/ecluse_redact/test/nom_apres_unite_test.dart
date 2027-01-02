@@ -49,6 +49,44 @@ void main() {
     }
   });
 
+  test('étiquette suivie de sa donnée : l’étiquette reste lisible', () async {
+    for (final t in [
+      'Nom de l’unité Tél 06 39 98 12 34',
+      'Numéro de service Date : 12/03/2026',
+      'Chef de service Nom Prénom',
+      'Code de service Libellé',
+      'Nom de l’unité Chambre 12',
+      'Nom de l’unité Ville Besançon',
+      'Nom de service Âge 82 ans',
+      'Téléphone du service Poste 4512',
+      'Nom de l’unité Date d’entrée 12/03/2026',
+    ]) {
+      expect(await masque(t), isNot(contains('[NOM_')), reason: t);
+    }
+  });
+
+  test('spécialités relevées par la sonde, jours, mois, fêtes : lisibles',
+      () async {
+    for (final t in [
+      'le service Kinésithérapie',
+      'le service Ergothérapie',
+      'le service Orthophonie',
+      'le service Diététique',
+      'le service Blanchisserie',
+      'le service Cuisine',
+      'le service Accueil',
+      'l’unité Pédopsychiatrie',
+      'l’unité Palliative',
+      'le service Réadaptation',
+      'le planning du service Lundi',
+      'les congés au service Août',
+      'la fête du pavillon Pâques',
+      'l’aile Nord-Est',
+    ]) {
+      expect(await masque('Retour de $t ce soir.'), 'Retour de $t ce soir.');
+    }
+  });
+
   test('capitale sans déterminant : étiquette, lisible', () async {
     for (final t in [
       'Unité Fonctionnelle : 4012',

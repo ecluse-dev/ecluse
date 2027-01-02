@@ -7905,7 +7905,10 @@ deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots
 Derrière « unité », « service », « aile », « bâtiment », « pavillon »,
 « secteur », un mot à capitale hors du vocabulaire courant est
 masqué comme un nom : « l'unité Zorbel ». Restent lisibles les points
-cardinaux et une liste fermée de spécialités et de fonctions. « UHR » n'est pas
+cardinaux, les jours, mois et fêtes, quelques étiquettes de formulaire (« Tél »,
+« Date », « Chambre »…) et une liste fermée de spécialités et de fonctions. Un
+patronyme qui est aussi un mois ou une fête (« Avril », « Noël ») y reste donc
+en clair, comme avant cette règle. « UHR » n'est pas
 repris ici : la règle d'établissement le lit déjà.
 
 - **Coût accepté** (décision 417) : un nom d'unité ou de bâtiment à nom propre
