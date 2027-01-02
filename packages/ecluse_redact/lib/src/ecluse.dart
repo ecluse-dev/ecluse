@@ -10,6 +10,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'drapeaux.dart';
+import 'union_de_lectures.dart';
 import 'lettre_de_numero.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
@@ -538,6 +539,51 @@ abstract final class Ecluse {
     ];
   }
 
+  /// P2-1884 : [_detecterUneLecture] avec les règles « qui remplacent »
+  /// allumées ; si l'une a joué, relu sans elles, au plus deux lectures quel que
+  /// soit leur nombre. Masqué : la lecture sans les règles, intacte, plus ce
+  /// que l'autre ajoute sur les passages encore en clair. Appris : les noms des
+  /// deux.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final temoin = TemoinRemplacement();
+    final avec = await runZoned(
+        () => _detecterUneLecture(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget),
+        zoneValues: {cleRemplacements: true, cleTemoinRemplacements: temoin});
+    if (!temoin.applique) return avec;
+    final sans = await _detecterUneLecture(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference);
+    // Un nom que la lecture avec les règles lit sous une entité de l'autre est
+    // porté par celle-ci : il n'est appris que si elle est bien masquée.
+    for (final nom in avec) {
+      if (nom.type != EntityType.nom || (_ajoutsCentraux[nom] ?? false)) {
+        continue;
+      }
+      for (final porteur in sans) {
+        if (porteur.start >= nom.end || nom.start >= porteur.end) continue;
+        if (porteur.type != EntityType.nom ||
+            porteur.start != nom.start ||
+            porteur.end != nom.end) {
+          (_nomsAussiAppris[porteur] ??= []).add(nom);
+        }
+        break;
+      }
+    }
+    return _avecEtablissementsAjoutes(text, sans, avec, (e) => e);
+  }
+
+  /// Noms de la lecture avec les règles « qui remplacent », portés jusqu'à
+  /// [_appliquer] par l'entité qui les recouvre.
+  static final Expando<List<DetectedEntity>> _nomsAussiAppris = Expando();
+
   /// Lecture de [_detecterSansVariantes] ; puis, pour chaque ligne qui porte un
   /// nom de la liste tapé avec une faute (P2-1840), lecture de cette ligne avec
   /// ce mot ajouté à la liste, pour ce seul appel. Seuls les noms qui couvrent
@@ -545,7 +591,7 @@ abstract final class Ecluse {
   /// variante s'apparie avec ses voisins et pourrait en laisser un hors du
   /// jeton, « Zelggof Balzuc Tessandier »), et le temps ne croît qu'avec le
   /// nombre de lignes concernées.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterUneLecture(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -2246,7 +2292,11 @@ abstract final class Ecluse {
     final sousCourriel = [
       for (final e in resolved) ...?_nomsSousCourriel[e],
     ];
-    final aApprendre = [...resolved, ...sousCourriel];
+    final aApprendre = [
+      ...resolved,
+      ...sousCourriel,
+      for (final e in resolved) ...?_nomsAussiAppris[e],
+    ];
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
       if (_ajoutsCentraux[entity] ?? false) continue;
