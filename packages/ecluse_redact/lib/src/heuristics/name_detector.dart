@@ -524,12 +524,18 @@ final class NameDetector implements EntityDetector {
 
   /// Civilités au pluriel (P2-69) : « Mmes Quenelle et Dupont », « MM. Quenelle et
   /// Dupont », « Mesdames… », « Messieurs… ». Une personne par nom : chaque unité
-  /// est une entité séparée, jamais un seul jeton pour deux personnes.
+  /// est une entité séparée, jamais un seul jeton pour deux personnes. Un
+  /// élément peut porter un prénom puis un patronyme (P2-1832) : la liste
+  /// s'arrêtait au prénom et le patronyme partait en clair.
   static final RegExp _civilitePlurielle = RegExp(
     r'(?<![\wÀ-ÿ])(?:Mmes|Mlles|MM\.|Mesdames|Messieurs)'
     '$_h+'
-    '($_unite(?:(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_unite){0,3})',
+    '($_nomPluriel(?:$_separateurDeListe$_nomPluriel){0,3})',
   );
+
+  static const String _nomPluriel = '$_unite(?:$_h+$_unite){0,2}';
+  static const String _separateurDeListe = '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)';
+  static final RegExp _entreElements = RegExp(_separateurDeListe);
 
   /// Mots de parenté et de religion qui annoncent un nom (P2-69) : « la famille
   /// Quenelle », « les époux Quenelle », « Sœur Marie-Pierre Quenelle », « Père
@@ -9703,11 +9709,9 @@ final class NameDetector implements EntityDetector {
     for (final match in _civilitePlurielle.allMatches(text)) {
       final groupe = match.group(1)!;
       final debutGroupe = match.end - groupe.length;
-      for (final u in _uniteAt.allMatches(groupe)) {
-        final start = debutGroupe + u.start;
-        final end = debutGroupe + u.end;
+      void ajoute(int start, int end) {
         final name = text.substring(start, end);
-        if (_motDeLiaison(name) || claimed.overlaps(start, end)) continue;
+        if (_motDeLiaison(name) || claimed.overlaps(start, end)) return;
         results.add(
           DetectedEntity(
             type: EntityType.nom,
@@ -9719,6 +9723,48 @@ final class NameDetector implements EntityDetector {
         );
         surnameSources.add(name);
         claimed.add(start, end);
+      }
+
+      var debutElement = 0;
+      for (final separateur in [
+        ..._entreElements.allMatches(groupe),
+        null,
+      ]) {
+        final element =
+            groupe.substring(debutElement, separateur?.start ?? groupe.length);
+        final base = debutGroupe + debutElement;
+        debutElement = separateur?.end ?? groupe.length;
+        final mots = _uniteAt.allMatches(element).toList();
+        if (mots.isEmpty) continue;
+        // Les mots qui suivent le premier, tant qu'ils peuvent être un nom.
+        // Sans prénom connu devant, un mot courant accordé (« Directeurs »)
+        // n'est pas pris.
+        final prenomConnu = _looksLikeKnownFirstName(mots.first.group(0)!);
+        var suivants = 1;
+        while (suivants < mots.length) {
+          final mot = mots[suivants].group(0)!.split(_blancDansNom).last;
+          if (!_nomDerriereTitre(mot) ||
+              (!prenomConnu &&
+                  estMotCourant(_foldAccents(mot.toLowerCase()),
+                      aussiEs: true))) {
+            break;
+          }
+          suivants++;
+        }
+        final premier = (base + mots.first.start, base + mots.first.end);
+        final fin = base + mots[suivants - 1].end;
+        if (suivants > 1 && prenomConnu && !claimed.overlaps(premier.$1, fin)) {
+          ajoute(premier.$1, fin);
+        } else {
+          // Prénom hors liste : le premier mot reste lu comme avant (il était
+          // appris et repris), le patronyme s'ajoute à part.
+          ajoute(premier.$1, premier.$2);
+          for (var i = 1; i < suivants; i++) {
+            ajoute(base + mots[i].start, base + mots[i].end);
+          }
+        }
+        // Un mot qui n'est pas un nom ferme la liste, comme avant.
+        if (suivants < mots.length) break;
       }
     }
 

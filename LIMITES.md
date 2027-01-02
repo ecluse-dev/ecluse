@@ -7899,3 +7899,10 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## Listes « Mmes Prénom Nom, … » (P2-1832)
+
+- Un prénom hors liste donne deux jetons pour une personne (« Mmes [NOM_1]
+  [NOM_2] »), un par mot.
+- Restent en clair, comme avant : « mmes » en minuscules, liste tout en
+  capitales, « Mesdemoiselles », le cinquième nom d'une liste et les suivants.
