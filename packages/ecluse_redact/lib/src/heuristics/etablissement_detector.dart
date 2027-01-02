@@ -328,12 +328,16 @@ final class EtablissementDetector implements EntityDetector {
     'urgences', //
   };
 
-  /// Lectures de [_patternTypeQualifieComplement]. Un prénom connu dans le nom
-  /// fait tout abandonner (« de Julie Zelgof », « de ZELGOF Julie ») : la
-  /// personne reste à la lecture des noms, qui l'apprend ; en prendre la moitié
-  /// l'empêcherait de l'apprendre. Sauf derrière « Saint » ou « Sainte », qui
-  /// en font un nom de lieu. Une civilité arrête le nom. Règle qui AJOUTE du
-  /// masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  static final RegExp _motACapitaleSuivant = RegExp(
+      r'[ \t\u00A0\u202F\r\n(\-–’'
+      r"']+(\p{Lu}\p{L}*)",
+      unicode: true);
+
+  /// Lectures de [_patternTypeQualifieComplement]. Rien n'est lu si le nom est
+  /// un prénom ou s'il est suivi d'un autre mot à majuscule : la personne reste
+  /// à la lecture des noms, qui l'apprend ; en prendre la moitié l'en
+  /// empêcherait. Règle qui AJOUTE du masquage. Ne lit que la forme, jamais
+  /// n'imprime la valeur.
   static Iterable<DetectedEntity> _typesQualifiesAComplement(
       String text) sync* {
     for (final match in _patternTypeQualifieComplement.allMatches(text)) {
@@ -357,23 +361,17 @@ final class EtablissementDetector implements EntityDetector {
           _motDeRole(tete)) {
         continue;
       }
-      var fin = match.end;
-      var unPrenom = false;
-      for (var i = 0; i < mots.length; i++) {
-        if (i > 0 &&
-            (_civilites.contains(cles[i]) ||
-                _tetesQuiNeNommentPas.contains(cles[i]))) {
-          fin = match.end -
-              nom.length +
-              nom.substring(0, mots[i].start).trimRight().length;
-          break;
-        }
-        if (frenchFirstNames.contains(cles[i]) &&
-            (i == 0 || !const {'saint', 'sainte'}.contains(cles[i - 1]))) {
-          unPrenom = true;
-        }
+      // Un seul mot (deux après « Saint »), et aucun autre mot à majuscule
+      // derrière, sauf une civilité : « de Kiné Zelgof » absorbé empêcherait
+      // le dossier d'apprendre « Zelgof » (sonde de #2557).
+      final n =
+          mots.length > 1 && const {'saint', 'sainte'}.contains(tete) ? 2 : 1;
+      if (n == 1 && frenchFirstNames.contains(tete)) continue;
+      final fin = match.end - nom.length + mots[n - 1].end;
+      final suivant = _motACapitaleSuivant.matchAsPrefix(text, fin)?.group(1);
+      if (suivant != null && !_civilites.contains(_normalise(suivant))) {
+        continue;
       }
-      if (unPrenom) continue;
       yield DetectedEntity(
         type: EntityType.etablissement,
         start: match.start,

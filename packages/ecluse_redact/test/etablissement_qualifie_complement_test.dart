@@ -101,4 +101,15 @@ void main() {
     final deux = await Ecluse.redact('Zelgof rappelle.', dossier: d);
     expect(deux.maskedText, isNot(contains('Zelgof')));
   });
+
+  test('sonde : une fonction devant le patronyme ne l’absorbe pas', () async {
+    for (final complement in [
+      'Kiné Zelgof', 'Kinésithérapeute Zelgof', 'Lanterne Patient Zelgof', //
+      'Lanterne Usager Zelgof', 'Médecin\nZelgof',
+    ]) {
+      final texte = 'Cabinet médical de $complement suit le dossier.';
+      expect(await masque(texte), isNot(contains('ETABLISSEMENT')),
+          reason: texte);
+    }
+  });
 }
