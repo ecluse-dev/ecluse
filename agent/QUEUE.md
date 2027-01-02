@@ -1928,7 +1928,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1861 | code | Démo : « Date » masqué comme un nom dans deux des sept exemples | - | fusionnée |
 | P2-1862 | code | Démo : une panne de l’IA dit vrai, et chaque refus propose un geste qui aide | - | fusionnée |
 | P2-1863 | code | Démo : prévenir quand une entrée de la liste du service est aussi un mot courant, ou un titre | - | à faire |
-| P2-1864 | code | « Établissement : ESAT Les Ateliers du Sillon ⏎ Réunion du 5 février » : la ligne suivante est avalée | - | à faire |
+| P2-1864 | code | « Établissement : ESAT Les Ateliers du Sillon ⏎ Réunion du 5 février » : la ligne suivante est avalée | - | PR ouverte |
 | P2-1865 | code | FUITE : un nom double déjà vu laisse en clair la moitié d’un autre nom double | - | fusionnée |
 | P2-1866 | code | FUITE : « ENVERS A. ZELGOF ET C. VORZEC », « ENVERS J. LE GALL » en capitales | - | à faire |
 | P2-1867 | code | FUITE : « Kiné : Zelgof », « AS de nuit : Zelgof, IDE : Kervella », « Mandataire : Zelgof » | - | fusionnée |
