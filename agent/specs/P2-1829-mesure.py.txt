@@ -1,0 +1,35 @@
+# P2-1829 : signal « un mot de la liste est écrit tout en minuscules dans un texte qui a des majuscules ».
+# Depuis la racine : python3 -I agent/specs/P2-1829-mesure.py.txt
+import json, re
+
+MOTS = ['Petit', 'Rose', 'Blanc', 'Masson', 'Bébé']
+MOT = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+def signale(texte, mots):
+    vus = MOT.findall(texte)
+    if not any(v[0].isupper() for v in vus):
+        return set()  # texte tout en minuscules : le signal ne dit rien
+    return {m for m in mots if m.lower() in vus}
+
+
+def lis(chemin):
+    return [json.loads(l) for l in open(chemin, encoding='utf-8') if l.strip()]
+
+
+hom = lis('agent/specs/P2-1809-homonymes.jsonl.txt')
+for usage in ('mot', 'nom'):
+    cas = [c for c in hom if c['usage'] == usage]
+    n = sum(bool(signale(c['texte'], [c['nom']])) for c in cas)
+    print(f'homonymes, usage « {usage} » : {n} / {len(cas)} phrases signalées')
+for m in MOTS:
+    t = ' '.join(c['texte'] for c in hom if c['nom'] == m and c['usage'] == 'mot')
+    print(f'{m} : phrases « mot » mises bout à bout, signalé = {bool(signale(t, [m]))}')
+
+corpus = lis('agent/specs/P2-1781-corpus.jsonl.txt')
+noms = {w for c in corpus for x in re.findall(r'\{\{(.*?)\}\}', c['texte']) for w in MOT.findall(x)}
+textes = [re.sub(r'\{\{(.*?)\}\}', r'\1', c['texte']) for c in corpus]
+mots = sorted(noms | set(MOTS))
+print('P2-1781 :', len(textes), 'textes,', len(mots), 'mots sur la liste ; textes signalés =',
+      sum(bool(signale(t, mots)) for t in textes),
+      '; mots signalés =', sorted(set().union(*[signale(t, mots) for t in textes])))

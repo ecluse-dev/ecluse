@@ -1,0 +1,113 @@
+// Mesure P2-1845 : en-têtes techniques d'exports. Données synthétiques,
+// graine 1845. Rejouer : copier en packages/ecluse_ingest/test/mesure_tmp.dart
+// puis « dart run test/mesure_tmp.dart » depuis packages/ecluse_ingest.
+// Chemin : `ingestFile` (.xlsx) puis `Ecluse.redact` ; pour le CSV et la
+// tabulation, `Ecluse.redact` seul.
+import 'dart:math';
+
+import 'package:ecluse_ingest/ecluse_ingest.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+import 'support/classeur.dart';
+
+final h = Random(1845);
+String n(int k) => List.generate(k, (_) => h.nextInt(10)).join();
+T un<T>(List<T> l) => l[h.nextInt(l.length)];
+
+String invente() =>
+    un(['Zor', 'Bal', 'Nev', 'Quer', 'Vau', 'Mor', 'Tav', 'Gri']) +
+    un(['vor', 'zuc', 'ranz', 'tin', 'drin', 'velle', 'dac', 'mont']);
+
+final familles = <String, (List<String>, String Function())>{
+  'identifiant': (
+    [
+      'PatientID', 'patient_id', 'patientId', 'ID_PATIENT', 'id_usager', //
+      'idUsager', 'num_dossier', 'NumDossier', 'dossier_no', 'num_badge',
+      'badgeId', 'employee_no', 'EmployeeNumber', 'emp_id', 'StaffID',
+      'resident_id', 'ResidentNo', 'matricule_agent', 'no_ipp', 'IPPNumber',
+      'MRN', 'pat_num', 'NumPat', 'code_usager', 'ref_salarie',
+    ],
+    () => n(6),
+  ),
+  'nom': (
+    [
+      'LastName', 'last_name', 'lastname', 'Surname', 'family_name', //
+      'nom_patient', 'NomUsager', 'NOM_NAISSANCE', 'nom_usage', 'patient_name',
+      'PatientName', 'nom_agent',
+    ],
+    invente,
+  ),
+  'prénom': (
+    ['FirstName', 'first_name', 'given_name', 'prenom_patient', 'PrenomUsager'],
+    () => un(['Julie', 'Karim', 'Nadia', 'Hugo', 'Sophie']),
+  ),
+  'naissance': (
+    [
+      'BirthDate', 'birth_date', 'DOB', 'date_naiss', 'DateNaissance', //
+      'dt_nais', 'ddn',
+    ],
+    () => '${10 + h.nextInt(18)}/0${1 + h.nextInt(9)}/19${40 + h.nextInt(60)}',
+  ),
+  'téléphone': (
+    ['PhoneNumber', 'phone_no', 'tel_mobile', 'TelPortable', 'MobilePhone'],
+    () => '063998${n(4)}',
+  ),
+  'adresse': (
+    [
+      'Address', 'address_line1', 'adresse_1', 'AdressePostale', //
+      'street', 'adr_rue',
+    ],
+    () => '${1 + h.nextInt(90)} rue ${invente()}',
+  ),
+};
+
+const lignes = 20;
+
+Future<int> clairs(String texte, List<String> valeurs) async {
+  final r = await Ecluse.redact(texte);
+  if (Ecluse.restore(r.maskedText, r.mapping) != texte) {
+    throw StateError('restauration fausse');
+  }
+  // La valeur entière, suivie du séparateur : une valeur masquée en partie
+  // compte aussi comme en clair (son dernier mot reste).
+  final sorties = r.maskedText.split('\n');
+  var k = 0;
+  for (final v in valeurs) {
+    if (sorties.any((s) => s.contains(v.split(' ').last))) k++;
+  }
+  return k;
+}
+
+Future<void> main() async {
+  print('| famille | en-tête | CSV `;` | CSV `,` | tabulation | .xlsx |');
+  print('|---|---|---|---|---|---|');
+  for (final f in familles.entries) {
+    final (titres, genere) = f.value;
+    for (final titre in titres) {
+      final valeurs = List.generate(lignes, (_) => genere());
+      final comptes = <Object>[];
+      for (final sep in [';', ',', '\t']) {
+        final texte = [
+          '$titre${sep}statut',
+          for (final v in valeurs) '$v${sep}actif',
+        ].join('\n');
+        try {
+          comptes.add(await clairs(texte, valeurs));
+        } on Exception catch (e) {
+          comptes.add('refus ${e.runtimeType}');
+        }
+      }
+      final octets = classeur([
+        ligne(1, [texte('A1', titre), texte('B1', 'statut')]),
+        for (final (i, v) in valeurs.indexed)
+          ligne(i + 2, [texte('A${i + 2}', v), texte('B${i + 2}', 'actif')]),
+      ].join());
+      final lu = ingestFile(octets,
+          filename: 'a.xlsx', formats: {IngestFormat.xlsx});
+      comptes.add(lu is IngestedText
+          ? await clairs(lu.text, valeurs)
+          : 'refus de lecture');
+      print('| ${f.key} | `$titre` | ${comptes.join(' | ')} |');
+    }
+  }
+}

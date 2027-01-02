@@ -3053,6 +3053,16 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Date de naissance à côté d'un âge (P2-1802).** « Patiente de 78 ans (12/03/48) », « Femme de 78 ans du 12/03/1948 »,
+« M. Zorvor, 12-03-1948, 78 ans » : la date est masquée sans mot de naissance et sans date de référence, quand au plus
+quelques signes la séparent de « N ans » (blancs, virgule, parenthèses, tiret, « du ») et que « année de la date + âge »
+tombe entre **2015 et 2036** (bornes fixes écrites dans le code : le détecteur ne lit pas l'horloge). Une date placée
+**avant** l'âge doit en plus ouvrir la phrase ou suivre une personne. Restent en clair : un mot entre la date et l'âge
+(« veuve »), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
+mots sans civilité avant la date, une date aux chiffres séparés par des blancs. Masqué à tort : la date d'un événement
+collée à un âge quand l'addition tombe dans les bornes (« Enfant Zorvor, 12/03/2022, 12 ans »), ou la date d'une durée
+dont le mot n'est pas dans les listes fermées (« Abonnement… » l'est, « Stage 20 ans (12/03/2006) » ne l'est pas).
+
 **Second en-tête collé sous un tableau (P2-1805).** Il n'est relu que si toutes ses cellules remplies (au moins deux)
 sont des intitulés connus et s'il a la même largeur que le premier. Ses colonnes s'ajoutent à celles du premier : les
 valeurs du second tableau placées sous une colonne du premier peuvent être masquées à tort. Un seul intitulé inconnu (« Lit »), ou un second
@@ -3113,7 +3123,9 @@ familles de témoins synthétiques adverses (la durée y vaut toujours le temps 
 date). Dates d'événements, administratives, de tableau et seules inchangées. Règle additive :
 aucun masquage existant n'est retiré.
 
-**Sur option, désactivée par défaut (P2-488, décision 94).** Sans l'option, **71,5 %** des dates de
+**Sur option, désactivée par défaut (P2-488, décision 94).** Depuis P2-1802 (décision 94 révisée),
+une date **collée** à un âge est masquée sans l'option (voir plus haut) ; le taux qui suit a été mesuré
+avant et n'a pas été remesuré. Sans l'option, **71,5 %** des dates de
 naissance implicites de P2-470 (143 sur 200) partent en clair, dans `Ecluse.redact` comme dans la
 démo et le sas. L'option s'active par `dateDeReference` (`Ecluse.redact`, `Ecluse.detect`,
 `Dossier`), par la case « Masquer les dates de naissance déduites d'un âge » de la démo, ou par
@@ -4175,7 +4187,8 @@ rangée, dates abrégées sur deux chiffres d'année dans une colonne sans conte
 `.ods`, `.odt`, mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est
 lue tant que la ligne porte autant de cellules. Une case sans date (« NC », « inconnue », « ? », « 1950 », « voir dossier »),
 une rangée à case vide, une ligne vide juste sous l'en-tête, une ligne de blancs ou jusqu'à quatre intertitres de suite
-(80 caractères au plus) ne l'arrêtent plus ; une date suivie d'un renvoi (« * », « ° », « (1) ») est masquée. **Masqué à
+(80 caractères au plus) ne l'arrêtent plus ; une date suivie d'un renvoi (« * », « ° », « (1) ») est masquée. Une date entre guillemets sous un second en-tête qui porte un
+chiffre peut être masquée comme une naissance. **Masqué à
 tort possible** : un second tableau sans en-tête, de même largeur, avec des dates à la même place, y compris derrière un
 titre (« Visites ») ; un second en-tête qui porte un chiffre sans commencer par « Date », ou qui a une case vide, colonne
 finale comprise (« Référence;Objet;Livraison;Quai; ») ; une ligne « Besançon, 05/02/2026 » après un CSV à deux colonnes
@@ -4183,6 +4196,14 @@ finale comprise (« Référence;Objet;Livraison;Quai; ») ; une ligne « Besanç
 phrase de plus de 40 caractères, une ligne de plus de 80 ou un cinquième intertitre ; après une ligne vide, tout ce qui suit
 une rangée sans chiffre ni case vide dont la case de naissance porte un texte hors des mentions courantes (« non
 retrouvée ») : elle est prise pour un en-tête ; l'année seule (« 1950 ») reste lisible.
+
+**CSV à « ; » ou « , » coupé d'une ligne vide (P2-1749).** Les colonnes de noms et d'identifiants continuent après la ligne
+vide quand la ligne suivante a autant de cellules et n'est pas un en-tête ; les dates entre guillemets aussi. Après une
+ligne vide, aucun refus nouveau : ce qui ne prolonge pas la liste la termine. Une date entre guillemets sous un second en-tête qui porte un chiffre peut être masquée comme une naissance. **Masqué à tort possible** : un second tableau
+de même largeur dont l'en-tête n'a aucun intitulé connu et porte un chiffre, ou suit une liste sans aucun chiffre ; une
+ligne de même largeur sous une liste sans chiffre. **Restent en clair** : la suite après une rangée écrite avec un blanc
+puis une minuscule (« quorvaux, julie ») ; une rangée sans chiffre ni case vide en tête de reprise, sous une liste à
+chiffres ; une suite d'une autre largeur (une adresse citée qui contient une virgule, dans un CSV à « , », pour les dates).
 
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
@@ -5473,8 +5494,14 @@ l'application déclenche en la fournissant :
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par
   une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
-  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel, une faute ou
-  une variante d'accent ne sont pas rattrapés.
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel ou une
+  variante d'accent ne sont pas rattrapés.
+- **Deux fautes de frappe seulement (P2-1840)**, pour un mot de la liste d'au
+  moins six lettres : une lettre doublée (« Zelggof ») ou deux lettres voisines
+  échangées (« Zeglof »), accents repliés. Une lettre oubliée, ajoutée, remplacée
+  ou tapée à côté n'est pas rattrapée, ni un nom plus court, ni un nom composé
+  avec trait d'union ou apostrophe. Un mot ordinaire à l'une de ces deux fautes
+  d'un nom de la liste est masqué.
 - **Une entrée de plusieurs mots vaut aussi pour chacun (P2-1574).** « Julie
   Zorbanec » ou « ZORBANEC Julie » (jusqu'à quatre mots) masquent « Zorbanec »
   et « Julie » écrits seuls, avec leur coût : chaque mot de l'entrée qui est aussi
@@ -7924,3 +7951,12 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## Second numéro abrégé (P2-1839)
+
+Derrière un numéro masqué, « / 35 » ou « ou 12 35 » est masqué aussi.
+
+- Un numéro d'urgence écrit « … ou 15 » est masqué comme une fin de numéro.
+- Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, un
+  troisième numéro abrégé, et la paire suivie d'un millier, d'une voie ou d'un
+  mot en minuscules qui n'est pas une liaison (« h », « mg », « janvier »).
