@@ -3099,6 +3099,15 @@ sont des intitulés connus et s'il a la même largeur que le premier. Ses colonn
 valeurs du second tableau placées sous une colonne du premier peuvent être masquées à tort. Un seul intitulé inconnu (« Lit »), ou un second
 tableau sans en-tête avec les colonnes dans un autre ordre, laisse ses noms et matricules en clair.
 
+**Date de naissance reprise ailleurs (P2-1888).** Une date de naissance masquée est aussi masquée partout où le même
+jour est écrit, dans le même texte et dans les pièces suivantes d'un dossier : « 12/03/1948 », « 12-3-1948 »,
+« 1948-03-12 », « 12 mars 1948 », « 12/03/48 », « 12031948 ». La même écriture reçoit le même jeton, une autre
+écriture une variante (`[DATE_NAISSANCE_1.2]`), pour que la restauration rende le texte exact. **Coût accepté** : un
+événement tombé le même jour que la naissance est masqué aussi ; sur deux chiffres le siècle n'est pas lu
+(« 12/03/48 » vaut 1948 comme 2048) ; huit chiffres collés égaux à la date (un numéro) sont masqués. **Restent en
+clair** : le jour écrit sans année (« le 12 mars »), en anglais, dicté en lettres, à l'envers sur deux chiffres
+(« 48-03-12 »), ou dans une pièce du dossier passée **avant** celle qui établit la naissance.
+
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
 téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
