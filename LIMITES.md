@@ -2984,6 +2984,13 @@ après (carte de P2-341).
   P2-1119 : signalé ou laissé hors d'un formulaire) ; un texte tout en capitales. Le dossier
   n'apprend pas ce nom : repris seul plus loin, il reste en clair. **Masqué à tort** : 0 des 100 mots du test, mais
   22 sur 98 d'un second jeu écrit après la règle (« Férié », « Garage », « Buanderie », « Suture »).
+- **« Taxi Zelgof », « Pharmacie Zelgof » (P2-1905).** Le mot à capitale qui suit une enseigne d'une liste fermée
+  (taxi, ambulances, pharmacie, cabinet, garage, boulangerie, boucherie, transports, laboratoire, optique, menuiserie,
+  plomberie, pompes funèbres) est lu comme un **nom**, et repris dans le texte et le dossier ; l'enseigne reste
+  lisible. **Restent en clair** : un patronyme qui est aussi une commune (« Taxi Balzac »), un mot courant ou un
+  qualificatif (« Central ») ; une enseigne hors liste (« Fleuriste », « Auto-école », déjà établissement) ; « Taxi de
+  Zelgof » ; un texte tout en capitales. **Coût accepté** : une enseigne qui n'est pas un patronyme (« Taxi Éclair »)
+  fait masquer ce mot dans tout le dossier ; ce coût n'est pas mesuré sur des enseignes réelles.
 - **« Appeler AS Zelgof avant midi » (P2-1734).** Le nom derrière « AS », « Psy » et les autres métiers abrégés est lu
   aussi quand « avant » ou « après » le suit, derrière une tournure de personne (« Appeler », « Vu avec »). **Restent en
   clair** : un nom en deux mots sans prénom derrière « AS » (« AS Zelgof Tulvec avant midi ») ; la même phrase sans
