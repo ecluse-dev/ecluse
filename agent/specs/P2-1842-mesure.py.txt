@@ -1,0 +1,27 @@
+import json,re,base64,urllib.request,pathlib,sys
+B='http://127.0.0.1:8768'
+op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+def post(p,body):
+    r=urllib.request.Request(B+p,json.dumps(body).encode(),{'content-type':'application/json'})
+    try: return json.load(op.open(r))
+    except urllib.error.HTTPError as e: return json.load(e)
+samples=json.load(op.open(B+'/api/samples'))
+sc=pathlib.Path('SCENARIO-10-MIN.md').read_text()
+blocks=re.findall(r'```\n(.*?)\n```',sc,re.S)
+cases=[('page: '+s['title'],s['text'],s['instruction']) for s in samples]
+titles=['Scénario: courrier','Scénario: demande','Scénario: risque','Métier: présence','Métier: arrivée','Métier: contentieux','Métier: tutelle','Métier: petite enfance']
+cases+= [(titles[0],blocks[0],blocks[1]),(titles[2],blocks[2],blocks[1])]
+cases+= [(t,b,'Fais une synthèse claire de ce texte.') for t,b in zip(titles[3:],blocks[3:])]
+x=post('/api/ingest',{'filename':'classeur_exemple.xlsx','bytes':base64.b64encode(pathlib.Path('exemples/classeur_exemple.xlsx').read_bytes()).decode()})
+cases.append(('Scénario: tableur',x['text'],'Fais une synthèse claire de ce texte.'))
+print('avertissements',x.get('avertissements'))
+img=post('/api/ingest',{'filename':'photo.png','bytes':base64.b64encode(b'\x89PNG').decode()}); print('image',img)
+out=[]
+for n,t,i in cases:
+    a=post('/api/apercu',{'text':t,'instruction':i})
+    r=post('/api/process',{'text':t,'instruction':i,'apercuId':a['apercuId']})
+    out.append(dict(nom=n,texte=t,instruction=i,apercu=a,rep=r))
+    print('=====',n,'| restauré',r.get('restoredText')==t, '| risque', a.get('risque'))
+    print(r['maskedText'])
+    if 'Scénario: courrier' in n: print('APERCU',json.dumps(a,ensure_ascii=False)[:600]); print('REP keys',list(r)); print(r.get('restoredText','')[:300])
+json.dump(out,open(sys.argv[1],'w'),ensure_ascii=False)
