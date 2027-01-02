@@ -1112,6 +1112,7 @@ Future<Response> _handleIngest(Request request, RedactService redactService,
         return _jsonResponse({
           'error': 'Texte extrait trop long : l\'envoi accepte au plus '
               '500 000 caractères. Déposez un fichier plus court.',
+          'geste': 'couper',
         });
       }
       // Taille du texte tel qu'il partira dans un corps JSON (guillemets,
@@ -1124,6 +1125,7 @@ Future<Response> _handleIngest(Request request, RedactService redactService,
         return _jsonResponse({
           'error': 'Texte extrait trop long : l\'envoi accepte au plus '
               '2 Mio de texte. Déposez un fichier plus court.',
+          'geste': 'couper',
         });
       }
       stdout.writeln('Écluse démo : dépôt accepté (format ${format.name}).');
@@ -1140,9 +1142,20 @@ Future<Response> _handleIngest(Request request, RedactService redactService,
       await redactService.journaliseRefusSansLecture(
           motif: AuditReason.values.firstWhere((r) => r.wire == motif,
               orElse: () => AuditReason.other));
-      return _jsonResponse({'error': reason});
+      final geste = _gesteDuRefus(motif);
+      return _jsonResponse(
+          {'error': reason, if (geste != null) 'geste': geste});
   }
 }
+
+/// P2-1862 : « autre format » n'aide ni un scan ni un document trop gros. La
+/// page suit ce mot, tiré du seul motif du journal (liste fermée, lui-même
+/// tiré du seul `code` du refus), jamais du message.
+String? _gesteDuRefus(String motif) => switch (motif) {
+      'pdf_image' => 'saisir',
+      'too_large' => 'couper',
+      _ => null,
+    };
 
 /// Codes d'avertissement d'ingestion que la démo renvoie, liste fermée
 /// (P2-732). La clé est le début de l'avertissement d'`ecluse_ingest` (avant
