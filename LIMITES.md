@@ -3366,6 +3366,12 @@ seuls, ou une année seule.
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
 
+**Téléphone : écritures à séparateurs rares (P2-1837).** « 06 - 39 - 98 - 12 - 34 », « 06, 39, … », « 06..39.. » et
+les groupes 3-3-2-2 et 2-2-3-3 sont masqués **derrière un indice de téléphone seulement** (« Tél », « joindre »,
+« contact », « numéro »…, 60 caractères avant). Mesure `agent/specs/P2-1817.md`, graine 42, `Ecluse.redact` : 0 en
+clair sur 200 par forme, témoins de la mesure au même compte. **Restent en clair** : les mêmes formes sans indice, les
+séparateurs mêlés. Une liste de cinq paires à virgules derrière un indice est masquée à tort (et se restaure).
+
 **Téléphone : préfixe entre parenthèses, outre-mer, numéros étrangers (P2-44).** Sonde de 22 numéros :
 « (+33) 6 12 34 56 78 » laissait « (+33) » et classait le reste en FINESS (masqué, mais sous un mauvais
 type), et les numéros d'outre-mer écrits avec leur indicatif (« +262 692 12 34 56 » à La Réunion et à
