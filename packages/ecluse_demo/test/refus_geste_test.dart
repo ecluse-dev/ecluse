@@ -4,11 +4,20 @@ import 'dart:io';
 import 'package:ecluse_demo/ecluse_demo.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
 /// P2-1862 (`agent/specs/P2-1823.md`) : une panne de l'IA dit vrai, et chaque
 /// refus propose un geste qui aide. Les fonctions de la page sont exécutées
 /// par node, avec un document réduit.
+final class _Muette implements LlmClient {
+  const _Muette();
+
+  @override
+  Future<String> complete(String maskedText, {required String instruction}) =>
+      Future.value(maskedText);
+}
+
 void main() {
   final html = File('web/index.html').readAsStringSync();
 
@@ -47,44 +56,52 @@ console.log(JSON.stringify({
     return jsonDecode(r.stdout as String) as Map<String, dynamic>;
   }
 
-  String fichier(String nom, String motif) => '''
-afficheRefusDepot(${jsonEncode(motif)});
-nommeRefus({ name: ${jsonEncode(nom)}, type: '' });
+  String fichier(String nom, {String type = '', String? geste}) => '''
+afficheRefusDepot('Refusé.');
+nommeRefus({ name: ${jsonEncode(nom)}, type: ${jsonEncode(type)} }, ${jsonEncode(geste)});
 ''';
 
-  for (final (nom, motif, geste) in [
-    (
-      'photo.JPG',
-      'Format « .jpg » non traité.',
-      'Saisir le texte du document, puis relire « Ce qui part ».'
-    ),
-    (
-      'courrier.pdf',
-      'PDF sans texte exploitable (scan ou image) : refusé.',
-      'Saisir le texte du document, puis relire « Ce qui part ».'
-    ),
-    (
-      'gros.pdf',
-      'Fichier trop gros : le dépôt accepte moins de 15 Mio.',
-      'Couper le document en plusieurs parties.'
-    ),
-    (
-      'long.docx',
-      'Texte extrait trop long : déposez un fichier plus court.',
-      'Couper le document en plusieurs parties.'
-    ),
+  const saisir = 'Saisir le texte du document, puis relire « Ce qui part ».';
+  const couper = 'Couper le document en plusieurs parties.';
+
+  for (final (nom, type, geste, attendu) in [
+    ('photo.JPG', '', null, saisir),
+    ('photo.avif', '', null, saisir),
+    ('plan.svg', '', null, saisir),
+    ('sans_extension', 'image/x-essai', null, saisir),
+    ('courrier.pdf', '', 'saisir', saisir),
+    ('gros.pdf', '', 'couper', couper),
   ]) {
     test('aucun « autre format » : $nom', () {
-      final gestes = (joue(fichier(nom, motif))['gestes'] as List).join('\n');
-      expect(gestes, contains(geste));
+      final gestes =
+          (joue(fichier(nom, type: type, geste: geste))['gestes'] as List)
+              .join('\n');
+      expect(gestes, contains(attendu));
       expect(gestes, isNot(contains('autre format')));
     });
   }
 
   test('un autre refus de fichier propose encore un autre format', () {
-    final r = joue(fichier('a.docx', 'Ce fichier Word est abîmé.'));
+    final r = joue(fichier('a.docx'));
     expect((r['gestes'] as List).join(), contains('autre format'));
     expect(r['rienCache'], isFalse);
+  });
+
+  test('le serveur dit le geste d\'après le code du refus', () async {
+    final handler = buildHandler(
+        redactService: RedactService(const _Muette()),
+        webDirectory: Directory('web'));
+    Future<Object?> geste(String nom, List<int> octets) async {
+      final r = await handler(Request('POST', Uri.parse('http://l/api/ingest'),
+          headers: {'host': '127.0.0.1', 'content-type': 'application/json'},
+          body: jsonEncode({'filename': nom, 'bytes': base64Encode(octets)})));
+      final corps = jsonDecode(await r.readAsString()) as Map<String, dynamic>;
+      expect(corps['error'], isNotNull, reason: nom);
+      return corps['geste'];
+    }
+
+    expect(await geste('long.txt', utf8.encode('a ' * 300000)), 'couper');
+    expect(await geste('photo.xyz', [1, 2, 3]), isNull);
   });
 
   test('tableau ambigu : l\'encart, et un geste qui ne raccourcit pas', () {

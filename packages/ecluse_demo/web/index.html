@@ -1510,16 +1510,16 @@
   // P2-1618 : le refus d'un fichier le nomme. Aucun conseil ne propose de
   // coller à la main sans relire : un fichier refusé peut porter des noms que
   // la lecture n'aurait pas reconnus.
-  function nommeRefus(fichier) {
-    const motif = document.getElementById('refus-motif').textContent;
-    // Ni une image ni un fichier trop gros ne passent « dans un autre format ».
-    const image = /\.(png|jpe?g|gif|bmp|tiff?|webp|heic)$/i.test(fichier.name) ||
-      motif.includes('(scan ou image)');
-    const taille = /^(Fichier trop gros|Texte extrait trop long)/.test(motif);
+  // [geste] vient du serveur : 'saisir' (scan) ou 'couper' (trop gros).
+  function nommeRefus(fichier, geste) {
+    // Ni une image, ni un scan, ni un fichier trop gros ne passent « dans un
+    // autre format ».
+    const image = geste === 'saisir' || /^image\//.test(fichier.type) ||
+      /\.(png|jpe?g|gif|bmp|tiff?|webp|heic|avif|svg)$/i.test(fichier.name);
     direRefus('Ce fichier n\'est pas parti.', 'Fichier : ' + fichier.name + texteInchange().replace(/^ /, '. '), [
       'Suivre le conseil du motif ci-dessus, s\'il en donne un, puis redéposer le fichier.',
       image ? 'Saisir le texte du document, puis relire « Ce qui part ».'
-        : taille ? 'Couper le document en plusieurs parties.'
+        : geste === 'couper' ? 'Couper le document en plusieurs parties.'
         : 'Déposer le même contenu dans un autre format lu (voir « Formats et tailles acceptés »).',
       'Si vous collez le texte à la main, relire chaque ligne de « Ce qui part » avant d\'ouvrir la porte vers l\'IA.',
     ]);
@@ -2950,7 +2950,7 @@
     if (file.size <= TAILLE_MAX_DEPOT) return false;
     const motif = 'Fichier trop gros : le dépôt accepte un fichier de moins de 15 Mio. Il n\'a été ni lu ni envoyé.';
     afficheRefusDepot(motif);
-    nommeRefus(file);
+    nommeRefus(file, 'couper');
     setStatus(motif + texteInchange(), true);
     return true;
   }
@@ -2976,7 +2976,7 @@
       const data = await res.json();
       if (data.error) {
         afficheRefusDepot(data.error);
-        nommeRefus(file);
+        nommeRefus(file, data.geste);
         setStatus(data.error + texteInchange(), true);
         return;
       }
