@@ -19,7 +19,6 @@ void main() {
       'Séance de mars',
       'Synthèse du 12/03',
       'Tenue du 3',
-      'RÉUNION DU 5 FÉVRIER',
       'Réunion\u00A0du 5 février',
       'Réunion',
       'Réunion\n\nOrdre du jour',
@@ -71,5 +70,31 @@ void main() {
         isNot(contains('Anaïs')));
     expect(await _masque('Foyer Les Amis\nTenue du Sillon'),
         isNot(contains('Sillon')));
+  });
+
+  test('un jour ou un mois en capitales ne détache pas la ligne', () async {
+    for (final suite in const [
+      'RÉUNION DE LUNDI KERVELLA ZORVOR',
+      'SÉANCE DU JEUDI ZORVOR',
+      'Réunion du MARDI Zorvor',
+      'Réunion de JUIN Petit',
+      'Séance de JUIN',
+      'Séance de Juin',
+      'Réunion de lundi KERVELLA ZORVOR',
+    ]) {
+      final masque = await _masque('Foyer Les Amis\n$suite');
+      for (final nom in const [
+        'ZORVOR',
+        'Zorvor',
+        'Petit',
+        'JUIN',
+        'Juin',
+        'KERVELLA'
+      ]) {
+        if (suite.contains(nom)) {
+          expect(masque, isNot(contains(nom)), reason: suite);
+        }
+      }
+    }
   });
 }
