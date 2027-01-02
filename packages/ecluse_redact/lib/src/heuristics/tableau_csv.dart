@@ -1267,8 +1267,29 @@ final _colonnesDePersonne = <String>{
   'nsej',
   'nosej',
   'ins',
+  // P2-1844 : « ID de l'agent », « Identifiant du salarié », « IPP de la
+  // résidente ». « ID de l'enfant » désigne aussi une personne.
+  for (final a in _articles) ...[
+    for (final p in const [..._personnesDeCompte, 'enfant']) ...[
+      'id$a$p',
+      'identifiant$a$p',
+    ],
+    for (final p in _personnesSoignees) 'ipp$a$p',
+  ],
+  // « Matricule n° », « RPPS n° » : sous ce dernier, un RPPS entier est déjà
+  // lu par [cellulesDeRpps] ; un numéro plus court est masqué ici.
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    'matricule$n',
+    'rpps$n',
+  ],
   ..._colonnesDeBadge,
 };
+
+/// Les personnes soignées ou accompagnées, pour « IPP du … » et « N° de dossier
+/// du … » (P2-1844).
+const _personnesSoignees = [
+  'patient', 'patiente', 'resident', 'residente', 'enfant', //
+];
 
 /// « de », « d' », « du », « de la », « de l' », en forme normalisée.
 const _articles = ['', 'd', 'de', 'du', 'dela', 'del'];
@@ -1282,11 +1303,24 @@ final _colonnesDeBadge = <String>{
     c,
     for (final n in const ['n', 'no', 'num', 'numero']) '$c$n',
   ],
+  // P2-1844 : « Badge d'accès n° » et « N° de dossier du patient », où une date
+  // ou un lot reste lisible comme sous « Badge ».
+  for (final n in const ['n', 'no', 'num', 'numero']) ...[
+    'badgedacces$n',
+    for (final a in _articles)
+      for (final p in _personnesSoignees) ...[
+        '${n}dossier$a$p',
+        '${n}dedossier$a$p',
+      ],
+  ],
 };
 
 /// Sous ces intitulés, trois chiffres de suite : « 7h-14h » sous « Mat. » ou
 /// « 2 » sous « Badge » ne sont pas un numéro.
-final _troisChiffres = RegExp('[0-9]{3}');
+///
+/// P2-1844 : ou trois paires à un même séparateur (« 48 15 16 », « 48.15.16 »).
+final _troisChiffres = RegExp(
+    r'[0-9]{3}|(?<![0-9])[0-9]{2}([ .\u00A0\u202F])[0-9]{2}\1[0-9]{2}(?![0-9])');
 
 /// P2-1815 : sous « Badge » et « Mat. », une date, un horaire ou « lot 250 »
 /// ne sont pas un numéro. Cette règle DÉMASQUE : la case entière doit avoir
@@ -1334,7 +1368,9 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
   return [
     for (final c in lit(_colonnesDIdentifiants))
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
-    for (final c in lit(_colonnesDePersonne.difference(_colonnesDeBadge)))
+    for (final c in lit(_colonnesDePersonne
+        .difference(_colonnesDeBadge)
+        .difference(_colonnesDIdentifiants)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end))) c,
     for (final c in lit(_colonnesDeBadge))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end)) &&
@@ -1351,7 +1387,10 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
 
 /// En-têtes d'une colonne de numéros RPPS, en forme normalisée (P2-1380) :
 /// « RPPS », « N° RPPS », « Numéro RPPS ». Liste fermée.
-const _colonnesRpps = {'rpps', 'nrpps', 'norpps', 'numrpps', 'numerorpps'};
+const _colonnesRpps = {
+  'rpps', 'nrpps', 'norpps', 'numrpps', 'numerorpps', //
+  'rppsn', 'rppsno', 'rppsnum', 'rppsnumero', // P2-1844 : « RPPS n° ».
+};
 
 /// Cellules des colonnes « RPPS » des tableaux à en-tête de [text] (P2-1380) :
 /// l'en-tête est le libellé qui, en prose, fait masquer un numéro à clé
