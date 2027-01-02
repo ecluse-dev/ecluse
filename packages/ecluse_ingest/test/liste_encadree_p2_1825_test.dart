@@ -96,6 +96,66 @@ void main() {
       });
     });
 
+    // Cas de la sonde de #2539.
+    group('$format : sonde, toujours refusées', () {
+      final formes = <String, String>{
+        for (final e in [
+          'Nom de naissance et né le',
+          'Nom de naissance / Né(e) le',
+          'Nom de naissance, né le',
+          'Nom de naissance (DOB)',
+          'Nom de naissance, D.D.N.',
+          'Nom de naissance et naissance',
+          'Sexe à la naissance / Né(e) le',
+          'Terme à la naissance / née le',
+          'Né(e) le (acte de naissance)',
+          'Né le, sexe à la naissance',
+          'Naissance (nom de naissance)',
+          'Lieu de naissance et né le',
+          'Birth',
+          // Une date sous ces intitulés peut être la naissance.
+          'Acte de naissance',
+          'Nom de naissance',
+        ])
+          e: encadre(t([
+            ['Nom', e, 'Chambre'],
+            ['Zelgof', '13/01/1933', '12']
+          ])),
+        for (final voisine in ['Date', '(suite)', 'Birth', 'Séjour'])
+          for (final v in ['', '-', 'NC', 'inconnue', '1933'])
+            'naissance « $v », date sous « $voisine »': encadre(t([
+              ['Nom', 'Date de naissance', voisine],
+              ['Zelgof', v, '13/01/1933']
+            ])),
+      };
+      formes.forEach((nom, corps) {
+        test(nom, () => expect(_lit(corps, odt), isA<IngestRefused>()));
+      });
+    });
+
+    group('$format : sonde, en-têtes de largeurs différentes', () {
+      final formes = <String, List<List<String>>>{
+        'seconde rangée d’en-tête plus courte': [
+          _entetes('Date de naissance'),
+          ['Naissance', 'x'],
+          ['Zelgof', '12']
+        ],
+        'rappel en bas': [
+          _entetes('Date de naissance'),
+          ['Né le', 'inconnu'],
+          ['Zelgof', '12']
+        ],
+        'référence à deux blancs': [
+          ['Nom', 'Date de naissance', 'Référence'],
+          ['Zelgof', 'NR', 'v 3 .  4 .  12']
+        ],
+      };
+      formes.forEach((nom, rangees) {
+        test(nom,
+            () => expect(_lit(encadre(t(rangees)), odt), isA<IngestedText>()));
+      });
+    });
+
     group('$format : acceptées', () {
       final formes = <String, String>{
         for (final v in [

@@ -142,32 +142,49 @@ final class GardeListeEncadree {
       if (orphelin.largeur == rangee.length) {
         tableau.colonnes.addAll(orphelin.colonnes);
         tableau.largeur = orphelin.largeur;
+        tableau.titres = orphelin.titres;
+        tableau.douteuses.addAll(orphelin.douteuses);
         tableau.enTeteSansDate = orphelin.enTeteSansDate;
       }
     }
     final datees = [for (final c in rangee) _date.hasMatch(c)];
     // Même largeur que l'en-tête et case de naissance sans date : rien n'est
-    // décalé, une date d'une autre colonne (« Entrée le ») n'est pas une
-    // naissance (P2-1825).
+    // décalé. La date d'une autre colonne n'est tolérée que si son intitulé la
+    // dit autre (« Entrée le ») : sous « Date » ou « (suite) », ce peut être
+    // la naissance (P2-1825).
     final caseSansDate = rangee.length == tableau.largeur &&
-        tableau.colonnes.every((i) => _sansDate.hasMatch(rangee[i]));
+        tableau.colonnes
+            .every((i) => i < rangee.length && _sansDate.hasMatch(rangee[i]));
     for (var i = 0; i < datees.length; i++) {
       // Sous un en-tête sans aucune date, une date ailleurs que sous
       // l'intitulé compte aussi : une fusion décale les colonnes.
       if (datees[i] &&
           (tableau.colonnes.contains(i) ||
-              tableau.enTeteSansDate && !caseSansDate)) {
+              tableau.douteuses.contains(i) ||
+              tableau.enTeteSansDate &&
+                  !(caseSansDate && _autreDate.hasMatch(tableau.titres[i])))) {
         throw const ListeEncadreeADates();
       }
     }
     var enTete = false;
     for (var i = 0; i < rangee.length; i++) {
-      if (!datees[i] && _intituleDeNaissance(rangee[i])) {
+      if (datees[i]) continue;
+      if (_intituleDeNaissance(rangee[i])) {
         enTete = true;
         tableau.colonnes.add(i);
-        tableau.largeur = rangee.length;
         if (!datees.contains(true)) tableau.enTeteSansDate = true;
+      } else if (rangee[i].length <= 60 &&
+          _peutEtreSansDate.hasMatch(rangee[i])) {
+        tableau.douteuses.add(i);
       }
+    }
+    if (enTete) {
+      // Deux en-têtes de largeurs différentes : l'alignement n'est plus sûr,
+      // aucune date n'est plus tolérée hors de la colonne.
+      tableau.largeur = tableau.largeur == 0 || tableau.largeur == rangee.length
+          ? rangee.length
+          : -1;
+      tableau.titres = List.of(rangee);
     }
     if (!enTete &&
         tableau.colonnes.isNotEmpty &&
@@ -177,10 +194,23 @@ final class GardeListeEncadree {
     rangee.clear();
   }
 
+  /// Un « nom de naissance » retiré, il reste parfois « né le » ou « DOB » :
+  /// l'intitulé porte alors bien des dates.
   static bool _intituleDeNaissance(String c) =>
       c.length <= 60 &&
       _naissance.hasMatch(c) &&
-      (!_autreNaissance.hasMatch(c) || _motDeDate.hasMatch(c));
+      (_motDeDate.hasMatch(c) ||
+          _naissance.hasMatch(c
+              .replaceAll(_autreNaissance, ' ')
+              .replaceAll(_peutEtreSansDate, ' ')));
+
+  /// Intitulés d'une date qui n'est pas la naissance.
+  static final RegExp _autreDate = RegExp(
+      r'(?<!\p{L})(?:entrée|sortie|admission|admise?|reçue?|arrivée|départ|'
+      r'signature|signée?|consultation|visite|rendez-vous|rdv|début|fin|'
+      r'échéance|inclusion|hospitalisation)(?!\p{L})',
+      caseSensitive: false,
+      unicode: true);
 
   static final RegExp _motDeDate = RegExp(r'(?<!\p{L})(?:date|ddn)(?!\p{L})',
       caseSensitive: false, unicode: true);
@@ -198,22 +228,31 @@ final class GardeListeEncadree {
       r'(?<!\p{L})(?:naissance|ddn|d\.d\.n|dob|n[ée](?:\(e\)|e)?[\s\u00A0]+le|'
       r'date(?:[\s\u00A0]+de)?[\s\u00A0]+naiss?|birth[\s\u00A0]*date|'
       r'date[\s\u00A0]+of[\s\u00A0]+birth)'
-      r'(?!\p{L})|^n[ée](?:\(e\)|e)?$',
+      r'(?!\p{L})|^n[ée](?:\(e\)|e)?$|^birth$',
       caseSensitive: false,
       unicode: true);
 
-  /// « Lieu de naissance », « Acte de naissance », « Sexe à la naissance » :
-  /// pas une colonne de dates, sauf si l'intitulé dit aussi « date ».
+  /// « Lieu de naissance », « Poids de naissance » : pas une colonne de dates.
   static final RegExp _autreNaissance = RegExp(
-      r'(?<!\p{L})(?:lieu|ville|commune|pays|département|poids|taille|nom|'
-      r'prénom|sexe|terme|acte|extrait|certificat)'
+      r'(?<!\p{L})(?:lieu|ville|commune|pays|département|poids|taille)'
+      r'[\s\u00A0]+de[\s\u00A0]+naissance',
+      caseSensitive: false,
+      unicode: true);
+
+  /// « Acte de naissance », « Sexe à la naissance » : une date dessous peut
+  /// être la naissance, mais leur seule présence n'en met pas ailleurs.
+  static final RegExp _peutEtreSansDate = RegExp(
+      r'(?<!\p{L})(?:nom|prénom|sexe|terme|acte|extrait|certificat)'
       r'[\s\u00A0]+(?:de|à[\s\u00A0]+la)[\s\u00A0]+naissance',
       caseSensitive: false,
       unicode: true);
 
   /// « 13/01/1933 », « 1933-01-13 », « 12 mars 1950 », « 12.III.50 ».
   static final RegExp _date = RegExp(
-      r'\d{1,2}\s{0,3}[./-]\s{0,3}(?:\d{1,2}|[IVX]{1,4})\s{0,3}[./-]\s{0,3}\d{2}'
+      r'\d{1,2}\s?[./-]\s?(?:\d{1,2}|[IVX]{1,4})\s?[./-]\s?\d{2}'
+      // Avec plus de blancs, l'année entière : « v 3 .  4 .  12 » n'en est pas.
+      r'|\d{1,2}\s{0,3}[./-]\s{0,3}(?:\d{1,2}|[IVX]{1,4})\s{0,3}[./-]\s{0,3}'
+      r'(?:19|20)\d\d'
       r'|\d{4}-\d{2}-\d{2}'
       r'|\d{1,2}(?:er)?\s+(?:janv|févr|fevr|mars|avr|mai|juin|juil|ao[uû]t|sept'
       r'|oct|nov|déc|dec)\p{L}{0,6}\.?\s+\d{2}',
@@ -223,11 +262,17 @@ final class GardeListeEncadree {
 
 final class _TableauLu {
   final Set<int> colonnes = {};
+
+  /// Colonnes « Acte de naissance », « Nom de naissance »…
+  final Set<int> douteuses = {};
+
+  /// Cases de la dernière rangée d'en-tête.
+  List<String> titres = const [];
   final List<String> rangee = [];
   StringBuffer? cellule;
   bool enTeteSansDate = false;
 
-  /// Nombre de cases de la rangée d'en-tête.
+  /// Nombre de cases de la rangée d'en-tête ; -1 si deux en-têtes diffèrent.
   int largeur = 0;
 
   /// Vrai dès qu'une rangée non vide suit l'en-tête.
