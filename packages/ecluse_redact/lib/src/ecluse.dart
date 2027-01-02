@@ -1516,26 +1516,10 @@ abstract final class Ecluse {
     // règle additive : seuls les caractères que rien ne masque sont ajoutés.
     final avecZero = _avecEtablissementsAjoutes(
         text, avecEmails, const ZeroDeTeteDetector().detect(text), (e) => e);
-    // P2-1033 : les colonnes « Matricule », « ID client »… d'un tableau, lues
-    // sur le texte d'origine et additives, comme le zéro de tête perdu.
-    final avecColonnesDeCompte = _avecEtablissementsAjoutes(
-        text,
-        avecZero,
-        [
-          for (final c in cellulesDIdentifiants(text))
-            DetectedEntity(
-              type: EntityType.identifiant,
-              start: c.start,
-              end: c.end,
-              value: text.substring(c.start, c.end),
-              confidence: 0.7,
-            ),
-        ],
-        (e) => e);
     // P2-811 : en dernier, les suites dictées que rien n'a reconnues ne
     // complètent elles aussi que ce qui reste en clair.
-    final avecSuites = _avecEtablissementsAjoutes(text, avecColonnesDeCompte,
-        _suitesAbimees(text, avecColonnesDeCompte), (e) => e);
+    final avecSuites = _avecEtablissementsAjoutes(
+        text, avecZero, _suitesAbimees(text, avecZero), (e) => e);
     // P2-826 : un téléphone ou une date de naissance lu avec une lettre d'OCR
     // (« O6 39 98 … », « l2/O3/1950 ») se lit sur le texte d'origine et ne
     // complète, lui aussi, que ce qui reste en clair.
@@ -1600,15 +1584,33 @@ abstract final class Ecluse {
         _elisionsEnCapitales(vue, etat), (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
-    if (!supplementaires
-        .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecElisions;
-    }
+    final avecPaires = supplementaires
+            .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')
+        ? _avecEtablissementsAjoutes(
+            text,
+            avecElisions,
+            _mentionsDesPaires(vue, avecChamps),
+            (e) => _auTexte(e, text, positions))
+        : avecElisions;
+    // P2-1033 : les colonnes « Matricule », « ID client »… d'un tableau, lues
+    // sur le texte d'origine et additives. **Après toutes les lectures de
+    // noms** (P2-1877) : dans une case « kiné Zorvor 483920 », le patronyme
+    // reste un nom, que le dossier apprend ; le reste de la case est
+    // l'identifiant.
     return _avecEtablissementsAjoutes(
         text,
-        avecElisions,
-        _mentionsDesPaires(vue, avecChamps),
-        (e) => _auTexte(e, text, positions));
+        avecPaires,
+        [
+          for (final c in cellulesDIdentifiants(text))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: c.start,
+              end: c.end,
+              value: text.substring(c.start, c.end),
+              confidence: 0.7,
+            ),
+        ],
+        (e) => e);
   }
 
   /// Ce qui montre qu'une donnée décrit une personne : sans cela, la clé « nom »
