@@ -86,6 +86,13 @@ void main() {
       'Date\tRPPS\n16-03-2004\t81905\t637120',
       // NIR coupé derrière une date.
       '4.10.1984\t2990\t77923548048',
+      // Sonde sur 56d57a42 : cellule intercalée, blancs longs, virgule.
+      'Né le 12/03/1948\t216\t8168\t4733009',
+      '18/05/1965\t84\t81668\t895006',
+      '17/07/1962\t         8181935\t6007',
+      '17/07/1962\t8181935         6007',
+      '17/07/1996\t8113316, 9003',
+      '06/08/1994\t7004826\t07',
       // Case vide, insécable ou « / » devant ou dans l'identifiant.
       '16.03.2004\t\t6772321\t6791',
       '16.03.2004\t\u00a06772321\t6791',

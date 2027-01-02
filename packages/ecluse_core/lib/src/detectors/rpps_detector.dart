@@ -2,7 +2,6 @@ import '../detector.dart';
 import '../digit_compaction.dart';
 import '../entity.dart';
 import '../luhn.dart';
-import 'nir_detector.dart';
 
 /// Détecteur de numéros RPPS — Répertoire Partagé des Professionnels de
 /// Santé, l'identifiant national unique des professionnels de santé
@@ -82,11 +81,20 @@ final class RppsDetector implements EntityDetector {
   /// au-delà. Un RPPS coupé par une tabulation ailleurs reste lu ; un RPPS ne
   /// commence pas au milieu d'une date.
   ///
-  /// L'écart n'a lieu que si les cellules qui suivent la date ne forment pas
-  /// elles-mêmes un RPPS ou un NIR : rien d'autre ne les relit après ce
-  /// candidat, et « 4.10.1984⇥8138⇥5501788 » partirait en entier en clair.
+  /// L'écart n'a lieu que si la date n'est suivie, sur sa ligne, que d'un
+  /// matricule et au plus d'une chambre : dès qu'un autre nombre suit, ou que
+  /// les cellules sont autrement faites, rien ne permet d'écarter un
+  /// identifiant coupé, et le candidat reste masqué.
   static final RegExp _dateEnCellule =
       RegExp(r'(?<![0-9])[0-9]{1,2}([/.\-])[0-9]{1,2}\1(?:19|20)[0-9]{2} *\t');
+
+  /// Après la date : un matricule, au plus une chambre, puis plus aucun
+  /// nombre sur la ligne. Dix chiffres au plus, donc aucun identifiant entier.
+  /// Un matricule à sept chiffres remplit seul les onze : suivi d'une autre
+  /// cellule (« 7004826⇥07 », un FINESS coupé), il reste masqué.
+  static final RegExp _matriculeEtChambre = RegExp(
+    r' *(?:[0-9]{7}|[0-9]{1,6}(?: *\t *[0-9]{1,3})?)(?![^0-9A-Za-z\r\n]*[0-9])',
+  );
 
   static bool _aChevalSurUneDate(String text, int start, int end) {
     // L'année commence au plus six caractères après le jour : la recherche
@@ -94,37 +102,10 @@ final class RppsDetector implements EntityDetector {
     for (var p = start < 6 ? 0 : start - 6; p <= start; p++) {
       final date = _dateEnCellule.matchAsPrefix(text, p);
       if (date != null && start < date.end && end > date.end) {
-        return !_identifiantApres(text, date.end);
+        return _matriculeEtChambre.matchAsPrefix(text, date.end) != null;
       }
     }
     return false;
-  }
-
-  /// Devant le premier chiffre : les cases vides et les blancs de toute sorte.
-  static const String _avant = '[ \\t\u00A0\u2007\u2009\u202F]{0,8}';
-
-  /// Entre deux chiffres, ce qui peut couper un identifiant, borné lui aussi.
-  static const String _entre = '[ .\\-/\t\u00A0\u2007\u2009\u202F]{0,8}';
-
-  /// Onze chiffres à clé de Luhn juste : le coût reste constant.
-  static final RegExp _onzeApres =
-      RegExp('$_avant([0-9](?:$_entre[0-9]){10})(?![0-9])');
-
-  /// La longueur d'un NIR avec sa clé, Corse comprise.
-  static final RegExp _quinzeApres =
-      RegExp('$_avant[12](?:$_entre[0-9AB]){14}(?![0-9])');
-
-  static final RegExp _horsChiffre = RegExp(r'[^0-9]');
-
-  static bool _identifiantApres(String text, int position) {
-    final onze = _onzeApres.matchAsPrefix(text, position);
-    if (onze != null &&
-        isLuhnValid(onze.group(1)!.replaceAll(_horsChiffre, ''))) {
-      return true;
-    }
-    final quinze = _quinzeApres.matchAsPrefix(text, position);
-    return quinze != null &&
-        const NirDetector().detect(quinze.group(0)!).isNotEmpty;
   }
 
   /// Pas de garde « FINESS suivi d'une date » (P2-306). Neuf chiffres de Luhn
