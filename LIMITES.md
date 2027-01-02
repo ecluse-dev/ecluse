@@ -8056,3 +8056,15 @@ dans la suite du dossier. Coût : un texte où la règle joue est lu deux fois.
 
 Dans un même texte aussi (P2-1893) : un nom à trait d'union resté en clair, dont une partie est connue, est masqué en
 entier si chacune de ses parties à capitale peut être reprise seule (« Dorvik-Pharmacie » reste tel quel dans ce cas).
+
+## « centre social Les Tilleuls », « maison de quartier La Ruche » (P2-1859)
+
+« centre » ou « maison », suivis d'un qualificatif d'une liste fermée (social,
+socioculturel, d’accueil, d’enfants, des adolescents, de quartier…), puis d'un
+article à majuscule et d'un nom à majuscule : masqués comme établissement. Le
+nom s'arrête devant une tabulation, une civilité, un prénom connu, un métier, un
+rôle ou une étiquette de formulaire, dont tout libellé suivi de deux-points (le dernier mot d’un nom d’établissement devant « : » reste alors lisible). Restent en clair : un qualificatif hors
+liste, un article en minuscules (« centre social la Ruche »). Restent masqués
+avec l'établissement : un patronyme collé derrière son nom (« … Les Tilleuls
+Zelgof attend »), que le dossier n'apprend alors pas. « maison des usagers La
+Ruche » n'est pas lu par cette règle : il reste lu comme une personne.

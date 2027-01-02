@@ -57,6 +57,15 @@ final class MetierPatronymeDetector implements EntityDetector {
     ..._personnesSuivies,
   ];
 
+  /// Vrai si [mot] est l'un des métiers ou rôles d'un seul mot lus ici, quelle
+  /// que soit sa casse. Lu par la lecture des établissements (P2-1859).
+  static bool estMetier(String mot) {
+    final cle = mot.toLowerCase();
+    return _metiers.contains(cle) ||
+        _rolesSuivis.contains(cle) ||
+        _metiers.contains(mot);
+  }
+
   /// La personne suivie elle-même : « La patiente Quorvaux dort » restait en
   /// clair (200 noms inventés sur 200, relevé de l'agent E du 25 décembre) ;
   /// seul « Patient » était lu, parce que c'est aussi un prénom.
