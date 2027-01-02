@@ -4087,3 +4087,29 @@ restent révisables par le mainteneur.
     3. **Mesures.** **P2-1886** (#2580) : quinze têtes d’entreprise suivies d’un nom de personne. **P2-1887** (#2581) : un nom et une initiale sans contexte. **P2-1883** (#2584) : 88 des 130 ms du premier appel viennent des détecteurs, surtout cinq ; aucune action pour l’instant.
     4. **P2-1882** (#2582) : la garde de couverture se rejoue par tranches. Relue par le pilote ; ses totaux seront comparés à l’ancienne version à la prochaine décision avec code, avant de s’y fier.
     5. **Abandonnée** : P2-1849 (#2569), « Né le deux mars. 20 mg » : deux versions ont remis des dates de naissance en clair pour un gain rare.
+
+425. **2 janvier, 12 h 46 (décision du pilote, révisable par le mainteneur ; point 1 : réponses du mainteneur, 12 h 35).** Une règle de fond, une correction, trois accords.
+    1. **Réponses du mainteneur.** Oui au fichier des noms de famille dans `ecluse_redact`, version légère (seuil de 500 naissances, 81 Ko, 6 Mo) : fiche P2-1910, puis P2-1890 et P2-1891, débloquées. Oui aux sondes qui enchaînent les PR pendant 45 minutes, sans limite de nombre. Oui à une tâche planifiée « contrôleur », horaire, sans droit de fusion.
+    2. **Limite connue de cette version légère** : elle contient les noms répandus, pas les rares. `agent/specs/P2-1184.md` mesure 71 à 80 % des noms rares encore en clair dans deux familles sur trois à ce seuil.
+    3. **P2-1884** (#2578) : union de lectures, une règle neuve n’efface plus ce que `main` lisait déjà. Coût accepté : un mot placé après « Mme » ou « Dr » derrière une adresse est appris par le dossier, comme il l’est déjà sans adresse (P2-1911 le réduit) ; un tiers de temps en plus quand la règle joue.
+    4. **P2-1853** (#2570) : « DDN : janvier 1933 », « née en janvier 1933 » masqués ; l’année seule reste lisible. Coût accepté : « Le projet est né en mars 2019 ».
+    5. **Coût mesuré de P2-1884** : sur 8 000 dossiers visés, trois fois la particule « Le » redevient lisible devant un nom qui, lui, reste masqué (« Le [NOM_6] »).
+
+426. **2 janvier, 13 h 23 (décision du pilote, révisable par le mainteneur).** Sept corrections, deux abandons.
+    1. **P2-1893** (#2583) : « Dorvik-Lemel » masqué en entier quand une moitié est déjà établie dans le même texte. Coût accepté : « Blanc-Seing » après « M. Blanc-Zelgof » (P2-1914).
+    2. **P2-1832** (#2531) : « Mmes Julie Zorbavel, Fatou Kermel » masqués. La perte vue par la sonde (un nom composé d’un mot de plus dans la liste suivante) ne se produit plus, réunie à P2-1893.
+    3. **P2-1851** (#2554) et **P2-1888** (#2572) : date de naissance collée à un nom, jusqu’à 2010, et reprise d’une naissance déjà masquée sous une autre écriture.
+    4. **P2-1859** (#2567) : « centre social Les Tilleuls » est un établissement. Coût accepté : le mot à majuscule collé derrière part avec lui, comme déjà derrière « EHPAD ».
+    5. **P2-1877** (#2576) et **P2-1878** (#2585) : colonnes « PatientID », « MRN », « StaffID », « dossier_no », « nom_agent », « dt_nais ». Coût accepté : toute la case part, date ou service compris, comme déjà sous « Matricule » et « Agent ».
+    6. **Abandonnées.** P2-1841 (#2542) : pour ne plus voir de faux RPPS, des matricules masqués par chance repartaient en clair ; mal nommer vaut mieux que laisser partir. P2-1825 (#2539) : trois sondes bloquantes.
+    7. **Blocage corrigé avant fusion.** La règle de P2-1853 relisait toute suite de blancs à chaque position : quatre minutes pour 20 000 blancs, vu par la CI de la 425 et non par sa sonde (la CI de la PR n’avait pas tourné). Mêmes sorties sur 8 000 dossiers visés. `main` avait un blocage voisin (« né en », 8 000 blancs, « janvier 1933 » : 52 s), levé aussi. Les décisions 425 et 426 entrent en une seule fusion.
+    8. **Régression trouvée par une sonde sur la PR de décision, corrigée.** « née à Dole 12031933 en mars 2024 » masquait « mars 2024 » et laissait partir la naissance. Le mois et l’année ne se lisent plus que là où aucune date complète n’est lue : 0 mot démasqué sur 20 000 dossiers de naissances tirés au hasard.
+
+427. **2 janvier, 14 h 41 (décision du pilote, révisable par le mainteneur).** Trois corrections, quatre reprises de la page, trois mesures, deux outils.
+    1. **P2-1864** (#2574) : « Réunion du … » à la ligne n’est plus pris dans le nom de l’établissement.
+    2. **P2-1896** (#2599) : une date sous « Lieu de naissance », « Dt nais. », « D. naiss. » est masquée. Coût accepté : une date seule dans la même colonne, après une ligne vide, part aussi.
+    3. **P2-1885** (#2579) : « wifi : » et son mot de passe, « Code porte 48B12 », « CAF 1234567 K ». Coût accepté : un mot à chiffre ou à signe derrière « Wifi : » est pris pour un secret.
+    4. **Page** : la ligne de la liste du service visible à 360 × 640 (P2-1874), un seul nom pour cette liste (P2-1875), un tableau lâché dessus est chargé (P2-1876), le panneau dit ce qui est vraiment masqué (P2-1897). Essayée par le pilote à trois tailles ; une liste changée referme la porte.
+    5. **Dixième corpus à l’aveugle (P2-1908)** : soixante textes neufs. Noms en clair : 40 et 4 à moitié sur 288 dans un texte seul, 25 et 7 avec le dossier, 13 et 6 avec la liste du service, dont aucun nom de famille. Mots ordinaires masqués : 16 sur 1 430.
+    6. **Exports de logiciels métier (P2-1909)** : 0 nom, date, téléphone, NIR, IBAN ou adresse en clair ; mais les colonnes « Dossier » et « Réf. usager » partaient, 60 sur 60 en CSV (P2-1922).
+    7. **P2-1892** (#2604) : tests de coût raccourcis. **P2-1904** (#2602) : le banc compte à part les vraies dates de naissance. **P2-1903** (#2605) : ce qui revient en clair d’une pièce à l’autre, mesuré.

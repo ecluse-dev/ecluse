@@ -14,6 +14,11 @@ Ajouter une ligne au tableau de bord, c'est ajouter ici son motif.
 """
 
 # (préfixe du titre de section, [(motif de ligne, minimum, explication)])
+# P2-1904 : suffixe des témoins dont des dates de naissance vraies sont comptées
+# à part (`dates_vraies.py`) ; absent d'un témoin qui n'en a pas.
+DATES_A_PART = (r"( ; à part, dates de naissance vraies masquées : "
+                r"\d+ / \d+)?")
+
 ATTENDU = [
     ("## commit", [
         (r"^## commit [0-9a-f]+$", 1, "numéro de commit"),
@@ -42,13 +47,13 @@ ATTENDU = [
          "témoin mots-nombres"),
     ]),
     ("## mots-nombres durci", [
-        (r"^mots-nombres durci : \d+ prédictions sur \d+ phrases$", 1,
+        (r"^mots-nombres durci : \d+ prédictions sur \d+ phrases" + DATES_A_PART + "$", 1,
          "témoin mots-nombres durci (P2-270, P2-275)"),
     ]),
     ("## signalements « nombre dicté non reconnu » à tort", [
         (r"^signalements à tort, témoin (durci \(630, graine 42\)|neuf \(630, graine 43\)|"
          r"d'origine \(300, graine 42\)) : \d+ signalées à tort, \d+ masquées à tort "
-         r"sur \d+ phrases ; \d+ avertissements « mot voisin »$", 3,
+         r"sur \d+ phrases ; \d+ avertissements « mot voisin »" + DATES_A_PART + "$", 3,
          "témoin durci, témoin neuf et témoin d'origine (P2-291)"),
     ]),
     ("## fuite par OCR", [
@@ -67,7 +72,7 @@ ATTENDU = [
         (r"^sonde TOTAL : couverts \d+/\d+( ; non couverts signalés \d+/\d+)?$", 1, "total de la sonde"),
     ]),
     ("## faux accords par détecteur", [
-        (r"^faux accords : .+ : \d+ documents, \d+ avec au moins une entité$", 2,
+        (r"^faux accords : .+ : \d+ documents, \d+ avec au moins une entité" + DATES_A_PART + "$", 2,
          "deux corpus sans donnée personnelle (P2-279, P2-284)"),
         (r"^(.+ : \d+ / \d+ documents \(\d+\.\d+ %, IC 95 % \[\d+\.\d+ ; \d+\.\d+\] %\), "
          r"\d+ entité\(s\)|aucun détecteur : 0 / \d+ documents \(IC 95 % "

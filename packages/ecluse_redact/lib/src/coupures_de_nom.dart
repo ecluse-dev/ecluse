@@ -93,7 +93,8 @@ List<(int, int)> coupuresDeNom(String vue) {
       final finApres = suivante < 0 ? vue.length : suivante;
       final apres =
           vue.substring(e, finApres - e > _fenetre ? e + _fenetre : finApres);
-      recolle = _seRecollent(avant, apres);
+      recolle =
+          _seRecollent(avant, apres) && !_ouvreUnTitreDeReunion(avant, vue, e);
     }
     if (recolle) {
       resultat.add((s, e));
@@ -106,6 +107,36 @@ List<(int, int)> coupuresDeNom(String vue) {
   }
   return resultat;
 }
+
+/// P2-1864 : vrai si la ligne qui commence en [debut] titre une réunion et non
+/// la suite du nom d'établissement déjà présent dans [avant]. Règle qui
+/// DÉMASQUE, donc étroite (sonde de #2574) : « Réunion », « Séance »,
+/// « Synthèse » ou « Tenue » suivi de « du » ou « de » **puis** d'un chiffre,
+/// d'un jour ou d'un mois en minuscules ; ou seul sur sa ligne avec rien dessous. « Réunion
+/// de Zorvor » et « Réunion⏎Zorvor » restent recollés.
+bool _ouvreUnTitreDeReunion(String avant, String vue, int debut) =>
+    _titreDeReunion.matchAsPrefix(vue, debut) != null &&
+    _etablissementNomme.hasMatch(avant) &&
+    !_etablissementPuisLiaison.hasMatch(avant);
+
+/// Un mot-clé d'établissement **suivi** d'au moins un mot du nom, en fin de
+/// ligne.
+final RegExp _etablissementNomme =
+    RegExp('$_debutDeMot(?:$_motsCles)(?:[ \\t]+$_segment)+\$');
+
+/// Jours et mois **en minuscules seulement** : « de Juin » ou « DE JUIN »
+/// peuvent porter un patronyme, et une ligne tout en capitales est avalée
+/// entière par l'établissement (seconde sonde de #2574).
+const String _jourOuMois = '(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|'
+    'dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|'
+    'octobre|novembre|décembre)';
+
+/// Titre en casse de titre seulement, sur une ligne sans mot en capitales :
+/// une telle ligne est avalée entière par l'établissement, nom compris.
+final RegExp _titreDeReunion = RegExp('(?![^\\r\\n]*[A-ZÀ-ÖØ-Þ]{2})'
+    '(?:Réunion|Séance|Synthèse|Tenue)'
+    '(?:$_h+(?:du|de)$_h+(?:\\d|$_jourOuMois(?![\\wÀ-ÿ]))'
+    '|[ \\t]*(?=(?:\\r?\\n[ \\t]*(?:\\r?\\n|\$))|\$))');
 
 /// Longueur maximale examinée de part et d'autre d'une fin de ligne : un nom
 /// d'établissement ou une adresse tiennent largement dedans, et le coût reste

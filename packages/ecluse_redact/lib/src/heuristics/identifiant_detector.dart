@@ -59,6 +59,45 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Numéro d'allocataire de la CAF (P2-1885) : « CAF 1234567 K », sept
+  /// chiffres et leur lettre. Sans la lettre, c'est souvent un montant
+  /// (« CAF 1250000 ») : il faut alors « n° ». Le groupe 1 ou 2 est le numéro.
+  static final RegExp _caf = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:'
+    // « CAF 1234567 K », « CAF : 1234567K ».
+    '(?:CAF|Caf)$_h*(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=\\u001F]$_h*)?'
+    '([0-9]{7}$_h?$_lettreCaf)'
+    // « n° CAF : 1234567 », « CAF n° 1234567 ».
+    '|(?:(?:n[°º]|no\\.|numéro)$_h*(?:CAF|Caf)|(?:CAF|Caf)$_h*'
+    '(?:n[°º]|no\\.|numéro))$_h*(?:[:=\\u001F]$_h*)?'
+    '([0-9]{7}(?:$_h?$_lettreCaf)?)'
+    ')(?![\\p{L}\\p{N}]|[.,/][0-9]|$_h*(?:€|euros?|EUR))',
+    unicode: true,
+  );
+
+  /// La lettre du numéro : ni une initiale (« J. Zelgof »), ni « K€ », ni
+  /// « N° », ni le début d'une phrase.
+  static const String _lettreCaf = '[A-Z](?![\\p{L}\\p{N}°º€]'
+      '|\\.$_h*\\p{Lu}|$_h+\\p{Ll}|$_h*€)';
+
+  /// Les numéros de [_caf] dans [text]. À part de [detect] : la façade ne les
+  /// ajoute qu'aux passages qu'aucune autre lecture ne couvre, pour que la
+  /// lettre ne coupe pas un nom (« CAF 2346384 K Julie DE LA TOUR »).
+  static List<DetectedEntity> numerosCaf(String text) => [
+        for (final match in _caf.allMatches(text))
+          if ((match.group(1) ?? match.group(2))! case final valeur)
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.start + match.group(0)!.lastIndexOf(valeur),
+              end: match.start +
+                  match.group(0)!.lastIndexOf(valeur) +
+                  valeur.length,
+              value: valeur,
+              confidence: 0.7,
+              tier: DetectorTier.pattern,
+            ),
+      ];
+
   /// Plaque au format SIV, étiquetée ou non.
   static final RegExp _plaque = RegExp(
     r'(?<![A-Za-z0-9-])[A-HJ-NP-TV-Z]{2}-[0-9]{3}-[A-HJ-NP-TV-Z]{2}'

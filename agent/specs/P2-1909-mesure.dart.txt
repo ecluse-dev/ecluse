@@ -1,0 +1,60 @@
+// P2-1909 : taux en clair par type de colonne et par format.
+// Copier dans packages/ecluse_ingest/tool/m.dart, puis :
+//   dart run tool/m.dart <dossier des exports> [--cas]
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_ingest/ecluse_ingest.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main(List<String> args) async {
+  final voir = args.contains('--cas');
+  final index = (jsonDecode(File('${args[0]}/index.json').readAsStringSync())
+          as List)
+      .cast<Map<String, dynamic>>();
+  for (final format in ['csv', 'xlsx']) {
+    final compte = <String, List<int>>{}; // type : [données, en clair]
+    final masques = <String, String>{};
+    var refus = 0, feuillesAFuite = 0;
+    for (final f in index) {
+      final nom = '${f['id']}.$format';
+      var masque = masques[nom];
+      if (masque == null) {
+        final r = ingestFile(File('${args[0]}/$nom').readAsBytesSync(),
+            filename: nom, formats: IngestFormat.values.toSet());
+        if (r is! IngestedText) {
+          refus++;
+          masque = masques[nom] = '';
+          print('refus $nom : ${(r as IngestRefused).reason}');
+        } else {
+          masque = masques[nom] = (await Ecluse.redact(r.text)).maskedText;
+        }
+      }
+      if (masque.isEmpty) continue;
+      var fuite = false;
+      for (final d in (f['donnees'] as List).cast<List<dynamic>>()) {
+        final type = d[0] as String, valeur = d[1] as String;
+        final c = compte.putIfAbsent(type, () => [0, 0]);
+        c[0]++;
+        final clair = RegExp(
+                '(?<![\\p{L}\\p{N}])${RegExp.escape(valeur)}(?![\\p{L}\\p{N}])',
+                unicode: true)
+            .hasMatch(masque);
+        if (!clair) continue;
+        c[1]++;
+        fuite = true;
+        if (voir) {
+          final i = (f['feuille'] as int) - 1;
+          print('CLAIR $nom feuille ${i + 1} $type '
+              '« ${(f['intitules'] as List).join(' | ')} » : $valeur');
+        }
+      }
+      if (fuite) feuillesAFuite++;
+    }
+    print('== $format : refus $refus, feuilles avec fuite $feuillesAFuite / '
+        '${index.length}');
+    for (final e in compte.entries) {
+      print('${e.key} : ${e.value[1]} / ${e.value[0]}');
+    }
+  }
+}

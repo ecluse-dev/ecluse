@@ -25,14 +25,14 @@ void main() {
       final r = await Ecluse.redact(texte);
       expect(r.mapping.length, n);
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
-    }, n: 2500);
+    }, n: 1400);
   });
 
   test('même personne répétée : coût linéaire, un seul jeton', () async {
     await expectCroissanceLineaire((n) async {
       final r = await Ecluse.redact('Mme Quenelle. ' * n);
       expect(r.mapping.length, 1);
-    }, n: 5000);
+    }, n: 1400);
   });
 
   test('un prénom très répandu ne ralentit pas : « Marie X »', () async {

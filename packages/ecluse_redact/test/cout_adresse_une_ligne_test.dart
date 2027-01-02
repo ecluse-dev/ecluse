@@ -16,29 +16,42 @@ import 'support/cout.dart';
 void main() {
   const detecteur = AdresseDetector();
 
-  for (final (nom, motif) in [
-    ('commune au plafond (_communeAuPlafond)', '70000 VESOUL CEDEX 9'),
+  // Tailles propres à chaque motif (P2-1892) : celles des motifs lents sont
+  // réduites, le grand essai restant au-dessus de 1 s.
+  for (final (nom, motif, taille) in [
+    ('commune au plafond (_communeAuPlafond)', '70000 VESOUL CEDEX 9', 420),
     (
       'commune qui est un mot de voie (_debutDepuisCodePostal)',
-      '21320 CHEMIN D AISEY'
+      '21320 CHEMIN D AISEY',
+      320
     ),
     (
       'code postal puis voie (_debutDepuisCodePostal)',
-      '12 rue des Lilas 70000 Vesoul'
+      '12 rue des Lilas 70000 Vesoul',
+      1250
     ),
-    ('civilité derrière le code postal (_finNomEn)', '70000 Dr Jean Dupont'),
-    ('liaison « en » dans la commune (_finNomEn)', '70000 Montfaucon-en Marie'),
-    ('liaison « sur » (_entitesVoisines)', '70000 Montfaucon sur'),
-    ('commune de forme seule (_entitesVoisines)', '54321 Montfaucon'),
+    (
+      'civilité derrière le code postal (_finNomEn)',
+      '70000 Dr Jean Dupont',
+      360
+    ),
+    (
+      'liaison « en » dans la commune (_finNomEn)',
+      '70000 Montfaucon-en Marie',
+      420
+    ),
+    ('liaison « sur » (_entitesVoisines)', '70000 Montfaucon sur', 1250),
+    ('commune de forme seule (_entitesVoisines)', '54321 Montfaucon', 1250),
     (
       'nom voisin avant la voie (_entitesVoisines)',
-      '70000 Vesoul Jean Dupont 12 rue de la Paix'
+      '70000 Vesoul Jean Dupont 12 rue de la Paix',
+      1250
     ),
   ]) {
     test('une seule ligne, coût linéaire : $nom', () async {
       await expectCroissanceLineaire((k) async {
         detecteur.detect(List.filled(k, motif).join(' '));
-      }, n: 1250, raison: nom);
+      }, n: taille, raison: nom);
     });
   }
 
@@ -51,6 +64,6 @@ void main() {
     final longue = List.filled(40, 'Suivi du dossier en cours').join(' ');
     await expectCroissanceLineaire((k) async {
       detecteur.detect(List.filled(k, '$longue\n54321\nMontfaucon').join('\n'));
-    }, n: 1250, raison: "ligne d'avant longue");
+    }, n: 400, raison: "ligne d'avant longue");
   });
 }

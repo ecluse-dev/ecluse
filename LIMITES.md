@@ -3036,7 +3036,7 @@ séparateur (« née le 12 03 1950 »). Elles sont désormais détectées (11 te
 le », « DDN »… toujours obligatoire ; les négatifs restent non détectés : année sur 5 chiffres,
 jour sur 3 chiffres, date sans contexte) ; banc inchangé octet pour octet. **Restent non
 détectées, par choix de périmètre** (le détecteur exige un contexte de naissance et une date
-complète) : une année ou un mois et une année seuls (« née en 1950 », « né en mars 1950 »), un
+complète) : une année seule (« née en 1950 » ; le mois et l'année sont lus depuis P2-1853, plus bas), un
 âge seul (« âgé de 73 ans »). Ce sont des quasi-identifiants que le masquage ne retire pas ; le
 rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffres, mais pas une
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
@@ -3052,6 +3052,14 @@ libellé de naissance est masqué (et se restaure). **Restent en clair** : mois 
 qui suit immédiatement par « et le » est masquée aussi. **Restent en clair** : une troisième date, une seconde date
 écrite sans « le », ou séparée de la première par d'autres mots (« … à Lyon et le … »).
 
+libellé de naissance est masqué (et se restaure). **Restent en clair** : année seule.
+
+**Mois et année (P2-1853, décision du mainteneur).** « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » sont masqués
+derrière un libellé de naissance ou dans une colonne de naissance (année 1900 à 2099). **L'année seule reste lisible**
+(« née en 1933 », « DDN : 1933 ») : elle sert au soin. **Masqué à tort** : « né en mars 2019 » dit d'une chose (un projet,
+un dispositif). **Restent en clair** : sans libellé, année à deux chiffres (« 01/33 »), « janvier de l'année 1933 ».
+Derrière un chiffre ou un nombre en lettres, « mois année » n’est pas lu seul : la date entière, avec son jour, passe devant.
+
 **Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
 « n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :
 six chiffres derrière un autre libellé (« Date de naissance : 280872 », « DOB 280872 », « né 280872 », une colonne de
@@ -3059,12 +3067,29 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Date collée à un nom (P2-1851).** « Mme Zorvor (12/03/1948) », « Zorvor Julie 12/03/48 », « ZORVOR Paul -
+12/03/1948 », « Mme Zorvor° 12/03/1948 » : une date `jj/mm/aa(aa)` collée à un nom **déjà masqué** (parenthèse,
+virgule, « du », « ° », « * », tiret ou blanc) est masquée jusqu'à l'année **2010**, borne fixe écrite dans le code
+(elle vieillit : le détecteur ne lit pas l'horloge). **Coût accepté** : la date d'un antécédent écrit ainsi perd sa
+date pour le LLM (39 sur 100 antécédents inventés, années 1965 à 2026), comme la date d'un couple (« M. et Mme X,
+12/06/1976 ») ; elle reste restaurée dans la réponse. Sur deux chiffres, la date est masquée dans le doute
+(« 00 » à « 10 » et à partir de « 28 »). De « 11 » à « 27 » elle reste lisible : une naissance de 1911 à 1927 écrite
+ainsi **reste en clair** (« Mme Zorvor, 12/03/24 » pour une personne née en 1924). Reste lisible aussi la case d'un
+tableau (tabulations, ou virgules quand elle ne porte qu'une date, une heure ou une mention courte) placée sous un en-tête de date qui n'est pas une naissance (« Date d'admission »,
+« Entrée », « Sortie », « Dernière visite », « Vaccin », « Échéance »), par liste fermée, et seulement si la ligne
+d'en-tête porte aussi une colonne des personnes (« Nom », « Prénom », « Patient », « Résident »… : sans elle, « Bonjour,
+départ » se lirait comme un en-tête) : sous « Date » seul, un intitulé inconnu ou un tableau sans colonne des
+personnes, la date collée à un nom est masquée, comme dans un tableau sans en-tête ou après une ligne vide. Restent aussi en clair : les
+années 2011 et suivantes sur quatre chiffres, une date entre crochets, derrière « : » ou « ; » ou à la ligne, un mot entre le
+nom et la date (« opérée le »), et un nom que Écluse ne masque pas (« Enfant Zorvor (12/03/1948) »). Une date derrière
+un nom de lieu (« École Jules Ferry, 19-12-1981 ») ou un intitulé de diplôme reste lisible, par listes fermées.
+
 **Date de naissance à côté d'un âge (P2-1802).** « Patiente de 78 ans (12/03/48) », « Femme de 78 ans du 12/03/1948 »,
 « M. Zorvor, 12-03-1948, 78 ans » : la date est masquée sans mot de naissance et sans date de référence, quand au plus
 quelques signes la séparent de « N ans » (blancs, virgule, parenthèses, tiret, « du ») et que « année de la date + âge »
 tombe entre **2015 et 2036** (bornes fixes écrites dans le code : le détecteur ne lit pas l'horloge). Une date placée
 **avant** l'âge doit en plus ouvrir la phrase ou suivre une personne. Restent en clair : un mot entre la date et l'âge
-(« veuve »), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
+(« veuve », quand la date n’est pas non plus collée à un nom masqué, voir P2-1851), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
 mots sans civilité avant la date, une date aux chiffres séparés par des blancs. Masqué à tort : la date d'un événement
 collée à un âge quand l'addition tombe dans les bornes (« Enfant Zorvor, 12/03/2022, 12 ans »), ou la date d'une durée
 dont le mot n'est pas dans les listes fermées (« Abonnement… » l'est, « Stage 20 ans (12/03/2006) » ne l'est pas).
@@ -3073,6 +3098,15 @@ dont le mot n'est pas dans les listes fermées (« Abonnement… » l'est, « St
 sont des intitulés connus et s'il a la même largeur que le premier. Ses colonnes s'ajoutent à celles du premier : les
 valeurs du second tableau placées sous une colonne du premier peuvent être masquées à tort. Un seul intitulé inconnu (« Lit »), ou un second
 tableau sans en-tête avec les colonnes dans un autre ordre, laisse ses noms et matricules en clair.
+
+**Date de naissance reprise ailleurs (P2-1888).** Une date de naissance masquée est aussi masquée partout où le même
+jour est écrit, dans le même texte et dans les pièces suivantes d'un dossier : « 12/03/1948 », « 12-3-1948 »,
+« 1948-03-12 », « 12 mars 1948 », « 12/03/48 », « 12031948 ». La même écriture reçoit le même jeton, une autre
+écriture une variante (`[DATE_NAISSANCE_1.2]`), pour que la restauration rende le texte exact. **Coût accepté** : un
+événement tombé le même jour que la naissance est masqué aussi ; sur deux chiffres le siècle n'est pas lu
+(« 12/03/48 » vaut 1948 comme 2048) ; huit chiffres collés égaux à la date (un numéro) sont masqués. **Restent en
+clair** : le jour écrit sans année (« le 12 mars »), en anglais, dicté en lettres, à l'envers sur deux chiffres
+(« 48-03-12 »), ou dans une pièce du dossier passée **avant** celle qui établit la naissance.
 
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
@@ -3393,8 +3427,8 @@ une colonne de naissance ; sans libellé, ils restent en clair. Les séparateurs
 Depuis P2-1756, derrière un libellé de naissance ou dans une colonne de naissance, sont lus le mois en chiffres romains
 (« 12.III.1950 », « 3 XII 1929 ») et le jour en toutes lettres (« douze mars 1950 », « douze mars mille neuf cent
 cinquante ») : 0 date en clair sur 100 par étiquette, graines 1742 et 7, `Ecluse.redact` seul. **Restent non détectées** :
-ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou derrière « né en » ; un mois et une année
-seuls, ou une année seule.
+ces mêmes écritures sans libellé (entre parenthèses ou entre virgules) ; un mois et une année
+seuls sans étiquette, ou une année seule.
 Depuis P2-1793, l'année en lettres est lue aussi avec « septante », « octante », « huitante », « nonante » et « soixante
 et douze », coupée par une fin de ligne, et un jour en lettres accepte un mois abrégé (« douze sept. 1950 »).
 **Masqué à tort** : « Poids de naissance : 3 V 2000 g » ; un mot-nombre en minuscules ou tout en capitales qui ouvre la ligne suivante (« deux chutes ») ; un nombre à deux chiffres juste après « Né le deux mars. » (« 20 mg »). Un mot-nombre à
@@ -5558,8 +5592,8 @@ l'application déclenche en la fournissant :
   distincts, une passe sur 397 documents prend environ trois fois plus de temps
   qu'avec 0 nom (voir `bench/ETAT.md`).
 
-**La liste dans la démo (P2-1561).** La page a un champ « Personnes connues »
-(une personne par ligne, ou un fichier CSV lu par le navigateur). La démo ne
+**La liste dans la démo (P2-1561).** Dans la carte « Chez vous », sous « Votre texte », la page a
+une liste « Personnes du service » (une personne par ligne, ou un fichier CSV lu par le navigateur). La démo ne
 passe pas les lignes telles quelles : **chaque mot** devient une entrée (et la
 ligne entière, jusqu'à quatre mots), civilités, titres de colonne et particules
 seules mis à part ; un mot refusé (lettre seule, sigle en capitales) ou portant
@@ -8018,3 +8052,50 @@ la mention d'une moitié connue s'étend au mot à capitale relié par un trait 
 s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
 autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
 en clair.
+
+## Règles « qui remplacent » : union de lectures (P2-1884, P2-1752)
+
+Une adresse ou un établissement collé à « Mme Talnedon » reste masqué en entier,
+comme avant : rien n'est raccourci. Le `Dossier` apprend en plus le nom, repris
+dans les pièces suivantes. **Restent en clair** dans ces pièces : le nom derrière
+un « M » sans point suivi de « NOM, Prénom ». **Appris à tort**, comme le fait
+déjà la même civilité hors d'une adresse : « Mme La Directrice », « Dr
+Cardiologie » derrière une adresse font masquer « Directrice », « Cardiologie »
+dans la suite du dossier. Coût : un texte où la règle joue est lu deux fois.
+
+Dans un même texte aussi (P2-1893) : un nom à trait d'union resté en clair, dont une partie est connue, est masqué en
+entier si chacune de ses parties à capitale peut être reprise seule (« Dorvik-Pharmacie » reste tel quel dans ce cas).
+
+## « centre social Les Tilleuls », « maison de quartier La Ruche » (P2-1859)
+
+« centre » ou « maison », suivis d'un qualificatif d'une liste fermée (social,
+socioculturel, d’accueil, d’enfants, des adolescents, de quartier…), puis d'un
+article à majuscule et d'un nom à majuscule : masqués comme établissement. Le
+nom s'arrête devant une tabulation, une civilité, un prénom connu, un métier, un
+rôle ou une étiquette de formulaire, dont tout libellé suivi de deux-points (le dernier mot d’un nom d’établissement devant « : » reste alors lisible). Restent en clair : un qualificatif hors
+liste, un article en minuscules (« centre social la Ruche »). Restent masqués
+avec l'établissement : un patronyme collé derrière son nom (« … Les Tilleuls
+Zelgof attend »), que le dossier n'apprend alors pas. « maison des usagers La
+Ruche » n'est pas lu par cette règle : il reste lu comme une personne.
+
+## Listes « Mmes Prénom Nom, … » (P2-1832)
+
+- Une personne « Prénom Nom » donne deux jetons (« Mmes [NOM_1] [NOM_2] »),
+  un par mot.
+- Prénom hors liste : le patronyme est masqué dans la liste mais n'est pas
+  repris plus loin.
+- Restent en clair, comme avant : « mmes » en minuscules, liste tout en
+  capitales, « Mesdemoiselles », le cinquième nom d'une liste et les suivants.
+
+## « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » (P2-1885)
+
+Derrière « wifi » et « : » ou « = », une valeur d'au moins six caractères à
+chiffre ou à signe est un secret, **sur les seuls passages qu'aucune autre
+lecture ne couvre** : un courriel, un téléphone ou un nom écrit là garde son
+type. Un code de lieu peut porter une lettre A à D entre deux chiffres. « CAF »
+suivi de sept chiffres et de leur lettre, ou « n° CAF » suivi de sept chiffres,
+est un identifiant. **Restent en clair** : « wifi tulipe-2024 » sans « : », un
+mot de passe en lettres seules ou de cinq caractères, la part d'un mot de passe
+lue comme un nom, « Code porte 48 B 12 », « CAF 1234567 » sans lettre ni « n° ».
+**Masqués à tort** : le nom d'un réseau à chiffres écrit « wifi : Livebox-4F2A »
+(jamais restitué sans `restoreSecrets`), « CAF 1200000 F » (des francs).

@@ -701,7 +701,7 @@ Future<Response> _handleProcess(
 const String _personnesIllisibles =
     'Champ « personnes » illisible (texte attendu, une personne par ligne).';
 const String messagePersonnesTropLongues =
-    'Liste des personnes connues de plus de 100 000 caractères : refusée en '
+    'Liste des personnes du service de plus de 100 000 caractères : refusée en '
     'entier, rien n\'a été envoyé. Réduisez la liste aux personnes du document.';
 
 /// Liste des personnes connues (P2-1561) : `(null, null)` si la demande n'en

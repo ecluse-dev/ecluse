@@ -1889,14 +1889,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-1822 | code | Page de la démo : citer la profession dans les « Indices restés visibles » | - | abandonnée (décision 422) |
 | P2-1823 | mesure | Page de la démo : chaque refus dit-il quoi faire ? | - | fusionnée |
 | P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | fusionnée |
-| P2-1825 | code | Word et LibreOffice : les encadrés que le refus ne voit pas | - | à faire |
+| P2-1825 | code | Word et LibreOffice : les encadrés que le refus ne voit pas | - | abandonnée (décision 426) |
 | P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | fusionnée |
 | P2-1827 | code | La liste des personnes du service ignore les accents | - | fusionnée |
 | P2-1828 | mesure | Liste du service : un nom à une lettre près | - | fusionnée |
 | P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | fusionnée |
 | P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | abandonnée (décision 416) |
 | P2-1831 | code | Un jeton ne franchit pas une tabulation | - | fusionnée |
-| P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | à faire |
+| P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | fusionnée |
 | P2-1833 | code | FUITE : « nés le 03/06/2015 et le 22/10/2018 » | - | fusionnée |
 | P2-1834 | code | FUITE : références de justice et de qualité, « RC 22/0193 », « contrat de séjour n° » | - | fusionnée |
 | P2-1835 | code | Liste sous « Résidents » : la suite après « Mme Durand » ou un nom composé, et la colonne voisine | - | fusionnée |
@@ -1905,7 +1905,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1838 | code | FUITE : numéro étranger sans indicatif derrière « Joindre au », « Contact : », « Son numéro est le » | - | fusionnée |
 | P2-1839 | code | FUITE : second numéro abrégé, « 06 39 98 12 34 / 35 », « ou 12 35 » | - | fusionnée |
 | P2-1840 | code | Liste des personnes du service : une lettre doublée ou deux lettres échangées | - | fusionnée |
-| P2-1841 | code | Un faux RPPS à cheval sur une tabulation : « 12/03/1948⇥934853⇥2 » | - | à faire |
+| P2-1841 | code | Un faux RPPS à cheval sur une tabulation : « 12/03/1948⇥934853⇥2 » | - | abandonnée (décision 426) |
 | P2-1842 | mesure | Exemples et scénario de la démo : chacun passe-t-il sans nom en clair sur `main` ? | - | fusionnée |
 | P2-1843 | code | FUITE : dates de naissance « 13 01 33 », « 13/janv/1933 », « 13 du 01 1933 », « 19330113 » | - | fusionnée |
 | P2-1844 | code | FUITE : colonnes « ID de l’agent », « IPP du résident », « N° de dossier du patient », « RPPS n° », et valeurs « 48 15 16 » | - | fusionnée |
@@ -1915,20 +1915,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | fusionnée |
 | P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | abandonnée (décision 424) |
 | P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | fusionnée |
-| P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | à faire |
+| P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | fusionnée |
 | P2-1852 | code | Démo : la liste des personnes du service dans la carte « Chez vous » | - | fusionnée |
-| P2-1853 | code | FUITE : « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » derrière une étiquette de naissance | - | à faire |
+| P2-1853 | code | FUITE : « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » derrière une étiquette de naissance | - | fusionnée |
 | P2-1854 | code | Liste du service : « Le Goff » écrit avec une espace insécable, une tabulation ou deux espaces, sans son accent | - | fusionnée |
 | P2-1855 | code | FUITE : « Vve Zelgof M. Belcourt », « La fratrie Zelgof Mme … », « Vve de La Tour » | P2-1884 | à faire |
 | P2-1856 | code | Téléphone étranger : « Joindre M. Balzuc au 33 6 … », « Contacts : », « Contact - », numéro entre parenthèses | - | fusionnée |
 | P2-1857 | code | FUITE : « Zelgof propose », « Zelgof s’en charge », « Responsable : Zelgof », « (Zelgof, avant le 12/03) » | - | abandonnée (décision 423) |
 | P2-1858 | spec | Dossier : une détection nouvelle ne doit jamais empêcher d’apprendre le nom qu’elle recouvre | - | fusionnée |
-| P2-1859 | code | FUITE : « centre social Les Tilleuls », « maison de quartier La Ruche » | - | à faire |
+| P2-1859 | code | FUITE : « centre social Les Tilleuls », « maison de quartier La Ruche » | - | fusionnée |
 | P2-1860 | code | FUITE : « clinique ophtalmologique de la Lanterne », « établissement … du X » | - | fusionnée |
 | P2-1861 | code | Démo : « Date » masqué comme un nom dans deux des sept exemples | - | fusionnée |
 | P2-1862 | code | Démo : une panne de l’IA dit vrai, et chaque refus propose un geste qui aide | - | fusionnée |
 | P2-1863 | code | Démo : prévenir quand une entrée de la liste du service est aussi un mot courant, ou un titre | - | à faire |
-| P2-1864 | code | « Établissement : ESAT Les Ateliers du Sillon ⏎ Réunion du 5 février » : la ligne suivante est avalée | - | à faire |
+| P2-1864 | code | « Établissement : ESAT Les Ateliers du Sillon ⏎ Réunion du 5 février » : la ligne suivante est avalée | - | fusionnée |
 | P2-1865 | code | FUITE : un nom double déjà vu laisse en clair la moitié d’un autre nom double | - | fusionnée |
 | P2-1866 | code | FUITE : « ENVERS A. ZELGOF ET C. VORZEC », « ENVERS J. LE GALL » en capitales | - | à faire |
 | P2-1867 | code | FUITE : « Kiné : Zelgof », « AS de nuit : Zelgof, IDE : Kervella », « Mandataire : Zelgof » | - | fusionnée |
@@ -1938,42 +1938,59 @@ tâches copiées ici sont prises par l'agent.
 | P2-1871 | mesure | Les tests les plus lents de `ecluse_redact` : où passent les 45 minutes | - | fusionnée |
 | P2-1872 | mesure | Actes et rendez-vous suivis d’un nom seul : « Pansement Zelgof refait », « Glycémie Zelgof 1,20 », « RDV dentiste Zelgof 14h » | - | fusionnée |
 | P2-1873 | mesure | Deux noms reliés : « Zelgof / Kervella », « Remplacement de Zelgof par Kervella », « Zelgof absente, Kervella présente » | - | fusionnée |
-| P2-1874 | code | Démo : la ligne de la liste du service entière sur un petit téléphone | - | à faire |
-| P2-1875 | code | Un seul nom pour la liste : « Personnes du service » | - | à faire |
-| P2-1876 | code | Démo : un tableau lâché sur la liste du service est chargé | - | à faire |
-| P2-1877 | code | FUITE : en-têtes d’exports « PatientID », « ResidentNo », « employee_no », « MRN », « StaffID » | - | à faire |
-| P2-1878 | code | FUITE : en-têtes « dossier_no », « IPPNumber », « pat_num », « ref_salarie », « nom_agent », « dt_nais » | - | à faire |
+| P2-1874 | code | Démo : la ligne de la liste du service entière sur un petit téléphone | - | fusionnée |
+| P2-1875 | code | Un seul nom pour la liste : « Personnes du service » | - | fusionnée |
+| P2-1876 | code | Démo : un tableau lâché sur la liste du service est chargé | - | fusionnée |
+| P2-1877 | code | FUITE : en-têtes d’exports « PatientID », « ResidentNo », « employee_no », « MRN », « StaffID » | - | fusionnée |
+| P2-1878 | code | FUITE : en-têtes « dossier_no », « IPPNumber », « pat_num », « ref_salarie », « nom_agent », « dt_nais » | - | fusionnée |
 | P2-1879 | code | FUITE : références sans « n° » : « Contrat de séjour (CS-2022-3381) », « Minute : 2022/3381 et RC 23/0451 » | - | à faire |
 | P2-1880 | code | Deux numéros suisses à la suite : « 079 … 022 … » lu comme un NIR | - | à faire |
 | P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | fusionnée |
 | P2-1882 | code | Garde de couverture : rejouer en tranches | - | fusionnée |
 | P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | fusionnée |
-| P2-1884 | code | Union de lectures pour les règles qui remplacent une autre lecture | - | à faire |
-| P2-1885 | code | FUITE : « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » | - | à faire |
+| P2-1884 | code | Union de lectures pour les règles qui remplacent une autre lecture | - | fusionnée |
+| P2-1885 | code | FUITE : « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » | - | fusionnée |
 | P2-1886 | mesure | Entreprises au nom d’une personne : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof », « Garage Zelgof » | - | fusionnée |
 | P2-1887 | mesure | Nom suivi ou précédé d’une initiale sans contexte : « Zelgof J. », « Zelgof, J. », « J Zelgof » | - | fusionnée |
-| P2-1888 | code | FUITE : une date de naissance déjà masquée revient en clair plus loin : « Mme Zorvor, 12/03/1948. Rappel : 12/03/1948. » | - | à faire |
+| P2-1888 | code | FUITE : une date de naissance déjà masquée revient en clair plus loin : « Mme Zorvor, 12/03/1948. Rappel : 12/03/1948. » | - | fusionnée |
 | P2-1889 | code | FUITE : « Projet de Julie Zorvor (12/03/1948) », « Mme Zorvor, F, 12/03/1948 », « (° 12/03/1948) » | - | à faire |
 | P2-1890 | code | FUITE : « Pansement Zelgof refait », « Glycémie Martin 1,20 », « RDV dentiste Martin 14h » | - | bloquée (attend le mainteneur) |
 | P2-1891 | code | FUITE : « Remplacement de Martin par Durand », « Martin remplace Durand » | - | bloquée (attend le mainteneur) |
-| P2-1892 | code | Tests de coût de `ecluse_redact` : réduire la taille des 47 plus longs | - | à faire |
-| P2-1893 | code | FUITE : dans un seul texte, « M. Dorvik-Kermel dort. Vu Dorvik-Lemel ce matin. » laisse le second nom en clair | - | à faire |
+| P2-1892 | code | Tests de coût de `ecluse_redact` : réduire la taille des 47 plus longs | - | fusionnée |
+| P2-1893 | code | FUITE : dans un seul texte, « M. Dorvik-Kermel dort. Vu Dorvik-Lemel ce matin. » laisse le second nom en clair | - | fusionnée |
 | P2-1894 | code | FUITE : « Dorvik-Le Goff », « Dorvik-d’Arc » quand une moitié est connue | - | à faire |
 | P2-1895 | code | FUITE : derrière « Joindre au », « Contact : », un numéro étranger suivi de « /35 » part en entier | - | à faire |
-| P2-1896 | code | FUITE : tableau Word « Lieu de naissance » contenant « Besançon, le 13/01/1933 », et intitulés « Dt nais. », « D. naiss. » | - | à faire |
-| P2-1897 | code | Démo : ce que la page dit de la liste du service n’est plus exact | - | à faire |
+| P2-1896 | code | FUITE : tableau Word « Lieu de naissance » contenant « Besançon, le 13/01/1933 », et intitulés « Dt nais. », « D. naiss. » | - | fusionnée |
+| P2-1897 | code | Démo : ce que la page dit de la liste du service n’est plus exact | - | fusionnée |
 | P2-1898 | code | FUITE : transmissions télégraphiques, « 12 - Zelgof - RAS », « Zelgof : RAS » | - | à faire |
 | P2-1899 | code | FUITE : « Kiné : Zelgof/Vorzec », « Kiné :⏎Zelgof », « Kiné : Zelgof 06 … », et le nom plus loin dans le texte | - | à faire |
 | P2-1900 | code | FUITE : « affaire 24-0153 », « le dossier porte le 24-0153 », « dossier (24-0153) » | - | à faire |
 | P2-1901 | code | FUITE : « référencé sous 24-0153 », « enregistré au 2024/0153 » | - | à faire |
 | P2-1902 | code | « La demande 24.01534 attend un avis » : « 01534 attend » est lu comme une adresse | - | à faire |
-| P2-1903 | mesure | Ce qui est masqué dans une pièce et revient en clair dans la suivante | - | à faire |
-| P2-1904 | code | Banc : des dates de naissance en lettres sont comptées comme masquées à tort | - | à faire |
+| P2-1903 | mesure | Ce qui est masqué dans une pièce et revient en clair dans la suivante | - | fusionnée |
+| P2-1904 | code | Banc : des dates de naissance en lettres sont comptées comme masquées à tort | - | fusionnée |
 | P2-1905 | code | FUITE : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof » | - | à faire |
 | P2-1906 | code | FUITE : « Zelgof J. », « Zelgof, J. » sans contexte | - | à faire |
 | P2-1907 | code | FUITE : « Présents : Julie Zorvor, Brelvik, Quelda » quand une espace insécable arrête la liste | - | à faire |
-| P2-1908 | mesure | Dixième corpus à l’aveugle : où en est-on après trente corrections ? | - | à faire |
-| P2-1909 | mesure | Exports de logiciels métier inventés : ce qui part en clair, colonne par colonne | - | à faire |
+| P2-1908 | mesure | Dixième corpus à l’aveugle : où en est-on après trente corrections ? | - | fusionnée |
+| P2-1909 | mesure | Exports de logiciels métier inventés : ce qui part en clair, colonne par colonne | - | fusionnée |
+| P2-1910 | code | Embarquer la liste légère des noms de famille (accord du mainteneur, 2 janvier, 12 h 35) | - | à faire |
+| P2-1911 | code | Le dossier n’apprend plus une étiquette ou une fonction après une civilité (« Mme Téléphone », « Dr Référent ») | - | à faire |
+| P2-1912 | code | FUITE : au dossier, un nom vu derrière une adresse ou un établissement n’est pas appris (« Mme de Zelgof », « Docteur Talnedon 2e étage », espace insécable) | - | à faire |
+| P2-1913 | code | FUITE : noms composés à particule ou apostrophe quand une moitié est connue (« Quorvaux-de-Talnek », « Zelgof-N’Diaye », « Drouvier-Saint-Balzuc ») | P2-1894 | à faire |
+| P2-1914 | code | « Blanc-Seing », « Franche-Comté » masqués après « M. Blanc-Zelgof », « M. Comté-Zelgof » | P2-1893 | à faire |
+| P2-1915 | code | FUITE : « DDN : le 12 mars 1933 », « DDN : 12 mars, 1933 », « DDN : 01-1933 », « née Zelgof en mars 1933 » | - | à faire |
+| P2-1916 | mesure | Le déroulé de dix minutes de la démo, rejoué sur la version actuelle | - | à faire |
+| P2-1917 | mesure | Ce que la page dit quand un tableau est refusé | - | à faire |
+| P2-1918 | code | Un essai général : aucune longue suite de blancs ne fige `Ecluse.redact` | - | à faire |
+| P2-1919 | mesure | Fichiers à très longues suites de blancs ou de cellules vides : la démo se fige-t-elle ? | - | à faire |
+| P2-1920 | mesure | Les sept exemples de la page, rejoués sur la version actuelle | - | à faire |
+| P2-1921 | mesure | La liste du service sur le dixième corpus : ce qu’elle rattrape, ce qu’elle abîme | P2-1908 | à faire |
+| P2-1922 | code | FUITE : colonnes « Dossier », « Réf. usager » et « Mle » des exports de logiciels métier | - | à faire |
+| P2-1923 | code | FUITE : référence à lettres (« référence HC-448-2291-B », « CDU-26-112 », « Bon de commande BC-2027-0031 ») | - | à faire |
+| P2-1924 | code | « 11 lot. les Cerisiers » : « lot. » lu comme « lotissement » | - | à faire |
+| P2-1925 | spec | Date de naissance sous un titre « Anniversaires » (« Jérémy - 02/02/1996 ») | - | à faire |
+| P2-1926 | mesure | Dans un classeur, en-têtes et codes masqués comme des noms (« Montant », « Médecin », « Exc. ») | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10983,3 +11000,71 @@ Agent F. Soixante textes neufs, écrits sans relire aucune règle : transmission
 ### P2-1909 (décision 424)
 
 Agent F. Vingt exports CSV et Excel synthétiques (planning, liste de résidents, facturation, présence), en-têtes variés, deux feuilles, cases fusionnées. **Fini quand** : taux en clair par type de colonne et par format ; trois tâches au plus proposées. Rien n’est codé.
+
+### P2-1910 (décision 425)
+
+Agent A. **Avant toute autre.** `agent/specs/P2-1184.md`, seuil de **500 naissances** (21 837 noms, 81 Ko, 6 Mo de mémoire). Un script sous `tools/` la tire de `packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz`, déjà dans le dépôt : aucun téléchargement, aucune dépendance, aucun accès au disque ni au réseau à l’exécution ; compilée dans le code comme les prénoms intégrés, chargée à la première question seulement. Une fonction de lecture, **aucune règle de masquage changée**. Source Insee et Licence Ouverte 2.0 dans `NOTICE` et `DATA_SOURCES.md` ; `LIMITES.md` dit qu’un nom rare ou récent n’y est pas. **Fini quand** : sortie de `Ecluse.redact` identique octet pour octet sur les textes de travail ; 21 837 noms relus, un test sur vingt noms présents et vingt absents ; poids, mémoire et temps de chargement publiés (100 Ko et 8 Mo au plus).
+
+### P2-1911 (décision 425)
+
+Agent A. Trouvé par la sonde de #2578, et déjà vrai sans adresse. Liste fermée d’étiquettes et de fonctions qui ne sont **pas** des patronymes de `patronymes_effectifs.tsv.gz` ; dans le doute, le mot reste appris. Le masque de la première pièce ne change pas. **Fini quand** : 0 étiquette masquée dans la pièce suivante sur trente ; 0 nom perdu. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1912 (décision 425)
+
+Agent B. Trouvé par la sonde de #2578 : « 12 rue des Lilas Mme de Zelgof », « … Docteur Talnedon 2e étage », « … Mme Vauvallin » avec une espace insécable, puis « Rappeler <nom> demain. » en clair. **Fini quand** : 0 sur 200 par forme dans la pièce suivante ; aucun mot ordinaire de plus appris sur les textes de travail. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1913 (décision 425)
+
+Agent B. Après P2-1894, même règle. Trouvé par la sonde de #2583. Une commune réelle (« Franche-Comté », « Saint-Claude ») reste lisible. **Fini quand** : 0 sur 200 par forme, texte seul et pièce suivante ; 0 commune masquée sur trente. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1914 (décision 425)
+
+Agent B. Trouvé par la sonde de #2583. Liste fermée de composés français et de régions, écrite avant la règle ; dans le doute, le mot reste masqué. **Fini quand** : 10 % de témoins au plus pour « Blanc » et « Comté » ; 0 nom perdu. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1915 (décision 425)
+
+Agent F. Après P2-1853, trouvé par sa sonde ; de même « né à Dole 12e mars 1933 » qui laisse le jour lisible. L’année seule reste lisible. **Fini quand** : 0 sur 200 par forme ; les échéances et dates de réunion restent lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1916 (décision 426)
+
+Agent D. Suivre `packages/ecluse_demo/SCENARIO-10-MIN.md` mot pour mot, à 1280 et 390 points, avec la réponse simulée. **Fini quand** : chaque étape dite « tenue » ou « à corriger » avec ce que l’écran montre ; 0 nom en clair dans ce qui part, vérifié sur la requête ; trois tâches au plus proposées. Rien n’est corrigé.
+
+### P2-1917 (décision 426)
+
+Agent D. Vingt tableaux synthétiques refusés (`TableauAmbiguException`, colonnes mêlées, dates hors colonne), collés puis déposés. **Fini quand** : le message montré pour chacun, et si un cadre de santé sait quoi faire ensuite ; une tâche proposée si plus d’un sur cinq ne le dit pas. Rien n’est corrigé.
+
+### P2-1918 (décision 426)
+
+Agent F. Trouvé par la décision 426 : deux règles relisaient les blancs à chaque position (4 min pour 20 000). Trente formes de phrases (une par famille de détecteurs) × espace, tabulation, saut de ligne, insécable, à trois places. **Fini quand** : le test compare le temps à 2 000 et 8 000 blancs (rapport borné, pas une durée) ; toute règle qui échoue est corrigée avec des sorties identiques octet pour octet sur les textes de travail ; « Résidents : » (0,9 s pour 8 000 blancs) compris.
+
+### P2-1919 (décision 426)
+
+Agent C. PDF, Word, Excel et CSV synthétiques (colonnes vides, mise en page par espaces, 5 000 lignes blanches), déposés sur la démo. **Fini quand** : temps par format et par taille, refus compris ; les cas au-dessus de 3 s nommés. Rien n’est corrigé.
+
+### P2-1920 (décision 426)
+
+Agent D. Chaque exemple de la page de la démo, aperçu puis envoi. **Fini quand** : liste, exemple par exemple, des noms en clair et des mots ordinaires masqués, comparée à la version de la décision 418 ; trois tâches au plus proposées. Rien n’est corrigé.
+
+### P2-1921 (décision 426)
+
+Agent B. Listes de 10, 50 et 200 personnes (les autres noms sont inventés hors du corpus). **Fini quand** : noms en clair et mots ordinaires masqués pour chaque taille, avec et sans la liste ; les cinq mots les plus abîmés nommés. Rien n’est corrigé.
+
+### P2-1922 (décision 427)
+
+Agent E. **Avant toute autre.** Propositions 1 et 2 de `agent/specs/P2-1909.md` : 60 numéros sur 60 en clair en CSV. **Fini quand** : 0 en clair sur 50 par intitulé, CSV et `.xlsx`, sous le type identifiant ; une colonne « Dossier » à mots (« complet », « en cours ») reste lisible ; « Mle Zelgof » reste un nom masqué. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1923 (décision 427)
+
+Agent B. Proposition 1 de `agent/specs/P2-1908.md`. Seulement derrière un libellé (« référence », « réf. », « n° », « bon de commande », « dossier »). **Fini quand** : 0 en clair sur 50 par libellé ; « page 24/77 », « article L. 311-4 », une norme (« NF EN 12464-1 ») et un modèle de matériel restent lisibles, 10 % de témoins au plus. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1924 (décision 427)
+
+Agent B. Proposition 2 de `agent/specs/P2-1908.md`. **Fini quand** : 0 en clair sur 50 adresses « N lot. les X » ; « lot. 3 du marché », « lot n° 250 » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1925 (décision 427)
+
+Agent D. Proposition 3 de `agent/specs/P2-1908.md` ; décision 94 révisée le 2 janvier (date collée à un nom, jusqu’à 2010). Un document dans `agent/specs/`. **Fini quand** : la règle proposée, son coût sur trente témoins écrits avant elle, ce qui reste en clair. Aucun code.
+
+### P2-1926 (décision 427)
+
+Agent D. Proposition 3 de `agent/specs/P2-1909.md` : une trentaine de masquages à tort sur vingt `.xlsx`, 0 sur les mêmes CSV. **Fini quand** : la cause est nommée (titre fusionné, ligne « Feuille N »…), avec le coût d’une correction chiffré et une tâche proposée. Rien n’est corrigé.

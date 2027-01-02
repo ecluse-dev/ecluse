@@ -57,7 +57,7 @@ const _colonnesDeNoms = {
 /// change ni le séparateur ni les cellules que celle-ci retient.
 const _colonnesDePersonnes = {
   'patient', 'patiente', 'resident', 'residente', 'agent', 'agente', //
-  'salarie', 'salariee', 'nomusuel', 'beneficiaire',
+  'salarie', 'salariee', 'nomusuel', 'beneficiaire', 'nomagent',
   // P2-1356 : en-têtes d'un export en anglais, forme normalisée (« Full
   // Name », « patient_name »). Liste fermée : « Product Name », « File Name »
   // désignent des choses, et « Name » seul est trop large pour y entrer.
@@ -116,6 +116,17 @@ final _motsSeuls =
 const _colonnesDeNaissance = {
   'datedenaissance', 'naissance', 'nele', 'neele', 'ddn', 'dn', 'dob',
   'datenaissance', 'datenaiss', 'datenais', 'dateofbirth', 'birthdate', //
+  'dtnais', 'dtnaiss', 'dnais', 'dnaiss', // « Dt nais. », « D. naiss. »
+};
+
+/// Colonnes de lieu de naissance, seul ou réuni à la date (P2-1896) : la case
+/// s'écrit « Besançon, le 13/01/1933 », et la date y est celle de la naissance.
+/// Hors de [_colonnesDeNaissance] : la case n'est pas une date entière, et une
+/// ville seule ne change pas de traitement.
+const _colonnesDeLieuDeNaissance = {
+  'lieudenaissance', 'lieunaissance', 'lieuetdatedenaissance', //
+  'dateetlieudenaissance', 'lieudatedenaissance', 'datelieudenaissance',
+  'lieudatenaissance', 'datelieunaissance',
 };
 
 /// Colonnes de téléphone (P2-818), en forme normalisée : « Téléphone », « Tél. »,
@@ -1280,10 +1291,21 @@ final _colonnesDePersonne = <String>{
   for (final a in _articles) 'ipp${a}patient',
   'nip',
   'nda',
+  // P2-1878 (mesure P2-1845) : intitulés abrégés ou collés d'exports.
+  'dossierno', 'ippnumber', 'patnum', 'numpat', 'refsalarie',
   'nsej',
   'nosej',
   'ins',
   ..._colonnesDeBadge,
+};
+
+/// P2-1877 (mesure P2-1845) : intitulés d'exports anglais ou collés, en forme
+/// normalisée (« patient_id » et « PatientID » s'y confondent). Liste fermée ;
+/// la valeur est filtrée comme sous « Badge » : une date ou un lot rangés là
+/// restent lisibles.
+const _colonnesDExport = {
+  'patientid', 'residentid', 'residentno', 'employeeno', 'employeenumber', //
+  'empid', 'staffid', 'mrn', 'badgeid',
 };
 
 /// « de », « d' », « du », « de la », « de l' », en forme normalisée.
@@ -1397,7 +1419,7 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
         .difference(_colonnesDeBadge)
         .difference(_colonnesDIdentifiants)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end))) c,
-    for (final c in lit(_colonnesDeBadge))
+    for (final c in lit(_colonnesDeBadge.union(_colonnesDExport)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end)) &&
           !_dateHoraireOuLot.hasMatch(text.substring(c.start, c.end).trim()))
         c,
@@ -1484,6 +1506,13 @@ List<CelluleNom> cellulesDeNir(String text) {
 List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
       text,
       _colonnesDeNaissance.contains,
+      filtrerNoms: false,
+    );
+
+/// Cellules des colonnes de lieu de naissance (P2-1896).
+List<CelluleNom> cellulesDeLieuDeNaissance(String text) => _cellulesDeColonnes(
+      text,
+      _colonnesDeLieuDeNaissance.contains,
       filtrerNoms: false,
     );
 

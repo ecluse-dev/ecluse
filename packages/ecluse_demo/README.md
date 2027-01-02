@@ -517,7 +517,7 @@ dart run bin/sas.dart --dates-deduites   # masque aussi les naissances déduites
 
 Une date de naissance collée à un âge (« Mme X, 14/03/1958, 68 ans ») est
 masquée par défaut (P2-1802, décision 94 révisée). Les autres dates déduites
-d'un âge (« Mme X, 14/03/1958, veuve, 68 ans », « Mme X fêtera ses 83 ans le
+d'un âge (« Mme X : 14/03/1958, veuve, 68 ans », « Mme X fêtera ses 83 ans le
 14 mars ») ne le sont que sur option : `--dates-deduites` pour le sas, une case
 à cocher dans la page de la démo. Voir `LIMITES.md` § 5.2.5.
 
