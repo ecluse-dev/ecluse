@@ -793,7 +793,46 @@ final class TelephoneDetector implements EntityDetector {
       _ajouteNonCouvert(text, debut, reel.end, posees, ajoute);
     }
     results.sort((a, b) => a.start - b.start);
-    return _reunis(text, _reunis(text, results, _international(text).toList()),
+    final lus = _reunis(
+        text,
+        _reunis(text, results, _international(text).toList()),
         _libelles(text).toList());
+    return [...lus, ..._secondsAbreges(text, lus)]
+      ..sort((a, b) => a.start - b.start);
+  }
+
+  /// Second numéro abrégé derrière un numéro lu (P2-1839) : « … 12 34 / 35 »,
+  /// « … 12 34 ou 12 35 ». Une à trois paires de chiffres. Refusé devant un
+  /// chiffre (date, autre numéro), une unité ou une voie : « / 24 h »,
+  /// « ou 12 fois », « ou 17 rue … » restent lisibles.
+  static final RegExp _secondAbrege = RegExp(
+    r'[ \t\u00A0\u202F]*(?:/|(?<=[ \t\u00A0\u202F])ou(?=[ \t\u00A0\u202F]))'
+    r'[ \t\u00A0\u202F]*(\d{2}(?:[ .\-\u00A0\u202F]\d{2}){0,3})'
+    r'(?![\p{L}\d])'
+    r'(?![.,/:\-]\d)'
+    r'(?![ \t\u00A0\u202F]*,?[ \t\u00A0\u202F]*(?:[%€°]|(?:bis|ter|h|heures?|j|jours?|fois|'
+    r'semaines?|mois|ans?|min|minutes?|euros?|personnes?|places?|lits?|'
+    r'patients?|rue|avenue|av|bd|boulevard|chemin|route|impasse|allée|place)'
+    r'(?![\p{L}])))',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Entités à part : le numéro qui précède garde son jeton.
+  static Iterable<DetectedEntity> _secondsAbreges(
+      String text, List<DetectedEntity> lus) sync* {
+    for (final e in lus) {
+      final m = _secondAbrege.matchAsPrefix(text, e.end);
+      if (m == null) continue;
+      final debut = m.end - m.group(1)!.length;
+      if (lus.any((x) => x.start < m.end && debut < x.end)) continue;
+      yield DetectedEntity(
+        type: EntityType.telephone,
+        start: debut,
+        end: m.end,
+        value: m.group(1)!,
+        confidence: 0.8,
+      );
+    }
   }
 }
