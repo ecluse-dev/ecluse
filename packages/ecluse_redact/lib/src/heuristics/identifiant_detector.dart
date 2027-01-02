@@ -80,6 +80,24 @@ final class IdentifiantDetector implements EntityDetector {
   static const String _lettreCaf = '[A-Z](?![\\p{L}\\p{N}°º€]'
       '|\\.$_h*\\p{Lu}|$_h+\\p{Ll}|$_h*€)';
 
+  /// Les numéros de [_caf] dans [text]. À part de [detect] : la façade ne les
+  /// ajoute qu'aux passages qu'aucune autre lecture ne couvre, pour que la
+  /// lettre ne coupe pas un nom (« CAF 2346384 K Julie DE LA TOUR »).
+  static List<DetectedEntity> numerosCaf(String text) => [
+        for (final match in _caf.allMatches(text))
+          if ((match.group(1) ?? match.group(2))! case final valeur)
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.start + match.group(0)!.lastIndexOf(valeur),
+              end: match.start +
+                  match.group(0)!.lastIndexOf(valeur) +
+                  valeur.length,
+              value: valeur,
+              confidence: 0.7,
+              tier: DetectorTier.pattern,
+            ),
+      ];
+
   /// Plaque au format SIV, étiquetée ou non.
   static final RegExp _plaque = RegExp(
     r'(?<![A-Za-z0-9-])[A-HJ-NP-TV-Z]{2}-[0-9]{3}-[A-HJ-NP-TV-Z]{2}'
@@ -2184,17 +2202,6 @@ final class IdentifiantDetector implements EntityDetector {
         end: match.end,
         value: valeur,
         confidence: 0.6,
-      ));
-    }
-    for (final match in _caf.allMatches(text)) {
-      final valeur = (match.group(1) ?? match.group(2))!;
-      final debut = match.start + match.group(0)!.lastIndexOf(valeur);
-      trouves.add(DetectedEntity(
-        type: _categorie('numéro allocataire'),
-        start: debut,
-        end: debut + valeur.length,
-        value: valeur,
-        confidence: 0.7,
       ));
     }
     for (final match in _ip.allMatches(text)) {

@@ -635,8 +635,8 @@ abstract final class Ecluse {
         _avecAutresMoities(text, etat, _avecAjoutsNonAppris(text, complet)));
   }
 
-  /// P2-1885 : le mot de passe derrière « wifi : », en tout dernier, sur les
-  /// seuls passages encore en clair : rien de ce qui est lu ne change de type,
+  /// P2-1885 : le mot de passe derrière « wifi : » et le numéro d'allocataire
+  /// de la CAF, en tout dernier, sur les seuls passages encore en clair : rien de ce qui est lu ne change de type,
   /// et le dossier apprend les mêmes noms.
   static List<DetectedEntity> _avecValeursWifi(
           String text, List<DetectedEntity> lues) =>
@@ -653,6 +653,7 @@ abstract final class Ecluse {
                 confidence: 0.75,
                 tier: DetectorTier.pattern,
               ),
+            ...IdentifiantDetector.numerosCaf(text),
           ],
           (e) => e);
 

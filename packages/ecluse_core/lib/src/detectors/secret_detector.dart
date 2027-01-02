@@ -248,6 +248,7 @@ final class SecretDetector implements Detector {
 
   static const int _wifiMinLength = 6;
 
+  static final RegExp _emphase = RegExp(r'^[_*~`]+|[_*~`]+$');
   static final RegExp _wifiUsage = RegExp(
     r'^(?:\d{1,2}h\d{0,2}[/-]\d{1,2}(?:h\d{0,2})?|\d+(?:[.,]\d+)?\s?'
     r'(?:[GM]Hz|[GMK]b(?:ps|it/s)?|[GM]o)'
@@ -516,8 +517,11 @@ final class SecretDetector implements Detector {
       }
       if (network && value.length < _networkMinLength) continue;
       if (wifi) {
-        final body = value.replaceFirst(_sentenceEnd, '');
-        if (value.length < _wifiMinLength ||
+        // L'italique et le gras ne sont pas des signes (#1671) :
+        // « __obligatoire__ » reste un mot.
+        final body =
+            value.replaceFirst(_sentenceEnd, '').replaceAll(_emphase, '');
+        if (body.length < _wifiMinLength ||
             _wifiUsage.hasMatch(body) ||
             !_digit.hasMatch(body) && !_sign.hasMatch(body)) {
           continue;

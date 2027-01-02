@@ -74,6 +74,16 @@ void main() {
     });
   });
 
+  // Tirage du pilote : la lettre du numéro coupait un nom à particule.
+  test('« CAF … K » ne coupe pas le nom qui suit', () async {
+    for (final nom in ['DE LA TOUR', 'DE LA BRINIÈRE', 'LE GOFF']) {
+      final (masque, suite) = await deuxPieces(
+          'CAF 2346384 K Julie $nom', 'Appeler A. $nom lundi.');
+      expect(masque, 'CAF [IDENTIFIANT_1] [NOM_1]', reason: nom);
+      expect(suite, 'Appeler A. [NOM_2] lundi.', reason: nom);
+    }
+  });
+
   test('restent lisibles', () async {
     for (final texte in [
       'wifi : oui',
