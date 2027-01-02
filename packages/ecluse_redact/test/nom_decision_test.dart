@@ -82,6 +82,53 @@ void main() {
     });
   }
 
+  // Arbitrage du pilote sur #2544 : au plus 10 % par famille de témoins.
+  const familles = <String, String>{
+    'communes': 'Dole Besançon Vesoul Belfort Pontarlier Morteau Gray Lure '
+        'Héricourt Audincourt Montbéliard Arbois Poligny Champagnole Luxeuil '
+        'Ornans Baume-les-Dames Saint-Claude Lons-le-Saunier Maîche',
+    'services et fonctions': 'Néphrologie Pneumologie Addictologie Imagerie '
+        'Stérilisation Gériatre Cardiologue Psychiatre Kinésithérapie '
+        'Oncologie Radiologie Tutrice Curatrice Hygiéniste Biomédical '
+        'Réanimation Orthophonie Ergothérapie Diététique Pédopsychiatrie',
+    'valeurs sans personne': 'Néant Vacant Inconnu Inconnue Idem Aucun Aucune '
+        'Avis Résumer Information Rappel Mémoire Suite',
+    'jours et fêtes': 'Carnaval Halloween Toussaint Ascension Pentecôte '
+        'Armistice Noël Pâques Mardi Août',
+  };
+  for (final MapEntry(key: famille, value: mots) in familles.entries) {
+    test('$famille : au plus 10 % masqués', () async {
+      final masques = <String>[];
+      var total = 0;
+      for (final mot in mots.split(' ')) {
+        for (final MapEntry(key: tournure, value: phrase)
+            in _tournures.entries) {
+          // Derrière « Responsable : » et « À faire ( », une commune reste
+          // masquée : ils annoncent une personne.
+          if (famille == 'communes' &&
+              (tournure == 'responsable' || tournure == 'à faire')) {
+            continue;
+          }
+          total++;
+          final texte = phrase(mot);
+          if ((await Ecluse.redact(texte)).maskedText != texte) {
+            masques.add(texte);
+          }
+        }
+      }
+      expect(masques.length / total, lessThanOrEqualTo(0.10),
+          reason: '$masques');
+    });
+  }
+
+  test('un patronyme homonyme d’une commune, derrière « Responsable : »',
+      () async {
+    for (final nom in ['Roux', 'Blanc', 'Bernard', 'Fontaine']) {
+      expect((await Ecluse.redact('Responsable : $nom')).maskedText,
+          isNot(contains(nom)));
+    }
+  });
+
   test('le dossier n’apprend pas le mot', () async {
     final d = Dossier();
     await Ecluse.redact('Zelgof propose un essai.', dossier: d);

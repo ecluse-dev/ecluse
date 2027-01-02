@@ -4828,8 +4828,14 @@ capitales (les sigles ont la même forme) ; un nom à particule séparée (« Le
 Goff propose ») ; une autre tournure (« Zelgof : ok », « Zelgof → »,
 « Zelgof rappelle », qui veut aussi dire « appelle de nouveau »).
 
+Devant un de ces verbes, derrière « Pour » et dans « (…, avant le …) », une
+commune du référentiel et une spécialité (« -logie », « -iatre », « -logue »)
+restent lisibles : un patronyme homonyme d'une commune (« Roux », « Blanc »,
+« Bernard » ; 16 sur 100 patronymes courants essayés) y reste **en clair**.
+
 Masqué **à tort** : un mot hors de ces listes, sujet d'un de ces verbes (nom
-d'un logiciel ou d'un service inconnu d'Écluse : la liste est fermée).
+d'un logiciel, d'une marque, d'un organisme ou d'un service inconnu d'Écluse :
+la liste est fermée) ; une commune derrière « Responsable : » ou « À faire ( ».
 
 ### Longue suite de blancs derrière un début d'adresse (P2-1405)
 

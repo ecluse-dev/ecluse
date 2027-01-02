@@ -1,5 +1,6 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'adresse_detector.dart';
 import 'mot_courant.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
@@ -22,9 +23,12 @@ import 'name_detector.dart';
 /// séparée (« Le Goff ») reste en clair.
 List<DetectedEntity> nomsDeDecision(String texte) {
   final noms = <String>{
-    for (final tournure in _tournures)
+    for (final (i, tournure) in _tournures.indexed)
       for (final m in tournure.allMatches(texte))
-        if (_peutEtreUnPatronyme(m.namedGroup('nom')!)) m.namedGroup('nom')!,
+        if (_peutEtreUnPatronyme(m.namedGroup('nom')!) &&
+            (_tournuresDePersonne.contains(i) ||
+                !AdresseDetector.estNomDeCommune(m.namedGroup('nom')!)))
+          m.namedGroup('nom')!,
   };
   if (noms.isEmpty) return const [];
   return [
@@ -52,6 +56,12 @@ const String _debut = '(?:^|(?<=[.!?…]$_h)|(?<=[\\n•]))$_h*(?:[-–*•]$_h*
 
 const String _finDeMot = r'(?![\p{L}\p{N}_@-])';
 
+/// Rangs, dans [_tournures], de « Responsable : » et « À faire ( » : ils
+/// annoncent une personne. Ailleurs, une commune connue reste lisible
+/// (arbitrage du pilote) : « Dole confirme la salle. » ; coût, un patronyme
+/// homonyme d'une commune (« Roux propose ») y reste en clair.
+const Set<int> _tournuresDePersonne = {1, 2};
+
 final List<RegExp> _tournures = [
   // « Zelgof propose », « Zelgof s’en charge », « Zelgof est d’accord ».
   '$_debut$_nom$_h+(?:propose|valide|demande|confirme|signale|'
@@ -78,6 +88,7 @@ bool _peutEtreUnPatronyme(String mot) {
       !NameDetector.estGrammatical(mot.toLowerCase()) &&
       !_sujetsDeService.contains(plat) &&
       !NameDetector.estMotDuSoinOuDUsage(plat) &&
+      !_specialite.hasMatch(plat) &&
       // « Aide-Soignante » : toutes les parties sont des mots courants.
       !plat.split('-').every((p) => estMotCourant(p, aussiEs: true));
 }
@@ -90,6 +101,10 @@ String _sansAccents(String mot) => mot
     .replaceAll(RegExp('[ùûü]'), 'u')
     .replaceAll('ç', 'c')
     .replaceAll('œ', 'oe');
+
+/// « Néphrologie », « Cardiologue », « Pédopsychiatrie », « Ergothérapie ».
+final RegExp _specialite =
+    RegExp(r'(?:logie|logue|iatrie|iatre|therapie|graphie|phonie)$');
 
 /// Services, fonctions, liens et sigles qui font, comme une personne, le sujet
 /// d'une décision et que le vocabulaire courant ne porte pas (ils sont aussi au
@@ -122,6 +137,13 @@ final Set<String> _sujetsDeService =
             'agente veilleur moniteur psychomotricien ouvrier gardien '
             'gardienne intervenant beneficiaire pensionnaire assureur '
             'rectorat academie urssaf inspection autorite partenaire '
-            'transporteur traiteur boulanger opticien audioprothesiste')
+            'transporteur traiteur boulanger opticien audioprothesiste '
+            // Autres services et fonctions, valeurs qui ne sont personne,
+            // rubriques, fêtes et organismes (sonde de #2544).
+            'imagerie sterilisation reanimation hygieniste biomedical geriatre '
+            'dietetique tutrice curatrice neant vacant vacante inconnu '
+            'inconnue idem aucun aucune avis resumer information rappel '
+            'memoire suite carnaval halloween toussaint ascension pentecote '
+            'armistice aout carsat enedis grdf engie')
         .split(' ')
         .toSet();
