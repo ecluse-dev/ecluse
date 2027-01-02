@@ -2052,6 +2052,14 @@ abstract final class Ecluse {
 
   static final RegExp _cellule = RegExp(r'[^\t]+');
 
+  /// P2-1870 : [entites] où les cellules d'un même nom sont rendues à la
+  /// mention entière, quand elles y sont toutes. Un appelant qui retient les
+  /// patronymes sur une mention complète (le sas de la démo) la lirait sinon
+  /// mot par mot, et ne retiendrait rien de « Prénom→Nom » : le nom repartirait
+  /// en clair au message suivant.
+  static List<DetectedEntity> mentionsEntieres(List<DetectedEntity> entites) =>
+      _reunit(entites);
+
   /// Cellule posée → nom entier et nombre de ses cellules, pour [_reunit].
   static final Expando<(DetectedEntity, int)> _entierDe = Expando();
 
