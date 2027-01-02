@@ -3112,7 +3112,9 @@ familles de témoins synthétiques adverses (la durée y vaut toujours le temps 
 date). Dates d'événements, administratives, de tableau et seules inchangées. Règle additive :
 aucun masquage existant n'est retiré.
 
-**Sur option, désactivée par défaut (P2-488, décision 94).** Sans l'option, **71,5 %** des dates de
+**Sur option, désactivée par défaut (P2-488, décision 94).** Depuis P2-1802 (décision 94 révisée),
+une date **collée** à un âge est masquée sans l'option (voir plus haut) ; le taux qui suit a été mesuré
+avant et n'a pas été remesuré. Sans l'option, **71,5 %** des dates de
 naissance implicites de P2-470 (143 sur 200) partent en clair, dans `Ecluse.redact` comme dans la
 démo et le sas. L'option s'active par `dateDeReference` (`Ecluse.redact`, `Ecluse.detect`,
 `Dossier`), par la case « Masquer les dates de naissance déduites d'un âge » de la démo, ou par
