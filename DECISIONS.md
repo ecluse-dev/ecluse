@@ -4087,3 +4087,9 @@ restent révisables par le mainteneur.
     3. **Mesures.** **P2-1886** (#2580) : quinze têtes d’entreprise suivies d’un nom de personne. **P2-1887** (#2581) : un nom et une initiale sans contexte. **P2-1883** (#2584) : 88 des 130 ms du premier appel viennent des détecteurs, surtout cinq ; aucune action pour l’instant.
     4. **P2-1882** (#2582) : la garde de couverture se rejoue par tranches. Relue par le pilote ; ses totaux seront comparés à l’ancienne version à la prochaine décision avec code, avant de s’y fier.
     5. **Abandonnée** : P2-1849 (#2569), « Né le deux mars. 20 mg » : deux versions ont remis des dates de naissance en clair pour un gain rare.
+
+425. **2 janvier, 12 h 46 (décision du pilote, révisable par le mainteneur ; point 1 : réponses du mainteneur, 12 h 35).** Une règle de fond, une correction, trois accords.
+    1. **Réponses du mainteneur.** Oui au fichier des noms de famille dans `ecluse_redact`, version légère (seuil de 500 naissances, 81 Ko, 6 Mo) : fiche P2-1910, puis P2-1890 et P2-1891, débloquées. Oui aux sondes qui enchaînent les PR pendant 45 minutes, sans limite de nombre. Oui à une tâche planifiée « contrôleur », horaire, sans droit de fusion.
+    2. **Limite connue de cette version légère** : elle contient les noms répandus, pas les rares. `agent/specs/P2-1184.md` mesure 71 à 80 % des noms rares encore en clair dans deux familles sur trois à ce seuil.
+    3. **P2-1884** (#2578) : union de lectures, une règle neuve n’efface plus ce que `main` lisait déjà. Coût accepté : un mot placé après « Mme » ou « Dr » derrière une adresse est appris par le dossier, comme il l’est déjà sans adresse (P2-1911 le réduit) ; un tiers de temps en plus quand la règle joue.
+    4. **P2-1853** (#2570) : « DDN : janvier 1933 », « née en janvier 1933 » masqués ; l’année seule reste lisible. Coût accepté : « Le projet est né en mars 2019 ».
