@@ -475,6 +475,42 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// « Besançon, le 13/01/1933 », « à Dole le … », « Dole (39), … » : un lieu,
+  /// puis la date au bout de la case (P2-1896). Aucun autre chiffre que le
+  /// département entre parenthèses.
+  static final RegExp _lieuPuisDate = RegExp(
+    r'^\p{L}[\p{L}\p{M} \u00A0\u202F’\x27.\-]*(?:\(\d{1,5}\))?'
+    r'(?:[ \u00A0\u202F]*,[ \u00A0\u202F]*(?:le[ \u00A0\u202F]+)?'
+    r'|[ \u00A0\u202F]+le[ \u00A0\u202F]+)'
+    '($_formesDeDate)\$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _dateDansUneCase = RegExp(
+    '(?<![0-9])(?:$_formesDeDate)(?![0-9])',
+    caseSensitive: false,
+  );
+
+  static void _ajouteDateDeCase(
+    String text,
+    CelluleNom c,
+    List<DetectedEntity> deja,
+    Set<int> prises,
+    List<DetectedEntity> results,
+  ) {
+    if (_chevauche(deja, c.start, c.end) || !prises.add(c.start)) return;
+    results.add(
+      DetectedEntity(
+        type: EntityType.dateNaissance,
+        start: c.start,
+        end: c.end,
+        value: text.substring(c.start, c.end),
+        confidence: 0.7,
+      ),
+    );
+  }
+
   /// Vrai si [triees] (triées par début, disjointes) chevauche `[debut, fin)`.
   static bool _chevauche(List<DetectedEntity> triees, int debut, int fin) {
     var lo = 0;
@@ -554,7 +590,15 @@ final class DateNaissanceDetector implements EntityDetector {
         c = (start: c.start, end: c.start + renvoi.group(1)!.length);
       }
       final valeur = text.substring(c.start, c.end);
-      if (!_celluleDate.hasMatch(valeur)) continue;
+      if (!_celluleDate.hasMatch(valeur)) {
+        // « Besançon, le 13/01/1933 » : seule la date de la fin est masquée.
+        final lieu = _lieuPuisDate.firstMatch(valeur);
+        if (lieu == null) continue;
+        final debut = c.end - lieu.group(1)!.length;
+        _ajouteDateDeCase(
+            text, (start: debut, end: c.end), deja, prises, results);
+        continue;
+      }
       if (_chevauche(deja, c.start, c.end)) continue;
       // Les deux lectures de colonne peuvent rendre la même cellule.
       if (!prises.add(c.start)) continue;
@@ -567,6 +611,19 @@ final class DateNaissanceDetector implements EntityDetector {
           confidence: 0.7,
         ),
       );
+    }
+    // P2-1896 : sous « Lieu de naissance », toute date de la case.
+    final lieux = cellulesDeLieuDeNaissance(text);
+    for (final c in [...lieux, ..._suiteApresLignesVides(text, lieux)]) {
+      for (final m
+          in _dateDansUneCase.allMatches(text.substring(c.start, c.end))) {
+        _ajouteDateDeCase(
+            text,
+            (start: c.start + m.start, end: c.start + m.end),
+            deja,
+            prises,
+            results);
+      }
     }
     _ajouteNaissancesDeCoordonnees(text, results);
     _ajouteNaissancesACoteDUnAge(text, results);

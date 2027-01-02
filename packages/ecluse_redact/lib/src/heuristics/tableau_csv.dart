@@ -116,6 +116,17 @@ final _motsSeuls =
 const _colonnesDeNaissance = {
   'datedenaissance', 'naissance', 'nele', 'neele', 'ddn', 'dn', 'dob',
   'datenaissance', 'datenaiss', 'datenais', 'dateofbirth', 'birthdate', //
+  'dtnais', 'dtnaiss', 'dnais', 'dnaiss', // « Dt nais. », « D. naiss. »
+};
+
+/// Colonnes de lieu de naissance, seul ou réuni à la date (P2-1896) : la case
+/// s'écrit « Besançon, le 13/01/1933 », et la date y est celle de la naissance.
+/// Hors de [_colonnesDeNaissance] : la case n'est pas une date entière, et une
+/// ville seule ne change pas de traitement.
+const _colonnesDeLieuDeNaissance = {
+  'lieudenaissance', 'lieunaissance', 'lieuetdatedenaissance', //
+  'dateetlieudenaissance', 'lieudatedenaissance', 'datelieudenaissance',
+  'lieudatenaissance', 'datelieunaissance',
 };
 
 /// Colonnes de téléphone (P2-818), en forme normalisée : « Téléphone », « Tél. »,
@@ -1484,6 +1495,13 @@ List<CelluleNom> cellulesDeNir(String text) {
 List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
       text,
       _colonnesDeNaissance.contains,
+      filtrerNoms: false,
+    );
+
+/// Cellules des colonnes de lieu de naissance (P2-1896).
+List<CelluleNom> cellulesDeLieuDeNaissance(String text) => _cellulesDeColonnes(
+      text,
+      _colonnesDeLieuDeNaissance.contains,
       filtrerNoms: false,
     );
 
