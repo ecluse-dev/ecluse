@@ -1838,7 +1838,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1771 | code | Numéro groupé par trois : « IPP n° », retour à la ligne, colonne ; montants lisibles | - | fusionnée |
 | P2-1772 | code | Dates de naissance après une ligne vide : « voir dossier », intertitre long ou daté, renvoi « ° » | - | fusionnée |
 | P2-1773 | code | Nom à trois mots en minuscules : « mohamed ait ouarab » masqué à moitié | - | à faire |
-| P2-1774 | code | Indices fermés : « Vve », « fratrie », « chez les » | - | à faire |
+| P2-1774 | code | Indices fermés : « Vve », « fratrie », « chez les » | - | fusionnée |
 | P2-1775 | code | En-tête de courriel : « De : Zelgof » suivi d’une adresse ou d’un « Objet : » | - | fusionnée |
 | P2-1776 | mesure | Formulaire à deux colonnes « Nom;Zelgof » : ce qui reste en clair | - | fusionnée |
 | P2-1777 | mesure | Numéros RPPS, ADELI et FINESS : variantes d’écriture | - | fusionnée |
@@ -1891,7 +1891,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | fusionnée |
 | P2-1825 | code | Word et LibreOffice : les encadrés que le refus ne voit pas | - | à faire |
 | P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | à faire |
-| P2-1827 | code | La liste des personnes du service ignore les accents | - | à faire |
+| P2-1827 | code | La liste des personnes du service ignore les accents | - | fusionnée |
 | P2-1828 | mesure | Liste du service : un nom à une lettre près | - | fusionnée |
 | P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | à faire |
 | P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | abandonnée (décision 416) |
@@ -1902,7 +1902,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1835 | code | Liste sous « Résidents » : la suite après « Mme Durand » ou un nom composé, et la colonne voisine | - | à faire |
 | P2-1836 | mesure | Établissements dans des courriers rédigés : lesquels partent en clair | - | à faire |
 | P2-1837 | code | FUITE : téléphone « 06 - 39 - 98 - 12 - 34 », « 06, 39, … », « 06..39.. », groupes 3-3-2-2 | - | à faire |
-| P2-1838 | code | FUITE : numéro étranger sans indicatif derrière « Joindre au », « Contact : », « Son numéro est le » | - | à faire |
+| P2-1838 | code | FUITE : numéro étranger sans indicatif derrière « Joindre au », « Contact : », « Son numéro est le » | - | fusionnée |
 | P2-1839 | code | FUITE : second numéro abrégé, « 06 39 98 12 34 / 35 », « ou 12 35 » | - | à faire |
 | P2-1840 | code | Liste des personnes du service : une lettre doublée ou deux lettres échangées | - | à faire |
 | P2-1841 | code | Un faux RPPS à cheval sur une tabulation : « 12/03/1948⇥934853⇥2 » | - | à faire |
@@ -1912,12 +1912,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | à faire |
 | P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
-| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | à faire |
+| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | fusionnée |
 | P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | à faire |
 | P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | à faire |
 | P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | à faire |
 | P2-1852 | code | Démo : la liste des personnes du service dans la carte « Chez vous » | - | à faire |
 | P2-1853 | code | FUITE : « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » derrière une étiquette de naissance | - | à faire |
+| P2-1854 | code | Liste du service : « Le Goff » écrit avec une espace insécable, une tabulation ou deux espaces, sans son accent | - | à faire |
+| P2-1855 | code | FUITE : « Vve Zelgof M. Belcourt », « La fratrie Zelgof Mme … », « Vve de La Tour » | - | à faire |
+| P2-1856 | code | Téléphone étranger : « Joindre M. Balzuc au 33 6 … », « Contacts : », « Contact - », numéro entre parenthèses | - | à faire |
+| P2-1857 | code | FUITE : « Zelgof propose », « Zelgof s’en charge », « Responsable : Zelgof », « (Zelgof, avant le 12/03) » | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10703,3 +10707,19 @@ Agent D. Décision du mainteneur, 2 janvier. Place décrite dans `agent/specs/P2
 ### P2-1853 (décision 417)
 
 Agent F. Décision du mainteneur, 2 janvier : masquer **mois et année**, **pas l’année seule** (« née en 1933 » reste lisible, à écrire dans `LIMITES.md`). Tâche 3 de `agent/specs/P2-1824.md`, après P2-1843 (mêmes fichiers). **Fini quand** : 0 en clair sur 200 par case, mois en lettres, abrégé ou en chiffres ; « suivi depuis janvier 2024 » et « né en 1933 » inchangés. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1854 (décision 418)
+
+Agent B. Sonde de #2516 : [Le Gôff] dans la liste, « Le⍽Goff » dans le texte reste en clair, parce que la clé sans accent ne connaît que l’espace simple. Dans les deux sens, et « de La Brinière ». **Fini quand** : 0 en clair sur 50 par séparateur (U+00A0, tabulation, deux espaces, U+202F) ; sans liste, sorties identiques. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1855 (décision 418)
+
+Agent A. Sonde de #2480 : le nom de la veuve repart en clair quand une civilité suit, et derrière une particule en minuscule. **Fini quand** : 0 en clair sur 200 par forme ; « Vve SAVS », « fratrie MSA », « fratrie Médecin : » lisibles si cela ne démasque aucun nom. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1856 (décision 418)
+
+Agent E. Fuites anciennes de la sonde de #2522. **Fini quand** : 0 en clair sur 200 par forme ; « Son numéro de lot est le 027 112 233 », « de série », « de facture », « de commande » de nouveau lisibles ; « numéro de dossier » reste masqué. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1857 (décision 418)
+
+Agent B. Mesure P2-1848 : en clair 2 800 fois sur 3 000 dans un texte seul. Règle « Nom + verbe de décision » **hors vocabulaire courant** (0 mot à tort sur trois corpus), et les indices « Responsable : », « À faire (…) », « (Nom, avant le date) », « Pour Nom : ». **Pas** la règle « Nom : » en tête de ligne : 55 étiquettes sur les textes de travail. Un patronyme du vocabulaire courant reste en clair : l’écrire dans `LIMITES.md`. **Fini quand** : 0 en clair sur 200 noms inventés pour les tournures retenues ; « Direction propose », « Cuisine propose », « Équipe valide », « Famille demande » lisibles ; le dossier n’apprend pas un nom de service. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.

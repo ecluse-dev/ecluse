@@ -143,9 +143,20 @@ final class NameDetector implements EntityDetector {
   /// l'appelant a déjà établi par une mention certaine. Un mot courant égal à
   /// un de ces patronymes (« Petit déjeuner » avec un patient nommé Petit) est
   /// masqué : sur-masquage assumé, voir `LIMITES.md` § 5.4.
-  const NameDetector({this.knownSurnames = const {}});
+  const NameDetector({this.knownSurnames = const {}}) : _sansVveFratrie = false;
+
+  const NameDetector._(this.knownSurnames, this._sansVveFratrie);
 
   final Set<String> knownSurnames;
+
+  /// Vrai pour la lecture sans la règle « Vve » et « fratrie » : un champ, pas
+  /// une variable modifiable, pour que la mémoire des lectures ne confonde pas
+  /// les deux (P2-1081).
+  final bool _sansVveFratrie;
+
+  /// Un détecteur de relecture, qui lit avec les mêmes règles que celui-ci.
+  NameDetector _relecteur(Set<String> patronymes) =>
+      NameDetector._(patronymes, _sansVveFratrie);
 
   @override
   EntityType get type => EntityType.nom;
@@ -542,6 +553,92 @@ final class NameDetector implements EntityDetector {
     '(?!(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
     '($_cap(?:$_h+$_unite)?)',
   );
+
+  /// Indices fermés (P2-1774) : « Vve Pochet », « la fratrie Delorgue ». « Vve »
+  /// désigne une personne ; derrière « fratrie » peut venir un participe
+  /// (« fratrie Placée »), écarté à la lecture. « chez les » n'est pas lu :
+  /// trop souvent un groupe (« chez les Aînés »).
+  static final RegExp _cueVveFratrie = RegExp(
+    '(?<![\\wÀ-ÿ])(Vve\\.?|VVE|[Ff]ratrie)'
+    '$_h+'
+    '(?!(?:${etablissementKeywords.join('|')})\\b)'
+    '(?!(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
+    '($_cap(?:$_h+$_unite)?)',
+  );
+
+  static const Set<String> _joursSemaine = {
+    'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche', //
+  };
+
+  /// Premier mot qui n'est jamais pris derrière « Vve » ou « fratrie » : jours,
+  /// mois, pronoms et mots de réponse. Aucune particule : « Vve Le Goff ».
+  static const Set<String> _jamaisApresVveFratrie = {
+    ..._joursSemaine,
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', //
+    'Septembre', 'Octobre', 'Novembre', 'Décembre',
+    'Il', 'Ils', 'Elle', 'Elles', 'Merci', 'Oui', 'Non', 'Ce', 'Cette',
+  };
+
+  /// Réponses de formulaire et qualificatifs d'une fratrie ou d'un veuvage que
+  /// le vocabulaire courant ignore (pilote sur #2480), sans accent.
+  static const Set<String> _reponsesApresVveFratrie = {
+    'au', 'aux', 'en', 'et', 'avec', 'sans', 'depuis', 'unique', 'deux',
+    'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'maternelle',
+    'paternelle', 'complexe', 'jumeaux', 'jumelles', 'soudee', 'unie', 'neant',
+    'inconnu', 'inconnue', 'veuve', 'aide', 'pension', 'fils', 'fille', //
+    // Qualificatifs, moments et lieux d'une fratrie (sonde de #2480).
+    'solidaire', 'fusionnelle', 'conflictuelle', 'adoptive', 'uterine',
+    'consanguine', 'dysfonctionnelle', 'harmonieuse', 'tres', 'peu',
+    'presente', 'vue', 'demain', 'paques', 'pouponniere', 'creche',
+    'lieu-dit', 'maison', 'place',
+    // Étiquettes de formulaire qui suivent, avec leur donnée.
+    'tel', 'portable', 'port', 'nee', 'nir', 'nom', 'prenom', 'domicile',
+    'domiciliation', 'tuteur', 'tutrice', 'chambre', 'dossier', 'age', //
+  };
+
+  /// Sigles du social et du soin, quand ils sont écrits en capitales. Un sigle
+  /// sans voyelle (« NC », « MDPH ») est reconnu sans liste.
+  static const Set<String> _siglesApresVveFratrie = {
+    'RAS', 'APA', 'GIR', 'ASE', 'AAH', 'PCH', 'CAF', 'CHU', 'CCAS', 'UDAF',
+    'SSIAD', 'EHPAD', 'AEMO', 'ITEP', 'IME', 'ESAT', 'MECS', 'OK', 'AED', //
+    'PMI', 'PPE', 'GAP', 'OPP', 'JAF', //
+  };
+
+  /// Petits mots et étiquettes suivies de leur valeur (pilote sur #2480),
+  /// sans accent. Les particules n'y sont pas : « Vve Le Gall ».
+  static const Set<String> _motsEtEtiquettesApresVveFratrie = {
+    'rien', 'non', 'a', 'qui', 'dont', 'mais', 'car', 'pour', 'avant',
+    'chacun', 'tous', 'leur', 'selon', 'debut', 'bonne', 'autorite', //
+    'mail', 'mob', 'fax', 'ipp', 'ins', 'ville', 'lieu', 'accueil', 'mesure',
+    'bilan', 'orientation', //
+  };
+
+  /// Seuls, une civilité ou une abréviation ne nomment personne.
+  static const Set<String> _abreviationsApresVveFratrie = {
+    'mr', 'mme', 'mlle', 'dr', 'pr', 'me', 'st', 'ste', 'bd', 'av', 'ref', //
+    'cie',
+  };
+
+  static final RegExp _voyelleDeSigle = RegExp('[AEIOUYÀÂÉÈÊËÎÏÔÙÛ]');
+
+  /// [mot], derrière « Vve » ou « fratrie », est-il un mot d'usage, une réponse
+  /// ou un sigle plutôt qu'un patronyme ? La particule (« Vve Le Goff ») n'est
+  /// jamais écartée.
+  static bool _motSansNomApresVveFratrie(String mot) {
+    // « RPPS10004582135 », « Port06-12-… » : un numéro, pas un nom.
+    if (mot.contains(RegExp(r'\d'))) return true;
+    if (mot == mot.toUpperCase() &&
+        mot.length > 1 &&
+        (!_voyelleDeSigle.hasMatch(mot) ||
+            _siglesApresVveFratrie.contains(mot))) {
+      return true;
+    }
+    final cle = normName(mot).toLowerCase();
+    if (_particulesCapitales.contains(cle.toUpperCase())) return false;
+    return _reponsesApresVveFratrie.contains(cle) ||
+        _motsEtEtiquettesApresVveFratrie.contains(cle) ||
+        estMotCourant(cle);
+  }
 
   /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
   /// (P2-1280). Un prénom absent des listes devant un patronyme inconnu partait
@@ -5174,7 +5271,8 @@ final class NameDetector implements EntityDetector {
   /// différents n'ont pas la même clé). Contient des noms : ne va que dans la
   /// mémoire de l'appel, jamais dans un message.
   String _natureDeLecture() {
-    final cle = StringBuffer('nom:');
+    // Une sous-lecture faite sans « Vve » ne vaut pas pour l'autre.
+    final cle = StringBuffer(_sansVveFratrie ? 'nom-sans-vve:' : 'nom:');
     for (final patronyme in knownSurnames) {
       cle
         ..write(patronyme.length)
@@ -5184,7 +5282,37 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
+  /// « Vve » et « fratrie » ne font qu'ajouter (sonde de #2480) : le texte est
+  /// lu sans la règle, et ces entités-là sont gardées telles quelles. La
+  /// lecture avec la règle n'apporte que ce qu'elles ne couvrent pas : réservés
+  /// d'avance, « Zelgof Zorvor » empêchaient le patronyme déjà connu de prendre
+  /// « Zorvor Dupré ».
+  List<DetectedEntity> _lisNoms(String text) {
+    final avec = _lisNomsEntiers(text);
+    if (!_cueVveFratrie.hasMatch(text)) return avec;
+    final sans = NameDetector._(knownSurnames, true)._lisNomsEntiers(text);
+    final ajouts = <DetectedEntity>[];
+    for (final e in avec) {
+      var curseur = e.start;
+      for (final s in sans) {
+        if (s.end <= curseur || s.start >= e.end) continue;
+        if (s.start > curseur) {
+          final reste = _entiteReduite(text, e, curseur, s.start);
+          if (reste != null) ajouts.add(reste);
+        }
+        curseur = s.end;
+      }
+      if (curseur == e.start) {
+        ajouts.add(e);
+      } else if (curseur < e.end) {
+        final reste = _entiteReduite(text, e, curseur, e.end);
+        if (reste != null) ajouts.add(reste);
+      }
+    }
+    return [...sans, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  List<DetectedEntity> _lisNomsEntiers(String text) => _retireMetiersSeuls(
       text,
       _ajouteNomsComposes(
           text,
@@ -5395,8 +5523,7 @@ final class NameDetector implements EntityDetector {
       return lus;
     }
     // Les patronymes connus du dossier doivent être relus sous la même forme.
-    final relu = NameDetector(
-        knownSurnames: {for (final nom in knownSurnames) _sansOe(nom)});
+    final relu = _relecteur({for (final nom in knownSurnames) _sansOe(nom)});
     return _ajouteRelusOe(text, lus, relu._detectSansOe(_sansOe(text)));
   }
 
@@ -7091,8 +7218,8 @@ final class NameDetector implements EntityDetector {
     if (nouveaux.isEmpty) return avec;
     // Un patronyme lu derrière une initiale vaut aussi pour ses autres mentions
     // du même texte : seconde lecture, unie à la première.
-    final relu = NameDetector(knownSurnames: {...knownSurnames, ...nouveaux})
-        ._detectReunion(text);
+    final relu =
+        _relecteur({...knownSurnames, ...nouveaux})._detectReunion(text);
     return _unit(text, avec, relu);
   }
 
@@ -8530,8 +8657,7 @@ final class NameDetector implements EntityDetector {
         return _patronymeDerriereLibelle(
             text, _prolongeParticulesCapitales(text, _detectLecture(text)));
       }
-      final principale =
-          NameDetector(knownSurnames: etats.tete)._detectLecture(text);
+      final principale = _relecteur(etats.tete)._detectLecture(text);
       final avant = Interrupteurs.regleParticule;
       List<DetectedEntity> plancher;
       // Les voisins relisent les noms avec la règle : leurs empans ne valent pas
@@ -8541,8 +8667,7 @@ final class NameDetector implements EntityDetector {
       _empansVoisinsTexte = null;
       try {
         Interrupteurs.regleParticule = false;
-        plancher =
-            NameDetector(knownSurnames: etats.plancher)._detectLecture(text);
+        plancher = _relecteur(etats.plancher)._detectLecture(text);
       } finally {
         Interrupteurs.regleParticule = avant;
       }
@@ -10366,6 +10491,59 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(start, match.end);
+    }
+
+    // « Vve » et « fratrie » (P2-1774). Après toutes les premières lectures :
+    // la règle ne fait qu'ajouter. Posée plus tôt, elle réservait deux mots,
+    // rendait lisible le troisième et empêchait d'apprendre le patronyme de
+    // « Vve Pochet Anne » (sonde de #2480).
+    for (final match in _sansVveFratrie
+        ? const <RegExpMatch>[]
+        : _cueVveFratrie.allMatches(text)) {
+      var name = match.group(2)!;
+      final start = match.end - name.length;
+      var mots = name.split(_blancDansNom);
+      if (_jamaisApresVveFratrie.contains(mots.first) ||
+          _motSansNomApresVveFratrie(mots.first)) {
+        continue;
+      }
+      // « Vve Pochet Lundi », « Vve Pochet RPPS 1000… », « Vve Pochet
+      // Tutelle » : le second mot n'est pas pris avec le nom.
+      if (mots.length > 1 &&
+          (_joursSemaine.contains(mots.last) ||
+              // « N° SS » : l'étiquette d'un numéro.
+              mots.last == 'N' && text.startsWith('°', start + name.length) ||
+              _motSansNomApresVveFratrie(mots.last))) {
+        name = name.substring(0, name.length - mots.last.length).trimRight();
+        mots = mots.sublist(0, mots.length - 1);
+      }
+      // « Fratrie La mère », « Vve M. » : un article, une initiale ou une
+      // abréviation seuls. « Le Gall » compte deux mots et reste lu.
+      if (mots.length == 1) {
+        final seul = normName(mots.first).toLowerCase().replaceAll('.', '');
+        if (seul.length < 2 ||
+            _abreviationsApresVveFratrie.contains(seul) ||
+            _particulesCapitales.contains(seul.toUpperCase())) {
+          continue;
+        }
+      }
+      final end = start + name.length;
+      if (claimed.overlaps(start, end)) continue;
+      if (!match[1]!.startsWith(RegExp('[Vv]')) &&
+          RegExp(r'(?:ée|és|ées)$').hasMatch(mots.first)) {
+        continue;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: name,
+          confidence: 0.7,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(start, end);
     }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un

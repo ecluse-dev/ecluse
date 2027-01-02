@@ -5436,6 +5436,14 @@ l'application déclenche en la fournissant :
   21 novembre). Mesure : 265 phrases de leurres, chacune seule dans son dossier,
   sont masquées à tort 265 fois quand la liste contient le mot, 0 fois sinon.
   Aucun budget de faux positifs ne tient pour un mot courant fourni comme nom.
+- **La liste ignore les accents (P2-1827).** « Maelric » est masqué quand la
+  liste porte « Maëlric », et l'inverse. Le coût suit celui des homonymes :
+  « Côté » sur la liste masque aussi « cote », et « Cote » sur la liste masque
+  aussi « côté » (« à côté »), partout, minuscules comprises ; de même
+  « Marie » et « marié », « Marché » et « marche ». Un mot grammatical ou une
+  particule (« le », « de », « ne ») n'est jamais pris pour l'écriture d'un nom
+  (« Lê », « Dé », « Né »). Ne sont pas
+  repliés : « œ », « æ » et les lettres hors de l'alphabet français courant.
 - **La liste amorce aussi les minuscules (P2-1606, décision 375).** « vu
   verdier » est masqué. **Coût accepté** : le mot ordinaire homonyme d'un nom de
   la liste est masqué partout (« un petit effort » quand la liste contient
@@ -7876,6 +7884,12 @@ ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, 
 ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
 
 **Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
+
+**« Vve » et « fratrie » (P2-1774).** « Vve Pochet » et « la fratrie Delorgue » sont masqués. **Restent en clair** :
+« chez les Delorgue » (non lu : trop souvent un groupe, « chez les Aînés »), et derrière « fratrie » un nom homonyme
+d'un mot courant ou finissant en « -ée ». Derrière « Vve » comme derrière « fratrie », un mot courant, une réponse
+de formulaire ou un sigle n'est pas lu : un nom homonyme (« Vve Aide ») ou un patronyme en capitales sans voyelle
+reste en clair. **Masqué à tort** : un mot rare à capitale derrière ces deux indices (« Champagne Vve Clicquot »).
 
 **« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
 masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en
