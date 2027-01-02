@@ -8077,3 +8077,12 @@ liste, un article en minuscules (« centre social la Ruche »). Restent masqués
 avec l'établissement : un patronyme collé derrière son nom (« … Les Tilleuls
 Zelgof attend »), que le dossier n'apprend alors pas. « maison des usagers La
 Ruche » n'est pas lu par cette règle : il reste lu comme une personne.
+
+## Listes « Mmes Prénom Nom, … » (P2-1832)
+
+- Une personne « Prénom Nom » donne deux jetons (« Mmes [NOM_1] [NOM_2] »),
+  un par mot.
+- Prénom hors liste : le patronyme est masqué dans la liste mais n'est pas
+  repris plus loin.
+- Restent en clair, comme avant : « mmes » en minuscules, liste tout en
+  capitales, « Mesdemoiselles », le cinquième nom d'une liste et les suivants.

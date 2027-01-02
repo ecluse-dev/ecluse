@@ -542,6 +542,83 @@ final class NameDetector implements EntityDetector {
     '($_unite(?:(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_unite){0,3})',
   );
 
+  /// Listes « Mmes Prénom Nom, Prénom Nom » (P2-1832) : les mots que la liste
+  /// de [_civilitePlurielle] laisse derrière le premier de chaque élément.
+  /// Lecture **à part**, faite après toutes les autres par la façade : elle
+  /// n'ajoute que sur les passages encore en clair et ne change rien à ce qui
+  /// est lu ou appris sans elle. `apprendre` : le prénom est connu, le mot peut
+  /// être repris et appris comme un patronyme.
+  static List<({int start, int end, bool apprendre})> motsDeListe(String text) {
+    final trouves = <({int start, int end, bool apprendre})>[];
+    for (final match in _listeAPrenoms.allMatches(text)) {
+      final groupe = match.group(1)!;
+      final debutGroupe = match.end - groupe.length;
+      var debutElement = 0;
+      var apresPrenomNom = false;
+      for (final separateur in [
+        ..._entreElements.allMatches(groupe),
+        null,
+      ]) {
+        final element =
+            groupe.substring(debutElement, separateur?.start ?? groupe.length);
+        final base = debutGroupe + debutElement;
+        debutElement = separateur?.end ?? groupe.length;
+        final mots = _uniteAt.allMatches(element).toList();
+        if (mots.isEmpty) break;
+        final prenomConnu = _looksLikeKnownFirstName(mots.first.group(0)!);
+        bool peutEtreUnNom(String unite) {
+          final mot = unite.split(_blancDansNom).last;
+          final cle = _foldAccents(mot.toLowerCase());
+          return _nomDerriereTitre(mot) &&
+              !_joursEtMois.contains(cle) &&
+              (prenomConnu ||
+                  (!unite.startsWith('de ') &&
+                      !estMotCourant(cle, aussiEs: true)));
+        }
+
+        // Après un élément « Prénom Nom », la liste d'origine s'est arrêtée :
+        // le premier mot des éléments suivants est à lire aussi.
+        if (apresPrenomNom && peutEtreUnNom(mots.first.group(0)!)) {
+          trouves.add((
+            start: base + mots.first.start,
+            end: base + mots.first.end,
+            apprendre: false,
+          ));
+        }
+        var i = 1;
+        for (; i < mots.length; i++) {
+          if (!peutEtreUnNom(mots[i].group(0)!)) break;
+          trouves.add((
+            start: base + mots[i].start,
+            end: base + mots[i].end,
+            apprendre: prenomConnu,
+          ));
+        }
+        if (mots.length > 1) apresPrenomNom = true;
+        // Un mot qui n'est pas un nom ferme la liste.
+        if (i < mots.length) break;
+      }
+    }
+    return trouves;
+  }
+
+  static const String _blanc = r'[ \u00A0\u202F]';
+  static const String _nomDeListe = '$_unite(?:$_blanc+$_unite){0,3}';
+  static const String _separateurDeListe = '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)';
+  static final RegExp _entreElements = RegExp(_separateurDeListe);
+  static final RegExp _listeAPrenoms = RegExp(
+    r'(?<![\wÀ-ÿ])(?:Mmes|Mlles|MM\.|Mesdames|Messieurs)'
+    '$_h+'
+    '($_nomDeListe(?:$_separateurDeListe$_nomDeListe){0,3})'
+    // Une étiquette (« Tél : ») n'est pas un mot de la liste.
+    '(?![\\wÀ-ÿ])(?!$_h*:)',
+  );
+  static const Set<String> _joursEtMois = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre',
+  };
+
   /// Mots de parenté et de religion qui annoncent un nom (P2-69) : « la famille
   /// Quenelle », « les époux Quenelle », « Sœur Marie-Pierre Quenelle », « Père
   /// Quenelle ». Un mot-clé d'établissement n'est jamais un patronyme.
