@@ -77,4 +77,17 @@ void main() {
       test(nom, () => expect(detecteur.detect(texte), hasLength(1)));
     }
   });
+
+  group('P2-1841, sonde de #2542 : l’identifiant après la date reste pris', () {
+    for (final texte in [
+      // RPPS coupé derrière une date.
+      '4.10.1984\t8138\t5501788',
+      'Dr Vorzak\t16-07-2003\t81882\t021041',
+      'Date\tRPPS\n16-03-2004\t81905\t637120',
+      // NIR coupé derrière une date.
+      '4.10.1984\t2990\t77923548048',
+    ]) {
+      test(texte, () => expect(detecteur.detect(texte), isNotEmpty));
+    }
+  });
 }

@@ -2,6 +2,7 @@ import '../detector.dart';
 import '../digit_compaction.dart';
 import '../entity.dart';
 import '../luhn.dart';
+import 'nir_detector.dart';
 
 /// Détecteur de numéros RPPS — Répertoire Partagé des Professionnels de
 /// Santé, l'identifiant national unique des professionnels de santé
@@ -80,6 +81,10 @@ final class RppsDetector implements EntityDetector {
   /// son année, selon le séparateur) qu'une tabulation suit, et il déborde
   /// au-delà. Un RPPS coupé par une tabulation ailleurs reste lu ; un RPPS ne
   /// commence pas au milieu d'une date.
+  ///
+  /// L'écart n'a lieu que si les cellules qui suivent la date ne forment pas
+  /// elles-mêmes un RPPS ou un NIR : rien d'autre ne les relit après ce
+  /// candidat, et « 4.10.1984⇥8138⇥5501788 » partirait en entier en clair.
   static final RegExp _dateEnCellule =
       RegExp(r'(?<![0-9])[0-9]{1,2}([/.\-])[0-9]{1,2}\1(?:19|20)[0-9]{2} *\t');
 
@@ -88,9 +93,32 @@ final class RppsDetector implements EntityDetector {
     // est bornée, le coût par candidat est constant.
     for (var p = start < 6 ? 0 : start - 6; p <= start; p++) {
       final date = _dateEnCellule.matchAsPrefix(text, p);
-      if (date != null && start < date.end && end > date.end) return true;
+      if (date != null && start < date.end && end > date.end) {
+        return !_identifiantApres(text, date.end);
+      }
     }
     return false;
+  }
+
+  /// Onze chiffres à clé de Luhn juste, blancs bornés : le coût reste constant.
+  static final RegExp _onzeApres =
+      RegExp(' {0,8}([0-9](?:[ .\\-\t\u00A0\u202F]{0,8}[0-9]){10})(?![0-9])');
+
+  /// La longueur d'un NIR avec sa clé, Corse comprise.
+  static final RegExp _quinzeApres =
+      RegExp(' {0,8}[12](?:[ .\\-\t\u00A0\u202F]{0,8}[0-9AB]){14}(?![0-9])');
+
+  static final RegExp _horsChiffre = RegExp(r'[^0-9]');
+
+  static bool _identifiantApres(String text, int position) {
+    final onze = _onzeApres.matchAsPrefix(text, position);
+    if (onze != null &&
+        isLuhnValid(onze.group(1)!.replaceAll(_horsChiffre, ''))) {
+      return true;
+    }
+    final quinze = _quinzeApres.matchAsPrefix(text, position);
+    return quinze != null &&
+        const NirDetector().detect(quinze.group(0)!).isNotEmpty;
   }
 
   /// Pas de garde « FINESS suivi d'une date » (P2-306). Neuf chiffres de Luhn
