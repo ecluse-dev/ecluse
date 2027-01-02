@@ -32,6 +32,22 @@ void main() {
         isNot(contains('[TELEPHONE_2]')));
   });
 
+  test('mois, doses, effectifs, milliers : lisibles (sonde)', () async {
+    for (final fin in [
+      'ou 12 janvier', 'ou 15 mg', 'ou 14 résidents', 'ou 12 000 euros', //
+    ]) {
+      expect(await masque('Astreinte 06 39 98 12 34 $fin.'), endsWith(' $fin.'),
+          reason: fin);
+    }
+  });
+
+  test('initiale « J. » ou « H. » derrière : le numéro reste masqué', () async {
+    for (final nom in ['J. Zorvor', 'H. Brinquet']) {
+      expect(await masque('Tél 06 39 98 12 34 / 35 $nom'),
+          isNot(contains('/ 35')));
+    }
+  });
+
   test('sans numéro devant, rien n’est pris', () async {
     const t = 'Lits 12 / 35 occupés.';
     expect(await masque(t), t);

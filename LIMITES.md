@@ -7905,5 +7905,6 @@ deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots
 Derrière un numéro masqué, « / 35 » ou « ou 12 35 » est masqué aussi.
 
 - Un numéro d'urgence écrit « … ou 15 » est masqué comme une fin de numéro.
-- Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, et la
-  paire suivie d'un mot d'unité ou de voie (« h », « fois », « rue »…).
+- Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, un
+  troisième numéro abrégé, et la paire suivie d'un millier, d'une voie ou d'un
+  mot en minuscules qui n'est pas une liaison (« h », « mg », « janvier »).
