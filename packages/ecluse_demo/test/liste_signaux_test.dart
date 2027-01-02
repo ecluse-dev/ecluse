@@ -145,7 +145,7 @@ void main() {
   test('la page prévient et ne montre les mots que sur demande', () {
     final page = File('web/index.html').readAsStringSync();
     expect(page, contains('id="apercu-voir-mots"'));
-    expect(page, contains("liste.textContent = apercu.motsOrdinaires.join"));
+    expect(page, contains('liste.textContent = apercu.motsOrdinaires.join'));
     expect(page, contains('Ne collez que les prénoms et les noms.'));
   });
 }
