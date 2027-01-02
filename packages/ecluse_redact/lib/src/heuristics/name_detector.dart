@@ -3779,6 +3779,14 @@ final class NameDetector implements EntityDetector {
     'très', 'tél', 'urgent', 'veilleur', 'vite', 'vivement', 'voici', //
     'vraisemblablement', 'waouh', 'weekend', 'wow', 'yes', 'youpi', 'zut', //
     'évaluation', 'évidemment', //
+    // P2-1818 : approbations, réactions et saluts absents des noms et des
+    // prénoms de l'Insee, accents ôtés (un test le tient). Un mot qui y figure
+    // reste masqué.
+    'accepté', 'accordé', 'adjugé', 'adieu', 'affirmatif', 'approuvé', //
+    'bisette', 'bizz', 'ciao', 'compris', 'confirmé', 'convenu', //
+    'correct', 'enchanté', 'entendu', 'exact', 'fantastique', //
+    'formidable', 'impeccable', 'négatif', 'reçu', 'sensationnel', //
+    'superbe', 'sympa', 'tope', 'tranquillou', 'validée', 'volontiers', //
   };
 
   /// P2-1797 : « Durand, tu peux venir ? » restait en clair quand « Julie, … »

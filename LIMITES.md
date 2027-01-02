@@ -152,8 +152,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Nom interpellé** (P2-1797) : « Durand, tu peux venir ? », « Vorlinet c'est bon » sont masqués. Restent en clair :
   le nom en minuscules, un nom qui est aussi un mot courant (« Petit, tu peux »), une autre tournure (« Durand vous
   pouvez », « Durand, merci »), et les autres mentions du même nom, dans le texte comme dans un `Dossier`. **Masqué à
-  tort** : un mot d'ouverture à majuscule absent de la liste fermée et du vocabulaire courant, devant ces mêmes
-  tournures (« Extra, tu peux venir ? ») : 106 mots sur 167 d'un jeu écrit après la liste.
+  tort** : un mot d'ouverture à majuscule absent des listes fermées et du vocabulaire courant, devant ces mêmes
+  tournures (« Extra, tu peux venir ? »), une commune (« Vesoul, tu peux venir ? » : c'est aussi un nom de famille)
+  et de même un service, un matériel, un médicament, un logiciel ou un sigle. Les approbations de la liste
+  (P2-1818), toutes absentes des noms et des prénoms de l'Insee, accents ôtés, restent lisibles. « Validé », « Excellent »,
+  « Magnifique », « Splendide » et « Idem » sont attestés : ils restent masqués.
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
@@ -3363,6 +3366,12 @@ Depuis P2-1756, derrière un libellé de naissance ou dans une colonne de naissa
 cinquante ») : 0 date en clair sur 100 par étiquette, graines 1742 et 7, `Ecluse.redact` seul. **Restent non détectées** :
 ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou derrière « né en » ; un mois et une année
 seuls, ou une année seule.
+Depuis P2-1793, l'année en lettres est lue aussi avec « septante », « octante », « huitante », « nonante » et « soixante
+et douze », coupée par une fin de ligne, et un jour en lettres accepte un mois abrégé (« douze sept. 1950 »).
+**Masqué à tort** : « Poids de naissance : 3 V 2000 g » ; un mot-nombre en minuscules ou tout en capitales qui ouvre la ligne suivante (« deux chutes ») ; un nombre à deux chiffres juste après « Né le deux mars. » (« 20 mg »). Un mot-nombre à
+majuscule en début de ligne (« Deux chutes ») n'est pas pris pour la fin de l'année. **Restent en clair** : « mil neuf cent »,
+« dix-neuf cent cinquante », « de l'an deux mille », une année à deux chiffres dite (« douze mars cinquante ») et
+« douze-mars-1950 ».
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
 

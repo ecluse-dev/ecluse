@@ -1857,7 +1857,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1790 | mesure | Dates de naissance hors étiquette : « 78 ans, du 12/03/48 », « (12.03.1948) » | - | fusionnée |
 | P2-1791 | spec | Word et LibreOffice : listes côte à côte dans un encadré | - | fusionnée |
 | P2-1792 | mesure | Mémoire prise par les longs textes et les gros fichiers | - | fusionnée |
-| P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | à faire |
+| P2-1793 | code | Date de naissance en lettres : « septante », « nonante-deux », « soixante et douze », « douze sept. 1950 » | - | fusionnée |
 | P2-1794 | code | FUITE : « Naissance ; 12/03/1951 » laisse la date en clair | - | fusionnée |
 | P2-1795 | mesure | Huitième corpus avec la liste des personnes du service | - | fusionnée |
 | P2-1796 | spec | Transmissions : le nom en tête de phrase suivi d’un état de soin | P2-1795 | fusionnée |
@@ -1882,7 +1882,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1815 | code | Colonnes d’identifiants : « ID du patient », « N° de la mutuelle », « Badge n° » | - | fusionnée |
 | P2-1816 | mesure | Neuvième corpus à l’aveugle : courriers et comptes rendus rédigés | - | fusionnée |
 | P2-1817 | mesure | Téléphones : variantes d’écriture et numéros étrangers | - | fusionnée |
-| P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | à faire |
+| P2-1818 | code | Interpellation : ne plus masquer les communes ni les mots d’approbation | - | fusionnée |
 | P2-1819 | mesure | Donner la liste des personnes du service : combien de temps, quels formats | - | fusionnée |
 | P2-1820 | code | FUITE : une liste sous « Résidents », « Présents », « Absents » ou « Participants » est lue comme des noms | - | fusionnée |
 | P2-1821 | code | Page de la démo : le numéro d’une personne ne change plus quand on masque un mot | - | à faire |
@@ -1913,6 +1913,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
 | P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | à faire |
+| P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | à faire |
+| P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | à faire |
+| P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | à faire |
+| P2-1852 | code | Démo : la liste des personnes du service dans la carte « Chez vous » | - | à faire |
+| P2-1853 | code | FUITE : « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » derrière une étiquette de naissance | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10678,3 +10683,23 @@ Agent B. Fuites anciennes de la sonde de #2512, rejouées par le pilote : les tr
 ### P2-1848 (décision 416)
 
 Agent B. Essai du pilote : six formes sur six en clair sans civilité ni prénom. Quinze tournures de réunion, 200 tirages, trois cas : texte seul, dossier où la personne a été nommée une fois, liste du service. Coût d’une règle « Nom : » et « Nom + verbe de décision » sur des témoins (« Direction : », « Cuisine propose »). **Fini quand** : taux par tournure et par cas, coût, au plus trois tâches. Rien n’est corrigé.
+
+### P2-1849 (décision 417)
+
+Agent F. Sonde de #2513 : le point admis derrière un mois abrégé (« sept. ») l’est aussi derrière un mois entier, et le nombre de la phrase suivante est masqué (11 sur 12), une dose par exemple. **Fini quand** : point admis derrière un mois abrégé seulement ; « douze sept. 50 » toujours masqué ; une ligne TOUT EN CAPITALES qui ouvre par un mot-nombre (« TROIS ENFANTS. ») lisible derrière une année complète ; les 1 962 formes d’usage de la sonde à 0 date en clair. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1850 (décision 417)
+
+Agent A. Décision du mainteneur, 2 janvier. Règle R5 de `agent/specs/P2-1687.md` (mot à capitale hors vocabulaire courant ; « Nord », « Sud », « Est », « Ouest » lisibles), plus une **liste fermée de spécialités et de fonctions** (médecine, soins, services logistiques) écrite depuis une source nommée dans le code, pas depuis les témoins. **Fini quand** : 0 en clair sur les 154 cas de P2-1663 et sur les 96 noms réels ; au plus 1 texte de travail sur 655 masqué en plus ; coût sur les témoins neufs publié ; dans un dossier, aucun mot de spécialité masqué dans la pièce suivante. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1851 (décision 417)
+
+Agent C. Décision du mainteneur, 2 janvier. Règle de `agent/specs/P2-1803.md`, borne 2010 comprise : date `jj/mm/aa(aa)` collée à un nom **déjà masqué** (parenthèses, virgule, « du », « ° », « * », tiret, blanc). Coût accepté : 47 antécédents datés sur 100. À prendre après P2-1802 (mêmes fichiers). **Fini quand** : les huit formes à 0 sur 50 jusqu’à 2010 ; témoins de rendez-vous 2025 à 2027 à 0 masqué ; « 12/03/08 » masqué ; coût écrit dans `LIMITES.md`. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1852 (décision 417)
+
+Agent D. Décision du mainteneur, 2 janvier. Place décrite dans `agent/specs/P2-1819.md` : sous « Votre texte », « Personnes du service : aucune. [ Ajouter la liste ] », puis « 300 lignes. [ Modifier ] », sans afficher de nom. Le panneau de « Réglages » est **déplacé**, pas copié. Rien n’est gardé dans le navigateur, et la page le dit. Fichiers : `packages/ecluse_demo/web/index.html`, tests de page. **Fini quand** : ouvert en un geste depuis la première vue à 1280 et 390 points ; nombre de lignes lisible sans défiler ; ce qui part est identique à aujourd’hui avec la même liste ; clavier et lecteur d’écran tenus.
+
+### P2-1853 (décision 417)
+
+Agent F. Décision du mainteneur, 2 janvier : masquer **mois et année**, **pas l’année seule** (« née en 1933 » reste lisible, à écrire dans `LIMITES.md`). Tâche 3 de `agent/specs/P2-1824.md`, après P2-1843 (mêmes fichiers). **Fini quand** : 0 en clair sur 200 par case, mois en lettres, abrégé ou en chiffres ; « suivi depuis janvier 2024 » et « né en 1933 » inchangés. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
