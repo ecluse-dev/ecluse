@@ -93,7 +93,8 @@ List<(int, int)> coupuresDeNom(String vue) {
       final finApres = suivante < 0 ? vue.length : suivante;
       final apres =
           vue.substring(e, finApres - e > _fenetre ? e + _fenetre : finApres);
-      recolle = _seRecollent(avant, apres);
+      recolle =
+          _seRecollent(avant, apres) && !_ouvreUnTitreDeReunion(avant, vue, e);
     }
     if (recolle) {
       resultat.add((s, e));
@@ -106,6 +107,35 @@ List<(int, int)> coupuresDeNom(String vue) {
   }
   return resultat;
 }
+
+/// P2-1864 : vrai si la ligne qui commence en [debut] titre une réunion et non
+/// la suite du nom d'établissement déjà présent dans [avant]. Règle qui
+/// DÉMASQUE, donc étroite (sonde de #2574) : « Réunion », « Séance »,
+/// « Synthèse » ou « Tenue » suivi de « du » ou « de » **puis** d'un chiffre,
+/// d'un jour ou d'un mois ; ou seul sur sa ligne avec rien dessous. « Réunion
+/// de Zorvor » et « Réunion⏎Zorvor » restent recollés.
+bool _ouvreUnTitreDeReunion(String avant, String vue, int debut) =>
+    _titreDeReunion.matchAsPrefix(vue, debut) != null &&
+    _etablissementNomme.hasMatch(avant) &&
+    !_etablissementPuisLiaison.hasMatch(avant);
+
+/// Un mot-clé d'établissement **suivi** d'au moins un mot du nom, en fin de
+/// ligne.
+final RegExp _etablissementNomme =
+    RegExp('$_debutDeMot(?:$_motsCles)(?:[ \\t]+$_segment)+\$');
+
+/// Jours et mois en minuscules, ou tout en capitales : « de Juillet » peut
+/// être un patronyme et reste recollé.
+const String _jourOuMois = '(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|'
+    'dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|'
+    'octobre|novembre|décembre|LUNDI|MARDI|MERCREDI|JEUDI|VENDREDI|SAMEDI|'
+    'DIMANCHE|JANVIER|FÉVRIER|MARS|AVRIL|MAI|JUIN|JUILLET|AOÛT|SEPTEMBRE|'
+    'OCTOBRE|NOVEMBRE|DÉCEMBRE)';
+
+final RegExp _titreDeReunion =
+    RegExp('(?:Réunion|RÉUNION|Séance|SÉANCE|Synthèse|SYNTHÈSE|Tenue|TENUE)'
+        '(?:$_h+(?:du|de|DU|DE)$_h+(?:\\d|$_jourOuMois(?![\\wÀ-ÿ]))'
+        '|[ \\t]*(?=(?:\\r?\\n[ \\t]*(?:\\r?\\n|\$))|\$))');
 
 /// Longueur maximale examinée de part et d'autre d'une fin de ligne : un nom
 /// d'établissement ou une adresse tiennent largement dedans, et le coût reste
@@ -202,10 +232,6 @@ bool _recollentNom(String avant, String apres) {
     return _debutMot.hasMatch(apres);
   }
   if (!_etablissementEnFinDeLigne.hasMatch(avant)) return false;
-  // P2-1864 : le nom est déjà là et la ligne suivante titre une réunion.
-  if (_etablissementNomme.hasMatch(avant) && _titreDeReunion.hasMatch(apres)) {
-    return false;
-  }
   // Cas 2 : la ligne suivante commence par une liaison en minuscules.
   if (_liaisonPuisMot.hasMatch(apres)) return true;
   // Cas 3 : nom propre en tête de ligne, s'il n'ouvre pas une phrase.
@@ -267,19 +293,6 @@ final RegExp _etablissementEnFinDeLigne =
 /// par un mot de liaison, en minuscules ou en article capitalisé.
 final RegExp _etablissementPuisLiaison = RegExp(
     '$_debutDeMot(?:$_motsCles)(?:[ \\t]+$_segment)*[ \\t]+(?:$_connecteur|Le|La|Les)\$');
-
-/// Un mot-clé d'établissement **suivi** d'au moins un mot du nom, en fin de
-/// ligne.
-final RegExp _etablissementNomme =
-    RegExp('$_debutDeMot(?:$_motsCles)(?:[ \\t]+$_segment)+\$');
-
-/// « Réunion du 5 février », « Séance : », « Synthèse d’équipe », « Tenue »
-/// seul (P2-1864) : le titre de ce qui suit, pas la fin du nom. Le mot n'est
-/// écarté que suivi d'une liaison, de « : » ou de rien : devant un autre mot
-/// (« Réunion Zorvor »), il reste lu comme la suite du nom.
-final RegExp _titreDeReunion = RegExp(
-    '^(?:Réunion|RÉUNION|Séance|SÉANCE|Synthèse|SYNTHÈSE|Tenue|TENUE)'
-    '(?=$_h*(?:[\r\n:]|\$)|$_h+(?:(?:de|du|des|DE|DU|DES)(?![\\wÀ-ÿ])|[dD][\'’]))');
 
 final RegExp _debutMot = RegExp('^$_mot');
 final RegExp _liaisonPuisMot = RegExp("^(?:$_connecteur[ \\t]+|[dl]['’])$_mot");

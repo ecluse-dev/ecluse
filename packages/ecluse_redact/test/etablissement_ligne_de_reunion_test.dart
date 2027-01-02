@@ -15,15 +15,15 @@ void main() {
   test('la ligne suivante reste entière', () async {
     const suites = [
       'Réunion du 5 février',
-      'Séance de travail',
-      'Synthèse d’équipe',
-      'Synthèse d\'équipe',
-      'Tenue des dossiers',
-      'Réunion : ordre du jour',
-      'Réunion',
+      'Réunion de lundi',
+      'Séance de mars',
+      'Synthèse du 12/03',
+      'Tenue du 3',
       'RÉUNION DU 5 FÉVRIER',
       'Réunion\u00A0du 5 février',
-      'Réunion\nOrdre du jour',
+      'Réunion',
+      'Réunion\n\nOrdre du jour',
+      'Réunion\n',
     ];
     for (final suite in suites) {
       expect(await _masque('$titre\n$suite'),
@@ -48,5 +48,28 @@ void main() {
           await _masque('Accueil à l’$nom.'), 'Accueil à l’[ETABLISSEMENT_1].',
           reason: nom);
     }
+  });
+
+  // Sonde de #2574 : hors des formes ci-dessus, rien ne change.
+  test('un nom derrière le titre reste masqué', () async {
+    const noms = [
+      'Zelgof', 'Kervella', 'ZELGOF', 'Le Gall', 'Morvaux', 'N\'Diaye', //
+      'Petit', 'De La Roche', 'Saint-Martin', 'Juillet', 'Mars',
+    ];
+    for (final titre in const ['Réunion', 'Séance', 'Synthèse', 'Tenue']) {
+      for (final liaison in const [' de ', ' du ', ' des ', ' de\n', '\n']) {
+        for (final nom in noms) {
+          // « De » en tête de ligne ouvre une phrase : déjà lisible avant.
+          if (liaison == '\n' && nom == 'De La Roche') continue;
+          final masque = await _masque(
+              'Établissement : EHPAD Les Tilleuls\n$titre$liaison$nom');
+          expect(masque, isNot(contains(nom)), reason: '$titre$liaison$nom');
+        }
+      }
+    }
+    expect(await _masque('ESAT Les Ateliers\nSynthèse d’Anaïs'),
+        isNot(contains('Anaïs')));
+    expect(await _masque('Foyer Les Amis\nTenue du Sillon'),
+        isNot(contains('Sillon')));
   });
 }
