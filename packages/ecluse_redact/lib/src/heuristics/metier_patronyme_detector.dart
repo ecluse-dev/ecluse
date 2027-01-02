@@ -10,6 +10,7 @@ import 'mots_neutres.dart';
 import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
+import 'vocabulaire_ambigu.dart';
 import 'mot_courant.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
@@ -489,15 +490,21 @@ final class MetierPatronymeDetector implements EntityDetector {
 
   /// La fonction, les deux-points, puis un mot à capitale **seul dans son
   /// champ** : fin de ligne ou ponctuation derrière lui. « Kiné : Marche avec
-  /// canne » est une consigne, pas un nom.
+  /// canne » est une consigne, pas un nom. P2-1899 : le nom peut être à la
+  /// ligne (une seule), doublé par « / », ou suivi d'un numéro de téléphone.
   static final RegExp _apresEtiquette = RegExp(
-    '(?<![\\wÀ-ÿŒœ-])(?:${_fonctionsEtiquettes.map(_motif).join('|')})'
+    '((?<![\\wÀ-ÿŒœ-])(?:${_fonctionsEtiquettes.map(_motif).join('|')})'
     '(?:$_h(?:$_precision|de jour|de garde|traitante?|judiciaire)){0,2}'
-    '(?:$_h)?:(?:$_h)?'
-    '((?:(?:Le|La|De|Du|Van|El|Al|Ben|Da|Di|EL|DA|DI|AL|BEN|LE|LA|DE|DU)$_h'
-    "|[DL]['’])?($_mot))"
-    '(?=(?:$_h)?(?:\\.(?![\\wÀ-ÿ])|[,;/|()\\[\\]\r\n–—]|-$_h|\$))',
+    '(?:$_h)?:(?:$_h)?(?:\r?\n(?:$_h)?)?)'
+    '($_nomEtiquette)'
+    '(?:((?:$_h)?/(?:$_h)?)($_nomEtiquette))?'
+    '(?=(?:$_h)?(?:\\.(?![\\wÀ-ÿ])|[,;/|()\\[\\]\r\n–—]|-$_h|\$)'
+    '|$_h(?:(?:[Tt][ée]l|[Pp]ort)\\.?(?:$_h)?(?::(?:$_h)?)?)?(?:\\+33|0[1-9]))',
   );
+
+  static final String _nomEtiquette =
+      '(?:(?:Le|La|De|Du|Van|El|Al|Ben|Da|Di|EL|DA|DI|AL|BEN|LE|LA|DE|DU)$_h'
+      "|[DL]['’])?$_mot";
 
   /// Terminaisons d'actes et d'états. Plus étroites que
   /// [_terminaisonOrdinaire] : « Lemaire », « Vasseur », « Chérif » sont des
@@ -513,14 +520,59 @@ final class MetierPatronymeDetector implements EntityDetector {
     'mairie',
   };
 
+  /// P2-1899 : mots de locaux, de soin et de poste que l'Insee compte aussi
+  /// comme des noms, donc absents du vocabulaire courant. Sans accent, au
+  /// singulier.
+  static const Set<String> _ordinairesDeChamp = {
+    'bilan', 'buanderie', 'commis', 'couloir', 'cuisine', 'escalier', //
+    'garage', 'gardien', 'lingerie', 'marche', 'pansement', 'poids', //
+    'refectoire', 'salon', 'suture', 'taille', 'tension', 'toilette',
+    'transfert', 'veilleur',
+  };
+
+  /// Derrière « / » et en reprise, un mot ordinaire reste lisible même quand
+  /// des personnes le portent : rien d'autre que sa graphie ne le désigne.
+  static bool _ordinaire(String mot) {
+    final cle = _cle(mot);
+    final singulier =
+        cle.endsWith('s') ? cle.substring(0, cle.length - 1) : cle;
+    return [cle, singulier].any((c) =>
+        _ordinairesDeChamp.contains(c) || motsOrdinairesAussiNoms.contains(c));
+  }
+
   static List<DetectedEntity> _apresDeuxPoints(String text) {
     if (!text.contains(':') || casseDuTexte(text) == CasseTexte.capitales) {
       return const [];
     }
+    final noms = <String>{};
+    final lus = <DetectedEntity>[];
+    void lire(String nom, int debut) {
+      // Le dernier mot : la particule n'est pas jugée.
+      if (!_nomDeChamp(nom.split(RegExp("[ \u00A0\u202F\t]|^[DL]['’]")).last)) {
+        return;
+      }
+      if (!_ordinaire(nom)) noms.add(nom);
+      lus.add(_nom(text, debut, debut + nom.length));
+    }
+
+    for (final m in _apresEtiquette.allMatches(text)) {
+      final debut = m.start + m.group(1)!.length;
+      lire(m.group(2)!, debut);
+      if (m.group(4) case final second? when !_ordinaire(second)) {
+        lire(second, debut + m.group(2)!.length + m.group(3)!.length);
+      }
+    }
+    if (noms.isEmpty) return lus;
+    // P2-1899 : le même nom plus loin dans CE texte. Le dossier ne l'apprend
+    // pas.
+    final reprise =
+        RegExp('(?<![\\wÀ-ÿŒœ@.])(?:${noms.map(RegExp.escape).join('|')})'
+            '(?![\\wÀ-ÿŒœ@])');
     return [
-      for (final m in _apresEtiquette.allMatches(text))
-        if (_nomDeChamp(m.group(2)!))
-          _nom(text, m.end - m.group(1)!.length, m.end),
+      ...lus,
+      for (final m in reprise.allMatches(text))
+        if (!lus.any((e) => e.start < m.end && m.start < e.end))
+          _nom(text, m.start, m.end),
     ];
   }
 

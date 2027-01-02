@@ -2978,11 +2978,15 @@ après (carte de P2-341).
   mot ; un patronyme seul (« Zorbel a mal dormi »).
 
 - **« Kiné : Zelgof » (P2-1867).** Derrière un métier ou une fonction d'une liste fermée et deux-points, un mot à
-  capitale seul dans son champ est masqué. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
+  capitale seul dans son champ est masqué. Depuis P2-1899, aussi : le nom à la ligne
+  suivante (une seule), les deux noms de « Zelgof/Vorzec », le nom suivi d'un numéro de téléphone, et le même nom
+  plus loin dans le même texte (« Avocat : Zelgof. Zelgof rappellera. ») : un mot lu à tort s'y propage. Derrière « / » et en reprise, un mot ordinaire
+  (« Taille », « Garage ») reste lisible, même quand une personne le porte : « Kiné : Zelgof/Boucher » laisse le second
+  nom en clair. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
   « Blanc », « Boyer ») ou un mot courant (« Petit ») ; deux mots (« Zelgof Vorzec », « Zelgof et Vorzec ») ; un mot
   suivi d'un autre (« Zelgof mardi ») ; une fonction hors liste (« Cadre : ») ; « Référent : » et « Tuteur : » (P2-1403,
   P2-1119 : signalé ou laissé hors d'un formulaire) ; un texte tout en capitales. Le dossier
-  n'apprend pas ce nom : repris seul plus loin, il reste en clair. **Masqué à tort** : 0 des 100 mots du test, mais
+  n'apprend pas ce nom : repris seul dans une **autre pièce**, il reste en clair. **Masqué à tort** : 0 des 100 mots du test, mais
   22 sur 98 d'un second jeu écrit après la règle (« Férié », « Garage », « Buanderie », « Suture »).
 - **« Appeler AS Zelgof avant midi » (P2-1734).** Le nom derrière « AS », « Psy » et les autres métiers abrégés est lu
   aussi quand « avant » ou « après » le suit, derrière une tournure de personne (« Appeler », « Vu avec »). **Restent en
