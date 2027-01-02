@@ -79,6 +79,27 @@ void main() {
     }
   });
 
+  test('une étiquette suivie de deux-points finit le nom (arbitrage)',
+      () async {
+    for (final etiquette in [
+      'Né le : ',
+      'Née le : ',
+      'Personne de confiance : ',
+      'Code postal : ',
+      'N° CAF : ',
+      'Lieu de naissance : ',
+      'Numéro de sécurité sociale : ',
+      'Chambre : ',
+    ]) {
+      for (final sep in [' ', '\t']) {
+        final sortie = await masque('Maison de quartier La Ruche$sep$etiquette'
+            'à venir');
+        expect(sortie, '[ETABLISSEMENT_1]$sep$etiquetteà venir',
+            reason: etiquette);
+      }
+    }
+  });
+
   test('« maison des usagers La X » reste lu comme avant : le nom est appris',
       () async {
     for (final nom in ['La Zelgof', 'Le Zelgof', 'La Zelgof-Quorvaux']) {

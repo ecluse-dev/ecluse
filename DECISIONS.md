@@ -4071,3 +4071,12 @@ restent révisables par le mainteneur.
     7. **Abandonnée** : P2-1822 (#2536), citer la profession : après trois versions, 42 métiers de tiers étaient encore prêtés à la personne.
     8. **Retirées de cette décision** : P2-1847 (#2526) et P2-1855 (#2551). Réunies aux autres, elles laissaient repartir un nom dans trois dossiers sur 12 000 ; elles attendent l’union de lectures (P2-1884).
     9. **Mesures sur l’ensemble** : trois tirages visant les formes changées (12 000 dossiers) : aucun mot démasqué, 3 890 textes plus masqués, 0 restauration fausse. Les autres contrôles sont dans la description de la PR, fusion seulement s’ils sont verts.
+
+423. **2 janvier, 11 h 24 (décision du pilote, révisable par le mainteneur).** Deux fuites fermées, deux mesures, un abandon, sept fiches.
+    1. **P2-1867** (#2566) : « Kiné : Zelgof », « Mandataire : Zelgof » : le nom seul derrière un métier et deux-points. Coût accepté : « Kiné : Suspendu », « Mandataire : Udaf ». « Tuteur : » et « Référent : » gardent le comportement décidé (P2-1119, P2-1403).
+    2. **P2-1788** (#2469) : « Institut X », « FJT X », « Centre hospitalier X ». Coût accepté : « l’Institut Oncologie » est masqué aussi.
+    3. **Mesures.** **P2-1869** (#2571) : 26 tournures de relève sur 30 laissent un nom seul en clair ; 0 s’il a été présenté une fois, ou s’il est sur la liste du service. **P2-1846** (#2575) : numéros de dossier au fil d’une phrase.
+    4. **Abandonnée** : P2-1857 (#2544), « Zelgof propose » : après quatre versions, 80 % des logiciels et des sigles étaient masqués dans un relevé de décisions.
+    5. **Bloquées, question au mainteneur** : P2-1890 et P2-1891 (#2573) supposent un fichier des noms de famille que `ecluse_redact` n’embarque pas. La fiche du pilote ne l’avait pas vu.
+    6. **En attente de P2-1884** : P2-1847, P2-1855, P2-1808.
+    7. **Mesures** : tirage visant les formes changées (5 000 dossiers) contre la 422 : aucun mot démasqué, 1 606 textes plus masqués, 0 restauration fausse. Autres contrôles dans la description de la PR, fusion seulement s’ils sont verts.

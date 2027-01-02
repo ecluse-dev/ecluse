@@ -2977,6 +2977,13 @@ après (carte de P2-341).
   « a chuté », « est agité »…). **Restent en clair** : un autre verbe ; un prénom absent de la table ou qui est aussi un
   mot ; un patronyme seul (« Zorbel a mal dormi »).
 
+- **« Kiné : Zelgof » (P2-1867).** Derrière un métier ou une fonction d'une liste fermée et deux-points, un mot à
+  capitale seul dans son champ est masqué. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
+  « Blanc », « Boyer ») ou un mot courant (« Petit ») ; deux mots (« Zelgof Vorzec », « Zelgof et Vorzec ») ; un mot
+  suivi d'un autre (« Zelgof mardi ») ; une fonction hors liste (« Cadre : ») ; « Référent : » et « Tuteur : » (P2-1403,
+  P2-1119 : signalé ou laissé hors d'un formulaire) ; un texte tout en capitales. Le dossier
+  n'apprend pas ce nom : repris seul plus loin, il reste en clair. **Masqué à tort** : 0 des 100 mots du test, mais
+  22 sur 98 d'un second jeu écrit après la règle (« Férié », « Garage », « Buanderie », « Suture »).
 - **« Appeler AS Zelgof avant midi » (P2-1734).** Le nom derrière « AS », « Psy » et les autres métiers abrégés est lu
   aussi quand « avant » ou « après » le suit, derrière une tournure de personne (« Appeler », « Vu avec »). **Restent en
   clair** : un nom en deux mots sans prénom derrière « AS » (« AS Zelgof Tulvec avant midi ») ; la même phrase sans
@@ -3680,6 +3687,11 @@ après la valeur.
 groupes « 000 » écrits séparés après le premier, suivis de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
 (« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
 chiffres en tête de la ligne suivante part avec le numéro.
+
+**« Institut », « FJT », « Centre hospitalier » + un nom (P2-1788).** Lus quand le type est suivi d'un seul mot à
+capitale, hors du vocabulaire courant, des étiquettes et des adjectifs d'institution. **Restent en clair** : un nom de
+plusieurs mots, suivi de « : », « = », « n° » ou d'un nombre court (« Institut Zelgof : »), ou précédé d'un article (« FJT Le Clos Joli »), un nom qui est aussi un mot courant, « Pavillon X », et la
+reprise du nom seul plus loin. **Masqués à tort** : « Tuteur » et « Mutualiste » derrière ces trois types.
 
 **En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
 naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
@@ -8013,7 +8025,7 @@ en clair.
 socioculturel, d’accueil, d’enfants, des adolescents, de quartier…), puis d'un
 article à majuscule et d'un nom à majuscule : masqués comme établissement. Le
 nom s'arrête devant une tabulation, une civilité, un prénom connu, un métier, un
-rôle ou une étiquette de formulaire. Restent en clair : un qualificatif hors
+rôle ou une étiquette de formulaire, dont tout libellé suivi de deux-points (le dernier mot d’un nom d’établissement devant « : » reste alors lisible). Restent en clair : un qualificatif hors
 liste, un article en minuscules (« centre social la Ruche »). Restent masqués
 avec l'établissement : un patronyme collé derrière son nom (« … Les Tilleuls
 Zelgof attend »), que le dossier n'apprend alors pas. « maison des usagers La
