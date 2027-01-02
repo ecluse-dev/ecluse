@@ -1228,7 +1228,7 @@ final class AdresseDetector implements EntityDetector {
       _toutesLesCommunes.contains(_cleCommune(nom));
 
   /// Vrai si [nom] est une commune du référentiel, en entier. Un mot seul qui
-  /// est aussi un prénom ne compte pas.
+  /// est aussi un prénom est refusé : il peut désigner une personne.
   static bool _estCommuneConnue(String nom) =>
       _toutesLesCommunes.contains(_cleCommune(nom)) &&
       !frenchFirstNames.contains(normName(nom).toLowerCase());
