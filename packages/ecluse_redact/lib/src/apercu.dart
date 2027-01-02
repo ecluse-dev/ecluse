@@ -210,10 +210,13 @@ abstract final class Apercu {
     // P2-1490 : la même mémoire des lectures que l'envoi (P2-1082), vidée avec
     // la détection. Sans elle, une longue prose est relue six fois plus
     // longtemps que par [Ecluse.redact].
-    Future<List<DetectedEntity>> detecter(_Etat etat) async => Ecluse._etendues(
-        text,
-        await avecMemoire(() => Ecluse._detecter(text, etat, detectors, extra)),
-        familles);
+    // P2-1831 : les mêmes bornes que l'envoi, une entité par cellule.
+    Future<List<DetectedEntity>> detecter(_Etat etat) async =>
+        Ecluse._parCellule(Ecluse._etendues(
+            text,
+            await avecMemoire(
+                () => Ecluse._detecter(text, etat, detectors, extra)),
+            familles));
 
     if (dossier == null) {
       final etat = _Etat();
@@ -283,8 +286,8 @@ abstract final class Apercu {
   ) {
     final (finales, _) = _valide(
         proposition, decision, proposition.texte, autoriserRefusStructurel);
-    return Ecluse._appliquer(
-            proposition.texte, finales, etat.copie(), false, riskReference)
+    return Ecluse._appliquer(proposition.texte, Ecluse._reunit(finales),
+            etat.copie(), false, riskReference)
         .risque!;
   }
 
@@ -342,8 +345,8 @@ abstract final class Apercu {
         await journal.enregistrerRefusApercu(
             moteur: proposition._moteur, comptes: comptes);
       }
-      final r = Ecluse._appliquer(
-          texteAEnvoyer, finales, etat, restoreSecrets, riskReference);
+      final r = Ecluse._appliquer(texteAEnvoyer, Ecluse._reunit(finales), etat,
+          restoreSecrets, riskReference);
       // Après le masquage seulement : un refus plus haut n'apprend rien.
       _apprendAjouts(etat, manuelles);
       return RedactResult(

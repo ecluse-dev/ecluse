@@ -46,4 +46,29 @@ void main() {
       expect(r.maskedText, isNot(contains('Tour')));
     });
   }
+
+  test('aperçu : mêmes bornes que l\'envoi, patronyme appris', () async {
+    const texte = 'Nom\tPrénom\tChambre\nRomi\tEmma\t12';
+    final d = Dossier();
+    addTearDown(d.fermer);
+    final p = await Apercu.propose(texte, dossier: d);
+    final lu = await Ecluse.detect(texte);
+    expect([for (final e in p.entites) (e.start, e.end)],
+        [for (final e in lu) (e.start, e.end)]);
+    final r = await Apercu.applique(p, const DecisionApercu(),
+        texteAEnvoyer: texte, dossier: d);
+    expect('\t'.allMatches(r.maskedText).length, 4);
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    final suite = await Ecluse.redact('Romi dort.', dossier: d);
+    expect(suite.maskedText, isNot(contains('Romi')));
+  });
+
+  test('aperçu : une cellule refusée laisse l\'autre masquée', () async {
+    const texte = 'Emma\tRomi';
+    final p = await Apercu.propose(texte);
+    final r = await Apercu.applique(p, const DecisionApercu(refusees: {0}),
+        texteAEnvoyer: texte);
+    expect(r.maskedText, startsWith('Emma\t'));
+    expect(r.maskedText, isNot(contains('Romi')));
+  });
 }

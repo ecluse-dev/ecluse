@@ -1997,6 +1997,9 @@ abstract final class Ecluse {
 
   static final RegExp _cellule = RegExp(r'[^\t]+');
 
+  /// Cellule posée → nom entier et nombre de ses cellules, pour [_reunit].
+  static final Expando<(DetectedEntity, int)> _entierDe = Expando();
+
   /// P2-1831 : un nom qui franchit une tabulation devient un empan par cellule,
   /// sans quoi la rangée envoyée au modèle perd une cellule. Seuls la
   /// tabulation et les blancs qui la touchent redeviennent lisibles.
@@ -2005,19 +2008,52 @@ abstract final class Ecluse {
           if (e.type != EntityType.nom || !e.value.contains('\t'))
             e
           else
-            for (final m in _cellule.allMatches(e.value))
-              if (m[0]!.trim() case final valeur when valeur.isNotEmpty)
-                DetectedEntity(
-                  type: e.type,
-                  start: e.start + m.start + m[0]!.indexOf(valeur),
-                  end:
-                      e.start + m.start + m[0]!.indexOf(valeur) + valeur.length,
-                  value: valeur,
-                  confidence: e.confidence,
-                  tier: e.tier,
-                  provenance: e.provenance,
-                ),
+            ..._cellulesDe(e),
       ];
+
+  static List<DetectedEntity> _cellulesDe(DetectedEntity e) {
+    final parts = [
+      for (final m in _cellule.allMatches(e.value))
+        if (m[0]!.trim() case final valeur when valeur.isNotEmpty)
+          DetectedEntity(
+            type: e.type,
+            start: e.start + m.start + m[0]!.indexOf(valeur),
+            end: e.start + m.start + m[0]!.indexOf(valeur) + valeur.length,
+            value: valeur,
+            confidence: e.confidence,
+            tier: e.tier,
+            provenance: e.provenance,
+          ),
+    ];
+    for (final part in parts) {
+      _entierDe[part] = (e, parts.length);
+      // Ce qui n'est pas appris en entier ne l'est pas non plus par cellule.
+      if (_ajoutsCentraux[e] ?? false) _ajoutsCentraux[part] = true;
+    }
+    return parts;
+  }
+
+  /// Rend à [_appliquer] le nom entier quand toutes ses cellules sont gardées
+  /// par l'aperçu : le dossier apprend alors le patronyme de la paire, comme
+  /// par [redact]. Une cellule refusée laisse les autres telles quelles.
+  static List<DetectedEntity> _reunit(List<DetectedEntity> entites) {
+    final presentes = <DetectedEntity, int>{};
+    for (final e in entites) {
+      final entier = _entierDe[e]?.$1;
+      if (entier != null) presentes[entier] = (presentes[entier] ?? 0) + 1;
+    }
+    final sortie = <DetectedEntity>[];
+    final rendus = <DetectedEntity>{};
+    for (final e in entites) {
+      final lien = _entierDe[e];
+      if (lien == null || presentes[lien.$1] != lien.$2) {
+        sortie.add(e);
+      } else if (rendus.add(lien.$1)) {
+        sortie.add(lien.$1);
+      }
+    }
+    return sortie;
+  }
 
   static Future<RedactResult> _redact(
     String text,
