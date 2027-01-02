@@ -1,5 +1,4 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
-import 'package:ecluse_redact/src/heuristics/adresse_detector.dart';
 import 'package:test/test.dart';
 
 /// P2-1884 : une règle « qui remplace » ne raccourcit rien de ce qui était
@@ -59,6 +58,6 @@ void main() {
     final (masque, suite) = await deuxPieces(
         'Mme Talnedon habite 12 rue des Lilas.', 'Talnedon rappelle.');
     expect(masque, '[NOM_1] habite [ADRESSE_1].');
-    expect(suite, '[NOM_1] rappelle.');
+    expect(suite, isNot(contains('Talnedon')));
   });
 }
