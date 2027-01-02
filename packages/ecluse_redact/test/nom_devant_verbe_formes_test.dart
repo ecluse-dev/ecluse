@@ -61,6 +61,8 @@ void main() {
     'Garmondin. a refusé.': ['Garmondin'],
     'Infirmière Garmondin a refusé le soin.': ['Garmondin'],
     'Chez Garmondin a été constaté un hématome.': ['Garmondin'],
+    // P2-1857 : « demande », un des verbes d'un relevé de décisions.
+    '$colis Garmondin demande un rendez-vous.': ['Garmondin'],
   };
   for (final MapEntry(key: texte, value: mots) in masques.entries) {
     test('masqué : ${texte.replaceAll('\n', '⏎')}', () async {
@@ -83,8 +85,6 @@ void main() {
   // (ligne PN6). Elles restent en clair ; si l'une est un jour masquée, ce
   // test doit changer avec la ligne de LIMITES.md.
   const limites = <String, String>{
-    // Présent : aucun verbe n'est reconnu sans lexique (désactivé par défaut).
-    '$colis Garmondin demande un rendez-vous.': 'Garmondin',
     // É décomposé (e + U+0301) : les détecteurs lisent un texte sans diacritique
     // combinant, « demande\u0301 » y devient « demande », indiscernable du présent.
     '$colis Garmondin a demande\u0301 un rendez-vous.': 'Garmondin',

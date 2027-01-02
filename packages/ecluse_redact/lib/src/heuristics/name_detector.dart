@@ -12025,6 +12025,13 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  /// P2-1857 : [plie] (en minuscules sans accent) est-il un mot du soin, de
+  /// service ou d'usage ? Les mêmes listes fermées que les règles de ce fichier.
+  static bool estMotDuSoinOuDUsage(String plie) =>
+      _motsDuSoinApresPrenom.contains(plie) ||
+      _motsDUsage.contains(plie) ||
+      _motsDUsageApresParticule.contains(plie);
+
   /// P2-1183 : « M. X EST LÀ. » : la mention derrière la civilité avale la
   /// suite, et X partait en clair dans la pièce suivante. Rend X quand, en
   /// capitales, il précède un mot de [_apresLeNom] que [_nomAvantVerbe] ne

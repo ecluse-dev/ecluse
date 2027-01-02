@@ -54,7 +54,7 @@ const String _finDeMot = r'(?![\p{L}\p{N}_@-])';
 
 final List<RegExp> _tournures = [
   // « Zelgof propose », « Zelgof s’en charge », « Zelgof est d’accord ».
-  '$_debut$_nom$_h+(?:propose|valide|demande|confirme|rappelle|signale|'
+  '$_debut$_nom$_h+(?:propose|valide|demande|confirme|signale|'
       'indique|précise|annonce|suggère|prépare|s[’\']en$_h+charge|'
       'est$_h+d[’\']accord)$_finDeMot',
   // « Responsable : Zelgof ».
@@ -77,6 +77,7 @@ bool _peutEtreUnPatronyme(String mot) {
   return !estMotNeutre(mot.toLowerCase()) &&
       !NameDetector.estGrammatical(mot.toLowerCase()) &&
       !_sujetsDeService.contains(plat) &&
+      !NameDetector.estMotDuSoinOuDUsage(plat) &&
       // « Aide-Soignante » : toutes les parties sont des mots courants.
       !plat.split('-').every((p) => estMotCourant(p, aussiEs: true));
 }
@@ -93,33 +94,34 @@ String _sansAccents(String mot) => mot
 /// Services, fonctions, liens et sigles qui font, comme une personne, le sujet
 /// d'une décision et que le vocabulaire courant ne porte pas (ils sont aussi au
 /// fichier des noms). Sans accent, liste fermée.
-final Set<String> _sujetsDeService = ('accueil agence aidant amicale '
-        'assurance avocat banque bilan blanchisserie bureau cadre caisse '
-        'celle centre chacun chef commune conseil coordinateur creche cuisine '
-        'curateur docteur docteure ecole economat equipe ergo fils fille '
-        'foyer fratrie frere gendarmerie gouvernante greffe hopital huissier '
-        'intendance jardin juge kine logistique madame mairie maison '
-        'mandataire medecin mere merci meme monsieur notaire nouveau nul '
-        'objectif parquet patient pere personne podologue pole police '
-        'prefecture premier president professeur qualite radiologie '
-        'residence rien seul soeur syndicat taxi tous tresorier tribunal '
-        'tuteur universite vacataire voisin '
-        'aes amp ars ash avs caf chsct cmp cmpp cpam csapa cse cvs dg dsi '
-        'ehpad esat fam had ide idec iem ime itep mas mdph msa rh samsah samu '
-        'sessad ssiad ssr udaf usld '
-        'lundi mardi mercredi jeudi vendredi samedi dimanche '
-        'janvier fevrier mars avril mai juin juillet aout septembre octobre '
-        'novembre decembre noel paques '
-        'elle elles lui eux nous vous ils '
-        'cela ceci matin soir courrier compte devis douche chambre '
-        'aile salle couloir ascenseur chaudiere panne stock linge '
-        'draps chariot lit imprimante ordinateur mail message appel '
-        'fiche note tableau calendrier agenda reservation retour '
-        'depart conge audit avenant antenne collectif comite garde '
-        'roulement conducteur jardinier cuisinier cuisiniere agent '
-        'agente veilleur moniteur psychomotricien ouvrier gardien '
-        'gardienne intervenant beneficiaire pensionnaire assureur '
-        'rectorat academie urssaf inspection autorite partenaire '
-        'transporteur traiteur boulanger opticien audioprothesiste')
-    .split(' ')
-    .toSet();
+final Set<String> _sujetsDeService =
+    ('accueil agence aidant amicale autonomie cognition mobilite surveillance '
+            'assurance avocat banque bilan blanchisserie bureau cadre caisse '
+            'celle centre chacun chef commune conseil coordinateur creche cuisine '
+            'curateur docteur docteure ecole economat equipe ergo fils fille '
+            'foyer fratrie frere gendarmerie gouvernante greffe hopital huissier '
+            'intendance jardin juge kine logistique madame mairie maison '
+            'mandataire medecin mere merci meme monsieur notaire nouveau nul '
+            'objectif parquet patient pere personne podologue pole police '
+            'prefecture premier president professeur qualite radiologie '
+            'residence rien seul soeur syndicat taxi tous tresorier tribunal '
+            'tuteur universite vacataire voisin '
+            'aes amp ars ash avs caf chsct cmp cmpp cpam csapa cse cvs dg dsi '
+            'ehpad esat fam had ide idec iem ime itep mas mdph msa rh samsah samu '
+            'sessad ssiad ssr udaf usld '
+            'lundi mardi mercredi jeudi vendredi samedi dimanche '
+            'janvier fevrier mars avril mai juin juillet aout septembre octobre '
+            'novembre decembre noel paques '
+            'elle elles lui eux nous vous ils '
+            'cela ceci matin soir courrier compte devis douche chambre '
+            'aile salle couloir ascenseur chaudiere panne stock linge '
+            'draps chariot lit imprimante ordinateur mail message appel '
+            'fiche note tableau calendrier agenda reservation retour '
+            'depart conge audit avenant antenne collectif comite garde '
+            'roulement conducteur jardinier cuisinier cuisiniere agent '
+            'agente veilleur moniteur psychomotricien ouvrier gardien '
+            'gardienne intervenant beneficiaire pensionnaire assureur '
+            'rectorat academie urssaf inspection autorite partenaire '
+            'transporteur traiteur boulanger opticien audioprothesiste')
+        .split(' ')
+        .toSet();
