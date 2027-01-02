@@ -22,9 +22,12 @@ final class NomApresUniteDetector implements EntityDetector {
   EntityType get type => EntityType.nom;
 
   static final RegExp _apresUnite = RegExp(
-    r'(?<![\p{L}])(?:[Uu]nité|[Ss]ervice|[Aa]ile|[Bb]âtiment|[Pp]avillon|'
-    r'[Ss]ecteur)[ \u00A0\u202F]+'
-    r'(\p{Lu}\p{Ll}{2,}(?:-\p{Lu}\p{Ll}+)*)(?![\p{L}])',
+    // « é » et « â » composés ou décomposés (PDF, macOS) : les deux se lisent.
+    // Le mot pris garde ses accents décomposés, pour ne pas être coupé.
+    r'(?<![\p{L}])(?:[Uu]nit(?:é|e\u0301)|[Ss]ervice|[Aa]ile|'
+    r'[Bb](?:â|a\u0302)timent|[Pp]avillon|[Ss]ecteur)[ \u00A0\u202F]+'
+    r'(\p{Lu}\p{M}*(?:\p{Ll}\p{M}*){2,}'
+    r'(?:-\p{Lu}\p{M}*(?:\p{Ll}\p{M}*)+)*)(?![\p{L}\p{M}])',
     unicode: true,
   );
 
@@ -95,10 +98,22 @@ final class NomApresUniteDetector implements EntityDetector {
     'tel', 'telephone', 'date', 'nom', 'prenom', 'libelle', 'chambre', 'ville',
     'age', 'poste', 'adresse', 'code', 'numero', 'courriel', 'mail', 'fax',
     'lit',
+    // Relevés par la sonde de #2530 et par le pilote : étiquettes, puis
+    // services, actes et locaux de soins qui suivent un mot d’unité.
+    'fonctionnelle', 'prescripteur', 'emetteur', 'cadre', 'bip', 'ligne',
+    'bloc', 'psychogeriatrie', 'brancardage', 'palliatifs', 'medico-social',
+    'medico-sociale', 'ambulatoire', 'convalescence', 'geriatrique',
+    'psychiatrique', 'chirurgical', 'stomatherapie', 'hemodialyse',
+    'chimiotherapie', 'radiotherapie', 'endoscopie', 'neonatologie',
+    'tabacologie', 'alcoologie', 'gerontopsychiatrie', 'rehabilitation',
+    'reinsertion', 'bionettoyage', 'biomedical', 'economat', 'reprographie',
+    'ehpad',
+    'mortuaire', 'morgue', 'aumonerie', 'paramedical', 'hotelier',
   };
 
   static String _plat(String s) => s
       .toLowerCase()
+      .replaceAll(RegExp('[\u0300-\u036f]'), '')
       .replaceAll(RegExp('[àâä]'), 'a')
       .replaceAll(RegExp('[éèêë]'), 'e')
       .replaceAll(RegExp('[îï]'), 'i')

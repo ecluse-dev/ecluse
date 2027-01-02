@@ -7907,8 +7907,9 @@ Derrière « unité », « service », « aile », « bâtiment », « pavillon 
 masqué comme un nom : « l'unité Zorbel ». Restent lisibles les points
 cardinaux, les jours, mois et fêtes, quelques étiquettes de formulaire (« Tél »,
 « Date », « Chambre »…) et une liste fermée de spécialités et de fonctions. Un
-patronyme qui est aussi un mois ou une fête (« Avril », « Noël ») y reste donc
-en clair, comme avant cette règle. « UHR » n'est pas
+patronyme qui est aussi un mois, une fête ou un mot de cette liste (« Avril »,
+« Noël », « Bloc », « Cadre », « Ligne ») y reste donc en clair, comme avant cette
+règle. « UHR » n'est pas
 repris ici : la règle d'établissement le lit déjà.
 
 - **Coût accepté** (décision 417) : un nom d'unité ou de bâtiment à nom propre
