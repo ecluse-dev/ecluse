@@ -4094,3 +4094,11 @@ restent révisables par le mainteneur.
     3. **P2-1884** (#2578) : union de lectures, une règle neuve n’efface plus ce que `main` lisait déjà. Coût accepté : un mot placé après « Mme » ou « Dr » derrière une adresse est appris par le dossier, comme il l’est déjà sans adresse (P2-1911 le réduit) ; un tiers de temps en plus quand la règle joue.
     4. **P2-1853** (#2570) : « DDN : janvier 1933 », « née en janvier 1933 » masqués ; l’année seule reste lisible. Coût accepté : « Le projet est né en mars 2019 ».
     5. **Coût mesuré de P2-1884** : sur 8 000 dossiers visés, trois fois la particule « Le » redevient lisible devant un nom qui, lui, reste masqué (« Le [NOM_6] »).
+
+426. **2 janvier, 13 h 23 (décision du pilote, révisable par le mainteneur).** Sept corrections, deux abandons.
+    1. **P2-1893** (#2583) : « Dorvik-Lemel » masqué en entier quand une moitié est déjà établie dans le même texte. Coût accepté : « Blanc-Seing » après « M. Blanc-Zelgof » (P2-1914).
+    2. **P2-1832** (#2531) : « Mmes Julie Zorbavel, Fatou Kermel » masqués. La perte vue par la sonde (un nom composé d’un mot de plus dans la liste suivante) ne se produit plus, réunie à P2-1893.
+    3. **P2-1851** (#2554) et **P2-1888** (#2572) : date de naissance collée à un nom, jusqu’à 2010, et reprise d’une naissance déjà masquée sous une autre écriture.
+    4. **P2-1859** (#2567) : « centre social Les Tilleuls » est un établissement. Coût accepté : le mot à majuscule collé derrière part avec lui, comme déjà derrière « EHPAD ».
+    5. **P2-1877** (#2576) et **P2-1878** (#2585) : colonnes « PatientID », « MRN », « StaffID », « dossier_no », « nom_agent », « dt_nais ». Coût accepté : toute la case part, date ou service compris, comme déjà sous « Matricule » et « Agent ».
+    6. **Abandonnées.** P2-1841 (#2542) : pour ne plus voir de faux RPPS, des matricules masqués par chance repartaient en clair ; mal nommer vaut mieux que laisser partir. P2-1825 (#2539) : trois sondes bloquantes.
