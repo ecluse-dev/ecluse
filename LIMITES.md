@@ -7903,16 +7903,21 @@ deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots
 ## Patronyme seul derrière un mot d'unité (P2-1850)
 
 Derrière « unité », « service », « aile », « bâtiment », « pavillon »,
-« secteur » ou « UHR », un mot à capitale hors du vocabulaire courant est
+« secteur », un mot à capitale hors du vocabulaire courant est
 masqué comme un nom : « l'unité Zorbel ». Restent lisibles les points
-cardinaux et une liste fermée de spécialités et de fonctions.
+cardinaux et une liste fermée de spécialités et de fonctions. « UHR » n'est pas
+repris ici : la règle d'établissement le lit déjà.
 
 - **Coût accepté** (décision 417) : un nom d'unité ou de bâtiment à nom propre
-  (« unité Alzheimer », « pavillon Kalliope ») est masqué aussi ; il revient à
+  (« unité Kalliope », une spécialité absente de la liste) est masqué aussi ; il revient à
   la restauration.
 - Le mot n'est **pas** repris ailleurs : ni plus loin dans le texte, ni dans la
   pièce suivante d'un dossier. « … à l'unité Zorbel. Zorbel rappelle. » laisse
   le second « Zorbel » lisible s'il n'a pas d'autre indice.
 - Restent en clair : un nom tout en capitales ou en minuscules (« unité
   ZORBEL »), au pluriel (« les unités Zorbel »), ou qui est aussi un mot
-  courant (« service Boulanger »).
+  courant (« service Boulanger »), « Da Silva », « N'Diaye », « J. Zorbel »,
+  et un nom séparé du mot d'unité par une tabulation ou une ponctuation.
+- Un mot d'unité écrit avec sa capitale n'est lu que derrière un déterminant
+  (« l'Unité Zorbel ») : « Service Zorbel » en tête de ligne reste en clair, et
+  « Service Prescripteur : » reste lisible.

@@ -23,16 +23,36 @@ final class NomApresUniteDetector implements EntityDetector {
 
   static final RegExp _apresUnite = RegExp(
     r'(?<![\p{L}])(?:[Uu]nité|[Ss]ervice|[Aa]ile|[Bb]âtiment|[Pp]avillon|'
-    r'[Ss]ecteur|UHR)[ \u00A0\u202F]+'
+    r'[Ss]ecteur)[ \u00A0\u202F]+'
     r'(\p{Lu}\p{Ll}{2,}(?:-\p{Lu}\p{Ll}+)*)(?![\p{L}])',
     unicode: true,
   );
 
-  /// Liste fermée, sans accent, écrite depuis deux sources et non depuis des
-  /// textes d'essai.
+  /// Devant un mot d'unité écrit avec sa capitale, il faut un déterminant :
+  /// « l’Unité Zorbel » est une phrase, « Service Prescripteur : » en tête de
+  /// champ ou « 'Service Nginx' » dans du code est une étiquette.
+  static final RegExp _determinant = RegExp(
+    r"(?<![\p{L}])(?:[Ll][’']|(?:[Ll]e|[Ll]a|[Aa]u|[Dd]u|[Dd]e|[Ee]n|[Uu]ne?|"
+    r'[Ss]on|[Ss]a|[Nn]otre|[Vv]otre|[Ll]eur|[Cc]ette|[Cc]e)'
+    r'[ \u00A0\u202F]+)$',
+    unicode: true,
+  );
+
+  static final RegExp _capitale = RegExp(r'^\p{Lu}', unicode: true);
+
+  /// Liste fermée, sans accent : deux sources extérieures et les listes déjà
+  /// présentes dans le dépôt.
   static const Set<String> _lisibles = {
     // Points cardinaux.
     'nord', 'sud', 'est', 'ouest',
+    // Articles : « Service Les Équipes ».
+    'les', 'des', 'aux',
+    // Maladies éponymes déjà écartées par le détecteur de nom.
+    'alzheimer', 'parkinson',
+    // Services déjà listés par le détecteur de prénoms (P2-959).
+    'addictologie', 'administration', 'comptabilite', 'direction',
+    'gerontologie', 'intendance', 'lingerie', 'maternite', 'medecine',
+    'reeducation', 'restauration', 'secretariat',
     // Intitulés des DES de médecine (arrêté du 21 avril 2017, annexe I),
     // avec le nom tiré de leurs adjectifs (« orthopédique » : Orthopédie).
     'allergologie', 'anatomie', 'cytologie', 'anesthesie', 'reanimation',
@@ -66,6 +86,11 @@ final class NomApresUniteDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     final trouves = <DetectedEntity>[];
     for (final match in _apresUnite.allMatches(text)) {
+      if (_capitale.hasMatch(match.group(0)!) &&
+          !_determinant.hasMatch(text.substring(
+              match.start < 12 ? 0 : match.start - 12, match.start))) {
+        continue;
+      }
       final mot = match.group(1)!;
       final plat = _plat(mot);
       if (_lisibles.contains(plat) ||

@@ -49,6 +49,18 @@ void main() {
     }
   });
 
+  test('capitale sans déterminant : étiquette, lisible', () async {
+    for (final t in [
+      'Unité Fonctionnelle : 4012',
+      'Service Prescripteur : pharmacie',
+      'Le service Les Urgences ferme.',
+      'Une unité Alzheimer ouvrira.',
+    ]) {
+      expect(await masque(t), t);
+    }
+    expect(await masque('Vu à l’Unité Zorbel.'), 'Vu à l’Unité [NOM_1].');
+  });
+
   test('ni le texte ni le dossier ne l’apprennent', () async {
     final d = Dossier();
     final un = await Ecluse.redact(
