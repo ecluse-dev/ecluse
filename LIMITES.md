@@ -2980,7 +2980,9 @@ après (carte de P2-341).
 - **« Kiné : Zelgof » (P2-1867).** Derrière un métier ou une fonction d'une liste fermée et deux-points, un mot à
   capitale seul dans son champ est masqué. Depuis P2-1899, aussi : le nom à la ligne
   suivante (une seule), les deux noms de « Zelgof/Vorzec », le nom suivi d'un numéro de téléphone, et le même nom
-  plus loin dans le même texte (« Avocat : Zelgof. Zelgof rappellera. ») : un mot lu à tort s'y propage. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
+  plus loin dans le même texte (« Avocat : Zelgof. Zelgof rappellera. ») : un mot lu à tort s'y propage. Derrière « / » et en reprise, un mot ordinaire
+  (« Taille », « Garage ») reste lisible, même quand une personne le porte : « Kiné : Zelgof/Boucher » laisse le second
+  nom en clair. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
   « Blanc », « Boyer ») ou un mot courant (« Petit ») ; deux mots (« Zelgof Vorzec », « Zelgof et Vorzec ») ; un mot
   suivi d'un autre (« Zelgof mardi ») ; une fonction hors liste (« Cadre : ») ; « Référent : » et « Tuteur : » (P2-1403,
   P2-1119 : signalé ou laissé hors d'un formulaire) ; un texte tout en capitales. Le dossier

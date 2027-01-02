@@ -76,6 +76,25 @@ void main() {
     }
   });
 
+  test('derrière « / », un mot du vocabulaire courant reste lisible', () async {
+    for (final t in [
+      'IDE : Poids/Taille 06 39 98 12 34',
+      'IDE : Poids/Taille',
+      'Kiné : Marche/Escaliers',
+      'Kiné : marche/Escaliers.',
+    ]) {
+      final sortie = await _masque(t);
+      expect(sortie, isNot(contains('[NOM_')), reason: sortie);
+    }
+  });
+
+  test('un mot du vocabulaire courant n’est pas repris plus loin', () async {
+    for (final mot in ['Garage', 'Suture', 'Buanderie', 'Commis']) {
+      final sortie = await _masque('Avocat : $mot. $mot prévu demain.');
+      expect(sortie, contains('$mot prévu demain'), reason: sortie);
+    }
+  });
+
   test('la restauration est exacte, le même nom garde son jeton', () async {
     const t = 'Avocat : Zelgof. Zelgof rappellera.';
     final r = await Ecluse.redact(t);

@@ -10,6 +10,7 @@ import 'mots_neutres.dart';
 import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
+import 'vocabulaire_ambigu.dart';
 import 'mot_courant.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
@@ -519,6 +520,26 @@ final class MetierPatronymeDetector implements EntityDetector {
     'mairie',
   };
 
+  /// P2-1899 : mots de locaux, de soin et de poste que l'Insee compte aussi
+  /// comme des noms, donc absents du vocabulaire courant. Sans accent, au
+  /// singulier.
+  static const Set<String> _ordinairesDeChamp = {
+    'bilan', 'buanderie', 'commis', 'couloir', 'cuisine', 'escalier', //
+    'garage', 'gardien', 'lingerie', 'marche', 'pansement', 'poids', //
+    'refectoire', 'salon', 'suture', 'taille', 'tension', 'toilette',
+    'transfert', 'veilleur',
+  };
+
+  /// Derrière « / » et en reprise, un mot ordinaire reste lisible même quand
+  /// des personnes le portent : rien d'autre que sa graphie ne le désigne.
+  static bool _ordinaire(String mot) {
+    final cle = _cle(mot);
+    final singulier =
+        cle.endsWith('s') ? cle.substring(0, cle.length - 1) : cle;
+    return [cle, singulier].any((c) =>
+        _ordinairesDeChamp.contains(c) || motsOrdinairesAussiNoms.contains(c));
+  }
+
   static List<DetectedEntity> _apresDeuxPoints(String text) {
     if (!text.contains(':') || casseDuTexte(text) == CasseTexte.capitales) {
       return const [];
@@ -530,14 +551,14 @@ final class MetierPatronymeDetector implements EntityDetector {
       if (!_nomDeChamp(nom.split(RegExp("[ \u00A0\u202F\t]|^[DL]['’]")).last)) {
         return;
       }
-      noms.add(nom);
+      if (!_ordinaire(nom)) noms.add(nom);
       lus.add(_nom(text, debut, debut + nom.length));
     }
 
     for (final m in _apresEtiquette.allMatches(text)) {
       final debut = m.start + m.group(1)!.length;
       lire(m.group(2)!, debut);
-      if (m.group(4) case final second?) {
+      if (m.group(4) case final second? when !_ordinaire(second)) {
         lire(second, debut + m.group(2)!.length + m.group(3)!.length);
       }
     }
