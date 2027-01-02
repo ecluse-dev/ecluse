@@ -1606,6 +1606,47 @@ final class IdentifiantDetector implements EntityDetector {
               ),
       ];
 
+  // --- Affaire et dossier au fil d'une phrase (P2-1900) -----------------------
+
+  /// « affaire 24-0153 », « le dossier porte le 24-0153 », « dossier
+  /// (24-0153) » (règle D de P2-1846). La forme est fermée : année et numéro,
+  /// lettres de tête au besoin, ou six à dix chiffres. Ni date, ni mois
+  /// d'année, ni montant, ni deux années qui se suivent.
+  static final RegExp _affaireOuDossier = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:(?:[Aa]ffaire|AFFAIRE)(?![A-Za-zÀ-ÿ])'
+    '$_liaisonDeProcedure(?:\\($_h*)?'
+    '|(?:[Dd]ossier|DOSSIER)(?:$_h+[A-Z]{2,6})?'
+    '(?:$_h+porte$_h+le$_liaisonDeProcedure|$_h*\\($_h*'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*)?))'
+    r'((?:[A-Z]{1,4}[\-/])?(?:(?:19|20)[0-9]{2}|[0-9]{2})[\-/.][0-9]{3,6}'
+    r'(?:[\-/.][A-Z0-9]+)*|[0-9]{6,10})'
+    '(?![A-Za-zÀ-ÿ0-9]|[.,/\\-][0-9]|$_h?(?:%|€|EUR|euros?))',
+  );
+
+  static final RegExp _moisEtAnnee =
+      RegExp(r'^(?:0[1-9]|1[0-2])[\-/.](?:19|20)[0-9]{2}$');
+
+  /// « 2024-2025 » : deux années qui se suivent. « 2027/2031 » est un numéro.
+  static bool _estUnExercice(String valeur) =>
+      _plageDAnnees.hasMatch(valeur) &&
+      int.parse(valeur.substring(valeur.length - 4)) ==
+          int.parse(valeur.substring(0, 4)) + 1;
+
+  static List<DetectedEntity> _affairesEtDossiers(String text) => [
+        for (final match in _affaireOuDossier.allMatches(text))
+          if (!_formeDeDate.hasMatch(match.group(1)!) &&
+              !_moisEtAnnee.hasMatch(match.group(1)!) &&
+              !_estUnExercice(match.group(1)!))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.end - match.group(1)!.length,
+              end: match.end,
+              value: match.group(1)!,
+              // Comme les pièces : un détecteur plus précis garde son type.
+              confidence: 0.25,
+            ),
+      ];
+
   // --- Justice et qualité (P2-1834) -------------------------------------------
 
   /// Liste **fermée** de libellés de courriers rédigés (mesure P2-1816) : le
@@ -2241,6 +2282,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
     trouves.addAll(_referencesDeJustice(text));
+    trouves.addAll(_affairesEtDossiers(text));
     trouves.addAll(_numerosDeSoin(text));
     trouves.addAll(_numerosDeContrat(text));
     trouves.addAll(_badges(text));
