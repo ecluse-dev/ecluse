@@ -48,6 +48,19 @@ void main() {
     }
   });
 
+  test('plusieurs lignes fautives, relues ensemble (P2-1868)', () async {
+    final texte = [
+      for (var i = 0; i < 40; i++) ...[
+        'Vu Zelggof ce matin.',
+        'Rien à signaler.\r',
+        'Appel de Mme Zeglof',
+      ],
+    ].join('\n');
+    final r = await masque(texte, ['Zelgof']);
+    expect(r.toLowerCase(), isNot(anyOf(contains('zelg'), contains('zegl'))));
+    expect(r, contains('Rien à signaler.'));
+  });
+
   test('sans liste, rien ne change', () async {
     const t = 'Zelggof et Zeglof sont passés.';
     expect((await Ecluse.redact(t)).maskedText, await masque(t, const []));

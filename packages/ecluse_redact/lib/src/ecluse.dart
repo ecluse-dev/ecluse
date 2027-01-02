@@ -540,7 +540,7 @@ abstract final class Ecluse {
   }
 
   /// Lecture de [_detecterSansVariantes] ; puis, pour chaque ligne qui porte un
-  /// nom de la liste tapé avec une faute (P2-1840), lecture de cette ligne avec
+  /// nom de la liste tapé avec une faute (P2-1840), relecture de ces lignes avec
   /// ce mot ajouté à la liste, pour ce seul appel. Seuls les noms qui couvrent
   /// une variante sont réunis à la première lecture : elle reste entière (la
   /// variante s'apparie avec ses voisins et pourrait en laisser un hors du
@@ -569,30 +569,62 @@ abstract final class Ecluse {
           if (v.value.every(etat.nomsDejaMasques.contains)) v.key,
       ]);
     final date = dateDeReference ?? _dateDuDossier(etat);
-    final ajouts = <DetectedEntity>[];
+    // P2-1868 : les lignes fautives sont relues ensemble, en une seule lecture.
+    // Une ligne vide les sépare : aucune ne se raccorde à la suivante.
+    const separateur = '\n\n';
+    final lignes = <({int relue, int texte, String contenu})>[];
+    final occurrences = <int>[];
+    var longueur = 0;
     for (final ligne in _ligne.allMatches(text)) {
       final (vue, positions) = _vueDeDetection(ligne[0]!);
-      final occurrences = [
+      final ici = [
         for (final m in _motDuTexte.allMatches(vue))
           if (variantes.containsKey(m[0]!.toLowerCase()))
             ligne.start + (positions == null ? m.start : positions[m.start]),
       ];
-      if (occurrences.isEmpty) continue;
-      // Une mémoire neuve : les lectures dépendent de la liste.
-      final lues = await avecMemoire(() => _detecterSansVariantes(
-          ligne[0]!, copie, detectors, supplementaires, formesVerbales, date));
-      for (final e in lues) {
-        final debut = ligne.start + e.start;
-        final fin = ligne.start + e.end;
-        if (e.type != EntityType.nom ||
-            !occurrences.any((i) => debut <= i && i < fin)) {
+      if (ici.isEmpty) continue;
+      occurrences.addAll(ici);
+      lignes.add((relue: longueur, texte: ligne.start, contenu: ligne[0]!));
+      longueur += ligne[0]!.length + separateur.length;
+    }
+    // Une mémoire neuve : les lectures dépendent de la liste.
+    final lues = await avecMemoire(() => _detecterSansVariantes(
+        lignes.map((l) => l.contenu).join(separateur),
+        copie,
+        detectors,
+        supplementaires,
+        formesVerbales,
+        date));
+    final ajouts = <DetectedEntity>[];
+    var premiere = 0;
+    var occurrence = 0;
+    for (final e in [...lues]..sort((a, b) => a.start - b.start)) {
+      if (e.type != EntityType.nom) continue;
+      while (premiere < lignes.length &&
+          lignes[premiere].relue + lignes[premiere].contenu.length <= e.start) {
+        premiere++;
+      }
+      // Une entité à cheval sur deux lignes relues est coupée à leurs bornes.
+      for (var k = premiere;
+          k < lignes.length && lignes[k].relue < e.end;
+          k++) {
+        final l = lignes[k];
+        final decalage = l.texte - l.relue;
+        final debut = max(e.start, l.relue) + decalage;
+        final fin = min(e.end, l.relue + l.contenu.length) + decalage;
+        while (occurrence < occurrences.length &&
+            occurrences[occurrence] < debut) {
+          occurrence++;
+        }
+        if (occurrence >= occurrences.length ||
+            occurrences[occurrence] >= fin) {
           continue;
         }
         ajouts.add(DetectedEntity(
           type: e.type,
           start: debut,
           end: fin,
-          value: e.value,
+          value: text.substring(debut, fin),
           confidence: e.confidence,
           tier: e.tier,
           provenance: e.provenance,
