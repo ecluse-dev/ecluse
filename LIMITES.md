@@ -3688,6 +3688,11 @@ groupes « 000 » écrits séparés après le premier, suivis de « euros », «
 (« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
 chiffres en tête de la ligne suivante part avec le numéro.
 
+**« Institut », « FJT », « Centre hospitalier » + un nom (P2-1788).** Lus quand le type est suivi d'un seul mot à
+capitale, hors du vocabulaire courant, des étiquettes et des adjectifs d'institution. **Restent en clair** : un nom de
+plusieurs mots, suivi de « : », « = », « n° » ou d'un nombre court (« Institut Zelgof : »), ou précédé d'un article (« FJT Le Clos Joli »), un nom qui est aussi un mot courant, « Pavillon X », et la
+reprise du nom seul plus loin. **Masqués à tort** : « Tuteur » et « Mutualiste » derrière ces trois types.
+
 **En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
 naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
 plus. Cette lecture s'ajoute à la lecture ligne à ligne : elle ne démasque rien. Si elle refuse un tableau alors que la lecture
