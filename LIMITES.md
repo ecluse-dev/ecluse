@@ -3035,6 +3035,12 @@ rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffr
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
 naissance (« 12/03/1950 (73 ans) ») est révisée par P2-474, ci-dessous.
 
+**Quatre écritures d'une date entière (P2-1843).** « 13 01 33 », « 13/janv/1933 », « 13 du 01 1933 » et « 19330113 »
+sont masquées derrière un libellé de naissance ou dans une colonne de naissance (mesure `agent/specs/P2-1824.md`,
+`Ecluse.redact`, graine 1824, 200 tirages : 200 en clair sur 200 avant, 0 après, sept chemins). « 13 01 33 » suivi de
+« ch » sans numéro reste lisible, comme un jour ou un mois impossible. Un numéro qui a l'une de ces formes derrière un
+libellé de naissance est masqué (et se restaure). **Restent en clair** : mois et année seuls, année seule.
+
 **Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
 « n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :
 six chiffres derrière un autre libellé (« Date de naissance : 280872 », « DOB 280872 », « né 280872 », une colonne de
