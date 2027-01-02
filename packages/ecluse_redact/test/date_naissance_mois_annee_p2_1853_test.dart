@@ -93,4 +93,21 @@ void main() {
     // Avant la correction : plusieurs minutes.
     expect(chrono.elapsed, lessThan(const Duration(seconds: 20)));
   });
+
+  test('un mois et une année plus loin ne remplacent pas la date complète', () {
+    for (final date in ['12031933', '19330312', '12-mars-1933', '12/03/1933']) {
+      for (final suite in [
+        ' en mars 2024',
+        ' le 03/2024',
+        ' entrée mars 2024',
+        ' (mars 2024)',
+        ';03/2024',
+        ' | 03/2024',
+      ]) {
+        for (final lieu in ['à Dole', 'à Saint-Claude', 'au Maroc']) {
+          expect(lues('née $lieu $date$suite.'), [date], reason: '$date$suite');
+        }
+      }
+    }
+  });
 }

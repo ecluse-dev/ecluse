@@ -351,7 +351,7 @@ final class DateNaissanceDetector implements EntityDetector {
   /// du projet »), « DDN [:] », « DOB [:] ».
   static final String _contexte =
       // Le tiret bas n'interdit plus le départ : « patient_date_of_birth ».
-      '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?s?$_lieu(?:${_bl}le)?$_b*:?'
+      '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?s?$_lieu(?:${_bl}le)?(?:$_b*:)?'
       '|n\\.$_b+le$_b*:?'
       // Avant le libellé nu, qui s'arrêterait devant « de l'employé ».
       '|(?:date$_s*(?:de$_s+)?naissance|date$_s*of$_s*birth|DDN|DOB)$_deQui'
@@ -406,10 +406,12 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// Les formes de date reconnues (sans contexte).
-  static final String _formesDeDate =
+  /// Les formes de date reconnues (sans contexte), mois et année compris.
+  static final String _formesDeDate = '$_formesCompletes|$_moisEtAnnee';
+
+  /// Les dates à jour, mois et année.
+  static final String _formesCompletes =
       '\\d{1,2}$_b*[\\/\\-.]$_b*\\d{1,2}$_b*[\\/\\-.]$_b*(?:\\d{4}|\\d{2}(?!\\d))'
-      '|$_moisEtAnnee'
       '|\\d{1,2}$_b+\\d{1,2}$_b+\\d{4}(?!\\d)'
       // « 13 01 33 » (P2-1843) : sans séparateur écrit, le jour et le mois
       // doivent être plausibles, et « ch » sans numéro derrière est une
@@ -439,14 +441,22 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
       // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
       // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
-      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_months.join('|')})\\.?$_bl'
+      '|(?=$_jourLettres)(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_months.join('|')})\\.?$_bl'
       '$_anneeLettres';
 
   /// Trait d'union, ou sa forme insécable et typographique.
   static const String _tiret = '[\\-\u2010\u2011]';
 
   static final RegExp _pattern = RegExp(
-    '$_contexte$_sepContexte(?:$_jours)?($_formesDeDate)',
+    '$_contexte$_sepContexte(?:$_jours)?($_formesCompletes)',
+    caseSensitive: false,
+  );
+
+  /// Mois et année derrière un contexte, à part de [_pattern] : réunis, le
+  /// lieu facultatif de « née à Dole 12031933 en mars 2024 » avalait la date
+  /// complète et « mars 2024 » la remplaçait.
+  static final RegExp _patternMoisEtAnnee = RegExp(
+    '$_contexte$_sepContexte(?:$_jours)?($_moisEtAnnee)',
     caseSensitive: false,
   );
 
@@ -519,15 +529,17 @@ final class DateNaissanceDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
     final lus = _pattern.allMatches(text).toList();
-    final finsLues = {for (final m in lus) m.end};
-    for (final match in [
-      ...lus,
-      // Aucun recouvrement : les formes de [_pattern] exigent un séparateur,
-      // un mois écrit ou huit chiffres.
-      ..._sixChiffres.allMatches(text),
-      // [_pattern] lit déjà « né à Dole en … » (le « en » fait partie du lieu).
-      ..._neEn.allMatches(text).where((m) => !finsLues.contains(m.end)),
-    ]) {
+    // Aucun recouvrement : les formes de [_pattern] exigent un séparateur, un
+    // mois écrit ou huit chiffres.
+    lus.addAll(_sixChiffres.allMatches(text));
+    // Le mois et l'année, seulement là où aucune date complète n'est lue.
+    for (final motif in [_patternMoisEtAnnee, _neEn]) {
+      for (final m in motif.allMatches(text)) {
+        if (lus.any((l) => l.start < m.end && l.end > m.start)) continue;
+        lus.add(m);
+      }
+    }
+    for (final match in lus) {
       final lu = match.group(1)!;
       final start = match.end - lu.length;
       final group = _sansLigneSuivante(lu);
