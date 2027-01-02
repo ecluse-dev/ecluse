@@ -7991,3 +7991,12 @@ repris ici : la règle d'établissement le lit déjà.
 - Un mot d'unité écrit avec sa capitale n'est lu que derrière un déterminant
   (« l'Unité Zorbel ») : « Service Zorbel » en tête de ligne reste en clair, et
   « Service Prescripteur : » reste lisible.
+
+## Type qualifié suivi de « de / du / des » et d'un nom (P2-1860)
+
+« Clinique ophtalmologique de la Lanterne », « établissement de santé mentale du
+Vallon » sont masqués. Un qualificatif d'une liste fermée est exigé, sauf pour
+« pharmacie du / de la / des ». **Restent en clair** : un qualificatif hors
+liste, le nom d'un lieu qui contient un prénom connu sans « Saint » devant
+(« de la Marie Louise »), un nom en minuscules. **Masqués à tort** : un nom à
+majuscule qui ne désigne aucun lieu (« la pharmacie des Urgences »).
