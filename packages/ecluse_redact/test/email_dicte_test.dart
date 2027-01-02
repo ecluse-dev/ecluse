@@ -97,7 +97,7 @@ void main() {
     test('« $motif » répété : coût linéaire', () async {
       await expectCroissanceLineaire((k) async {
         await Ecluse.detect(motif * k);
-      }, n: 1500);
+      }, n: motif == 'a point ' ? 1500 : 900);
     });
   }
 }

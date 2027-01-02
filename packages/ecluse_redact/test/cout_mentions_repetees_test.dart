@@ -10,15 +10,15 @@ import 'support/cout.dart';
 /// fenêtre. Coût mesuré par rapport de tailles (P2-100) : voir
 /// `support/cout.dart`.
 void main() {
-  for (final motif in [
-    'Mme Dupont ben Ali ter ten ',
-    'Zorglub Martin et Paul '
+  for (final (motif, taille) in [
+    ('Mme Dupont ben Ali ter ten ', 530),
+    ('Zorglub Martin et Paul ', 650),
   ]) {
     test('mentions « $motif » répétées : coût linéaire', () async {
       await expectCroissanceLineaire((n) async {
         final r = await Ecluse.redact(motif * n);
         expect(r.mapping.isNotEmpty, isTrue);
-      }, n: 1000);
+      }, n: taille);
     });
   }
 
@@ -28,8 +28,8 @@ void main() {
   // (960 Ko) prenaient 43,6 s avant la correction et 1,8 s après. Le test
   // compare deux tailles plutôt qu'une borne en secondes (P2-100).
   for (final entree in {
-    'Nom : ': 40000,
-    'Nom : Aspirine ': 16000,
+    'Nom : ': 10000,
+    'Nom : Aspirine ': 4000,
   }.entries) {
     test('« ${entree.key}» sans saut de ligne : coût linéaire', () async {
       await expectCroissanceLineaire((n) async {

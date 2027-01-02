@@ -16,21 +16,23 @@ void main() {
     return b.toString().substring(0, octets);
   }
 
-  for (final unite in [
-    '12 rue du M. Paul MAS ',
-    '12 rue du M. Paul MAS\n',
-    'Clinique Dr. Claire DUPONT ',
-    '12 rue du M. ',
-    'Foyer M. M. M. M. Paul ',
-    'Clinique Dr. P. P. P. P. ',
+  // Petite taille en Kio propre à chaque motif (P2-1892) : le grand essai, quatre
+  // fois plus long, reste au-dessus de 1 s.
+  for (final (unite, kio) in [
+    ('12 rue du M. Paul MAS ', 11),
+    ('12 rue du M. Paul MAS\n', 13),
+    ('Clinique Dr. Claire DUPONT ', 21),
+    ('12 rue du M. ', 19),
+    ('Foyer M. M. M. M. Paul ', 14),
+    ('Clinique Dr. P. P. P. P. ', 16),
   ]) {
     test(
-        'Ecluse.redact : croissance linéaire de 32 à 128 Kio '
+        'Ecluse.redact : croissance linéaire de $kio à ${4 * kio} Kio '
         '(${unite.trim().replaceAll('\n', '⏎')})', () async {
       await Ecluse.redact(rep(unite, 4096));
       await expectCroissanceLineaire(
         (n) => Ecluse.redact(rep(unite, n)),
-        n: 32 * 1024,
+        n: kio * 1024,
         raison: 'civilité abrégée',
         essais: 2,
       );
