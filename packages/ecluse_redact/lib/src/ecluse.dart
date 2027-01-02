@@ -710,8 +710,8 @@ abstract final class Ecluse {
   }
 
   /// P2-1894 : « Vu Dorvik-Le Goff », « Dorvik-d’Arc », une moitié connue. La
-  /// particule arrêtait la lecture. Le composé part en entier, avec ce qu'une
-  /// entité en couvrait déjà ; il n'apprend rien. Le mot qui suit la particule
+  /// particule arrêtait la lecture. Ce qu'aucune entité ne couvre du composé est
+  /// masqué à son tour ; ces ajouts n'apprennent rien. Le mot qui suit la particule
   /// porte sa capitale : « Dorvik-de nuit » reste tel quel.
   static List<DetectedEntity> _avecNomsAParticule(
       String text, _Etat etat, List<DetectedEntity> entites) {
@@ -741,6 +741,7 @@ abstract final class Ecluse {
       ];
       if (!mots.any((p) => connus.contains(p.toLowerCase())) ||
           mots.any((p) => _choseDUneDonnee(p)) ||
+          mots.any((p) => _civilites.contains(p.toLowerCase())) ||
           const {'saint', 'sainte', 'st', 'ste'}
               .contains(mots.first.toLowerCase()) ||
           AdresseDetector.estNomDeCommune(m[0]!)) {
@@ -751,35 +752,46 @@ abstract final class Ecluse {
           if (e.start < m.end && m.start < e.end) e,
       ];
       if (touchees.any((e) => e.type != EntityType.nom)) continue;
+      // Seuls les trous sont ajoutés : une lecture déjà faite reste entière, et
+      // le dossier l'apprend comme avant (comparaison au hasard : la remplacer
+      // faisait ressortir le nom dans la pièce suivante).
       var debut = m.start;
-      var fin = m.end;
-      for (final e in touchees) {
-        debut = min(debut, e.start);
-        fin = max(fin, e.end);
+      for (final e in [...touchees, null]) {
+        final fin = e == null ? m.end : e.start;
+        final suite = e == null ? m.end : e.end;
+        if (fin > debut) {
+          final trou = text.substring(debut, fin);
+          final utile = _bordsDeTrou.firstMatch(trou);
+          if (utile != null &&
+              _motACapitale
+                  .allMatches(utile[0]!)
+                  .any((w) => !_particules.contains(w[0]!.toLowerCase()))) {
+            final depart = debut + utile.start;
+            final ajout = DetectedEntity(
+              type: EntityType.nom,
+              start: depart,
+              end: depart + utile[0]!.length,
+              value: utile[0]!,
+              confidence: 0.5,
+            );
+            _ajoutsCentraux[ajout] = true;
+            tries.add(ajout);
+            change = true;
+          }
+        }
+        debut = max(debut, suite);
       }
-      if (touchees.length == 1 &&
-          touchees.first.start == debut &&
-          touchees.first.end == fin) {
-        continue;
-      }
-      final entiere = DetectedEntity(
-        type: EntityType.nom,
-        start: debut,
-        end: fin,
-        value: text.substring(debut, fin),
-        confidence: touchees.isEmpty ? 0.5 : touchees.first.confidence,
-        provenance: touchees.isEmpty ? null : touchees.first.provenance,
-      );
-      _ajoutsCentraux[entiere] = true;
-      tries.removeWhere(touchees.contains);
-      tries
-        ..add(entiere)
-        ..sort((a, b) => a.start - b.start);
-      change = true;
+      tries.sort((a, b) => a.start - b.start);
     }
     return change ? tries : entites;
   }
 
+  static const _civilites = {
+    'mme', 'mlle', 'mr', 'madame', 'monsieur', 'mademoiselle', 'dr', //
+    'docteur', 'maître', 'me', 'pr',
+  };
+  static final RegExp _bordsDeTrou =
+      RegExp(r'\p{L}(?:.*\p{L})?', unicode: true, dotAll: true);
   static const _particules = {'le', 'la', 'les', 'du', 'de', 'd'};
   static const _particule = r'(?:(?:[Ll][Ee][Ss]|[Ll][Ee]|[Ll][Aa]|[Dd][Uu]|'
       r"[Dd][Ee](?: [Ll][Aa])?) |[Dd]['’])";

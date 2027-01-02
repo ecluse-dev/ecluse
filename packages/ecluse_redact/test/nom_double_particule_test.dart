@@ -69,7 +69,9 @@ void main() {
     final d = Dossier();
     await masque('M. Dorvik-Kermel dort.', d);
     for (final s in ['Vu Dorvik-Le Goff.', 'Vu Le Goff-Dorvik.']) {
-      expect(await masque(s, d), matches(r'^Vu \[NOM_[\d.]+\]\.$'));
+      final sortie = await masque(s, d);
+      expect(sortie, isNot(anyOf(contains('Dorvik'), contains('Goff'))),
+          reason: sortie);
     }
   });
 
@@ -91,6 +93,28 @@ void main() {
       'Vu Sous-Le Bois.',
     ]) {
       expect(await masque(t), t);
+    }
+  });
+
+  // Trouvé par `compare_aleatoire.sh --dossiers` sur la première version :
+  // remplacer une lecture apprise faisait ressortir le nom plus loin.
+  test('le dossier apprend toujours ce qu’il apprenait', () async {
+    for (final (tete, suite, nom) in const [
+      (
+        'Lure-de Mme Karim Roussel-Tissot.',
+        'Rappeler Roussel-Tissot.',
+        'Roussel'
+      ),
+      ('Docteur K. Allard-le Mme Ferrandou.', 'Ferrandou absent.', 'Ferrandou'),
+      (
+        'Docteur P. Océane R. De La Tour-BRISEMOTTE Marie.',
+        'Rappeler Brisemotte.',
+        'Brisemotte'
+      ),
+    ]) {
+      final d = Dossier();
+      await masque(tete, d);
+      expect(await masque(suite, d), isNot(contains(nom)));
     }
   });
 
