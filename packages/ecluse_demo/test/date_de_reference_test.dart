@@ -20,10 +20,12 @@ class _Echo implements LlmClient {
 
 /// P2-475 : la démo et le sas peuvent fournir la date du jour à leur frontière ;
 /// P2-488 (décision 94) : seulement sur option, désactivée par défaut.
+/// P2-1802 (décision 94 révisée) : la date collée à l'âge est masquée sans
+/// l'option ; l'essai de l'option porte donc un mot entre la date et l'âge.
 /// L'horloge est injectée ici (tests indépendants de l'heure). Données
 /// synthétiques.
 void main() {
-  const texte = 'Mme Quenelle, 14/03/1958, 68 ans, vit seule.';
+  const texte = 'Mme Quenelle, 14/03/1958, veuve, 68 ans, vit seule.';
   const date = '14/03/1958';
   DateTime en2026() => DateTime(2026, 12, 9, 23, 59);
   DateTime en1996() => DateTime(1996, 12, 9);
@@ -85,6 +87,28 @@ void main() {
       s.apercus.fermerTout();
       expect([for (final e in a.proposition.entites) e.valeur],
           isNot(contains(date)));
+    });
+  });
+
+  group('date collée à un âge (P2-1802)', () {
+    const colle = 'Mme Quenelle, 14/03/1958, 68 ans, vit seule.';
+
+    test('démo et sas : masquée sans l\'option, horloge jamais lue', () async {
+      DateTime interdite() => throw StateError('horloge lue sans l\'option');
+      final llm = _Echo();
+      final r = await RedactService(llm, horloge: interdite)
+          .process(colle, instruction: 'Résume.');
+      expect(llm.recus.first, isNot(contains(date)));
+      expect(r.restoredText, colle);
+
+      final h = buildSasHandler(store: SasStore(horloge: interdite));
+      final reponse = await h(Request(
+        'POST',
+        Uri.parse('http://127.0.0.1:8787/v1/redact'),
+        headers: {'host': '127.0.0.1:8787', 'content-type': 'application/json'},
+        body: jsonEncode({'session': 's', 'text': colle}),
+      ));
+      expect(await reponse.readAsString(), isNot(contains(date)));
     });
   });
 
