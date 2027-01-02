@@ -320,9 +320,9 @@ final class EtablissementDetector implements EntityDetector {
   );
 
   /// Mots à majuscule qui, derrière le complément, ne désignent aucun lieu
-  /// (formes normalisées) : « le service départemental de la Famille ».
+  /// (formes normalisées) : « l’association tutélaire des Familles ».
   static const Set<String> _complementsSansNom = {
-    'sante', 'famille', 'familles', 'sport', 'travail', 'ville', 'commune',
+    'sante', 'famille', 'familles', 'sport', 'ville', 'commune',
     'departement', 'region', 'etat', 'vie', 'jour', 'nuit', 'quartier',
     'secteur', 'village', 'canton', //
   };
