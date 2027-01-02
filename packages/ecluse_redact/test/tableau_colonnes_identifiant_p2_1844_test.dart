@@ -36,7 +36,7 @@ void main() {
           () => '${_n(2)}\u00A0${_n(2)}\u00A0${_n(2)}',
         ][i % 4]();
         final sep = i.isEven ? ';' : '\t';
-        final texte = 'Nom${sep}$titre\nZorvor$sep$numero';
+        final texte = 'Nom$sep$titre\nZorvor$sep$numero';
         final r = await Ecluse.redact(texte);
         if (r.maskedText.contains(numero)) clairs++;
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
