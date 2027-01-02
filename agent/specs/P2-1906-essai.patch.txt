@@ -1,0 +1,222 @@
+diff --git a/packages/ecluse_redact/lib/src/heuristics/initiale_libelle_detector.dart b/packages/ecluse_redact/lib/src/heuristics/initiale_libelle_detector.dart
+index a5bf2546..191da71c 100644
+--- a/packages/ecluse_redact/lib/src/heuristics/initiale_libelle_detector.dart
++++ b/packages/ecluse_redact/lib/src/heuristics/initiale_libelle_detector.dart
+@@ -4,6 +4,7 @@ import 'casse.dart';
+ import 'introducteur_nom_detector.dart';
+ import 'metier_patronyme_detector.dart';
+ import 'mot_courant.dart';
++import 'mots_neutres.dart';
+ import 'name_detector.dart';
+ import 'prenom_insee_detector.dart';
+ 
+@@ -307,6 +308,79 @@ final class InitialeLibelleDetector implements EntityDetector {
+     return places;
+   }
+ 
++  /// P2-1906 (mesure `agent/specs/P2-1887.md`) : « Zelgof J. », « Zelgof, J. »
++  /// sortaient en clair sans libellé ni contexte. Initiale **à point**
++  /// seulement : « Hépatite C Chronique » serait lu sans lui.
++  static final RegExp _nomPuisInitiale = RegExp("(?<![\\wÀ-ÿŒœ'’-])"
++      "((?:(?:Le|La|De|Du|Van)[ \\t\\u00A0]+|[DL]['’])?"
++      '([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿœ]{2,}'
++      "(?:[-'’][A-ZÀ-ÖØ-Þ]?[a-zà-öø-ÿœ]+)*),?[ \\t\\u00A0]+"
++      r'[A-ZÀ-ÖØ-Þ]\.(?:-?[A-ZÀ-ÖØ-Þ]\.)?)'
++      r'(?![\wÀ-ÿŒœ])');
++
++  /// Un mot à capitale derrière l'initiale : « Merci J. Zelgof » écrit le nom
++  /// **après** elle, « Vu Kit A. Pansements. » n'est pas une personne.
++  static final RegExp _capitaleApres = RegExp(r'[ \t\u00A0]+[A-ZÀ-ÖØ-Þ]');
++
++  /// Têtes d'un classement ou d'une désignation (« Vitamine B. », « Bâtiment
++  /// C. »), en plus du vocabulaire courant. Écrite d'après la langue, sans
++  /// accent ; le pluriel est lu aussi.
++  static const Set<String> _tetesDeClassement = {
++    'aile', 'allergie', 'annexe', 'antigene', 'atelier', 'bareme',
++    'batiment', //
++    'bloc', 'categorie', 'chambre', 'classe', 'colonne', 'couloir', 'dossier',
++    'echelon', 'equipe', 'escalier', 'figure', 'fiche', 'formule', 'grade',
++    'groupe', 'hall', 'hepatite', 'immeuble', 'liste', 'lot', 'menu', 'module',
++    'niveau', 'option', 'parking', 'partie', 'pavillon', 'phase', 'plan',
++    'porte', 'poste', 'rhesus', 'salle', 'section', 'secteur', 'service',
++    'tableau', 'tranche', 'type', 'unite', 'vacances', 'version', 'vitamine',
++    'volet', 'zone',
++  };
++
++  /// Politesses suivies d'une initiale : « Merci, J. » s'adresse à J.
++  static const Set<String> _politesses = {
++    'merci', 'bonjour', 'bonsoir', 'salut', 'cordialement', 'amicalement', //
++  };
++
++  static String _sansAccent(String mot) {
++    const avec = 'àâäéèêëîïôöùûüÿç';
++    const sans = 'aaaeeeeiioouuuyc';
++    return mot.toLowerCase().split('').map((c) {
++      final i = avec.indexOf(c);
++      return i < 0 ? c : sans[i];
++    }).join();
++  }
++
++  static bool _motOrdinaire(String mot) {
++    final cle = _sansAccent(mot);
++    final singulier =
++        cle.endsWith('s') ? cle.substring(0, cle.length - 1) : cle;
++    return estMotCourant(cle, aussiEs: true) ||
++        estMotNeutre(mot.toLowerCase()) ||
++        _politesses.contains(cle) ||
++        _tetesDeClassement.contains(cle) ||
++        _tetesDeClassement.contains(singulier);
++  }
++
++  /// Avec la virgule, seul le patronyme est rendu : le dossier n'apprend pas
++  /// « Zelgof, J. », il apprend « Zelgof ».
++  Iterable<(int, String)> _nomsPuisInitiale(String text) sync* {
++    for (final m in _nomPuisInitiale.allMatches(text)) {
++      var valeur = m.group(1)!;
++      final patronyme = m.group(2)!;
++      if (_motOrdinaire(patronyme) ||
++          !MetierPatronymeDetector.peutEtreUnNom(patronyme) ||
++          // Verbe, rôle ou chose qui porte une lettre (P2-1208).
++          NameDetector.patronymeDevantInitiale('$patronyme A.') == null) {
++        continue;
++      }
++      if (_capitaleApres.matchAsPrefix(text, m.end) != null) continue;
++      final virgule = valeur.indexOf(',');
++      if (virgule >= 0) valeur = valeur.substring(0, virgule);
++      yield (m.start, valeur);
++    }
++  }
++
+   /// Mots outils écartés derrière une initiale. Lecture seule : sert au
+   /// signalement des homonymes de patronymes (P2-316, `NameDetector`).
+   static Set<String> get outilsEcartes => _outils;
+@@ -409,6 +483,18 @@ final class InitialeLibelleDetector implements EntityDetector {
+         confidence: 0.6,
+       ));
+     }
++    // En dernier et additif : jamais à la place d'une lecture ci-dessus.
++    for (final (debut, valeur) in _nomsPuisInitiale(text)) {
++      final fin = debut + valeur.length;
++      if (out.any((e) => e.start < fin && debut < e.end)) continue;
++      out.add(DetectedEntity(
++        type: EntityType.nom,
++        start: debut,
++        end: fin,
++        value: valeur,
++        confidence: 0.6,
++      ));
++    }
+     return out;
+   }
+ }
+diff --git a/packages/ecluse_redact/test/nom_initiale_sans_contexte_test.dart b/packages/ecluse_redact/test/nom_initiale_sans_contexte_test.dart
+new file mode 100644
+index 00000000..b23d0dba
+--- /dev/null
++++ b/packages/ecluse_redact/test/nom_initiale_sans_contexte_test.dart
+@@ -0,0 +1,105 @@
++import 'package:ecluse_redact/ecluse_redact.dart';
++import 'package:test/test.dart';
++
++/// P2-1906 : « Zelgof J. », « Zelgof, J. » sans contexte sortaient en clair
++/// (`agent/specs/P2-1887.md`). Noms inventés. Initiale **à point** seulement.
++const _radicaux = [
++  'Zelg', 'Balz', 'Taln', 'Quorv', 'Vorl', 'Brir', 'Ostr', 'Dorv', 'Telm', //
++  'Kerv',
++];
++const _finales = [
++  'of', 'uc', 'edon', 'aux', 'inet', 'usset', 'elin', 'ik', 'ard', 'adec', //
++  'ak', 'ier', 'ot', 'ais', 'oux', 'an', 'ec', 'in', 'el', 'um',
++];
++const _initiales = 'ABCDEFGHIJKLMNOPRSTV';
++
++const _places = [
++  '{X}',
++  '{X} : présent ce matin.',
++  '{X} doit repasser.',
++  '- {X}',
++  'Vu {X} lundi.',
++  'La visite de {X} est notée.',
++  'Appel reçu, {X} rappellera demain.',
++  'Transmis à {X} pour le planning.',
++];
++
++/// Écrits **avant** la règle : un mot, une lettre et un point qui ne nomment
++/// personne.
++const _pieges = [
++  'Vitamine B.', 'Hépatite C.', 'Bâtiment B.', 'Escalier A.', 'Bloc C.', //
++  'Groupe A.', 'Classe B.', 'Zone D.', 'Dossier A.', 'Partie B.',
++  'Tableau C.', 'Unité B.', 'Chambre A.', 'Couloir B.', 'Porte C.',
++  'Parking P.', 'Module B.', 'Formule A.', 'Liste B.', 'Vacances A.',
++  'Pavillon C.', 'Section D.', 'Secteur A.', 'Équipe B.', 'Atelier C.',
++  'Grade A.', 'Fiche B.', 'Volet C.', 'Rhésus B.', 'Antigène D.',
++  'Merci, J.', 'Bonjour, N.', 'Lundi, J.', 'Besançon, N.', 'Oui, A.',
++  'Barème C.', 'Colonne F.', 'Figure A.', 'Version B.', 'Menu A.',
++];
++
++Future<String> _lu(String texte, [Dossier? dossier]) async =>
++    (await Ecluse.redact(texte, dossier: dossier)).maskedText;
++
++void main() {
++  List<(String, String)> textes(String virgule) {
++    final noms = [
++      for (final r in _radicaux)
++        for (final f in _finales) '$r$f',
++    ];
++    return [
++      for (var i = 0; i < noms.length; i++)
++        (
++          noms[i],
++          _places[i % _places.length].replaceFirst(
++              '{X}', '${noms[i]}$virgule ${_initiales[i % _initiales.length]}.')
++        ),
++    ];
++  }
++
++  test('« Zelgof J. » : 0 en clair sur 200, pièce suivante comprise', () async {
++    final enClair = <String>[];
++    for (final (nom, texte) in textes('')) {
++      final dossier = Dossier();
++      final un = await _lu(texte, dossier);
++      final deux = await _lu('$nom rappelle.', dossier);
++      if (un.contains(nom) || deux.contains(nom)) enClair.add(texte);
++    }
++    expect(enClair, isEmpty);
++  });
++
++  test('« Zelgof, J. » : 0 en clair sur 200 dans la pièce', () async {
++    final enClair = <String>[];
++    for (final (nom, texte) in textes(',')) {
++      if ((await _lu(texte)).contains(nom)) enClair.add(texte);
++    }
++    expect(enClair, isEmpty);
++  });
++
++  test('coût connu : après la virgule, le dossier n’apprend pas encore le nom',
++      () async {
++    final dossier = Dossier();
++    await _lu('Vu Zelgof, J. lundi.', dossier);
++    expect(await _lu('Zelgof rappelle.', dossier), 'Zelgof rappelle.');
++  });
++
++  test('les pièges écrits avant la règle restent lisibles', () async {
++    final masques = <String>[];
++    for (final p in _pieges) {
++      for (final texte in ['Voir $p Suite demain.', p, '$p à revoir.']) {
++        if (await _lu(texte) != texte) masques.add(texte);
++      }
++    }
++    expect(masques, isEmpty);
++  });
++
++  test('devant un autre nom, le mot qui précède l’initiale n’est pas lu',
++      () async {
++    for (final texte in [
++      'Vu Quorvaux J. Zelgof ce matin.',
++      'Merci J. Zelgof pour le retour.',
++    ]) {
++      // Inchangé par rapport à `main`, où ces deux phrases restent en clair.
++      expect(await _lu(texte), texte);
++    }
++  });
++}
