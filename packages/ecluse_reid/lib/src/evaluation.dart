@@ -340,13 +340,98 @@ final RegExp _maladieNommee = _motif(
   casse: true,
 );
 
-/// « - Dr [NOM_3], médecin coordonnateur » : une liste de participants, pas la
-/// personne décrite. Le métier compte toujours contre la bande « faible » ;
-/// il n'est seulement pas cité (P2-1822). Un métier ancien reste cité.
-final RegExp _ligneDeParticipant = RegExp(
-  r'^[ \t\u00A0]*[-•*][ \t\u00A0]+(?:(?:Dr|Pr)\.?[ \t\u00A0]+)?'
-  r'\[[^\]\n]{1,40}\],[ \t\u00A0]*$',
+/// Quand citer un métier (P2-1822). Citer à tort est pire que ne rien citer :
+/// au lieu d'écarter les contre-exemples un à un (« cure », « Médecin
+/// traitant : », le métier d'un proche, une liste de participants), la phrase
+/// doit avoir une forme connue qui décrit la personne. Le score, lui, compte
+/// le métier comme avant.
+const _lieuCite = r'(?:\[[^\]\n]{1,40}\]|\p{Lu}[\p{L}’'
+    "'"
+    r'-]*'
+    r'(?:[ -](?:\p{Lu}[\p{L}’'
+    "'"
+    r'-]*|sur|sous|en|les|le|la|de|des|du))*)';
+const _age = r'(?:(?:[âa]g[ée]e? )?de )?\d{1,3} ans';
+const _residence =
+    r'(?:(?:[Hh]abite|[Vv]it|[Rr][ée]side|[Dd]emeure)(?: à| au| en)?|'
+    r'[Dd]omicilié(?:e|\(e\))? à) ';
+const _personne = r'(?:(?:[Uu]ne?|[Ll][ea]) )?'
+    r'(?:[Hh]omme|[Ff]emme|[Pp]atiente?|[Rr][ée]sidente?)'
+    '(?: $_age)?';
+const _civilite = r'(?:M\.|Mme|Mlle|Monsieur|Madame) ';
+const _nom = r'(?:\[[^\]\n]{1,40}\]|\p{Lu}[\p{L}’' "'" r'-]*)';
+
+/// Premier morceau seulement : la personne elle-même.
+final RegExp _sujet = _motif(
+  '^(?:(?:$_civilite)$_nom(?: $_nom){0,3}|\\[[^\\]\\n]{1,40}\\]'
+  '(?: \\[[^\\]\\n]{1,40}\\])?)\$',
+  casse: true,
 );
+
+/// Un âge ou un domicile : ce qui dit que la phrase décrit quelqu'un.
+final RegExp _descripteur = _motif(
+  '^(?:$_personne|$_age|$_residence$_lieuCite)\$',
+  casse: true,
+);
+
+final RegExp _lieuSeul = _motif('^(?:à|au) $_lieuCite\$', casse: true);
+
+/// Fin d'une phrase ; le point de « M. » n'en est pas une.
+final RegExp _finDePhrase = _motif(
+  r'(?<!(?<![\p{L}])M)[.!?;\n]',
+  casse: true,
+);
+
+final RegExp _apresLeMetier = _motif(
+  r'^(?:[ \t]+(?:à la retraite|retraitée?))?[ \t\r]*(?:$|[.,;)\n])',
+);
+
+/// Au-delà, la phrase n'est pas relue : le coût reste celui du texte, et non
+/// « métiers × longueur de la ligne ».
+const _porteeCitation = 120;
+
+/// Vrai si le métier en [start]..[end] décrit sûrement la personne : « Une
+/// infirmière de 61 ans », ou en apposition derrière son nom, son âge ou son
+/// domicile (« Mme [NOM_1], 78 ans, habite à Nantes, ancienne infirmière »).
+bool _citable(String text, int start, int end) {
+  final debut = start > _porteeCitation ? start - _porteeCitation : 0;
+  final fin =
+      end + _porteeCitation < text.length ? end + _porteeCitation : text.length;
+  final avantBrut = text.substring(debut, start).replaceAll('\u00A0', ' ');
+  var coupe = -1;
+  for (final m in _finDePhrase.allMatches(avantBrut)) {
+    coupe = m.end;
+  }
+  if (coupe < 0 && debut > 0) return false;
+  final avant = avantBrut.substring(coupe < 0 ? 0 : coupe).trimLeft();
+  final apres = text.substring(end, fin).replaceAll('\u00A0', ' ');
+
+  if ((avant == 'Un ' || avant == 'Une ') &&
+      _motif('^ $_age(?![\\p{L}])', casse: true).hasMatch(apres)) {
+    return true;
+  }
+  final virgule = RegExp(r', *(?:[Uu]ne? )?$').firstMatch(avant);
+  if (virgule == null || !_apresLeMetier.hasMatch(apres)) return false;
+  var decrit = false;
+  final morceaux = avant.substring(0, virgule.start).split(',');
+  for (var i = 0; i < morceaux.length; i++) {
+    final morceau = morceaux[i].trim();
+    if (_descripteur.hasMatch(morceau)) {
+      decrit = true;
+    } else if (!_lieuSeul.hasMatch(morceau) &&
+        !(i == 0 && _sujet.hasMatch(morceau))) {
+      return false;
+    }
+  }
+  if (decrit) return true;
+  // « Mme [NOM_1], infirmière, habite à Rodez. » : la description suit.
+  final suite = _finDePhrase.firstMatch(apres);
+  return apres
+      .substring(0, suite?.start ?? apres.length)
+      .split(',')
+      .skip(1)
+      .any((m) => _descripteur.hasMatch(m.trim()));
+}
 
 String _avant(String text, int fin) =>
     text.substring(fin > 40 ? fin - 40 : 0, fin);
@@ -379,33 +464,39 @@ List<TypeNonCompte> _nonComptes(
     for (final s in spans)
       if (s.type == QiType.profession) s,
   ]..sort((a, b) => a.start.compareTo(b.start));
-  void cite(int start, int end) => metiers.add(QiSpan(
-      type: QiType.profession,
-      start: start,
-      end: end,
-      text: text.substring(start, end)));
+  // « cure » est un soin, pas un curé.
+  void cite(int start, RegExpMatch m) {
+    if (m[0]!.toLowerCase().startsWith('cure') ||
+        !_citable(text, start, m.end)) {
+      return;
+    }
+    metiers.add(QiSpan(
+        type: QiType.profession,
+        start: start,
+        end: m.end,
+        text: text.substring(start, m.end)));
+  }
+
   var i = 0;
   for (final m in _metiers.allMatches(text)) {
     final avant = _avant(text, m.start);
     if (_metierDAutrui.hasMatch(avant)) continue;
     final ancien = _metierAncien.firstMatch(avant);
-    if (ancien != null) {
-      vus.add(TypeNonCompte.metierPasse);
-      cite(m.start - (avant.length - ancien.start), m.end);
-      continue;
-    }
-    final fin = m.end + 20 < text.length ? m.end + 20 : text.length;
-    if (_pasUnePersonneDecrite.hasMatch(text.substring(m.end, fin))) continue;
     while (i < professions.length && professions[i].end <= m.start) {
       i++;
     }
     final compte = i < professions.length && professions[i].start < m.end;
+    if (ancien != null) {
+      vus.add(TypeNonCompte.metierPasse);
+      // Compté parmi les indices : pas cité une seconde fois.
+      if (!compte) cite(m.start - (avant.length - ancien.start), m);
+      continue;
+    }
+    final fin = m.end + 20 < text.length ? m.end + 20 : text.length;
+    if (_pasUnePersonneDecrite.hasMatch(text.substring(m.end, fin))) continue;
     if (!compte) {
       vus.add(TypeNonCompte.metier);
-      final ligne = m.start == 0 ? 0 : text.lastIndexOf('\n', m.start - 1) + 1;
-      if (!_ligneDeParticipant.hasMatch(text.substring(ligne, m.start))) {
-        cite(m.start, m.end);
-      }
+      cite(m.start, m);
     }
   }
   final catalogue = ref.rareDiseases.isLoaded ? ref.rareDiseases : null;

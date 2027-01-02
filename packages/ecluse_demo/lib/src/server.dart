@@ -1327,7 +1327,9 @@ Object? _encodeRisque(RiskReport? r, {EcluseReference? expliqueAvec}) {
       for (final s in e.spans) {'type': s.type.name, 'texte': s.text}
     ],
     // Une fois chacune : la carte les cite, elle ne les compte pas.
-    'professions': {for (final m in e.metiersNonComptes) m.text}.toList(),
+    'professions': {
+      for (final m in e.metiersNonComptes.reversed) m.text.toLowerCase(): m.text
+    }.values.toList().reversed.toList(),
     'pathologies': [
       for (final m in r.pathologies) {'texte': m.text, 'categorie': m.categorie}
     ],
