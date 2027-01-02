@@ -1866,7 +1866,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1799 | code | FINESS à clé fausse derrière son étiquette | - | fusionnée |
 | P2-1800 | code | Page de la démo au clavier : Entrée, champ vide, une seule annonce | - | fusionnée |
 | P2-1801 | doc | Scénario de rendez-vous : les cinq documents qui montrent le mieux | - | fusionnée |
-| P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | PR ouverte |
+| P2-1802 | code | FUITE : date de naissance à côté d’un âge, « Mme Zorvor, 78 ans (12/03/48) » | - | fusionnée |
 | P2-1803 | spec | Date ancienne collée à un nom : « Mme Zorvor (12/03/1948) » | - | fusionnée |
 | P2-1804 | code | FUITE : colonnes d’identifiants d’une personne, compléter la liste | - | fusionnée |
 | P2-1805 | code | FUITE : tableur, un second en-tête collé sous un premier tableau n’est pas relu | - | fusionnée |
@@ -1903,12 +1903,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-1836 | mesure | Établissements dans des courriers rédigés : lesquels partent en clair | - | fusionnée |
 | P2-1837 | code | FUITE : téléphone « 06 - 39 - 98 - 12 - 34 », « 06, 39, … », « 06..39.. », groupes 3-3-2-2 | - | à faire |
 | P2-1838 | code | FUITE : numéro étranger sans indicatif derrière « Joindre au », « Contact : », « Son numéro est le » | - | fusionnée |
-| P2-1839 | code | FUITE : second numéro abrégé, « 06 39 98 12 34 / 35 », « ou 12 35 » | - | PR ouverte |
-| P2-1840 | code | Liste des personnes du service : une lettre doublée ou deux lettres échangées | - | PR ouverte |
+| P2-1839 | code | FUITE : second numéro abrégé, « 06 39 98 12 34 / 35 », « ou 12 35 » | - | fusionnée |
+| P2-1840 | code | Liste des personnes du service : une lettre doublée ou deux lettres échangées | - | fusionnée |
 | P2-1841 | code | Un faux RPPS à cheval sur une tabulation : « 12/03/1948⇥934853⇥2 » | - | à faire |
 | P2-1842 | mesure | Exemples et scénario de la démo : chacun passe-t-il sans nom en clair sur `main` ? | - | fusionnée |
 | P2-1843 | code | FUITE : dates de naissance « 13 01 33 », « 13/janv/1933 », « 13 du 01 1933 », « 19330113 » | - | à faire |
-| P2-1844 | code | FUITE : colonnes « ID de l’agent », « IPP du résident », « N° de dossier du patient », « RPPS n° », et valeurs « 48 15 16 » | - | PR ouverte |
+| P2-1844 | code | FUITE : colonnes « ID de l’agent », « IPP du résident », « N° de dossier du patient », « RPPS n° », et valeurs « 48 15 16 » | - | fusionnée |
 | P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | fusionnée |
 | P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
@@ -1916,13 +1916,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | à faire |
 | P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | à faire |
 | P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | à faire |
-| P2-1852 | code | Démo : la liste des personnes du service dans la carte « Chez vous » | - | PR ouverte |
+| P2-1852 | code | Démo : la liste des personnes du service dans la carte « Chez vous » | - | fusionnée |
 | P2-1853 | code | FUITE : « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » derrière une étiquette de naissance | - | à faire |
-| P2-1854 | code | Liste du service : « Le Goff » écrit avec une espace insécable, une tabulation ou deux espaces, sans son accent | - | PR ouverte |
+| P2-1854 | code | Liste du service : « Le Goff » écrit avec une espace insécable, une tabulation ou deux espaces, sans son accent | - | fusionnée |
 | P2-1855 | code | FUITE : « Vve Zelgof M. Belcourt », « La fratrie Zelgof Mme … », « Vve de La Tour » | - | à faire |
 | P2-1856 | code | Téléphone étranger : « Joindre M. Balzuc au 33 6 … », « Contacts : », « Contact - », numéro entre parenthèses | - | à faire |
 | P2-1857 | code | FUITE : « Zelgof propose », « Zelgof s’en charge », « Responsable : Zelgof », « (Zelgof, avant le 12/03) » | - | à faire |
-| P2-1858 | spec | Dossier : une détection nouvelle ne doit jamais empêcher d’apprendre le nom qu’elle recouvre | - | PR ouverte |
+| P2-1858 | spec | Dossier : une détection nouvelle ne doit jamais empêcher d’apprendre le nom qu’elle recouvre | - | fusionnée |
 | P2-1859 | code | FUITE : « centre social Les Tilleuls », « maison de quartier La Ruche » | - | à faire |
 | P2-1860 | code | FUITE : « clinique ophtalmologique de la Lanterne », « établissement … du X » | - | à faire |
 | P2-1861 | code | Démo : « Date » masqué comme un nom dans deux des sept exemples | - | à faire |
@@ -1948,6 +1948,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | à faire |
 | P2-1882 | code | Garde de couverture : rejouer en tranches | - | à faire |
 | P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | à faire |
+| P2-1884 | code | Union de lectures pour les règles qui remplacent une autre lecture | - | à faire |
+| P2-1885 | code | FUITE : « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » | - | à faire |
+| P2-1886 | mesure | Entreprises au nom d’une personne : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof », « Garage Zelgof » | - | à faire |
+| P2-1887 | mesure | Nom suivi ou précédé d’une initiale sans contexte : « Zelgof J. », « Zelgof, J. », « J Zelgof » | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10853,3 +10857,19 @@ Agent F. `bench/garde_couverture.sh` prend 40 à 50 minutes et chaque fusion l�
 ### P2-1883 (décision 420)
 
 Agent F. Suite de P2-1826 : 131 ms au premier appel, 4 ms ensuite, et les listes n’y sont pour rien. **Fini quand** : la part de chaque détecteur au premier et au second appel, et une tâche de code proposée si le gain dépasse la moitié. Rien n’est codé.
+
+### P2-1884 (décision 421)
+
+Agent A. Principe B de `agent/specs/P2-1858.md`, accepté par le pilote : une règle ne raccourcit plus jamais ce que `main` masque. Première cliente : P2-1752, reprise de `claude/P2-1752-arret-devant-civilite`. Fichiers et « Fini quand » : ceux de la spec, temps compris. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1885 (décision 421)
+
+Agent A. Rejoué par le pilote : les trois sortent en clair, alors que « Mot de passe : … » et « Digicode : … » sont masqués. **Fini quand** : 0 sur 200 par forme ; « wifi : oui », « Code porte : voir accueil », « CAF 25 » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1886 (décision 421)
+
+Agent A. Rejoué par le pilote : les cinq en clair, alors que « Notaire Zelgof » est masqué. Mesurer 15 mots de tête, 200 tirages, avec leurs pièges (« Taxi Dole », « Pharmacie Centrale », « Cabinet Dentaire »). Dire si le nom doit être un établissement ou une personne, et ce que le dossier en apprendrait. **Fini quand** : tableau publié, une règle au plus proposée avec son coût. Rien n’est codé.
+
+### P2-1887 (décision 421)
+
+Agent A. Rejoué par le pilote : les trois en clair. **Fini quand** : 200 tirages par forme, en début de ligne et au fil du texte, avec leurs pièges (« Vitamine B. », « Hépatite C », « Bâtiment B ») ; une règle au plus proposée avec son coût. Rien n’est codé.
