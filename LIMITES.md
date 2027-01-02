@@ -8018,3 +8018,10 @@ la mention d'une moitié connue s'étend au mot à capitale relié par un trait 
 s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
 autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
 en clair.
+
+## Listes sous intitulé : insécable, « Aucun autre », quatre mots (P2-1907)
+
+Une troisième lecture passe l'espace insécable, « Aucun autre » (ou « personne d'autre ») et lit un nom de quatre mots.
+Elle s'ajoute aux deux autres et ne retire rien. **Restent en clair** : ce qui suit un autre élément hors forme
+(« puis Zorvor », « et 2 stagiaires »), un nom de cinq mots. **Masqué à tort** : quatre mots à capitale dont aucun n'est
+courant, sous un intitulé.

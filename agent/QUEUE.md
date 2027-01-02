@@ -1971,7 +1971,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1904 | code | Banc : des dates de naissance en lettres sont comptées comme masquées à tort | - | à faire |
 | P2-1905 | code | FUITE : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof » | - | à faire |
 | P2-1906 | code | FUITE : « Zelgof J. », « Zelgof, J. » sans contexte | - | à faire |
-| P2-1907 | code | FUITE : « Présents : Julie Zorvor, Brelvik, Quelda » quand une espace insécable arrête la liste | - | à faire |
+| P2-1907 | code | FUITE : « Présents : Julie Zorvor, Brelvik, Quelda » quand une espace insécable arrête la liste | - | PR ouverte |
 | P2-1908 | mesure | Dixième corpus à l’aveugle : où en est-on après trente corrections ? | - | à faire |
 | P2-1909 | mesure | Exports de logiciels métier inventés : ce qui part en clair, colonne par colonne | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |

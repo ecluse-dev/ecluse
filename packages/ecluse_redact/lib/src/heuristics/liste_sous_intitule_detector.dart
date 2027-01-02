@@ -20,6 +20,11 @@ import 'mot_courant.dart';
 /// qui va plus loin. La seconde seule démasquait des noms : ce qu'elle lit en
 /// plus renversait la majorité.
 ///
+/// Une troisième lecture, **réunie** elle aussi (P2-1907), passe ce qui arrêtait
+/// les deux premières : une espace insécable, « Aucun autre » au milieu, un nom
+/// de quatre mots. Elle s'ajoute : ce qu'elle compte en plus ne peut pas
+/// renverser leur majorité.
+///
 /// Ce qu'il rend n'est appris ni par le texte ni par le `Dossier` : un mot
 /// ordinaire pris à tort ne doit pas être masqué ailleurs. Il n'est donc pas
 /// dans les détecteurs par défaut ; la façade l'ajoute en tout dernier, sur les
@@ -48,10 +53,15 @@ final class ListeSousIntituleDetector implements EntityDetector {
       r'(?:[A-ZÀ-ÖØ-ÞŒ][a-zà-öø-ÿœ]+|[A-ZÀ-ÖØ-ÞŒ]{2,})'
       r"(?:[-'’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*";
 
-  /// Un prénom et un nom, ou un nom à particule : trois mots au plus (P2-1835).
-  static const String _nom =
+  static const String _debutDeNom =
       '(?:(?:Le|LE|La|LA|de|DE|du|DU|El|EL|Da|DA|Di|DI|Van|VAN|Von|VON)'
-      '[ \\t]+)?$_mot(?:[ \\t]+$_mot){0,2}';
+      '[ \\t]+)?$_mot';
+
+  /// Un prénom et un nom, ou un nom à particule : trois mots au plus (P2-1835).
+  static const String _nom = '$_debutDeNom(?:[ \\t]+$_mot){0,2}';
+
+  /// Quatre mots : « Julie Marie Anne Zorvor » (P2-1907, troisième lecture).
+  static const String _nomLong = '$_debutDeNom(?:[ \\t]+$_mot){0,3}';
 
   static const String _puce = r'^(?:[-–•*][ \t]*)?';
 
@@ -63,6 +73,14 @@ final class ListeSousIntituleDetector implements EntityDetector {
   /// Un élément en forme de nom, avec au plus une annotation derrière. Lu sur
   /// un élément rogné : aucun blanc libre en tête ni en fin.
   static final RegExp _element = RegExp('$_puce($_nom)$_annotation');
+  static final RegExp _elementLong = RegExp('$_puce($_nomLong)$_annotation');
+
+  /// « Aucun autre » au milieu d'une liste n'est personne et ne la ferme pas
+  /// (P2-1907). Liste fermée : tout autre élément hors forme l'arrête, sans quoi
+  /// la phrase qui suit serait avalée.
+  static final RegExp _sansPersonne = RegExp(
+      '$_puce(?:aucun[e]? autre|personne d[\'’]autre)\\.?\$',
+      caseSensitive: false);
 
   /// « Mme Durand » : la civilité la fait masquer ailleurs, mais la liste ne
   /// s'arrête pas à elle (P2-1835).
@@ -153,6 +171,20 @@ final class ListeSousIntituleDetector implements EntityDetector {
 
   @override
   List<DetectedEntity> detect(String text) {
+    // Les espaces insécables valent une espace pour la troisième lecture ; une
+    // pour une, les positions sont celles du texte.
+    final uni = text.replaceAll(_insecable, ' ');
+    return _reunis(text, [
+      ..._lit(text),
+      for (final e in _lit(uni, large: true)) _nom1(text, e.start, e.end),
+    ]);
+  }
+
+  static final RegExp _insecable = RegExp('[\u00A0\u202F]');
+
+  /// Une lecture des listes. [large] : « Aucun autre » est passé et un nom peut
+  /// compter quatre mots (P2-1907).
+  List<DetectedEntity> _lit(String text, {bool large = false}) {
     final lignes = <(int, String)>[];
     var debut = 0;
     for (final ligne in text.split('\n')) {
@@ -181,7 +213,8 @@ final class ListeSousIntituleDetector implements EntityDetector {
               cellules.skip(1).where((c) =>
                   !_titreCellule.hasMatch(c.$2) &&
                   !_colonnes.contains(_plat(c.$2))),
-              sortie);
+              sortie,
+              large: large);
           _prendCourt(cellules.skip(1), sortie,
               ecartes: {..._colonnes, ..._titresPlats});
           i++;
@@ -202,7 +235,7 @@ final class ListeSousIntituleDetector implements EntityDetector {
           _prend([
             for (final r in rangees)
               if (colonne < r.length && r[colonne].$2.isNotEmpty) r[colonne],
-          ], sortie);
+          ], sortie, large: large);
         }
         i = j;
         continue;
@@ -218,8 +251,8 @@ final class ListeSousIntituleDetector implements EntityDetector {
           curseur = s.end;
         }
         elements.add(_rogne(debutNu + curseur, nue.substring(curseur)));
-        _prend(elements, sortie);
-        _prendCourt(elements, sortie);
+        _prend(elements, sortie, large: large);
+        _prendCourt(_sansLesVides(elements, large), sortie);
         i++;
       } else if (_titreSeul.hasMatch(nue)) {
         var j = i + 1;
@@ -228,23 +261,36 @@ final class ListeSousIntituleDetector implements EntityDetector {
           final e = _rogne(lignes[j].$1, lignes[j].$2);
           // La première ligne sans forme de nom ferme la liste ; elle est
           // relue : ce peut être l'intitulé suivant.
-          if (!(_element.hasMatch(e.$2) || _elementCivil.hasMatch(e.$2)) ||
+          if (!((large ? _elementLong : _element).hasMatch(e.$2) ||
+                  _elementCivil.hasMatch(e.$2) ||
+                  (large && _sansPersonne.hasMatch(e.$2))) ||
               _titreSeul.hasMatch(e.$2) ||
               lignes[j].$2.contains('\t')) {
             break;
           }
           elements.add(e);
         }
-        _prend(elements, sortie);
+        _prend(elements, sortie, large: large);
         _prendCourt(
-            elements.takeWhile((e) => _elementCourt.hasMatch(e.$2)), sortie);
+            _sansLesVides(elements, large)
+                .takeWhile((e) => _elementCourt.hasMatch(e.$2)),
+            sortie);
         i = j;
       } else {
         i++;
       }
     }
-    return _reunis(text, sortie);
+    return sortie;
   }
+
+  static List<(int, String)> _sansLesVides(
+          List<(int, String)> elements, bool large) =>
+      large
+          ? [
+              for (final e in elements)
+                if (!_sansPersonne.hasMatch(e.$2)) e,
+            ]
+          : elements;
 
   static const Set<String> _titresPlats = {
     'residents', 'presents', 'absents', 'participants', //
@@ -291,14 +337,17 @@ final class ListeSousIntituleDetector implements EntityDetector {
 
   /// Lit les éléments jusqu'au premier sans forme de nom, puis garde les noms
   /// si plus de la moitié d'entre eux ne sont pas des mots ordinaires.
-  void _prend(Iterable<(int, String)> elements, List<DetectedEntity> sortie) {
+  void _prend(Iterable<(int, String)> elements, List<DetectedEntity> sortie,
+      {required bool large}) {
     final pris = <(int, String)>[];
     var formes = 0;
     for (final (position, element) in elements) {
-      if (_elementCivil.hasMatch(element) || _estUnTraitement(element)) {
+      if (_elementCivil.hasMatch(element) ||
+          _estUnTraitement(element) ||
+          (large && _sansPersonne.hasMatch(element))) {
         continue;
       }
-      final m = _element.firstMatch(element);
+      final m = (large ? _elementLong : _element).firstMatch(element);
       if (m == null) break;
       formes++;
       final nom = m.group(1)!;
