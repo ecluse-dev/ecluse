@@ -43,6 +43,15 @@ const String tokenPreservationSystemPrompt =
 /// corps est refusé avant d'être entièrement chargé en mémoire (P2-431).
 const int maxLlmResponseBytes = 4 << 20;
 
+/// P2-1862 : le même client sert une IA sur ce poste et une IA en ligne, et ne
+/// sait pas laquelle. Le message vaut pour les deux, dit quoi faire, et ne
+/// promet pas que rien n'est parti.
+const LlmError _iaMuette = LlmError(
+  'L\'IA n\'a pas répondu. Vérifiez qu\'elle est démarrée (IA sur ce poste) '
+  'ou que le réseau fonctionne (IA en ligne), puis appuyez de nouveau sur '
+  '« Vérifier ce qui part ».',
+);
+
 /// Envoie [body] en POST JSON et renvoie le corps décodé, ou lève une
 /// [LlmError] lisible. Commun aux trois clients : la démo doit réagir de la
 /// même façon à une panne, quel que soit le fournisseur choisi.
@@ -75,16 +84,11 @@ Future<Map<String, dynamic>> _postJson(
   } on LlmError {
     rethrow;
   } on TimeoutException {
-    throw const LlmError(
-      "L'IA en ligne n'a pas répondu à temps (délai dépassé).",
-    );
+    throw _iaMuette;
   } catch (_) {
     // Le texte brut de l'erreur n'est jamais repris : il peut contenir
     // l'adresse complète, voire un en-tête (audit run-1, durcissement).
-    throw const LlmError(
-      'Impossible de joindre l\'IA en ligne (pas de réseau ou '
-      'service indisponible).',
-    );
+    throw _iaMuette;
   }
 
   try {
@@ -94,7 +98,7 @@ Future<Map<String, dynamic>> _postJson(
     // Traité juste en dessous, comme un objet absent.
   }
   throw const LlmError(
-    'Réponse de l\'IA en ligne illisible (format inattendu).',
+    'Réponse de l\'IA illisible (format inattendu).',
   );
 }
 
@@ -110,12 +114,12 @@ Future<List<int>> _sendBounded(
     unawaited(response.stream.listen(null).cancel());
     if (status >= 300 && status < 400) {
       throw LlmError(
-        'L\'IA en ligne a demandé une redirection, refusée '
+        'L\'IA a demandé une redirection, refusée '
         '(HTTP $status) : vérifiez l\'adresse de l\'API.',
       );
     }
     throw LlmError(
-      'L\'IA en ligne a renvoyé une erreur (HTTP $status).',
+      'L\'IA a renvoyé une erreur (HTTP $status).',
     );
   }
   final declared = response.contentLength;
@@ -135,11 +139,11 @@ Future<List<int>> _sendBounded(
 }
 
 const LlmError _tropVolumineuse = LlmError(
-  'Réponse de l\'IA en ligne trop volumineuse (plus de 4 Mio), refusée.',
+  'Réponse de l\'IA trop volumineuse (plus de 4 Mio), refusée.',
 );
 
 const LlmError _contenuAbsent =
-    LlmError('Réponse de l\'IA en ligne illisible (contenu absent).');
+    LlmError('Réponse de l\'IA illisible (contenu absent).');
 
 /// Client pour l'API Messages d'Anthropic (Claude).
 final class AnthropicClient implements LlmClient {
