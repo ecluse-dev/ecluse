@@ -7926,10 +7926,11 @@ deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots
 ## « centre social Les Tilleuls », « maison de quartier La Ruche » (P2-1859)
 
 « centre » ou « maison », suivis d'un qualificatif d'une liste fermée (social,
-socioculturel, d’accueil, d’enfants, des adolescents, des usagers, de
-quartier…), puis d'un article à majuscule et d'un nom à majuscule : masqués
-comme établissement. Le nom s'arrête devant une civilité ou un prénom connu.
-Restent en clair : un qualificatif hors liste, un article en minuscules
-(« centre social la Ruche »). « maison des usagers La Ruche » était lu comme
-une personne, et « Ruche » était alors masqué dans la suite du dossier : ce
-n'est plus le cas.
+socioculturel, d’accueil, d’enfants, des adolescents, de quartier…), puis d'un
+article à majuscule et d'un nom à majuscule : masqués comme établissement. Le
+nom s'arrête devant une tabulation, une civilité, un prénom connu, un métier, un
+rôle ou une étiquette de formulaire. Restent en clair : un qualificatif hors
+liste, un article en minuscules (« centre social la Ruche »). Restent masqués
+avec l'établissement : un patronyme collé derrière son nom (« … Les Tilleuls
+Zelgof attend »), que le dossier n'apprend alors pas. « maison des usagers La
+Ruche » n'est pas lu par cette règle : il reste lu comme une personne.

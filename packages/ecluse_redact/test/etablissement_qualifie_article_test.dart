@@ -17,7 +17,6 @@ void main() {
       'maison d’enfants',
       'maison d’accueil',
       'maison des adolescents',
-      'maison des usagers',
       'maison de quartier',
     ]) {
       for (final nom in ['Les Tilleuls', 'La Ruche', 'Le Verger', 'L’Escale']) {
@@ -42,6 +41,53 @@ void main() {
         dossier: dossier);
     final suite = await Ecluse.redact('Zelgof rappelle.', dossier: dossier);
     expect(suite.maskedText, isNot(contains('Zelgof')));
+  });
+
+  test('un métier, une étiquette ou une tabulation finit le nom', () async {
+    for (final metier in [
+      'Tuteur', 'Directeur', 'Directrice', 'Curateur', 'Curatrice', //
+      'Éducateur', 'Éducatrice', 'Infirmier', 'Infirmière', 'Psychologue',
+      'Animatrice', 'Animateur', 'Médecin', 'Secrétaire',
+    ]) {
+      for (final avant in [
+        'centre social Les Tilleuls ',
+        'Maison de quartier La Ruche ',
+        'Maison de quartier La Ruche\t',
+      ]) {
+        final dossier = Dossier();
+        final premiere =
+            await Ecluse.redact('$avant$metier Zelgof', dossier: dossier);
+        expect(premiere.maskedText, isNot(contains('Zelgof')),
+            reason: '$avant$metier');
+        final suite = await Ecluse.redact('Zelgof rappelle.', dossier: dossier);
+        expect(suite.maskedText, isNot(contains('Zelgof')),
+            reason: '$avant$metier');
+      }
+    }
+    for (final suite in [
+      'Nom : Zelgof',
+      'Prénom : Julie',
+      'Date de naissance : 03/05/1950',
+      'Assistante sociale Zelgof',
+      'Tél : à venir',
+      'Référent Zelgof',
+      'Bénéficiaire Zelgof',
+    ]) {
+      final sortie = await masque('Maison de quartier La Ruche $suite');
+      expect(sortie, startsWith('[ETABLISSEMENT_1] ${suite.split(' ').first}'),
+          reason: suite);
+    }
+  });
+
+  test('« maison des usagers La X » reste lu comme avant : le nom est appris',
+      () async {
+    for (final nom in ['La Zelgof', 'Le Zelgof', 'La Zelgof-Quorvaux']) {
+      final dossier = Dossier();
+      await Ecluse.redact('Vu à la maison des usagers $nom hier.',
+          dossier: dossier);
+      final suite = await Ecluse.redact('Zelgof rappelle.', dossier: dossier);
+      expect(suite.maskedText, isNot(contains('Zelgof')), reason: nom);
+    }
   });
 
   test('sans qualificatif, sans article à majuscule ou sans nom : lisible',

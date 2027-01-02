@@ -3016,6 +3016,9 @@ final class NameDetector implements EntityDetector {
   static final RegExp _suffixesDeMetier =
       RegExp(r'(?:therapeute|logue|iatre|phoniste|pediste)$');
 
+  /// [_estMotDeRole], pour la lecture des établissements (P2-1859).
+  static bool estMotDeRole(String mot) => _estMotDeRole(mot);
+
   /// Vrai si [mot] est un mot de rôle ou de parenté (P2-227).
   static bool _estMotDeRole(String mot) {
     final cle = _foldAccents(mot.toLowerCase()).replaceAll('’', "'");

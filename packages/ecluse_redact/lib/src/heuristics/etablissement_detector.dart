@@ -3,7 +3,10 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
+import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
+import 'name_detector.dart';
+import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
@@ -563,16 +566,34 @@ final class EtablissementDetector implements EntityDetector {
     r'(?:[ \t\u00A0\u202F]+(?:social|socio[- ]?culturel|culturel|médico-social'
     r'|de[ \t]+(?:jour|loisirs|quartier|santé|vie|retraite)'
     r"|d['’](?:accueil|hébergement|enfants|animation)"
-    r"|des[ \t]+(?:adolescents|usagers)|de[ \t]+l['’]enfance)){1,2}"
+    r"|des[ \t]+adolescents|de[ \t]+l['’]enfance)){1,2}"
     r'[ \t\u00A0\u202F]+'
     r"(?:(?:Les|La|Le)[ \t\u00A0\u202F]+|L['’])"
     '($_word(?:[ \\t]+$_segment)*)',
   );
 
+  /// Étiquettes de formulaire que les listes de métiers et de données ne
+  /// portent pas : « … La Ruche Nom : Zelgof », « … La Ruche Date de naissance ».
+  static const Set<String> _etiquettesApresLeNom = {
+    'nom', 'prenom', 'tel', 'date', 'contact', 'mail', //
+  };
+
+  /// Vrai si [mot], collé derrière le nom de l'établissement, ouvre autre chose
+  /// que lui : une civilité, un prénom, un métier, un rôle ou une étiquette.
+  static bool _finitLeNom(String mot) {
+    final cle = _normalise(mot);
+    return _civilites.contains(cle) ||
+        frenchFirstNames.contains(cle) ||
+        _etiquettesApresLeNom.contains(cle) ||
+        PrenomInseeDetector.etiquettesDeDonnee.contains(mot.toLowerCase()) ||
+        NameDetector.estMotDeRole(mot) ||
+        MetierPatronymeDetector.estMetier(mot);
+  }
+
   /// Lectures de [_patternTypeQualifieArticle]. Le nom s'arrête devant une
-  /// civilité ou un prénom connu : « … Les Tilleuls Julie Zelgof » garde le nom
-  /// de la personne à la lecture des noms, qui l'apprend. Règle qui AJOUTE du
-  /// masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  /// tabulation ou un mot de [_finitLeNom] : « … Les Tilleuls Tuteur Zelgof »
+  /// garde le nom de la personne à la lecture des noms, qui l'apprend. Règle
+  /// qui AJOUTE du masquage. Ne lit que la forme, jamais n'imprime la valeur.
   static Iterable<DetectedEntity> _typesQualifiesAArticle(String text) sync* {
     for (final match in _patternTypeQualifieArticle.allMatches(text)) {
       if (_commenceDansUneVoie(text, match)) continue;
@@ -587,13 +608,10 @@ final class EtablissementDetector implements EntityDetector {
         continue;
       }
       var fin = match.end;
-      for (final mot in mots.skip(1)) {
-        final cle = _normalise(mot.group(0)!);
-        if (!_civilites.contains(cle) && !frenchFirstNames.contains(cle)) {
-          continue;
-        }
-        final debutDuNom = match.end - nom.length;
-        fin = debutDuNom + nom.substring(0, mot.start).trimRight().length;
+      for (var i = 1; i < mots.length; i++) {
+        final entre = nom.substring(mots[i - 1].end, mots[i].start);
+        if (!entre.contains('\t') && !_finitLeNom(mots[i].group(0)!)) continue;
+        fin = match.end - nom.length + mots[i - 1].end;
         break;
       }
       yield DetectedEntity(
