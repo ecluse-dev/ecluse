@@ -1,0 +1,16 @@
+import re,sys
+R='packages/ecluse_redact/lib/src/heuristics/'
+def lit(p, name, ouvre, ferme):
+    s=open(p).read()
+    a=s.index(name); a=s.index(ouvre,a)+len(ouvre); b=s.index(ferme,a)
+    open(p,'w').write(s[:a]+s[b:])
+v=sys.argv[1]
+if v in ('communes_dep','toutes'): lit(R+'communes_par_departement.dart','communesParDepartement = ','{','\n};')
+if v in ('prenoms_insee','toutes'):
+    p='packages/ecluse_reference/lib/src/prenoms_effectifs_integres.dart'
+    for n in ('prenomsEffectifsIntegres = ','prenomsRaresIntegres = '): lit(p,n,"r'''","\n''';")
+if v in ('prenoms_courants','toutes'): lit(R+'french_first_names.dart','frenchFirstNames = ','{','\n};')
+if v in ('communes_autres','toutes'):
+    lit(R+'communes_nom_exact.dart','communesNomExact = ','{','\n};')
+    lit(R+'communes_grandes.dart','communesGrandes = ','{','\n};')
+if v in ('homonymes','toutes'): lit(R+'homonymes_patronymes.dart','motsHomonymesDePatronymes = ','{','\n};')
