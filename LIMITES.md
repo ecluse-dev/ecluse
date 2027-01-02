@@ -3041,6 +3041,10 @@ sont masquées derrière un libellé de naissance ou dans une colonne de naissan
 « ch » sans numéro reste lisible, comme un jour ou un mois impossible. Un numéro qui a l'une de ces formes derrière un
 libellé de naissance est masqué (et se restaure). **Restent en clair** : mois et année seuls, année seule.
 
+**« nés le … et le … » (P2-1833).** « nés le », « nées le », « né(e)s le » sont des libellés de naissance ; derrière eux et derrière « né(e) le », la date
+qui suit immédiatement par « et le » est masquée aussi. **Restent en clair** : une troisième date, une seconde date
+écrite sans « le », ou séparée de la première par d'autres mots (« … à Lyon et le … »).
+
 **Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
 « n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :
 six chiffres derrière un autre libellé (« Date de naissance : 280872 », « DOB 280872 », « né 280872 », une colonne de
