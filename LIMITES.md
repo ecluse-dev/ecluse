@@ -2977,6 +2977,12 @@ après (carte de P2-341).
   « a chuté », « est agité »…). **Restent en clair** : un autre verbe ; un prénom absent de la table ou qui est aussi un
   mot ; un patronyme seul (« Zorbel a mal dormi »).
 
+- **« Zelgof : RAS », « 12 - Zelgof - nuit calme » (P2-1898).** Un mot à capitale en tête de ligne (numéro de chambre
+  admis devant), suivi d'un état d'une liste fermée (« RAS », « nuit calme », « nuit agitée », « a refusé », « a bien
+  dormi »), est masqué. Le dossier ne l'apprend pas. **Restent en clair** : un autre état, un patronyme qui est aussi
+  une commune ou un mot courant, deux mots, un nom à particule, un texte tout en capitales. **Masqué à tort, fréquent** :
+  une tête de ligne hors des listes (« Vigilance : RAS », « Dentier : RAS ») ; 96 sur 400 sur un jeu écrit après la
+  liste des cibles.
 - **« Kiné : Zelgof » (P2-1867).** Derrière un métier ou une fonction d'une liste fermée et deux-points, un mot à
   capitale seul dans son champ est masqué. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
   « Blanc », « Boyer ») ou un mot courant (« Petit ») ; deux mots (« Zelgof Vorzec », « Zelgof et Vorzec ») ; un mot
