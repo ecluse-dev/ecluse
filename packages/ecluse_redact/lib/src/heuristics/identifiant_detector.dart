@@ -59,16 +59,26 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// Numéro d'allocataire de la CAF (P2-1885) : « CAF 1234567 K ». Sept
-  /// chiffres exactement, et sa lettre : « CAF 25 » (le département) et un
-  /// montant restent lisibles. Le groupe 1 est le numéro.
+  /// Numéro d'allocataire de la CAF (P2-1885) : « CAF 1234567 K », sept
+  /// chiffres et leur lettre. Sans la lettre, c'est souvent un montant
+  /// (« CAF 1250000 ») : il faut alors « n° ». Le groupe 1 ou 2 est le numéro.
   static final RegExp _caf = RegExp(
-    '(?<![\\p{L}\\p{N}])(?:CAF|Caf)$_h*'
-    '(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=\\u001F]$_h*)?'
-    '([0-9]{7}(?:$_h?[A-Z](?![\\p{L}\\p{N}]|$_h+\\p{Ll}))?)'
-    '(?![\\p{L}\\p{N}]|[.,/][0-9]|$_h*(?:€|euros?|EUR))',
+    '(?<![\\p{L}\\p{N}])(?:'
+    // « CAF 1234567 K », « CAF : 1234567K ».
+    '(?:CAF|Caf)$_h*(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=\\u001F]$_h*)?'
+    '([0-9]{7}$_h?$_lettreCaf)'
+    // « n° CAF : 1234567 », « CAF n° 1234567 ».
+    '|(?:(?:n[°º]|no\\.|numéro)$_h*(?:CAF|Caf)|(?:CAF|Caf)$_h*'
+    '(?:n[°º]|no\\.|numéro))$_h*(?:[:=\\u001F]$_h*)?'
+    '([0-9]{7}(?:$_h?$_lettreCaf)?)'
+    ')(?![\\p{L}\\p{N}]|[.,/][0-9]|$_h*(?:€|euros?|EUR))',
     unicode: true,
   );
+
+  /// La lettre du numéro : ni une initiale (« J. Zelgof »), ni « K€ », ni
+  /// « N° », ni le début d'une phrase.
+  static const String _lettreCaf = '[A-Z](?![\\p{L}\\p{N}°º€]'
+      '|\\.$_h*\\p{Lu}|$_h+\\p{Ll}|$_h*€)';
 
   /// Plaque au format SIV, étiquetée ou non.
   static final RegExp _plaque = RegExp(
@@ -2177,7 +2187,7 @@ final class IdentifiantDetector implements EntityDetector {
       ));
     }
     for (final match in _caf.allMatches(text)) {
-      final valeur = match.group(1)!;
+      final valeur = (match.group(1) ?? match.group(2))!;
       final debut = match.start + match.group(0)!.lastIndexOf(valeur);
       trouves.add(DetectedEntity(
         type: _categorie('numéro allocataire'),

@@ -8010,10 +8010,12 @@ en clair.
 ## « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » (P2-1885)
 
 Derrière « wifi » et « : » ou « = », une valeur d'au moins six caractères à
-chiffre ou à signe est un secret ; un code de lieu peut porter une lettre A à D
-entre deux chiffres ; « CAF » suivi de sept chiffres (et de sa lettre) est un
-identifiant. **Restent en clair** : « wifi tulipe-2024 » sans « : », un mot de
-passe de wifi en lettres seules ou de cinq caractères, « Code porte 48 B 12 »,
-un numéro d'allocataire d'une autre longueur. **Masqués à tort** : le nom d'un
-réseau à chiffres écrit « wifi : Livebox-4F2A » (jamais restitué sans
-`restoreSecrets`).
+chiffre ou à signe est un secret, **sur les seuls passages qu'aucune autre
+lecture ne couvre** : un courriel, un téléphone ou un nom écrit là garde son
+type. Un code de lieu peut porter une lettre A à D entre deux chiffres. « CAF »
+suivi de sept chiffres et de leur lettre, ou « n° CAF » suivi de sept chiffres,
+est un identifiant. **Restent en clair** : « wifi tulipe-2024 » sans « : », un
+mot de passe en lettres seules ou de cinq caractères, la part d'un mot de passe
+lue comme un nom, « Code porte 48 B 12 », « CAF 1234567 » sans lettre ni « n° ».
+**Masqués à tort** : le nom d'un réseau à chiffres écrit « wifi : Livebox-4F2A »
+(jamais restitué sans `restoreSecrets`), « CAF 1200000 F » (des francs).

@@ -631,8 +631,30 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecAutresMoities(text, etat, _avecAjoutsNonAppris(text, complet));
+    return _avecValeursWifi(text,
+        _avecAutresMoities(text, etat, _avecAjoutsNonAppris(text, complet)));
   }
+
+  /// P2-1885 : le mot de passe derrière « wifi : », en tout dernier, sur les
+  /// seuls passages encore en clair : rien de ce qui est lu ne change de type,
+  /// et le dossier apprend les mêmes noms.
+  static List<DetectedEntity> _avecValeursWifi(
+          String text, List<DetectedEntity> lues) =>
+      _avecEtablissementsAjoutes(
+          text,
+          lues,
+          [
+            for (final v in SecretDetector.valeursWifi(text))
+              DetectedEntity(
+                type: EntityType.secret,
+                start: v.start,
+                end: v.end,
+                value: text.substring(v.start, v.end),
+                confidence: 0.75,
+                tier: DetectorTier.pattern,
+              ),
+          ],
+          (e) => e);
 
   /// P2-1865 : « M. Dorvik-Kermel dort. » puis « Vu Dorvik-Lemel » : la moitié
   /// apprise passait devant la lecture du nom entier et laissait « -Lemel » en

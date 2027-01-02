@@ -37,10 +37,41 @@ void main() {
       ('Code d’entrée 48B12', '48B12'),
       ('code de la porte : 7391', '7391'),
       ('n° CAF : 1234567', '1234567'),
+      ('Dossier CAF 1234567 K.', '1234567 K'),
       ('CAF n° 1234567K', '1234567K'),
     ]) {
       expect(await masque(texte), isNot(contains(valeur)), reason: texte);
     }
+  });
+
+  Future<(String, String)> deuxPieces(String texte, String suite) async {
+    final dossier = Dossier();
+    final a = await Ecluse.redact(texte, dossier: dossier);
+    final b = await Ecluse.redact(suite, dossier: dossier);
+    dossier.fermer();
+    return (a.maskedText, b.maskedText);
+  }
+
+  // Sonde de #2579 : le secret absorbait le nom que le dossier apprenait.
+  group('derrière « wifi : », le reste garde son type et le nom est appris',
+      () {
+    for (final (texte, nom, attendu) in [
+      ('wifi : paul.zelgof@exemple.fr', 'Zelgof', 'wifi : [EMAIL_1]'),
+      ('wifi : Vesmer-48, Paul', 'Vesmer', 'wifi : [NOM_1]'),
+      ('wifi : M=Zelgof Paul', 'Zelgof', null),
+      ('wifi : 48Zorbavel Paul', 'Zorbavel', null),
+    ]) {
+      test(texte, () async {
+        final (masque, suite) = await deuxPieces(texte, 'Appeler $nom lundi.');
+        if (attendu != null) expect(masque, attendu);
+        expect(masque, isNot(contains(nom)));
+        expect(suite, isNot(contains(nom)));
+      });
+    }
+
+    test('un téléphone reste un téléphone', () async {
+      expect(await masque('wifi : 06 39 98 12 34'), 'wifi : [TELEPHONE_1]');
+    });
   });
 
   test('restent lisibles', () async {
@@ -61,6 +92,14 @@ void main() {
       'CAF 2027',
       'La CAF 1234567 euros de budget',
       'Code postal 25000',
+      'Wifi : WPA2-PSK',
+      'wifi : 802.11ac',
+      'Wifi : non_disponible',
+      'wifi : 2024-2025',
+      'CAF 1500000 K€',
+      'CAF 1250000',
+      'CAF 3500000.',
+      'CAF 1800000 en 2025',
     ]) {
       expect(await masque(texte), texte);
     }

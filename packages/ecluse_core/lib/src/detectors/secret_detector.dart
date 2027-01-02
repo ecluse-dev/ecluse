@@ -216,8 +216,6 @@ final class SecretDetector implements Detector {
     '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin'
     // P2-1079.
     '|cl[ée]$_blank+de$_blank+chiffrement'
-    // P2-1885 : « wifi : tulipe-2024 » (voir [_wifiLabel]).
-    '|wi-?fi'
     // P2-1264 : la clé d'un réseau (voir [_networkLabel]).
     '|cl[ée]$_blank+de$_blank+s[ée]curit[ée]'
     '(?:$_blank+(?:du$_blank+)?(?:r[ée]seau|wi-?fi))?'
@@ -240,16 +238,23 @@ final class SecretDetector implements Detector {
   static const int _networkMinLength = 8;
 
   /// « wifi » seul (P2-1885) : lu derrière « : » ou « = » seulement, avec une
-  /// valeur à chiffre ou à signe. Un débit ou une plage horaire n'en est pas
-  /// une.
-  static final RegExp _wifiLabel = RegExp(r'^wi-?fi$');
+  /// valeur à chiffre ou à signe. Un débit, une plage, une norme, un protocole
+  /// ou un état n'en est pas une.
+  static final RegExp _wifiLabel = RegExp(
+    r'(?<![\p{L}\p{N}])wi-?fi(?![\p{L}\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   static const int _wifiMinLength = 6;
 
   static final RegExp _wifiUsage = RegExp(
     r'^(?:\d{1,2}h\d{0,2}[/-]\d{1,2}(?:h\d{0,2})?|\d+(?:[.,]\d+)?\s?'
-    r'(?:[GM]Hz|[GMK]b(?:ps|it/s)?|[GM]o))$',
+    r'(?:[GM]Hz|[GMK]b(?:ps|it/s)?|[GM]o)'
+    r'|(?:19|20)\d\d[-/](?:19|20)\d\d|802\.11[a-z]{0,3}'
+    r'|(?:WPA\d?|WEP)(?:[-_/][A-Z0-9]+)*|non[-_]\p{L}+)$',
     caseSensitive: false,
+    unicode: true,
   );
 
   /// `:` ou `=`, précédé au besoin de quelques mots qui précisent le libellé
@@ -418,9 +423,11 @@ final class SecretDetector implements Detector {
   /// le plus souvent : la valeur doit alors porter un chiffre ou un signe.
   static void _detectLabelled(
     String raw,
-    void Function(int start, int end, double confidence) add,
-  ) {
-    for (final label in _labelPattern.allMatches(raw)) {
+    void Function(int start, int end, double confidence) add, [
+    RegExp? libelles,
+  ]) {
+    final wifi = libelles == _wifiLabel;
+    for (final label in (libelles ?? _labelPattern).allMatches(raw)) {
       final word = label.group(0)!.toLowerCase();
       // « PIN » seul seulement en capitales : « pin » est un arbre.
       if (word == 'pin' &&
@@ -435,7 +442,6 @@ final class SecretDetector implements Detector {
         continue;
       }
       final network = _networkLabel.hasMatch(word);
-      final wifi = _wifiLabel.hasMatch(word);
       // P2-1461 : « render_pass: shadow » n'est pas un mot de passe. Hors
       // `=`, la valeur d'un `_pass` doit porter un chiffre ou un signe.
       var strict =
@@ -538,6 +544,20 @@ final class SecretDetector implements Detector {
   }
 
   static final RegExp _assigns = RegExp('$_blank*=');
+
+  /// Étendues des valeurs écrites derrière « wifi : » (P2-1885). À part de
+  /// [detect] : la façade ne les ajoute qu'aux passages qu'aucune autre
+  /// lecture ne couvre, pour qu'un courriel, un téléphone ou un nom écrit là
+  /// garde son type et reste appris par le dossier.
+  static List<({int start, int end})> valeursWifi(String raw) {
+    final out = <({int start, int end})>[];
+    _detectLabelled(
+      raw,
+      (start, end, _) => out.add((start: start, end: end)),
+      _wifiLabel,
+    );
+    return out;
+  }
 
   /// `<add key="Mdp" value="X" />` (P2-1264) : le nom de la clé **finit** par
   /// `mdp`, `password` ou `pwd` (« PasswordPolicy » n'en est pas une) et
