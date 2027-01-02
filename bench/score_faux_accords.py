@@ -25,6 +25,8 @@ import json
 import math
 from collections import Counter, defaultdict
 
+import dates_vraies
+
 
 def wilson(k, n, z=1.959964):
     """Intervalle de Wilson à 95 % pour k succès sur n essais."""
@@ -70,12 +72,16 @@ def main():
     docs = Counter()
     entites = Counter()
     exemples = defaultdict(list)
+    avec = trouvees = 0
     for d, p in zip(corpus, pred):
         if d.get("entities"):
             raise SystemExit("ÉCHEC : ce corpus annote des entités : ce n'est "
                              "pas un témoin sans donnée personnelle")
+        vraies, fausses = dates_vraies.separe(d, p["e"])
+        trouvees += bool(vraies)
+        avec += bool(fausses)
         vus = set()
-        for e in p["e"]:
+        for e in fausses:
             lab = detecteur(e, a.tout_en_dictees)
             entites[lab] += 1
             vus.add(lab)
@@ -84,8 +90,8 @@ def main():
             if len(exemples[lab]) < a.exemples:
                 exemples[lab].append(d["text"][:110])
     n = len(corpus)
-    avec = sum(1 for p in pred if p["e"])
-    print(f"## {a.nom} : {n} documents, {avec} avec au moins une entité")
+    print(f"## {a.nom} : {n} documents, {avec} avec au moins une entité"
+          f"{dates_vraies.mention(corpus, trouvees)}")
     for lab in sorted(docs, key=lambda k: -docs[k]):
         lo, hi = wilson(docs[lab], n)
         print(f"{lab} : {docs[lab]} / {n} documents "
