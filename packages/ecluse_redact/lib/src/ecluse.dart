@@ -385,11 +385,11 @@ abstract final class Ecluse {
     final familles = Set<FamilleEtendue>.of(etendu);
     Future<List<DetectedEntity>> lit(
             _Etat etat, List<Detector> extra, Set<String> formes) async =>
-        _etendues(
+        _parCellule(_etendues(
             text,
             await _detecter(
                 text, etat, detectors, extra, formes, dateDeReference),
-            familles);
+            familles));
     final extra =
         _supplementaires(maladiesRares, prenomsInsee, detectors == null);
     final formes = formesVerbales ?? const <String>{};
@@ -665,6 +665,7 @@ abstract final class Ecluse {
           if (e.key.startsWith('[NOM_')) e.value,
         for (final e in entites)
           if (e.type == EntityType.nom) e.value,
+        ...etat.nomsACheval,
       ]),
     ];
     if (reprises.isEmpty) return entites;
@@ -2049,6 +2050,66 @@ abstract final class Ecluse {
     ]);
   }
 
+  static final RegExp _cellule = RegExp(r'[^\t]+');
+
+  /// Cellule posée → nom entier et nombre de ses cellules, pour [_reunit].
+  static final Expando<(DetectedEntity, int)> _entierDe = Expando();
+
+  /// P2-1831 : un nom qui franchit une tabulation devient un empan par cellule,
+  /// sans quoi la rangée envoyée au modèle perd une cellule. Seuls la
+  /// tabulation et les blancs qui la touchent redeviennent lisibles.
+  static List<DetectedEntity> _parCellule(List<DetectedEntity> entites) => [
+        for (final e in entites)
+          if (e.type != EntityType.nom || !e.value.contains('\t'))
+            e
+          else
+            ..._cellulesDe(e),
+      ];
+
+  static List<DetectedEntity> _cellulesDe(DetectedEntity e) {
+    final parts = [
+      for (final m in _cellule.allMatches(e.value))
+        if (m[0]!.trim() case final valeur when valeur.isNotEmpty)
+          DetectedEntity(
+            type: e.type,
+            start: e.start + m.start + m[0]!.indexOf(valeur),
+            end: e.start + m.start + m[0]!.indexOf(valeur) + valeur.length,
+            value: valeur,
+            confidence: e.confidence,
+            tier: e.tier,
+            provenance: e.provenance,
+          ),
+    ];
+    for (final part in parts) {
+      _entierDe[part] = (e, parts.length);
+      // Ce qui n'est pas appris en entier ne l'est pas non plus par cellule.
+      if (_ajoutsCentraux[e] ?? false) _ajoutsCentraux[part] = true;
+    }
+    return parts;
+  }
+
+  /// Rend à [_appliquer] le nom entier quand toutes ses cellules sont gardées
+  /// par l'aperçu : le dossier apprend alors le patronyme de la paire, comme
+  /// par [redact]. Une cellule refusée laisse les autres telles quelles.
+  static List<DetectedEntity> _reunit(List<DetectedEntity> entites) {
+    final presentes = <DetectedEntity, int>{};
+    for (final e in entites) {
+      final entier = _entierDe[e]?.$1;
+      if (entier != null) presentes[entier] = (presentes[entier] ?? 0) + 1;
+    }
+    final sortie = <DetectedEntity>[];
+    final rendus = <DetectedEntity>{};
+    for (final e in entites) {
+      final lien = _entierDe[e];
+      if (lien == null || presentes[lien.$1] != lien.$2) {
+        sortie.add(e);
+      } else if (rendus.add(lien.$1)) {
+        sortie.add(lien.$1);
+      }
+    }
+    return sortie;
+  }
+
   static Future<RedactResult> _redact(
     String text,
     _Etat etat,
@@ -2083,7 +2144,7 @@ abstract final class Ecluse {
     // dossier : si l'écriture échoue, rien n'est masqué ni attribué. Les
     // comptes sont ceux des entités détectées, secrets compris.
     await journal?.enregistrerMasquage(
-        moteur: moteur, comptes: AuditChain.countsOf(resolved));
+        moteur: moteur, comptes: AuditChain.countsOf(_parCellule(resolved)));
     return _appliquer(
         text, resolved, etat, options.restoreSecrets, options.riskReference,
         dateDeReference: dateDeReference);
@@ -2320,6 +2381,13 @@ abstract final class Ecluse {
         etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
+    // P2-1831 : l'apprentissage ci-dessus lit les noms entiers (le patronyme se
+    // déduit de la paire) ; les jetons, eux, se posent cellule par cellule.
+    final poses = _parCellule(resolved);
+    etat.nomsACheval.addAll([
+      for (final e in resolved)
+        if (e.type == EntityType.nom && e.value.contains('\t')) e.value,
+    ]);
     final utilises = <String>{};
     final buffer = StringBuffer();
     var cursor = 0;
@@ -2338,7 +2406,7 @@ abstract final class Ecluse {
       }
     }
 
-    for (final entity in resolved) {
+    for (final entity in poses) {
       ecritLitteraux(entity.start);
       buffer.write(text.substring(cursor, entity.start));
       final String token;
@@ -2373,7 +2441,7 @@ abstract final class Ecluse {
         for (final token in utilises)
           if (etat.mapping.containsKey(token)) token: etat.mapping[token]!
       }),
-      entities: resolved,
+      entities: poses,
       warnings: [
         if (secretCount > 0)
           'Un secret a été masqué ($secretCount occurrence'
