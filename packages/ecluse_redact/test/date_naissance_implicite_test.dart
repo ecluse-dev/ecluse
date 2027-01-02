@@ -115,7 +115,6 @@ void main() {
     // 2016, 9 ans » ne se distingue pas d'un âge par sa forme).
     'Le 14/03/1958, 68 ans, admis en court séjour.',
     'Le 20/12/1958, 68 ans.',
-    '68 ans (14/03/1958), admise pour chute.',
     // Témoins de la sonde de #832 : durées hors liste, âge d'un objet.
     'Ouverture le 12/03/2016, anniversaire des 10 ans.',
     'Mise en service le 12/03/2016, garantie 10 ans.',
@@ -230,12 +229,9 @@ void main() {
     'Le planning : Quenelle Zorglub - 14/03/1958 - 68 ans.',
     // Gains de la reprise 1 abandonnés (aucun nom détecté, ou `;`).
     'Le 14/03/1958, âgée de 67 ans à son entrée.',
-    'Patiente de 68 ans, 14/03/1958.',
-    'Elle a 81 ans (25/08/1945).',
     '14/03/1958;68 ans;Quenelle Zorglub',
     'Odile Zorglub ; 14/03/1958 ; 68 ans ; GIR 4',
     '| Quenelle Zorglub | 14/03/1958 | 68 ans |',
-    'Monsieur Lucien Farandou\n10/07/2000, 26 ans',
   ];
   for (final texte in intacts) {
     test('intacte : $texte', () async {
@@ -246,6 +242,21 @@ void main() {
       expect(r.mapping.jetons.where((j) => j.startsWith('[DATE_NAISSANCE')),
           isEmpty,
           reason: r.maskedText);
+    });
+  }
+
+  // P2-1802 (décision 408) : une date collée à un âge dont elle peut être la
+  // naissance est masquée, même sans personne désignée. Ces cas étaient
+  // « intacts » jusque-là ; chacun porte bien une date de naissance.
+  const aCoteDeLAge = [
+    '68 ans (14/03/1958), admise pour chute.',
+    'Patiente de 68 ans, 14/03/1958.',
+    'Elle a 81 ans (25/08/1945).',
+    'Monsieur Lucien Farandou\n10/07/2000, 26 ans',
+  ];
+  for (final texte in aCoteDeLAge) {
+    test('masquée à côté de l’âge : $texte', () {
+      expect(datesDetectees(texte), hasLength(1));
     });
   }
 

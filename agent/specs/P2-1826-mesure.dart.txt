@@ -1,0 +1,22 @@
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// Texte inventé.
+const texte = 'Mme Ouandrine Zelgof, née le 13/01/1933, habite 12 rue des '
+    'Lilas à Besançon. Tél : 06 39 98 12 34. Son fils Karim passera jeudi.';
+
+Future<void> main(List<String> a) async {
+  final avant = ProcessInfo.currentRss;
+  var sw = Stopwatch()..start();
+  await Ecluse.redact(texte);
+  final premier = sw.elapsedMicroseconds;
+  sw = Stopwatch()..start();
+  for (var i = 0; i < 20; i++) {
+    await Ecluse.redact(texte);
+  }
+  final second = sw.elapsedMicroseconds ~/ 20;
+  print('premier ${premier / 1000} second ${second / 1000} '
+      'rss ${ProcessInfo.currentRss ~/ 1024} pic ${ProcessInfo.maxRss ~/ 1024} '
+      'avant ${avant ~/ 1024}');
+}

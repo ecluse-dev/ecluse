@@ -1,0 +1,6 @@
+import 'dart:io';
+
+Future<void> main(List<String> a) async {
+  final sw = Stopwatch()..start();
+  print('premier 0 second 0 rss ${ProcessInfo.currentRss ~/ 1024} pic ${ProcessInfo.maxRss ~/ 1024} ${sw.elapsedMicroseconds ~/ 1000000}');
+}
