@@ -212,7 +212,7 @@ class _TemoinAccents {
 
 /// P2-1827 : les écritures de [vue], en minuscules, qui ne diffèrent d'une
 /// entrée de [noms] que par les accents (« Maelric » pour « Maëlric », et
-/// l'inverse). Elles sont ensuite traitées comme l'entrée elle-même, par les
+/// l'inverse) ou, entre deux mots, par les blancs (P2-1854). Elles sont ensuite traitées comme l'entrée elle-même, par les
 /// mêmes détecteurs : la liste est tapée à part du texte, souvent sur un autre
 /// clavier. Les accents ne sont repliés qu'ici, le texte n'est jamais réécrit.
 ///
@@ -224,9 +224,18 @@ Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
   final replie = StringBuffer();
   final positions = <int>[];
   var accentue = false;
+  // P2-1854 : entre deux mots, une espace insécable, une tabulation ou
+  // plusieurs espaces valent une espace simple. Jamais un retour à la ligne :
+  // deux lignes ne font pas un nom.
+  var blancsReplies = false;
+  var dansUnBlanc = false;
   for (var i = 0; i < vue.length; i++) {
-    final lu = _replieAccent(vue[i]);
-    if (lu != vue[i].toLowerCase()) accentue = true;
+    final blanc = _blancsDeListe.contains(vue[i]);
+    if (blanc && (dansUnBlanc || vue[i] != ' ')) blancsReplies = true;
+    if (blanc && dansUnBlanc) continue;
+    dansUnBlanc = blanc;
+    final lu = blanc ? ' ' : _replieAccent(vue[i]);
+    if (!blanc && lu != vue[i].toLowerCase()) accentue = true;
     if (lu.isEmpty) continue;
     replie.write(lu);
     positions.add(i);
@@ -240,8 +249,12 @@ Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
   for (final nom in noms) {
     final cle =
         [for (var i = 0; i < nom.length; i++) _replieAccent(nom[i])].join();
-    // Sans accent d'un côté ni de l'autre, seule l'écriture exacte existe.
-    if (cle.isEmpty || (!accentue && cle == nom)) continue;
+    // Sans accent d'un côté ni de l'autre, seule l'écriture exacte existe,
+    // sauf pour un nom de plusieurs mots autrement espacé dans le texte.
+    if (cle.isEmpty ||
+        (!accentue && cle == nom && !(blancsReplies && nom.contains(' ')))) {
+      continue;
+    }
     final tete = _suiteDeLettres.firstMatch(cle)?[0];
     if (tete != null && !presentes.contains(tete)) continue;
     for (var i = texte.indexOf(cle); i >= 0; i = texte.indexOf(cle, i + 1)) {
@@ -268,6 +281,10 @@ Set<String> _ecrituresSansAccent(String vue, Set<String> noms) {
   return ecritures;
 }
 
+/// La tabulation et les espaces d'Unicode (catégorie Zs).
+const String _blancsDeListe =
+    '\t \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005'
+    '\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000';
 final RegExp _lettreDeListe = RegExp(r'\p{L}', unicode: true);
 final RegExp _suiteDeLettres = RegExp(r'\p{L}+', unicode: true);
 
