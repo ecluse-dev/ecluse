@@ -1920,7 +1920,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1853 | code | FUITE : « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » derrière une étiquette de naissance | - | à faire |
 | P2-1854 | code | Liste du service : « Le Goff » écrit avec une espace insécable, une tabulation ou deux espaces, sans son accent | - | fusionnée |
 | P2-1855 | code | FUITE : « Vve Zelgof M. Belcourt », « La fratrie Zelgof Mme … », « Vve de La Tour » | - | à faire |
-| P2-1856 | code | Téléphone étranger : « Joindre M. Balzuc au 33 6 … », « Contacts : », « Contact - », numéro entre parenthèses | - | à faire |
+| P2-1856 | code | Téléphone étranger : « Joindre M. Balzuc au 33 6 … », « Contacts : », « Contact - », numéro entre parenthèses | - | PR ouverte |
 | P2-1857 | code | FUITE : « Zelgof propose », « Zelgof s’en charge », « Responsable : Zelgof », « (Zelgof, avant le 12/03) » | - | à faire |
 | P2-1858 | spec | Dossier : une détection nouvelle ne doit jamais empêcher d’apprendre le nom qu’elle recouvre | - | fusionnée |
 | P2-1859 | code | FUITE : « centre social Les Tilleuls », « maison de quartier La Ruche » | - | à faire |

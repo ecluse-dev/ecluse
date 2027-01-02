@@ -428,6 +428,12 @@ final class TelephoneDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// « Son numéro est le ». Un lot ou une facture n'en est pas écarté : la
+  /// levée rendait aussi lisible « numéro de commande de portable est le … ».
+  static const String _indiceNumero = r'num[ée]ro(?!\p{L})'
+      r'(?:[ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+)?\p{L}+){0,2}'
+      r'[ \t\u00A0\u202F]+est(?!\p{L})(?:[ \t\u00A0\u202F]+le(?!\p{L}))?';
+
   /// P2-1838 : « Joindre (la famille) au », « Contact : », « Son numéro est
   /// le » annoncent aussi un numéro, mais en prose : derrière eux, seules les
   /// formes de [_formeNationale] sont lues.
@@ -435,13 +441,35 @@ final class TelephoneDetector implements EntityDetector {
     r'(?<!\p{L})(?:'
     r'(?:joindre|joignable)(?!\p{L})[^\n.:;!?0-9]{0,40}?(?<!\p{L})au(?!\p{L})'
     r'|contact(?!\p{L})[ \t\u00A0\u202F]*:'
-    r'|num[ée]ro(?!\p{L})'
-    r'(?:[ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+)?\p{L}+){0,2}'
-    r'[ \t\u00A0\u202F]+est(?!\p{L})(?:[ \t\u00A0\u202F]+le(?!\p{L}))?'
+    '|$_indiceNumero'
     r')[ \t\u00A0\u202F]*',
     caseSensitive: false,
     unicode: true,
   );
+
+  /// P2-1856 : le point d'une civilité (« M. », « Dr. ») ou d'une initiale
+  /// n'arrête plus « Joindre … au » ; « Contacts », « Contact - » et le numéro
+  /// entre parenthèses sont lus.
+  ///
+  /// Lu **en plus** de [_indice], jamais à sa place : « Joindre M. X, son
+  /// numéro au travail est le … » doit encore être lu par « numéro ».
+  static final RegExp _indiceElargi = RegExp(
+    r'(?<!\p{L})(?:'
+    r'(?:joindre|joignable)(?!\p{L})'
+    r'(?:[^\n.:;!?0-9]|(?<!\p{L})(?:\p{L}|MM|Mr|Mme|Mlle|Dr|Pr|Me|Ste?)\.)'
+    r'{0,40}?(?<!\p{L})au(?!\p{L})'
+    r'|contacts?(?!\p{L})[ \t\u00A0\u202F]*[:\-–—]'
+    '|$_indiceNumero'
+    r')[ \t\u00A0\u202F]*'
+    // La parenthèse n'est franchie que si elle entoure le numéro entier.
+    r'(?:\((?=[ \u00A0\u202F]?\+?[0-9][0-9 .\-/\u00A0\u202F]{5,22}\))'
+    r'[ \u00A0\u202F]?)?',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static bool _estUnIndice(RegExp libelle) =>
+      libelle == _indice || libelle == _indiceElargi;
 
   /// Les chiffres d'un numéro national étranger (à « 0 » de tête : Suisse,
   /// Belgique, Allemagne, neuf à douze chiffres), d'un mobile luxembourgeois
@@ -539,7 +567,12 @@ final class TelephoneDetector implements EntityDetector {
           dernier.$2 >= 9 &&
           _motDerriere.matchAsPrefix(text, fin) != null &&
           // « 33 6 39 98 12 34 demain » : la dernière paire est au numéro.
-          !(libelle == _indice && _aLaForme(text, debut, fin))) {
+          (!(_estUnIndice(libelle) && _aLaForme(text, debut, fin)) ||
+              // « Contact - 06 … 19 85 ans » : cinq paires françaises font un
+              // numéro entier, l'âge qui suit reste lisible. [_indice] lit
+              // toujours comme avant.
+              (libelle == _indiceElargi &&
+                  _cinqPaires.matchAsPrefix(text, debut)?.end == dernier.$1))) {
         fin = dernier.$1;
         total = dernier.$2;
       }
@@ -549,7 +582,7 @@ final class TelephoneDetector implements EntityDetector {
         continue;
       }
       if (_unite.matchAsPrefix(text, fin) != null) continue;
-      if (libelle == _indice && !_aLaForme(text, debut, fin)) continue;
+      if (_estUnIndice(libelle) && !_aLaForme(text, debut, fin)) continue;
       yield (debut, fin);
     }
   }
@@ -827,7 +860,9 @@ final class TelephoneDetector implements EntityDetector {
         text,
         _reunis(text, results, _international(text).toList()),
         _libelles(text, _libelle).toList());
-    final lus = _reunis(text, libelles, _libelles(text, _indice).toList());
+    final indices = _reunis(text, libelles, _libelles(text, _indice).toList());
+    final lus =
+        _reunis(text, indices, _libelles(text, _indiceElargi).toList());
     return [...lus, ..._secondsAbreges(text, lus)]
       ..sort((a, b) => a.start - b.start);
   }
