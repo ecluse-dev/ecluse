@@ -97,7 +97,7 @@ void main() {
       ('4047 1848 0780 1955 12 27', '[CARTE_BANCAIRE_1] [TELEPHONE_1] 27'),
       (
         'Visa : 4978 0252 0161 2840-04/29',
-        'Visa : [CARTE_BANCAIRE_1][TELEPHONE_1]/29'
+        'Visa : [CARTE_BANCAIRE_1][TELEPHONE_1]/[TELEPHONE_2]'
       ),
     ]) {
       expect((await Ecluse.redact(texte)).maskedText, attendu, reason: texte);
