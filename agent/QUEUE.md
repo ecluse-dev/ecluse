@@ -1961,7 +1961,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1894 | code | FUITE : « Dorvik-Le Goff », « Dorvik-d’Arc » quand une moitié est connue | - | à faire |
 | P2-1895 | code | FUITE : derrière « Joindre au », « Contact : », un numéro étranger suivi de « /35 » part en entier | - | à faire |
 | P2-1896 | code | FUITE : tableau Word « Lieu de naissance » contenant « Besançon, le 13/01/1933 », et intitulés « Dt nais. », « D. naiss. » | - | PR ouverte |
-| P2-1897 | code | Démo : ce que la page dit de la liste du service n’est plus exact | - | à faire |
+| P2-1897 | code | Démo : ce que la page dit de la liste du service n’est plus exact | - | PR ouverte |
 | P2-1898 | code | FUITE : transmissions télégraphiques, « 12 - Zelgof - RAS », « Zelgof : RAS » | - | à faire |
 | P2-1899 | code | FUITE : « Kiné : Zelgof/Vorzec », « Kiné :⏎Zelgof », « Kiné : Zelgof 06 … », et le nom plus loin dans le texte | - | à faire |
 | P2-1900 | code | FUITE : « affaire 24-0153 », « le dossier porte le 24-0153 », « dossier (24-0153) » | - | à faire |
