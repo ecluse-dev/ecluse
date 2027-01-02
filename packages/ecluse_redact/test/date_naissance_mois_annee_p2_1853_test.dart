@@ -50,4 +50,36 @@ void main() {
       expect(lues(texte), isEmpty, reason: texte);
     }
   });
+
+  test('derrière un lieu, la date entière gagne sur « mois année »', () {
+    const communes = [
+      'Dole', 'Paris', 'Besançon', 'Lons-le-Saunier', 'Saint Claude', //
+      'Vesoul', 'Gray', 'Arbois',
+    ];
+    const dates = [
+      '12 mars 1933', '1er mars 1933', 'premier mai 1950', '3 mai 1950', //
+      '7 juil. 1929', 'douze mars 1933', 'vingt et un mars 1933', //
+      '12 MARS 1933', '12\u00a0mars 1933', '12  mars 1933', '12\tmars 1933',
+    ];
+    for (final commune in communes) {
+      for (final lien in ['né à $commune le ', 'née à $commune ']) {
+        for (final date in dates) {
+          final texte = '$lien$date, chambre 4.';
+          expect(lues(texte), [date], reason: texte);
+        }
+      }
+    }
+  });
+
+  test('les autres lieux de la sonde', () {
+    for (final (avant, date) in [
+      ('né aux Rousses le ', '7 juil. 1929'),
+      ('né au CHU le ', '12 mars 1933'),
+      ('NÉ À DOLE LE ', '12 MARS 1933'),
+      ('né à Dole en ', 'douze mars 1950'),
+      ('Mme Zorvor, née à Dole le ', '12 mars 1933'),
+    ]) {
+      expect(lues('$avant$date'), [date], reason: '$avant$date');
+    }
+  });
 }

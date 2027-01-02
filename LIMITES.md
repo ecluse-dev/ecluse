@@ -3045,6 +3045,7 @@ libellé de naissance est masqué (et se restaure). **Restent en clair** : anné
 derrière un libellé de naissance ou dans une colonne de naissance (année 1900 à 2099). **L'année seule reste lisible**
 (« née en 1933 », « DDN : 1933 ») : elle sert au soin. **Masqué à tort** : « né en mars 2019 » dit d'une chose (un projet,
 un dispositif). **Restent en clair** : sans libellé, année à deux chiffres (« 01/33 »), « janvier de l'année 1933 ».
+Derrière un chiffre ou un nombre en lettres, « mois année » n’est pas lu seul : la date entière, avec son jour, passe devant.
 
 **Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
 « n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :

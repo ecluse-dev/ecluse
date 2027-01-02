@@ -384,7 +384,11 @@ final class DateNaissanceDetector implements EntityDetector {
 
   /// Mois et année (« janvier 1933 », « 01/1933 », P2-1853) : ils resserrent
   /// nettement. L'année seule reste lisible, elle sert au soin.
-  static final String _moisEtAnnee =
+  ///
+  /// Jamais derrière un jour : sinon le lieu facultatif de « né à Dole le 12
+  /// mars 1933 » avale « le 12 », et le jour reste en clair.
+  static final String _moisEtAnnee = '(?<!(?:\\d(?:er|ᵉʳ)?'
+      '|(?<![\\wÀ-ÿ])$_jourLettres)$_b*[\\/\\-]?$_b*(?:\\r?\\n$_b*)?)'
       '(?:(?:${_months.join('|')})\\.?$_bl(?:19|20)\\d{2}(?!\\d)'
       '|(?:0?[1-9]|1[0-2])/(?:19|20)\\d{2}(?![\\d/\\-]))';
 
