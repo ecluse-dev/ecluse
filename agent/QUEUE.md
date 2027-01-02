@@ -1895,7 +1895,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1828 | mesure | Liste du service : un nom à une lettre près | - | fusionnée |
 | P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | fusionnée |
 | P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | abandonnée (décision 416) |
-| P2-1831 | code | Un jeton ne franchit pas une tabulation | - | à faire |
+| P2-1831 | code | Un jeton ne franchit pas une tabulation | - | PR ouverte |
 | P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | à faire |
 | P2-1833 | code | FUITE : « nés le 03/06/2015 et le 22/10/2018 » | - | à faire |
 | P2-1834 | code | FUITE : références de justice et de qualité, « RC 22/0193 », « contrat de séjour n° » | - | fusionnée |
@@ -1934,7 +1934,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1867 | code | FUITE : « Kiné : Zelgof », « AS de nuit : Zelgof, IDE : Kervella », « Mandataire : Zelgof » | - | à faire |
 | P2-1868 | code | Liste du service : relire les lignes fautives en une seule fois | - | à faire |
 | P2-1869 | mesure | Transmissions en style télégraphique : « 12 - Zelgof - RAS », « Zelgof : RAS », « Transmis à Zelgof », « RAS pour Zelgof » | - | à faire |
-| P2-1870 | code | Démo : le sas retient la mention entière d’une paire séparée par une tabulation | - | à faire |
+| P2-1870 | code | Démo : le sas retient la mention entière d’une paire séparée par une tabulation | - | PR ouverte |
 | P2-1871 | mesure | Les tests les plus lents de `ecluse_redact` : où passent les 45 minutes | - | à faire |
 | P2-1872 | mesure | Actes et rendez-vous suivis d’un nom seul : « Pansement Zelgof refait », « Glycémie Zelgof 1,20 », « RDV dentiste Zelgof 14h » | - | à faire |
 | P2-1873 | mesure | Deux noms reliés : « Zelgof / Kervella », « Remplacement de Zelgof par Kervella », « Zelgof absente, Kervella présente » | - | à faire |
