@@ -561,6 +561,11 @@ final class NameDetector implements EntityDetector {
   static final RegExp _cueVveFratrie = RegExp(
     '(?<![\\wÀ-ÿ])(Vve\\.?|VVE|[Ff]ratrie)'
     '$_h+'
+    // Particule en minuscules (P2-1855) : « Vve de La Tour », « Vve d’Aubrivet ».
+    // Derrière « Vve » seulement : « la fratrie de Kevin » dit d’une fratrie,
+    // pas un patronyme à particule.
+    r'((?:(?<=(?:Vve\.?|VVE)[ \t\u00A0\u202F]+)'
+    "(?:d[’']|(?:de|du|des|van|von)$_h+(?:(?:la|der)$_h+)?))?)"
     '(?!(?:${etablissementKeywords.join('|')})\\b)'
     '(?!(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
     '($_cap(?:$_h+$_unite)?)',
@@ -601,7 +606,7 @@ final class NameDetector implements EntityDetector {
   static const Set<String> _siglesApresVveFratrie = {
     'RAS', 'APA', 'GIR', 'ASE', 'AAH', 'PCH', 'CAF', 'CHU', 'CCAS', 'UDAF',
     'SSIAD', 'EHPAD', 'AEMO', 'ITEP', 'IME', 'ESAT', 'MECS', 'OK', 'AED', //
-    'PMI', 'PPE', 'GAP', 'OPP', 'JAF', //
+    'PMI', 'PPE', 'GAP', 'OPP', 'JAF', 'SAVS', 'MSA', //
   };
 
   /// Petits mots et étiquettes suivies de leur valeur (pilote sur #2480),
@@ -618,6 +623,17 @@ final class NameDetector implements EntityDetector {
     'mr', 'mme', 'mlle', 'dr', 'pr', 'me', 'st', 'ste', 'bd', 'av', 'ref', //
     'cie',
   };
+
+  /// Civilités et titres qui, derrière un patronyme, ouvrent le nom d’une
+  /// autre personne.
+  static const Set<String> _civilitesApresUnNom = {
+    'M', 'Mr', 'MM', 'Mme', 'Mmes', 'Mlle', 'Madame', 'Monsieur',
+    'Mademoiselle', 'Dr', 'Pr', 'Me', 'Docteur', 'Professeur', //
+  };
+
+  static final RegExp _suiteDeCivilite = RegExp('\\.?$_h+$_cap');
+
+  static final RegExp _deuxPoints = RegExp('$_h*:');
 
   static final RegExp _voyelleDeSigle = RegExp('[AEIOUYÀÂÉÈÊËÎÏÔÙÛ]');
 
@@ -10500,11 +10516,35 @@ final class NameDetector implements EntityDetector {
     for (final match in _sansVveFratrie
         ? const <RegExpMatch>[]
         : _cueVveFratrie.allMatches(text)) {
-      var name = match.group(2)!;
-      final start = match.end - name.length;
+      final particule = match.group(2)!;
+      var name = match.group(3)!;
+      final debutDuNom = match.end - name.length;
+      final start = debutDuNom - particule.length;
       var mots = name.split(_blancDansNom);
+      // « Vve Zelgof M. Belcourt » (P2-1855) : la civilité ouvre le nom d’une
+      // autre personne ; prise avec le premier, elle faisait tout abandonner.
+      if (mots.length > 1 &&
+          _civilitesApresUnNom.contains(mots.last) &&
+          // « M » seul peut être une initiale : il faut un mot à majuscule
+          // après lui.
+          (mots.last.length > 1 && mots.last != 'Me' ||
+              _suiteDeCivilite.matchAsPrefix(text, match.end) != null)) {
+        name = name.substring(0, name.length - mots.last.length).trimRight();
+        mots = mots.sublist(0, mots.length - 1);
+      }
+      if (particule.isNotEmpty && _civilitesApresUnNom.contains(mots.first)) {
+        continue;
+      }
       if (_jamaisApresVveFratrie.contains(mots.first) ||
           _motSansNomApresVveFratrie(mots.first)) {
+        continue;
+      }
+      // « La fratrie Médecin : Dr … » : une étiquette. « Médecin » est aussi
+      // un patronyme : sans les deux-points, il reste masqué.
+      if (mots.length == 1 &&
+          mots.first == 'Médecin' &&
+          !match[1]!.startsWith(RegExp('[Vv]')) &&
+          _deuxPoints.matchAsPrefix(text, match.end) != null) {
         continue;
       }
       // « Vve Pochet Lundi », « Vve Pochet RPPS 1000… », « Vve Pochet
@@ -10527,7 +10567,7 @@ final class NameDetector implements EntityDetector {
           continue;
         }
       }
-      final end = start + name.length;
+      final end = debutDuNom + name.length;
       if (claimed.overlaps(start, end)) continue;
       if (!match[1]!.startsWith(RegExp('[Vv]')) &&
           RegExp(r'(?:ée|és|ées)$').hasMatch(mots.first)) {
@@ -10538,7 +10578,7 @@ final class NameDetector implements EntityDetector {
           type: EntityType.nom,
           start: start,
           end: end,
-          value: name,
+          value: text.substring(start, end),
           confidence: 0.7,
         ),
       );

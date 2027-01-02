@@ -7913,3 +7913,12 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## « Vve » et « fratrie » devant une civilité ou une particule (P2-1855)
+
+« Vve Zelgof M. Belcourt » et « la fratrie Zelgof Mme Belcourt » masquent les
+deux noms ; « Vve de La Tour », « Vve d’Aubrivet » sont masqués. Restent en
+clair : « la fratrie de Zelgof » (derrière « fratrie », la particule n'est pas
+lue), et le patronyme à particule repris seul plus loin. « Vve SAVS »,
+« fratrie MSA » et « fratrie Médecin : » restent lisibles ; « Médecin » sans
+deux-points est masqué, car c'est aussi un patronyme.
