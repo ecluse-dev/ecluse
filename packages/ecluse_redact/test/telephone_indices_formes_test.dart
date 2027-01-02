@@ -89,4 +89,20 @@ void main() {
           reason: texte);
     }
   });
+
+  test('sonde : « Joindre M. X, son numéro au travail est le » reste lu',
+      () async {
+    for (final texte in [
+      'Joindre M. Balzuc, son numéro au travail est le 33 6 39 98 48 75',
+      'Joindre le Dr. Maret, numéro au cabinet est le 621 955 597',
+      'Pour joindre M. Balzuc, le numéro au domicile est le 079 710 49 74.',
+      'Joindre J. Zorvor (numéro au foyer est le 621 122 330)',
+      'Joindre M. Le Goff, numéro au CHU est le 621 633 875',
+      'Joindre M. Balzuc, numéro au standard est le 079 710 49 74',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, contains('[TELEPHONE'), reason: texte);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    }
+  });
 }
