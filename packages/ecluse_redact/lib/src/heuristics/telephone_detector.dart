@@ -587,6 +587,28 @@ final class TelephoneDetector implements EntityDetector {
     }
   }
 
+  /// Écritures que [_pattern] ne lit pas (P2-1837) : paires séparées par un
+  /// tiret entouré de blancs, une virgule ou deux points (le même genre de
+  /// séparateur d'un bout à l'autre), groupes 3-3-2-2 et 2-2-3-3. Ce sont
+  /// aussi des formes de listes et de références : elles ne sont lues que
+  /// derrière un indice de téléphone.
+  static final RegExp _ecrituresRares = RegExp(
+    '(?<![0-9])(?:'
+    '0[1-9](?:[ \u00A0\u202F]+[-–—][ \u00A0\u202F]+[0-9]{2}){4}'
+    '|0[1-9](?:,[ \u00A0\u202F]*[0-9]{2}){4}'
+    '|0[1-9](?:[ \u00A0\u202F]?\\.\\.[ \u00A0\u202F]?[0-9]{2}){4}'
+    '|0[1-9][0-9]($_sep)[0-9]{3}\\1[0-9]{2}\\1[0-9]{2}'
+    '|0[1-9]($_sep)[0-9]{2}\\2[0-9]{3}\\2[0-9]{3}'
+    ')(?![0-9])',
+  );
+
+  static Iterable<(int, int)> _rares(String text) sync* {
+    for (final m in _ecrituresRares.allMatches(text)) {
+      final avant = text.substring(m.start < 60 ? 0 : m.start - 60, m.start);
+      if (_annonceUnNumero.hasMatch(avant)) yield (m.start, m.end);
+    }
+  }
+
   /// Ajoute les [spans] (triés, disjoints) : une lecture qu'ils touchent est
   /// réunie avec eux, jamais raccourcie.
   static List<DetectedEntity> _reunis(
@@ -861,8 +883,9 @@ final class TelephoneDetector implements EntityDetector {
         _reunis(text, results, _international(text).toList()),
         _libelles(text, _libelle).toList());
     final indices = _reunis(text, libelles, _libelles(text, _indice).toList());
-    final lus =
+    final elargis =
         _reunis(text, indices, _libelles(text, _indiceElargi).toList());
+    final lus = _reunis(text, elargis, _rares(text).toList());
     return [...lus, ..._secondsAbreges(text, lus)]
       ..sort((a, b) => a.start - b.start);
   }
