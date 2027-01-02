@@ -3032,6 +3032,10 @@ rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffr
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
 naissance (« 12/03/1950 (73 ans) ») est révisée par P2-474, ci-dessous.
 
+**« nés le … et le … » (P2-1833).** « nés le », « nées le », « né(e)s le » sont des libellés de naissance, et la date
+qui suit immédiatement par « et le » est masquée aussi. **Restent en clair** : une troisième date, une seconde date
+écrite sans « le », ou séparée de la première par d'autres mots (« … à Lyon et le … »).
+
 **Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
 « n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :
 six chiffres derrière un autre libellé (« Date de naissance : 280872 », « DOB 280872 », « né 280872 », une colonne de

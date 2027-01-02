@@ -1897,7 +1897,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1830 | code | Un total collé au tableau ne fait plus refuser tout l’export | - | abandonnée (décision 416) |
 | P2-1831 | code | Un jeton ne franchit pas une tabulation | - | à faire |
 | P2-1832 | code | FUITE : « Mmes Fatou Diarrassouba, … », « MM. », « Messieurs » devant un nom | - | à faire |
-| P2-1833 | code | FUITE : « nés le 03/06/2015 et le 22/10/2018 » | - | à faire |
+| P2-1833 | code | FUITE : « nés le 03/06/2015 et le 22/10/2018 » | - | PR ouverte |
 | P2-1834 | code | FUITE : références de justice et de qualité, « RC 22/0193 », « contrat de séjour n° » | - | à faire |
 | P2-1835 | code | Liste sous « Résidents » : la suite après « Mme Durand » ou un nom composé, et la colonne voisine | - | à faire |
 | P2-1836 | mesure | Établissements dans des courriers rédigés : lesquels partent en clair | - | à faire |

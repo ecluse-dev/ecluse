@@ -307,7 +307,7 @@ final class DateNaissanceDetector implements EntityDetector {
   /// du projet »), « DDN [:] », « DOB [:] ».
   static final String _contexte =
       // Le tiret bas n'interdit plus le départ : « patient_date_of_birth ».
-      '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:${_bl}le)?$_b*:?'
+      '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?s?$_lieu(?:${_bl}le)?$_b*:?'
       '|n\\.$_b+le$_b*:?'
       // Avant le libellé nu, qui s'arrêterait devant « de l'employé ».
       '|(?:date$_s*(?:de$_s+)?naissance|date$_s*of$_s*birth|DDN|DOB)$_deQui'
@@ -368,12 +368,26 @@ final class DateNaissanceDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Contexte au pluriel (« nés le », « nées le », « né(e)s le », P2-1833) :
+  /// lui seul annonce une seconde date de naissance.
+  static final RegExp _neAuPluriel = RegExp(
+    '^(?:née?s|né\\(e\\)s)(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// « … et le 22/10/2018 », essayée seulement au bout d'une date lue derrière
+  /// [_neAuPluriel] : « réunis le … et le … » n'est pas touché.
+  static final RegExp _secondeDate = RegExp(
+    '${_bl}et${_bl}le$_bl(?:$_jours)?($_formesDeDate)',
+    caseSensitive: false,
+  );
+
   /// Six chiffres collés JJMMAA (« DDN 280872 », « né(e) le 191082 »,
   /// P2-1665). Sans siècle ni séparateur, c'est aussi la forme d'un numéro de
   /// lot ou d'une référence : seuls ces deux libellés l'ouvrent, et le jour
   /// et le mois doivent être plausibles.
   static final RegExp _sixChiffres = RegExp(
-    '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu${_bl}le|n\\.$_b+le'
+    '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?s?$_lieu${_bl}le|n\\.$_b+le'
     '|DDN|D\\.D\\.N\\.?)'
     '$_sepContexte(?:$_jours)?'
     '((?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])\\d{2})(?!\\d)',
@@ -435,6 +449,19 @@ final class DateNaissanceDetector implements EntityDetector {
           start: start,
           end: match.end,
           value: group,
+          confidence: 0.7,
+        ),
+      );
+      if (!_neAuPluriel.hasMatch(match.group(0)!)) continue;
+      final seconde = _secondeDate.matchAsPrefix(text, match.end);
+      if (seconde == null) continue;
+      final date = seconde.group(1)!;
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: seconde.end - date.length,
+          end: seconde.end,
+          value: date,
           confidence: 0.7,
         ),
       );
