@@ -29,6 +29,14 @@
 # Limite (écrite aussi dans bench/README.md) : la garde ne voit que ce que les
 # corpus contiennent. Un défaut sans corpus qui le provoque lui échappe.
 #
+# Tranches (P2-1882). `GARDE_PROCESSUS=N` (défaut 2) : N rejeux à la fois, les
+# deux arbres confondus ; 2 est le débit d'avant (un par arbre). Les corpus
+# d'un appel par document, plus longs que `GARDE_TRANCHE` lignes (défaut 5000),
+# sont coupés et leurs prédictions recollées dans l'ordre. Un corpus de
+# dossiers n'est jamais coupé : son état passe d'un document au suivant. Une
+# tranche qui échoue fait échouer le jeu, donc la garde (code 2).
+# `GARDE_TEMPS=1` ajoute les dix jeux les plus longs (noms et secondes).
+#
 # Sortie : uniquement des comptes et des identifiants de document, jamais un
 # texte (les journaux de rejeu restent dans un dossier temporaire, supprimé).
 # Code de sortie : 0 aucun document moins masqué ; 1 au moins un ; 2 si un
@@ -48,6 +56,12 @@ usage() {
 
 # Option `--liste` (P2-486) : seulement en tête ; vide = comportement inchangé.
 LISTE=""
+PROCESSUS=${GARDE_PROCESSUS:-2}
+TRANCHE=${GARDE_TRANCHE:-5000}
+for n in "$PROCESSUS" "$TRANCHE"; do
+  [[ "$n" =~ ^[1-9][0-9]*$ ]] \
+    || { echec "GARDE_PROCESSUS et GARDE_TRANCHE : entiers positifs"; exit 2; }
+done
 if [ "${1:-}" = "--liste" ]; then
   LISTE=1
   shift
@@ -308,30 +322,75 @@ gen "SIREN" $PY generate_corpus_siren.py --n 400 --seed 42 --out-dir "$G/flou" \
 NB_JEUX=$(wc -l < "$JEUX" | tr -d ' ')
 echo "corpus générés : $NB_JEUX jeux, $IGNORES ignorés (générateur absent), $ECHECS échecs de génération"
 
-# --- Rejeu sur les deux arbres (en parallèle) -------------------------------
+# --- Rejeu sur les deux arbres (en parallèle, par tranches) -----------------
 # Les prédictions vont dans RACINE/bench/<dossier>/pred_<nom>.jsonl, avec une
 # copie du corpus à côté : c'est la disposition lue par comparaison_couverture.
-rejoue_arbre() { # NOM_ARBRE RACINE_DEPOT_ARBRE
-  local nom=$1 wt=$2 sortie=$TMP/$1_pred dossier jeu_nom exec opt cmd
-  while IFS='|' read -r dossier jeu_nom exec opt; do
-    mkdir -p "$sortie/bench/$dossier"
-    cp "$G/$dossier/corpus_$jeu_nom.jsonl" "$sortie/bench/$dossier/corpus_$jeu_nom.jsonl"
-    local pred=$sortie/bench/$dossier/pred_$jeu_nom.jsonl
-    case "$exec" in
-      dossiers) cmd=("$TMP/exe_$nom/run_dossiers_bench" "$opt") ;;
-      *) cmd=("$TMP/exe_$nom/run_redact_bench" ${opt:+"$opt"}) ;;
-    esac
-    (cd "$wt/packages/ecluse_redact" \
-      && "${cmd[@]}" "$G/$dossier/corpus_$jeu_nom.jsonl" "$pred" < /dev/null) \
-      > "$TMP/rejeu_${nom}_$jeu_nom.log" 2>&1 \
-      || { echo "$jeu_nom" >> "$TMP/echecs_$nom.txt"; rm -f "$pred"; }
-  done < "$JEUX"
+# Une tranche est une ligne « arbre|dossier|nom|exécuteur|option|numéro ».
+PARTS=$TMP/parts
+TACHES=$TMP/taches.txt
+mkdir -p "$PARTS"
+: > "$TACHES"
+while IFS='|' read -r dossier jeu_nom exec opt; do
+  corpus=$G/$dossier/corpus_$jeu_nom.jsonl
+  if [ "$exec" = dossiers ]; then
+    cp "$corpus" "$PARTS/$jeu_nom.corpus.0000"
+  else
+    split -l "$TRANCHE" -d -a 4 "$corpus" "$PARTS/$jeu_nom.corpus." \
+      || { echec "découpage : $jeu_nom"; exit 2; }
+  fi
+  for c in "$PARTS/$jeu_nom.corpus."*; do
+    for nom in avant apres; do
+      echo "$nom|$dossier|$jeu_nom|$exec|$opt|${c##*.}" >> "$TACHES"
+    done
+  done
+done < "$JEUX"
+
+rejoue_tranche() { # ARBRE DOSSIER JEU EXÉCUTEUR OPTION NUMÉRO
+  local nom=$1 jeu_nom=$3 exec=$4 opt=$5 num=$6 wt debut cmd
+  case "$nom" in avant) wt=$WT_AV ;; *) wt=$WT_AP ;; esac
+  case "$exec" in
+    dossiers) cmd=("$TMP/exe_$nom/run_dossiers_bench" "$opt") ;;
+    *) cmd=("$TMP/exe_$nom/run_redact_bench" ${opt:+"$opt"}) ;;
+  esac
+  debut=$(date +%s)
+  (cd "$wt/packages/ecluse_redact" \
+    && "${cmd[@]}" "$PARTS/$jeu_nom.corpus.$num" \
+      "$PARTS/$nom.$jeu_nom.pred.$num" < /dev/null) \
+    > "$TMP/rejeu_${nom}_$jeu_nom.$num.log" 2>&1 \
+    || touch "$PARTS/$nom.$jeu_nom.echec"
+  echo "$jeu_nom $(( $(date +%s) - debut ))" >> "$TMP/temps.txt"
 }
-rejoue_arbre avant "$WT_AV" &
-PID_AV=$!
-rejoue_arbre apres "$WT_AP" &
-PID_AP=$!
-wait "$PID_AV" "$PID_AP"
+EN_COURS=0
+while IFS='|' read -r nom dossier jeu_nom exec opt num; do
+  rejoue_tranche "$nom" "$dossier" "$jeu_nom" "$exec" "$opt" "$num" &
+  EN_COURS=$((EN_COURS + 1))
+  if [ "$EN_COURS" -ge "$PROCESSUS" ]; then
+    wait -n
+    EN_COURS=$((EN_COURS - 1))
+  fi
+done < "$TACHES"
+wait
+
+for nom in avant apres; do
+  while IFS='|' read -r dossier jeu_nom exec opt; do
+    mkdir -p "$TMP/${nom}_pred/bench/$dossier"
+    cp "$G/$dossier/corpus_$jeu_nom.jsonl" \
+      "$TMP/${nom}_pred/bench/$dossier/corpus_$jeu_nom.jsonl"
+    # Pas de fichier de prédictions pour un jeu dont une tranche a échoué.
+    if [ -e "$PARTS/$nom.$jeu_nom.echec" ]; then
+      echo "$jeu_nom" >> "$TMP/echecs_$nom.txt"
+    else
+      cat "$PARTS/$nom.$jeu_nom.pred."* \
+        > "$TMP/${nom}_pred/bench/$dossier/pred_$jeu_nom.jsonl" \
+        || echo "$jeu_nom" >> "$TMP/echecs_$nom.txt"
+    fi
+  done < "$JEUX"
+done
+if [ -n "${GARDE_TEMPS:-}" ]; then
+  echo "jeux les plus longs (secondes, deux arbres) :"
+  awk '{t[$1]+=$2} END {for (j in t) print t[j], j}' "$TMP/temps.txt" \
+    | sort -rn | head -10
+fi
 
 REJEUX_ECHOUES=0
 for c in avant apres; do

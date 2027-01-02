@@ -1,0 +1,51 @@
+// P2-1883 : premier et second appel de chaque détecteur. Texte inventé
+// (celui de P2-1826). À copier dans `packages/ecluse_redact/tool/`.
+//   exe N        un seul détecteur (indice N), processus neuf
+//   exe suite    tous à la suite, dans un même processus
+//   exe tout     `Ecluse.redact` deux fois de suite
+//   exe apres    les détecteurs un à un, puis `Ecluse.redact`
+import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const texte = 'Mme Ouandrine Zelgof, née le 13/01/1933, habite 12 rue des '
+    'Lilas à Besançon. Tél : 06 39 98 12 34. Son fils Karim passera jeudi.';
+
+Future<(int, int)> mesure(Future<Object?> Function() appel) async {
+  var sw = Stopwatch()..start();
+  await appel();
+  final premier = sw.elapsedMicroseconds;
+  sw = Stopwatch()..start();
+  for (var i = 0; i < 20; i++) {
+    await appel();
+  }
+  return (premier, sw.elapsedMicroseconds ~/ 20);
+}
+
+Future<void> main(List<String> a) async {
+  const detecteurs = Ecluse.defaultDetectors;
+  final normalise = NormalizedText.identity(texte);
+  Future<void> un(Detector d) async {
+    final (p, s) = await mesure(() => d.detect(normalise));
+    print('${d.name} $p $s');
+  }
+
+  switch (a.single) {
+    case 'suite':
+      for (final d in detecteurs) {
+        await un(d);
+      }
+    case 'tout':
+      final (p, s) = await mesure(() => Ecluse.redact(texte));
+      print('redact $p $s');
+    case 'apres':
+      for (final d in detecteurs) {
+        await d.detect(normalise);
+      }
+      final (p, s) = await mesure(() => Ecluse.redact(texte));
+      print('redact_apres_detecteurs $p $s');
+    case 'liste':
+      print(detecteurs.length);
+    default:
+      await un(detecteurs[int.parse(a.single)]);
+  }
+}
