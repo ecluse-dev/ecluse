@@ -631,7 +631,8 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecAutresMoities(text, etat, _avecAjoutsNonAppris(text, complet));
+    return _avecNomsAParticule(text, etat,
+        _avecAutresMoities(text, etat, _avecAjoutsNonAppris(text, complet)));
   }
 
   /// P2-1865 : « M. Dorvik-Kermel dort. » puis « Vu Dorvik-Lemel » : la moitié
@@ -707,6 +708,97 @@ abstract final class Ecluse {
     }
     return change ? tries : entites;
   }
+
+  /// P2-1894 : « Vu Dorvik-Le Goff », « Dorvik-d’Arc », une moitié connue. La
+  /// particule arrêtait la lecture. Le composé part en entier, avec ce qu'une
+  /// entité en couvrait déjà ; il n'apprend rien. Le mot qui suit la particule
+  /// porte sa capitale : « Dorvik-de nuit » reste tel quel.
+  static List<DetectedEntity> _avecNomsAParticule(
+      String text, _Etat etat, List<DetectedEntity> entites) {
+    if (!text.contains(_traitDeNomDouble)) return entites;
+    final composes = [
+      for (final m in _composeAParticule.allMatches(text))
+        if (_particuleDansCompose.hasMatch(m[0]!)) m,
+    ];
+    if (composes.isEmpty) return entites;
+    final connus = <String>{
+      for (final p in _appris(etat.patronymes))
+        p.substring(p.startsWith(_marqueMetier) || p.startsWith(_marqueLiaison)
+            ? 1
+            : 0),
+      for (final e in entites)
+        if (e.type == EntityType.nom)
+          for (final m in _motACapitale.allMatches(e.value)) m[0]!,
+    }.map((p) => p.toLowerCase()).toSet()
+      ..removeAll(_particules);
+
+    final tries = [...entites]..sort((a, b) => a.start - b.start);
+    var change = false;
+    for (final m in composes) {
+      final mots = [
+        for (final w in _motACapitale.allMatches(m[0]!))
+          if (!_particules.contains(w[0]!.toLowerCase())) w[0]!,
+      ];
+      if (!mots.any((p) => connus.contains(p.toLowerCase())) ||
+          mots.any((p) => _choseDUneDonnee(p)) ||
+          const {'saint', 'sainte', 'st', 'ste'}
+              .contains(mots.first.toLowerCase()) ||
+          AdresseDetector.estNomDeCommune(m[0]!)) {
+        continue;
+      }
+      final touchees = [
+        for (final e in tries)
+          if (e.start < m.end && m.start < e.end) e,
+      ];
+      if (touchees.any((e) => e.type != EntityType.nom)) continue;
+      var debut = m.start;
+      var fin = m.end;
+      for (final e in touchees) {
+        debut = min(debut, e.start);
+        fin = max(fin, e.end);
+      }
+      if (touchees.length == 1 &&
+          touchees.first.start == debut &&
+          touchees.first.end == fin) {
+        continue;
+      }
+      final entiere = DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: touchees.isEmpty ? 0.5 : touchees.first.confidence,
+        provenance: touchees.isEmpty ? null : touchees.first.provenance,
+      );
+      _ajoutsCentraux[entiere] = true;
+      tries.removeWhere(touchees.contains);
+      tries
+        ..add(entiere)
+        ..sort((a, b) => a.start - b.start);
+      change = true;
+    }
+    return change ? tries : entites;
+  }
+
+  static const _particules = {'le', 'la', 'les', 'du', 'de', 'd'};
+  static const _particule = r'(?:(?:[Ll][Ee][Ss]|[Ll][Ee]|[Ll][Aa]|[Dd][Uu]|'
+      r"[Dd][Ee](?: [Ll][Aa])?) |[Dd]['’])";
+
+  /// Devant le composé, la particule n'est reprise qu'avec sa capitale :
+  /// « la famille de Dorvik-Lemel » garde son « de ».
+  static final RegExp _composeAParticule = RegExp(
+      r'(?<![\p{L}\p{M}\p{N}_@.\-\u2010-\u2013])'
+      r"(?:(?:Le|LE|La|LA|Du|DU|De|DE) |D['’])?\p{Lu}[\p{L}\p{M}]+"
+      '(?:[-\u2010-\u2013]$_particule?\\p{Lu}[\\p{L}\\p{M}]+)+'
+      r'(?![\p{L}\p{M}\p{N}_@]|[-\u2010-\u2013][\p{L}\p{M}\p{N}])',
+      unicode: true);
+
+  static final RegExp _particuleDansCompose = RegExp(
+      '^(?:(?:Le|LE|La|LA|Du|DU|De|DE) |D[\'’])|[-\u2010-\u2013]$_particule',
+      unicode: true);
+
+  static final RegExp _motACapitale =
+      RegExp(r'(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}]+', unicode: true);
 
   static final RegExp _traitDeNomDouble = RegExp(r'[-\u2010-\u2013]');
   static final RegExp _premierMot =

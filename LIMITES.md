@@ -8018,3 +8018,10 @@ la mention d'une moitié connue s'étend au mot à capitale relié par un trait 
 s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
 autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
 en clair.
+
+**Nom double à particule (P2-1894).** « Dorvik-Le Goff », « Dorvik-d’Arc », « Dorvik-de Zelgof », « Le Goff-Dorvik » :
+dès qu'une moitié est connue, le composé part en entier, sans rien apprendre de plus. Particules lues : « le », « la »,
+« les », « du », « de », « de la », « d’ » ; devant le composé, seulement avec leur capitale. Le mot qui suit la
+particule doit porter la sienne. Coût : un mot à capitale collé à un nom connu part avec lui s'il n'est ni un jour, ni
+un mois, ni un mot de service (« Dorvik-de Lyon »). Restent en clair : « Dorvik-Le goff », une particule hors de cette
+liste (« van », « von », « el »), et un composé dont aucune moitié n'est connue.
