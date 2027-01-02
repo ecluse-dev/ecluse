@@ -90,7 +90,7 @@ const compteRenduSample = DemoSample(
 COMPTE RENDU DE RÉUNION DE COORDINATION HAD
 
 Type de réunion : RCP (réunion de concertation pluridisciplinaire) — suivi HAD
-Date : 14 janvier 2027
+Le 14 janvier 2027
 Lieu : Antenne HAD Nantes Nord
 
 Patient suivi :
@@ -136,7 +136,7 @@ const compteRenduEsatSample = DemoSample(
 COMPTE RENDU DE RÉUNION DE SYNTHÈSE — ESAT
 
 Établissement : ESAT Les Ateliers du Sillon
-Date : 5 février 2027
+Le 5 février 2027
 Objet : point d'étape du projet personnalisé d'accompagnement
 
 Bénéficiaire suivie :

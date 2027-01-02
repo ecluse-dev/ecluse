@@ -46,7 +46,7 @@ void main() {
   test('un refus de dépôt ou de taille est montré dans la zone, en texte', () {
     expect(html, contains('id="depot-refus"'));
     expect(corps('id="depot-refus"', 120), contains('role="alert" hidden'));
-    final f = corps('function afficheRefusDepot(message)', 400);
+    final f = corps('function afficheRefusDepot(message, cause)', 400);
     expect(f, contains("getElementById('depot-refus')"));
     expect(f, contains('.textContent = message'));
     expect(f, isNot(contains('innerHTML')));
