@@ -148,10 +148,22 @@ final class _Annulable {
 /// refusée : environ 4 000 lignes « Prénom Nom ».
 const int maxCaracteresPersonnes = 100000;
 
-/// La liste des personnes connues (P2-1561), prête pour un dossier. Aucune
-/// valeur n'est gardée hors de [connus] : le reste ne porte que des comptes.
+/// La liste des personnes connues (P2-1561), prête pour un dossier. Elle ne
+/// vit que le temps de la demande : ses valeurs ne vont ni dans le journal, ni
+/// dans le dossier de preuve, ni dans un message.
 final class PersonnesConnues {
-  const PersonnesConnues._(this.connus, this.ecartes, this.numeros);
+  const PersonnesConnues._(this.connus, this.ecartes, this.numeros, this._mots,
+      this.titreOuColonnes);
+
+  /// Les mots retenus un à un, tels que la liste les écrit (sans les entrées
+  /// entières de plusieurs mots).
+  final Set<String> _mots;
+
+  /// Signal S2 de P2-1829 : une ligne commence par un mot de titre, ou au moins
+  /// deux lignes ont trois champs (un export) ; tous leurs mots sont masqués
+  /// partout. Le nombre de mots ne dit rien : « Julie Zorvor née Vorzec » est
+  /// une personne.
+  final bool titreOuColonnes;
 
   /// `null` quand la liste ne contient aucun mot utilisable.
   final PatronymesConnus? connus;
@@ -177,6 +189,9 @@ final class PersonnesConnues {
   /// que lui.
   static PersonnesConnues lit(String liste) {
     final retenus = <String>{};
+    final isoles = <String>{};
+    var titreOuColonnes = false;
+    var lignesAChamps = 0;
     var ecartes = 0;
     var numeros = 0;
     bool retient(String entree) {
@@ -195,6 +210,12 @@ final class PersonnesConnues {
     }
 
     for (final ligne in liste.split(RegExp(r'[\r\n]+'))) {
+      if (ligne.split(_separateurs).where((c) => c.trim().isNotEmpty).length >=
+          3) {
+        lignesAChamps++;
+      }
+      titreOuColonnes =
+          titreOuColonnes || lignesAChamps > 1 || _titreConnu.hasMatch(ligne);
       final mots = <String>[];
       for (final brut in ligne.split(RegExp(r'[\s;,|/"«»()\[\]:]+'))) {
         final mot = brut.replaceAll(_bords, '');
@@ -229,13 +250,42 @@ final class PersonnesConnues {
         ];
         var retenu = false;
         for (final forme in formes) {
-          retenu = retient(forme) || retenu;
+          if (retient(forme)) {
+            isoles.add(forme);
+            retenu = true;
+          }
         }
         if (!retenu) ecartes++;
       }
     }
     return PersonnesConnues._(
-        retenus.isEmpty ? null : PatronymesConnus(retenus), ecartes, numeros);
+        retenus.isEmpty ? null : PatronymesConnus(retenus),
+        ecartes,
+        numeros,
+        isoles,
+        titreOuColonnes);
+  }
+
+  /// Signal S1 de P2-1829 : les mots de la liste qu'un des [textes] écrit en
+  /// entier et tout en minuscules, donc comme des mots ordinaires. Un texte
+  /// sans aucune majuscule ne dit rien. Un courriel, une adresse web ou un
+  /// identifiant s'écrit en minuscules sans être un mot ordinaire : il ne
+  /// compte pas. Rien n'est retiré du masquage.
+  List<String> aussiOrdinaires(Iterable<String> textes) {
+    final vus = <String>{};
+    for (final texte in textes) {
+      final mots = [
+        for (final m in _motDeTexte.allMatches(texte.replaceAll(_adresse, ' ')))
+          m[0]!,
+      ];
+      if (mots.any(_commenceEnMajuscule.hasMatch)) vus.addAll(mots);
+    }
+    // Par écriture en minuscules : « ROSE » et « Rose » sur la liste font un mot.
+    final trouves = <String, String>{
+      for (final mot in _mots)
+        if (vus.contains(mot.toLowerCase())) mot.toLowerCase(): mot,
+    };
+    return trouves.values.toList();
   }
 
   /// Le texte peut écrire « O’ » là où la liste écrit « O' », et l'inverse.
@@ -243,6 +293,23 @@ final class PersonnesConnues {
       mot.contains("'") || mot.contains('’')
           ? {mot, mot.replaceAll('’', "'"), mot.replaceAll("'", '’')}
           : [mot];
+
+  static final RegExp _separateurs = RegExp(r'[;\t,]');
+  static final RegExp _titreConnu = RegExp(
+      r'^[\s\-•*#]*(?:liste|planning|effectifs?|tableau|annuaire|résidents?|'
+      r'patients?|usagers?|personnes|équipe|unité|service|bâtiment|résidence|'
+      r'étage)(?!\p{L})',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Un bloc sans blanc qui porte « @ », « _ », « :// », « www. » ou un point
+  /// entre deux lettres : courriel, adresse web, identifiant.
+  static final RegExp _adresse = RegExp(
+      r'(?<!\S)(?=\S*(?:@|_|://|www\.|\p{L}\.\p{L}))\S+',
+      caseSensitive: false,
+      unicode: true);
+  static final RegExp _motDeTexte = RegExp(r'[\p{L}\p{M}]+', unicode: true);
+  static final RegExp _commenceEnMajuscule = RegExp(r'^\p{Lu}', unicode: true);
 
   static final RegExp _bords =
       RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);

@@ -895,6 +895,9 @@ Future<Response> _handleApercu(
         ajoutsConsigne: ajoutsConsigne);
     final p = r.proposition;
     final masque = r.pret.masque;
+    // P2-1863 : la page prévient, le masquage ne change pas.
+    final motsOrdinaires =
+        personnes?.aussiOrdinaires([text, instruction]) ?? const <String>[];
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
     return _jsonResponse({
@@ -935,6 +938,9 @@ Future<Response> _handleApercu(
       ],
       'risque': _encodeRisque(masque.risque),
       if (personnes != null) 'personnes': personnes.toJson(),
+      // Les mots vont au navigateur local seulement : ni journal, ni dossier.
+      if (motsOrdinaires.isNotEmpty) 'motsOrdinaires': motsOrdinaires,
+      if (personnes?.titreOuColonnes ?? false) 'titreOuColonnes': true,
     });
   } on ApercuException catch (e) {
     return _jsonResponse({'error': 'Aperçu refusé : ${e.message}'});

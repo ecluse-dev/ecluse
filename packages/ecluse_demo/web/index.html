@@ -960,6 +960,12 @@
         <h3 id="apercu-titre" tabindex="-1">Vérifiez avant d'ouvrir la porte</h3>
         <p class="apercu-alerte">Touchez un mot pour le masquer. Un nom masqué reste masqué.</p>
         <div class="counter" id="apercu-resume" role="status"></div>
+        <div class="warnings" id="apercu-signaux" role="status" hidden>
+          <p id="apercu-signal-mots" hidden></p>
+          <button type="button" id="apercu-voir-mots" aria-expanded="false" aria-controls="apercu-mots" hidden>Voir les mots</button>
+          <p id="apercu-mots" hidden></p>
+          <p id="apercu-signal-titre" hidden></p>
+        </div>
         <div class="warnings" id="apercu-risque" role="status" hidden></div>
         <div class="apercu-texte" id="apercu-texte"></div>
         <div class="warnings" id="apercu-avertissement" hidden></div>
@@ -2397,6 +2403,8 @@
     }
     montreEtape(false);
     apercu = null;
+    // Les mots de la liste ne restent pas dans la page (P2-1863).
+    if (typeof renderSignauxListe === 'function') renderSignauxListe();
     document.getElementById('apercu-texte').replaceChildren();
     document.getElementById('apercu-consigne').replaceChildren();
     document.getElementById('apercu-liste').replaceChildren();
@@ -2538,7 +2546,7 @@
       if (res.status === 422) afficheRefusDepot(data.error, 'tableau');
       if (data.error) { setStatus(data.error, true); return; }
       if (vue !== revision) { setStatus('Modifié pendant l\'analyse : vérifiez à nouveau.'); return; }
-      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], enAttente: false, personnes: data.personnes, masque: data.maskedText, retenues: data.entities };
+      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], consigne: instruction, entitesConsigne: data.consigne.entites, ajoutsConsigne: [], enAttente: false, personnes: data.personnes, motsOrdinaires: data.motsOrdinaires || [], titreOuColonnes: !!data.titreOuColonnes, masque: data.maskedText, retenues: data.entities };
       setStatus('');
       remplitColonnes({ originalText: text, maskedText: data.maskedText, entities: data.entities });
       renderApercu();
@@ -2596,8 +2604,41 @@
       : `<mark class="etiq tag-${m.type}" data-start="${m.debut}" data-fin="${m.fin}">${escapeHtml(m.etiquette)}</mark>`).join('');
   }
 
+  // P2-1863 : la liste masque aussi un mot ordinaire ou un titre. La page
+  // prévient sans rien démasquer ; les mots ne s'affichent que sur demande,
+  // l'écran pouvant être vu.
+  function renderSignauxListe() {
+    const mots = (apercu && apercu.motsOrdinaires) || [];
+    const titre = !!(apercu && apercu.titreOuColonnes);
+    const signal = document.getElementById('apercu-signal-mots');
+    signal.textContent = !mots.length ? '' : mots.length === 1
+      ? 'Attention : 1 mot de votre liste est aussi écrit comme un mot ordinaire dans ce texte. Il est masqué partout. Relisez « Ce qui part ».'
+      : 'Attention : ' + mots.length + ' mots de votre liste sont aussi écrits comme des mots ordinaires dans ce texte. Ils sont masqués partout. Relisez « Ce qui part ».';
+    signal.hidden = !mots.length;
+    const bouton = document.getElementById('apercu-voir-mots');
+    bouton.hidden = !mots.length;
+    bouton.setAttribute('aria-expanded', 'false');
+    const liste = document.getElementById('apercu-mots');
+    liste.textContent = '';
+    liste.hidden = true;
+    const colonnes = document.getElementById('apercu-signal-titre');
+    colonnes.textContent = titre
+      ? 'Votre liste semble avoir un titre ou d\'autres colonnes : tous leurs mots sont masqués partout. Ne collez que les prénoms et les noms.'
+      : '';
+    colonnes.hidden = !titre;
+    document.getElementById('apercu-signaux').hidden = !mots.length && !titre;
+  }
+
+  function voirMotsDeLaListe() {
+    const liste = document.getElementById('apercu-mots');
+    liste.textContent = apercu.motsOrdinaires.join(', ');
+    liste.hidden = false;
+    document.getElementById('apercu-voir-mots').setAttribute('aria-expanded', 'true');
+  }
+
   function renderApercu() {
     annoncePersonnes(apercu.personnes);
+    renderSignauxListe();
     dessineCeQuiPart();
     ajusteColonnes(document.getElementById('apercu-texte'));
     dessineZone('apercu-consigne', apercu.consigne, segmentsApercu(apercu.entitesConsigne, apercu.ajoutsConsigne));
@@ -2679,6 +2720,8 @@
       vise.id = data.apercuId;
       vise.masque = data.maskedText;
       vise.retenues = data.entities;
+      vise.motsOrdinaires = data.motsOrdinaires || [];
+      vise.titreOuColonnes = !!data.titreOuColonnes;
       renderApercu();
       remplitColonnes({ originalText: vise.texte, maskedText: data.maskedText, entities: data.entities });
       renderApercuRisque(data.risque);
@@ -3140,6 +3183,7 @@
     });
   });
   document.getElementById('personnes-liste').addEventListener('input', listeModifiee);
+  document.getElementById('apercu-voir-mots').addEventListener('click', voirMotsDeLaListe);
   document.getElementById('personnes-fichier-btn').addEventListener('click',
     () => document.getElementById('personnes-fichier').click());
   document.getElementById('personnes-fichier').addEventListener('change', (e) => {
