@@ -27,6 +27,20 @@ const _pieges = [
   'Linge', 'Courrier', 'Tutelle', 'Bilan', 'Besançon',
 ];
 
+/// Second jeu, écrit après la liste des cibles : il mesure ce qu'elle ne
+/// connaît pas. Son compte est publié, pas réglé.
+const _secondsPieges = [
+  'Vigilance', 'Audition', 'Vision', 'Dentier', 'Lunettes', 'Prothèse', //
+  'Tabac', 'Argent', 'Vêtements', 'Argile', 'Bas', 'Contention', 'Oxygène',
+  'Aérosol', 'Insuline', 'Tension', 'Bandage', 'Orthèse', 'Fauteuil',
+  'Matelas', 'Coussin', 'Sonnette', 'Barrières', 'Change', 'Protection',
+  'Urines', 'Vomissements', 'Toux', 'Encombrement', 'Déglutition', 'Texture',
+  'Régime', 'Collation', 'Goûter', 'Coucher', 'Lever', 'Sieste',
+  'Déambulation', 'Fugue', 'Cris', 'Opposition', 'Refus', 'Coiffeur',
+  'Podologue', 'Dentiste', 'Laboratoire', 'Radio', 'Consultation',
+  'Animation', 'Blanchisserie',
+];
+
 List<String> _noms(int n) {
   final h = Random(1898);
   const debuts = ['Zel', 'Vor', 'Ker', 'Brin', 'Quor', 'Dra', 'Mel', 'Tal'];
@@ -72,6 +86,20 @@ void main() {
       expect(masques.length, lessThanOrEqualTo(30));
     });
   }
+
+  test('second jeu de pièges : compte publié', () async {
+    var masques = 0;
+    for (final g in [..._tournuresR2.sublist(0, 4), ..._tournuresR1]) {
+      for (final mot in _secondsPieges) {
+        if (await _masque(g.replaceFirst('{}', mot)) !=
+            g.replaceFirst('{}', mot)) {
+          masques++;
+        }
+      }
+    }
+    print('second jeu : $masques / 400');
+    expect(_secondsPieges.length, 50);
+  });
 
   test('ailleurs qu’en tête de ligne, ou sans état de la liste : rien',
       () async {

@@ -524,6 +524,49 @@ final class MetierPatronymeDetector implements EntityDetector {
     ];
   }
 
+  /// P2-1898 (`agent/specs/P2-1869.md`, R2 puis R1) : la transmission
+  /// télégraphique, « Zelgof : RAS », « 12 - Zelgof - nuit calme ». Le nom
+  /// ouvre sa ligne (numéro de chambre admis devant) et un état d'une liste
+  /// fermée le suit. L'état est exigé aussi derrière le numéro : « 2 - Bilan »
+  /// d'une liste numérotée n'est pas une personne.
+  static final RegExp _transmissionTelegraphique = RegExp(
+    '^((?:$_h)?(?:[-–•*|](?:$_h)?)?'
+    '(?:(?:[Cc]h(?:\\.|ambre)?(?:$_h)?)?\\d{1,4}'
+    '(?:(?:$_h)?[-–|](?:$_h)?|[ \\t]+))?)'
+    '($_mot)'
+    '(?:(?:(?:$_h)?[:>=|]|$_h[-–]|\t)(?:[ \\t\u00A0\u202F]+)?|$_h(?=[Rr][Aa][Ss]))'
+    '(?:[Rr][Aa][Ss]|R\\.A\\.S|[Nn]uit (?:calme|agitée|difficile|correcte|'
+    'paisible|perturbée)|[Aa] (?:refusé|bien dormi|mal dormi))'
+    r'(?![\wÀ-ÿ])',
+    multiLine: true,
+  );
+
+  /// Têtes de ligne d'une transmission qui ne sont pas des personnes, en plus
+  /// des filtres de [_nomDeChamp] : les besoins fondamentaux (V. Henderson),
+  /// des cibles de soin, des lieux et services. Sans accent. Liste fermée,
+  /// complétée après une première mesure des pièges (voir la PR) : un mot qui
+  /// n'y est pas reste masqué à tort.
+  static final Set<String> _ciblesDeTransmission = ('respiration hydratation '
+          'alimentation elimination mobilite sommeil repos habillage '
+          'temperature fievre hygiene peau securite communication spiritualite '
+          'occupation loisirs moral humeur appetit douleur transit diurese '
+          'gavage nursing confort agitation angoisse anxiete memoire poids '
+          'ergo kine psycho taxi ambulance garage veranda buanderie cave '
+          'hall terrasse parking office vestiaire')
+      .split(' ')
+      .toSet();
+
+  static List<DetectedEntity> _enTransmission(String text) {
+    if (casseDuTexte(text) == CasseTexte.capitales) return const [];
+    return [
+      for (final m in _transmissionTelegraphique.allMatches(text))
+        if (_nomDeChamp(m.group(2)!) &&
+            !_ciblesDeTransmission.contains(_cle(m.group(2)!)))
+          _nom(text, m.start + m.group(1)!.length,
+              m.start + m.group(1)!.length + m.group(2)!.length),
+    ];
+  }
+
   static bool _nomDeChamp(String mot) {
     if (!_estUnNom(mot) || _reponsesDeChamp.contains(_cle(mot))) return false;
     final bas = mot.toLowerCase();
@@ -927,6 +970,7 @@ final class MetierPatronymeDetector implements EntityDetector {
     final abreges = [
       ..._apresFonctionAbregee(text),
       ..._apresDeuxPoints(text),
+      ..._enTransmission(text),
     ];
     if (abreges.isEmpty) return lus;
     return _union(text, [...lus, ...abreges]);
