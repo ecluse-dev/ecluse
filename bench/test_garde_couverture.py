@@ -164,6 +164,15 @@ class TestGardeCouverture(unittest.TestCase):
         self.assertNotIn("corpus générés", r.stdout)
         self.verifie_sans_texte(r)
 
+    def test_processus_invalide_rend_2(self):
+        # P2-1882 : « 0 » ou un mot arrêtent la garde avant tout travail.
+        for valeur in ("0", "deux"):
+            r = subprocess.run(
+                ["bash", SCRIPT, "HEAD", "HEAD"], capture_output=True,
+                text=True, env=dict(os.environ, GARDE_PROCESSUS=valeur))
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("ÉCHEC", r.stdout)
+
     def test_revision_inconnue_rend_2(self):
         r = subprocess.run(
             ["bash", SCRIPT, "revision-qui-n-existe-pas", "HEAD"],
