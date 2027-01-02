@@ -428,6 +428,33 @@ final class TelephoneDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// P2-1838 : « Joindre (la famille) au », « Contact : », « Son numéro est
+  /// le » annoncent aussi un numéro, mais en prose : derrière eux, seules les
+  /// formes de [_formeNationale] sont lues.
+  static final RegExp _indice = RegExp(
+    r'(?<!\p{L})(?:'
+    r'(?:joindre|joignable)(?!\p{L})[^\n.:;!?0-9]{0,40}?(?<!\p{L})au(?!\p{L})'
+    r'|contact(?!\p{L})[ \t\u00A0\u202F]*:'
+    r'|num[ée]ro(?!\p{L})'
+    r'(?:[ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+)?\p{L}+){0,2}'
+    r'[ \t\u00A0\u202F]+est(?!\p{L})(?:[ \t\u00A0\u202F]+le(?!\p{L}))?'
+    r')[ \t\u00A0\u202F]*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Les chiffres d'un numéro national étranger (à « 0 » de tête : Suisse,
+  /// Belgique, Allemagne, neuf à douze chiffres), d'un mobile luxembourgeois
+  /// (« 621 123 456 ») ou d'un numéro français écrit « 33 6 … » sans « + ».
+  static final RegExp _formeNationale = RegExp(
+    r'^(?:0[0-9]{8,11}|33[1-9][0-9]{8}|6[2-9]1[0-9]{6})$',
+  );
+
+  static final RegExp _nonChiffre = RegExp('[^0-9]');
+
+  static bool _aLaForme(String text, int debut, int fin) => _formeNationale
+      .hasMatch(text.substring(debut, fin).replaceAll(_nonChiffre, ''));
+
   static final RegExp _groupeLibelle = RegExp(
     '[ .\\-/\u00A0\u202F]{0,2}(?:\\(\\+?([0-9]{1,5})\\)|([0-9]{1,15}))',
   );
@@ -458,9 +485,9 @@ final class TelephoneDetector implements EntityDetector {
 
   /// P2-1052 : derrière un libellé de téléphone, 7 à 15 chiffres sont un
   /// numéro, quelle que soit leur forme.
-  static Iterable<(int, int)> _libelles(String text) sync* {
+  static Iterable<(int, int)> _libelles(String text, RegExp libelle) sync* {
     Set<int>? datesEtHeures;
-    for (final m in _libelle.allMatches(text)) {
+    for (final m in libelle.allMatches(text)) {
       final debut = m.end;
       var fin = debut;
       if (text.startsWith('(+', fin)) {
@@ -510,7 +537,9 @@ final class TelephoneDetector implements EntityDetector {
           dernierLong > 0 &&
           dernierLong <= 2 &&
           dernier.$2 >= 9 &&
-          _motDerriere.matchAsPrefix(text, fin) != null) {
+          _motDerriere.matchAsPrefix(text, fin) != null &&
+          // « 33 6 39 98 12 34 demain » : la dernière paire est au numéro.
+          !(libelle == _indice && _aLaForme(text, debut, fin))) {
         fin = dernier.$1;
         total = dernier.$2;
       }
@@ -520,6 +549,7 @@ final class TelephoneDetector implements EntityDetector {
         continue;
       }
       if (_unite.matchAsPrefix(text, fin) != null) continue;
+      if (libelle == _indice && !_aLaForme(text, debut, fin)) continue;
       yield (debut, fin);
     }
   }
@@ -815,10 +845,12 @@ final class TelephoneDetector implements EntityDetector {
       _ajouteNonCouvert(text, debut, reel.end, posees, ajoute);
     }
     results.sort((a, b) => a.start - b.start);
-    final lues = _reunis(
+    final libelles = _reunis(
         text,
         _reunis(text, results, _international(text).toList()),
-        _libelles(text).toList());
+        _libelles(text, _libelle).toList());
+    final lues =
+        _reunis(text, libelles, _libelles(text, _indice).toList());
     return _reunis(text, lues, _rares(text).toList());
   }
 }
