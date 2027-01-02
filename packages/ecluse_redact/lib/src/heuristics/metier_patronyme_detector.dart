@@ -490,7 +490,7 @@ final class MetierPatronymeDetector implements EntityDetector {
     '(?<![\\wÀ-ÿŒœ-])(?:${_fonctionsEtiquettes.map(_motif).join('|')})'
     '(?:$_h(?:$_precision|de jour|de garde|traitante?|judiciaire)){0,2}'
     '(?:$_h)?:(?:$_h)?'
-    "((?:(?:Le|La|De|Du|Van|El|Al|Ben|Da|Di|EL|DA|DI|AL|BEN|LE|LA|DE|DU)$_h"
+    '((?:(?:Le|La|De|Du|Van|El|Al|Ben|Da|Di|EL|DA|DI|AL|BEN|LE|LA|DE|DU)$_h'
     "|[DL]['’])?($_mot))"
     '(?=(?:$_h)?(?:\\.(?![\\wÀ-ÿ])|[,;/|()\\[\\]\r\n–—]|-$_h|\$))',
   );
