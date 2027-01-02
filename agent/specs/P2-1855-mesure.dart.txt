@@ -1,0 +1,39 @@
+import 'dart:math';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main() async {
+  final r = Random(1855);
+  const a = ['Zel', 'Bri', 'Vel', 'Kra', 'Mou', 'Tal', 'Fen', 'Gro', 'Sar', 'Dru'];
+  const b = ['be', 'ma', 'ti', 'lo', 'ran', 'vi'];
+  const c = ['gof', 'nd', 'tte', 'sson', 'gne', 'ret', 'mont', 'rc'];
+  String nom() =>
+      '${a[r.nextInt(a.length)]}${b[r.nextInt(b.length)]}${c[r.nextInt(c.length)]}';
+  const civ = ['M.', 'Mme', 'Mlle', 'Monsieur', 'Madame', 'Dr'];
+  const part = ['de ', 'd’', 'de la ', 'du ', 'van ', 'van der '];
+  const cadres = ['{} est passé.', 'Chambre 4 : {}, absent.', '| 4 | {} |', 'Point sur {} ce soir.', '{}'];
+  final formes = <String, (String, List<String>) Function(int)>{
+    'Vve Nom Civ Autre': (i) {
+      final n = nom(), m = nom();
+      return ('Vve $n ${civ[i % 6]} $m', [n, m]);
+    },
+    'La fratrie Nom Civ Autre': (i) {
+      final n = nom(), m = nom();
+      return ('La fratrie $n ${civ[i % 6]} $m', [n, m]);
+    },
+    'Vve particule Nom': (i) {
+      final n = nom();
+      return ('Vve ${part[i % 6]}$n', [n]);
+    },
+  };
+  for (final f in formes.entries) {
+    var clairs = 0, faux = 0;
+    for (var i = 0; i < 200; i++) {
+      final (x, noms) = f.value(i);
+      final t = cadres[i % 5].replaceFirst('{}', x);
+      final res = await Ecluse.redact(t);
+      if (noms.any((n) => res.maskedText.contains(n))) clairs++;
+      if (Ecluse.restore(res.maskedText, res.mapping) != t) faux++;
+    }
+    print('${f.key} : en clair $clairs / 200, restauration fausse $faux');
+  }
+}

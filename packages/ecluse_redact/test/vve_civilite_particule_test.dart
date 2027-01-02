@@ -53,6 +53,8 @@ void main() {
       expect(await masque(texte), texte);
     }
     expect(await masque('Vve de M. Belcourt'), 'Vve de [NOM_1]');
+    // Le sigle suivi d'un nom de structure : rien n'est découvert.
+    expect(await masque('Vve SAVS Les Tilleuls'), isNot(contains('Tilleuls')));
     // « Médecin » est aussi un patronyme : masqué sans les deux-points.
     expect(await masque('Vve Médecin est là.'), 'Vve [NOM_1] est là.');
   });

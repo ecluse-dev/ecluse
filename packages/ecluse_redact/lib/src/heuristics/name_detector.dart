@@ -606,7 +606,7 @@ final class NameDetector implements EntityDetector {
   static const Set<String> _siglesApresVveFratrie = {
     'RAS', 'APA', 'GIR', 'ASE', 'AAH', 'PCH', 'CAF', 'CHU', 'CCAS', 'UDAF',
     'SSIAD', 'EHPAD', 'AEMO', 'ITEP', 'IME', 'ESAT', 'MECS', 'OK', 'AED', //
-    'PMI', 'PPE', 'GAP', 'OPP', 'JAF', 'SAVS', 'MSA', //
+    'PMI', 'PPE', 'GAP', 'OPP', 'JAF', //
   };
 
   /// Petits mots et étiquettes suivies de leur valeur (pilote sur #2480),
@@ -10539,6 +10539,9 @@ final class NameDetector implements EntityDetector {
           _motSansNomApresVveFratrie(mots.first)) {
         continue;
       }
+      // « Vve SAVS », « fratrie MSA » : le sigle **seul**. Suivi d'autres
+      // mots (« Vve SAVS Les Tilleuls »), tout reste masqué.
+      if (mots.length == 1 && (name == 'SAVS' || name == 'MSA')) continue;
       // « La fratrie Médecin : Dr … » : une étiquette. « Médecin » est aussi
       // un patronyme : sans les deux-points, il reste masqué.
       if (mots.length == 1 &&
