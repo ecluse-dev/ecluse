@@ -1046,8 +1046,13 @@ final class DateNaissanceDetector implements EntityDetector {
   /// masquée sans mot de naissance ni âge. Aucun nom n'est deviné ici.
   void _ajouteNaissancesColleesAUnNom(
       String text, List<DetectedEntity> results) {
-    // Sans date, les noms ne sont pas cherchés.
-    if (!_dateQuelconque.hasMatch(text)) return;
+    // Sans date assez ancienne, les noms ne sont pas cherchés (le détecteur de
+    // noms coûte cher, et les dates d'un écrit courant sont récentes).
+    if (!_dateQuelconque
+        .allMatches(text)
+        .any((m) => _neeAvantLaBorne(m.group(0)!))) {
+      return;
+    }
     final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
     final prises = <int>{};
     for (final finNom in _finsDeNom(text)) {
