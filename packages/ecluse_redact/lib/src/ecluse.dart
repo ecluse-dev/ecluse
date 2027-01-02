@@ -563,7 +563,9 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecListesSousIntitule(text, _avecMotsDeListe(text, complet));
+    // Les mots de liste en tout dernier : ils n’ajoutent qu’à une lecture
+    // complète et n’en évincent rien (nom composé d’une liste sous intitulé).
+    return _avecMotsDeListe(text, _avecListesSousIntitule(text, complet));
   }
 
   /// P2-1832 : le patronyme des listes « Mmes Prénom Nom, … », sur les seuls
