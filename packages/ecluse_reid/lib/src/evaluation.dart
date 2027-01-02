@@ -166,7 +166,7 @@ Evaluation evaluateText(EcluseReference ref, String text,
   final nonComptes = base.statut == EvaluationStatut.evalue
       ? _nonComptes(ref, text, base.spans, indices, metiers)
       : const <TypeNonCompte>[];
-  if (indices.isEmpty && nonComptes.isEmpty) return base;
+  if (indices.isEmpty && nonComptes.isEmpty && metiers.isEmpty) return base;
   return Evaluation(
     statut: base.statut,
     qis: base.qis,
@@ -341,40 +341,51 @@ final RegExp _maladieNommee = _motif(
 );
 
 /// Quand citer un métier (P2-1822). Citer à tort est pire que ne rien citer :
-/// au lieu d'écarter les contre-exemples un à un (« cure », « Médecin
-/// traitant : », le métier d'un proche, une liste de participants), la phrase
-/// doit avoir une forme connue qui décrit la personne. Le score, lui, compte
-/// le métier comme avant.
-const _lieuCite = r'(?:\[[^\]\n]{1,40}\]|\p{Lu}[\p{L}’'
-    "'"
-    r'-]*'
-    r'(?:[ -](?:\p{Lu}[\p{L}’'
-    "'"
-    r'-]*|sur|sous|en|les|le|la|de|des|du))*)';
-const _age = r'(?:(?:[âa]g[ée]e? )?de )?\d{1,3} ans';
-const _residence =
-    r'(?:(?:[Hh]abite|[Vv]it|[Rr][ée]side|[Dd]emeure)(?: à| au| en)?|'
-    r'[Dd]omicilié(?:e|\(e\))? à) ';
-const _personne = r'(?:(?:[Uu]ne?|[Ll][ea]) )?'
-    r'(?:[Hh]omme|[Ff]emme|[Pp]atiente?|[Rr][ée]sidente?)'
-    '(?: $_age)?';
-const _civilite = r'(?:M\.|Mme|Mlle|Monsieur|Madame) ';
-const _nom = r'(?:\[[^\]\n]{1,40}\]|\p{Lu}[\p{L}’' "'" r'-]*)';
-
-/// Premier morceau seulement : la personne elle-même.
-final RegExp _sujet = _motif(
-  '^(?:(?:$_civilite)$_nom(?: $_nom){0,3}|\\[[^\\]\\n]{1,40}\\]'
-  '(?: \\[[^\\]\\n]{1,40}\\])?)\$',
+/// le métier n'est cité que s'il est **dit de la personne** : « Profession :
+/// X », « métier : X », « ancien·ne X », « X retraité·e », « X à la
+/// retraite », « travaille comme X ». Un métier seul derrière un âge, un
+/// domicile ou un nom est le plus souvent celui d'un intervenant. Le score,
+/// lui, compte le métier comme avant.
+final RegExp _etiquetteMetier = _motif(
+  r'(?:^|[.;,][ \t]*)(?:[-•*][ \t]*)?(?:[Pp]rofession|[Mm][ée]tier)[ \t]*:'
+  r'[ \t]*$',
   casse: true,
 );
 
-/// Un âge ou un domicile : ce qui dit que la phrase décrit quelqu'un.
-final RegExp _descripteur = _motif(
-  '^(?:$_personne|$_age|$_residence$_lieuCite)\$',
+final RegExp _travailleComme = _motif(
+  r'(?<![\p{L}])[Tt]ravaill(?:e|ait|é)[ \t]+comme[ \t]+$',
   casse: true,
 );
 
-final RegExp _lieuSeul = _motif('^(?:à|au) $_lieuCite\$', casse: true);
+/// Devant « ancien·ne X » ou « X retraité·e » : le début de la phrase ou une
+/// virgule. « un ancien maire », « son ancienne infirmière » n'en sont pas.
+final RegExp _apposition = _motif(r'(?:^|,[ \t]*)$');
+
+final RegExp _retraite = _motif(
+  r'^[ \t]+(?:à la retraite|retraitée?)(?![\p{L}])',
+);
+
+final RegExp _finDuMetier = _motif(r'^[ \t\r]*(?:$|[.,;)\n])');
+
+final RegExp _suiteDeTravaille = _motif(
+  r'^[ \t]+(?:à|au|aux|dans|chez|depuis|en)(?![\p{L}])',
+);
+
+/// Un proche dans la phrase : le métier peut être le sien.
+final RegExp _procheCite = _motif(
+  '$_avantMot(?:son|sa|ses|mon|ma|mes|leur|leurs|fils|fille|mari|[ée]pouse|'
+  '[ée]poux|conjointe?|compagnon|compagne|p[èe]re|m[èe]re|fr[èe]re|'
+  's(?:œ|oe)ur|voisine?|aidante?|neveu|ni[èe]ce|gendre)$_apresMot',
+);
+
+/// Une personne nommée : avec deux dans la phrase, on ne sait pas de qui est
+/// le métier.
+final RegExp _personneNommee = _motif(
+  r'(?:(?<![\p{L}])(?:M\.|Mme|Mlle|Monsieur|Madame|Dr|Pr\.?) ?)?'
+  r'\[NOM[^\]\n]{0,30}\](?: \[NOM[^\]\n]{0,30}\])*'
+  r'|(?<![\p{L}])(?:M\.|Mme|Mlle|Monsieur|Madame|Dr) ',
+  casse: true,
+);
 
 /// Fin d'une phrase ; le point de « M. » n'en est pas une.
 final RegExp _finDePhrase = _motif(
@@ -382,18 +393,13 @@ final RegExp _finDePhrase = _motif(
   casse: true,
 );
 
-final RegExp _apresLeMetier = _motif(
-  r'^(?:[ \t]+(?:à la retraite|retraitée?))?[ \t\r]*(?:$|[.,;)\n])',
-);
-
 /// Au-delà, la phrase n'est pas relue : le coût reste celui du texte, et non
 /// « métiers × longueur de la ligne ».
 const _porteeCitation = 120;
 
-/// Vrai si le métier en [start]..[end] décrit sûrement la personne : « Une
-/// infirmière de 61 ans », ou en apposition derrière son nom, son âge ou son
-/// domicile (« Mme [NOM_1], 78 ans, habite à Nantes, ancienne infirmière »).
-bool _citable(String text, int start, int end) {
+/// Vrai si le métier en [start]..[end] ([start] à « ancien » s'il y en a un)
+/// est dit de la personne.
+bool _citable(String text, int start, int end, {required bool ancien}) {
   final debut = start > _porteeCitation ? start - _porteeCitation : 0;
   final fin =
       end + _porteeCitation < text.length ? end + _porteeCitation : text.length;
@@ -405,32 +411,25 @@ bool _citable(String text, int start, int end) {
   if (coupe < 0 && debut > 0) return false;
   final avant = avantBrut.substring(coupe < 0 ? 0 : coupe).trimLeft();
   final apres = text.substring(end, fin).replaceAll('\u00A0', ' ');
-
-  if ((avant == 'Un ' || avant == 'Une ') &&
-      _motif('^ $_age(?![\\p{L}])', casse: true).hasMatch(apres)) {
-    return true;
-  }
-  final virgule = RegExp(r', *(?:[Uu]ne? )?$').firstMatch(avant);
-  if (virgule == null || !_apresLeMetier.hasMatch(apres)) return false;
-  var decrit = false;
-  final morceaux = avant.substring(0, virgule.start).split(',');
-  for (var i = 0; i < morceaux.length; i++) {
-    final morceau = morceaux[i].trim();
-    if (_descripteur.hasMatch(morceau)) {
-      decrit = true;
-    } else if (!_lieuSeul.hasMatch(morceau) &&
-        !(i == 0 && _sujet.hasMatch(morceau))) {
-      return false;
-    }
-  }
-  if (decrit) return true;
-  // « Mme [NOM_1], infirmière, habite à Rodez. » : la description suit.
   final suite = _finDePhrase.firstMatch(apres);
-  return apres
-      .substring(0, suite?.start ?? apres.length)
-      .split(',')
-      .skip(1)
-      .any((m) => _descripteur.hasMatch(m.trim()));
+  final phrase = '$avant${text.substring(start, end)}'
+      '${apres.substring(0, suite?.start ?? apres.length)}';
+  if (_procheCite.hasMatch(phrase) ||
+      _personneNommee.allMatches(phrase).length > 1) {
+    return false;
+  }
+  final retraite = _retraite.firstMatch(apres);
+  final reste = apres.substring(retraite?.end ?? 0);
+  final clos = _finDuMetier.hasMatch(reste);
+  if (_etiquetteMetier.hasMatch(avant)) return clos;
+  if (_travailleComme.hasMatch(avant)) {
+    return clos || _suiteDeTravaille.hasMatch(reste);
+  }
+  // Derrière « Présents : » ou « Aidant : », ce n'est pas la personne.
+  return (ancien || retraite != null) &&
+      clos &&
+      !avantBrut.substring(avantBrut.lastIndexOf('\n') + 1).contains(':') &&
+      _apposition.hasMatch(avant);
 }
 
 String _avant(String text, int fin) =>
@@ -465,9 +464,9 @@ List<TypeNonCompte> _nonComptes(
       if (s.type == QiType.profession) s,
   ]..sort((a, b) => a.start.compareTo(b.start));
   // « cure » est un soin, pas un curé.
-  void cite(int start, RegExpMatch m) {
+  void cite(int start, RegExpMatch m, {bool ancien = false}) {
     if (m[0]!.toLowerCase().startsWith('cure') ||
-        !_citable(text, start, m.end)) {
+        !_citable(text, start, m.end, ancien: ancien)) {
       return;
     }
     metiers.add(QiSpan(
@@ -489,11 +488,18 @@ List<TypeNonCompte> _nonComptes(
     if (ancien != null) {
       vus.add(TypeNonCompte.metierPasse);
       // Compté parmi les indices : pas cité une seconde fois.
-      if (!compte) cite(m.start - (avant.length - ancien.start), m);
+      if (!compte) {
+        cite(m.start - (avant.length - ancien.start), m, ancien: true);
+      }
       continue;
     }
     final fin = m.end + 20 < text.length ? m.end + 20 : text.length;
-    if (_pasUnePersonneDecrite.hasMatch(text.substring(m.end, fin))) continue;
+    if (_pasUnePersonneDecrite.hasMatch(text.substring(m.end, fin))) {
+      // « à la retraite », « travaille comme X à » : dit de la personne,
+      // cité sans rien changer à la bande.
+      if (!compte) cite(m.start, m);
+      continue;
+    }
     if (!compte) {
       vus.add(TypeNonCompte.metier);
       cite(m.start, m);

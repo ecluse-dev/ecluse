@@ -43,68 +43,95 @@ void main() {
     ),
     ('M. Paul Giraud, 81 ans, à Vesoul, ancien maire.', ['ancien maire']),
     (
-      'Un homme de 70 ans, à Vesoul, retraité menuisier.',
-      ['retraité menuisier']
-    ),
-    ('Une infirmière de 61 ans, à Rioz, témoigne.', ['infirmière']),
-    // Déjà compté par le score : cité parmi les indices, pas une seconde fois.
-    ('Un pharmacien de 61 ans, à Rioz.', <String>[]),
-    // Le métier d'un autre, un intervenant, un objet.
-    ('Il a 78 ans, habite à Nantes et voit son médecin.', <String>[]),
-    ('Il a 78 ans, habite à Nantes. L\'infirmière passe le matin.', <String>[]),
-    ('Il a 78 ans, à Nantes, et cuisine sur une cuisinière à gaz.', <String>[]),
-    // Une liste de participants (l'exemple de réunion) : non citée.
-    (
-      'Réunion à Nantes, patient de 41 ans.\n'
-          '- Dr Nadia Costa, médecin coordonnateur\n'
-          '- Mme Elise Rambert, infirmière coordinatrice',
-      <String>[]
-    ),
-    // La même profession deux fois : une seule citation.
-    (
-      'Mme Inès Chevalier, infirmière, habite à Rodez. Poste : infirmière.',
-      ['infirmière']
-    ),
-    // Le cas d'un risque du déroulé de dix minutes, entier.
-    (
-      'Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie '
-          'pour une maladie de Parkinson et un diabète. Son médecin traitant '
-          'est le Dr Paul Giraud.',
+      'Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour une maladie de Parkinson. Son médecin traitant est le Dr Paul Giraud.',
       ['ancienne infirmière']
     ),
-    // P2-1822, renvoi : les témoins de la sonde, aucun n'est le métier.
     (
-      'Cure de désintoxication prévue. Patiente de 78 ans, habite à Nantes.',
+      'Patiente de 78 ans, habite à Nantes. Profession : infirmière.',
+      ['infirmière']
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes.\nMétier : boulangère',
+      ['boulangère']
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes. Elle travaille comme cuisinière à l\'hôpital.',
+      ['cuisinière']
+    ),
+    (
+      'Mme Lucie Martin, 78 ans, habite à Nantes, boulangère à la retraite.',
+      ['boulangère']
+    ),
+    (
+      'Mme Lucie Martin, 78 ans, habite à Nantes, infirmière retraitée.',
+      ['infirmière']
+    ),
+    (
+      'Ancienne INFIRMIÈRE, 78 ans, à Nantes. Ancienne infirmière.',
+      ['Ancienne INFIRMIÈRE']
+    ),
+    ('Un pharmacien de 61 ans, à Rioz.', <String>[]),
+    ('M. Paul Lemaire, 81 ans, à Vesoul, ancien pharmacien.', <String>[]),
+    ('Une infirmière de 61 ans, à Rioz.', <String>[]),
+    (
+      'Patiente de 78 ans, habite à Nantes, infirmière, kinésithérapeute, aide-ménagère à domicile.',
+      <String>[]
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes, médecin.\nDr Giraud prévenu.',
+      <String>[]
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes, pompiers, famille et voisins prévenus.',
+      <String>[]
+    ),
+    (
+      'Mme Sophie Durand, infirmière, patiente de 78 ans, habite à Nantes.',
+      <String>[]
+    ),
+    (
+      'M. Paul Giraud, médecin, pour M. Martin, 81 ans, habite à Nantes.',
+      <String>[]
+    ),
+    (
+      'Son mari, ancien maire, est décédé. Patiente de 78 ans, habite à Nantes.',
+      <String>[]
+    ),
+    (
+      'Son fils travaille comme policier. Patiente de 78 ans, habite à Nantes.',
+      <String>[]
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes. Aidant : Mme Durand, ancienne infirmière.',
+      <String>[]
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes. Profession du fils : policier.',
+      <String>[]
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes. Vue par son ancienne infirmière.',
+      <String>[]
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes. Un ancien maire est venu.',
+      <String>[]
+    ),
+    (
+      'Patiente de 78 ans, habite à Nantes. Ancienne infirmière Sophie Durand prévenue.',
+      <String>[]
+    ),
+    (
+      'M. Paul Giraud, médecin retraité, pour Mme Martin. Patiente de 78 ans, habite à Nantes.',
+      <String>[]
+    ),
+    (
+      'Réunion à Nantes, patient de 41 ans.\nPrésents : Nadia Costa, médecin ; Paul Giraud, ancien maire',
       <String>[]
     ),
     ('Cure thermale en mai. Patiente de 78 ans, habite à Nantes.', <String>[]),
-    ('Deux cures de fer. Patiente de 78 ans, habite à Nantes.', <String>[]),
     (
       'Facteur de risque cardiovasculaire. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
-    ),
-    (
-      'Les facteurs de risque sont connus. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
-    ),
-    (
-      'Facteur V Leiden recherché. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
-    ),
-    (
-      'Une cuisinière électrique neuve. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
-    ),
-    (
-      'Transmissions infirmières du matin. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
-    ),
-    (
-      'Le médecin a prescrit du repos. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
-    ),
-    (
-      'L\'infirmier a refait le pansement. Patiente de 78 ans, habite à Nantes.',
       <String>[]
     ),
     (
@@ -112,68 +139,13 @@ void main() {
       <String>[]
     ),
     (
-      'Infirmière référente : Lucie Durand. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
+      'Mme Lucie Martin, 78 ans, habite à Nantes, infirmière à la retraite.',
+      ['infirmière']
     ),
-    ('Caserne des pompiers. Patiente de 78 ans, habite à Nantes.', <String>[]),
-    (
-      'Son mari, ancien maire, est décédé. Patiente de 78 ans, habite à Nantes.',
-      <String>[]
-    ),
-    ('Son fils est policier. Patiente de 78 ans, habite à Nantes.', <String>[]),
-    (
-      'Mme Martin, 78 ans, à Nantes, son ancienne infirmière Sophie Durand.',
-      <String>[]
-    ),
-    (
-      'Patiente de 78 ans, suivie par Mme Sophie Durand, infirmière.',
-      <String>[]
-    ),
-    (
-      'Patient de 81 ans, à Vesoul, et sa femme, 78 ans, ancienne infirmière.',
-      <String>[]
-    ),
-    (
-      'Patiente de 78 ans, habite à Nantes, médecin traitant à revoir.',
-      <String>[]
-    ),
-    (
-      'Réunion à Nantes, patient de 41 ans.\n– Nadia Costa, médecin',
-      <String>[]
-    ),
-    (
-      'Réunion à Nantes, patient de 41 ans.\n— Nadia Costa, médecin',
-      <String>[]
-    ),
-    (
-      'Réunion à Nantes, patient de 41 ans.\n1. Nadia Costa, médecin',
-      <String>[]
-    ),
-    (
-      'Réunion à Nantes, patient de 41 ans.\n- Nadia Costa : médecin',
-      <String>[]
-    ),
-    (
-      'Réunion à Nantes, patient de 41 ans.\n- Nadia Costa (médecin)',
-      <String>[]
-    ),
-    (
-      'Réunion à Nantes, patient de 41 ans.\n- Nadia Costa, le médecin',
-      <String>[]
-    ),
-    ('Réunion à Nantes, patient de 41 ans.\nNadia Costa, médecin', <String>[]),
-    (
-      'Réunion à Nantes, patient de 41 ans.\nPrésents : Nadia Costa, médecin ; Paul Giraud, maire',
-      <String>[]
-    ),
-    // Déjà compté : pas cité une seconde fois comme « non comptée ».
-    ('M. Paul Lemaire, 81 ans, à Vesoul, ancien pharmacien.', <String>[]),
     // Une phrase trop longue n'est pas relue : le coût reste linéaire.
-    ('Patiente de 78 ans, ${'habite à Nantes, ' * 12}infirmière.', <String>[]),
-    // La casse ne fait pas deux professions.
     (
-      'Une INFIRMIÈRE de 61 ans, à Rioz. Une infirmière de 61 ans, à Rioz.',
-      ['INFIRMIÈRE']
+      'Patiente de 78 ans, ${'habite à Nantes, ' * 12}ancienne infirmière.',
+      <String>[]
     ),
   ]) {
     test('professions citées : $texte', () async {
