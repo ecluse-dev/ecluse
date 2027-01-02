@@ -2977,6 +2977,13 @@ après (carte de P2-341).
   « a chuté », « est agité »…). **Restent en clair** : un autre verbe ; un prénom absent de la table ou qui est aussi un
   mot ; un patronyme seul (« Zorbel a mal dormi »).
 
+- **« Kiné : Zelgof » (P2-1867).** Derrière un métier ou une fonction d'une liste fermée et deux-points, un mot à
+  capitale seul dans son champ est masqué. **Restent en clair** : un patronyme qui est aussi une commune (« Roux »,
+  « Blanc », « Boyer ») ou un mot courant (« Petit ») ; deux mots (« Zelgof Vorzec », « Zelgof et Vorzec ») ; un mot
+  suivi d'un autre (« Zelgof mardi ») ; une fonction hors liste (« Cadre : ») ; « Référent : » et « Tuteur : » (P2-1403,
+  P2-1119 : signalé ou laissé hors d'un formulaire) ; un texte tout en capitales. Le dossier
+  n'apprend pas ce nom : repris seul plus loin, il reste en clair. **Masqué à tort** : 0 des 100 mots du test, mais
+  22 sur 98 d'un second jeu écrit après la règle (« Férié », « Garage », « Buanderie », « Suture »).
 - **« Appeler AS Zelgof avant midi » (P2-1734).** Le nom derrière « AS », « Psy » et les autres métiers abrégés est lu
   aussi quand « avant » ou « après » le suit, derrière une tournure de personne (« Appeler », « Vu avec »). **Restent en
   clair** : un nom en deux mots sans prénom derrière « AS » (« AS Zelgof Tulvec avant midi ») ; la même phrase sans
@@ -3034,6 +3041,16 @@ complète) : une année ou un mois et une année seuls (« née en 1950 », « n
 rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffres, mais pas une
 année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
 naissance (« 12/03/1950 (73 ans) ») est révisée par P2-474, ci-dessous.
+
+**Quatre écritures d'une date entière (P2-1843).** « 13 01 33 », « 13/janv/1933 », « 13 du 01 1933 » et « 19330113 »
+sont masquées derrière un libellé de naissance ou dans une colonne de naissance (mesure `agent/specs/P2-1824.md`,
+`Ecluse.redact`, graine 1824, 200 tirages : 200 en clair sur 200 avant, 0 après, sept chemins). « 13 01 33 » suivi de
+« ch » sans numéro reste lisible, comme un jour ou un mois impossible. Un numéro qui a l'une de ces formes derrière un
+libellé de naissance est masqué (et se restaure). **Restent en clair** : mois et année seuls, année seule.
+
+**« nés le … et le … » (P2-1833).** « nés le », « nées le », « né(e)s le » sont des libellés de naissance ; derrière eux et derrière « né(e) le », la date
+qui suit immédiatement par « et le » est masquée aussi. **Restent en clair** : une troisième date, une seconde date
+écrite sans « le », ou séparée de la première par d'autres mots (« … à Lyon et le … »).
 
 **Six chiffres collés (P2-1665).** « DDN 280872 » et « né(e) [à lieu] le 191082 » sont masqués (aussi « D.D.N. » et
 « n. le ») quand le jour (01 à 31) et le mois (01 à 12) sont plausibles ; l'année est quelconque. **Restent en clair** :
@@ -3396,6 +3413,12 @@ majuscule en début de ligne (« Deux chutes ») n'est pas pris pour la fin de l
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
 
+**Téléphone : écritures à séparateurs rares (P2-1837).** « 06 - 39 - 98 - 12 - 34 », « 06, 39, … », « 06..39.. » et
+les groupes 3-3-2-2 et 2-2-3-3 sont masqués **derrière un indice de téléphone seulement** (« Tél », « joindre »,
+« contact », « numéro »…, 60 caractères avant). Mesure `agent/specs/P2-1817.md`, graine 42, `Ecluse.redact` : 0 en
+clair sur 200 par forme, témoins de la mesure au même compte. **Restent en clair** : les mêmes formes sans indice, les
+séparateurs mêlés. Une liste de cinq paires à virgules derrière un indice est masquée à tort (et se restaure).
+
 **Téléphone : préfixe entre parenthèses, outre-mer, numéros étrangers (P2-44).** Sonde de 22 numéros :
 « (+33) 6 12 34 56 78 » laissait « (+33) » et classait le reste en FINESS (masqué, mais sous un mauvais
 type), et les numéros d'outre-mer écrits avec leur indicatif (« +262 692 12 34 56 » à La Réunion et à
@@ -3673,6 +3696,11 @@ après la valeur.
 groupes « 000 » écrits séparés après le premier, suivis de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
 (« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
 chiffres en tête de la ligne suivante part avec le numéro.
+
+**« Institut », « FJT », « Centre hospitalier » + un nom (P2-1788).** Lus quand le type est suivi d'un seul mot à
+capitale, hors du vocabulaire courant, des étiquettes et des adjectifs d'institution. **Restent en clair** : un nom de
+plusieurs mots, suivi de « : », « = », « n° » ou d'un nombre court (« Institut Zelgof : »), ou précédé d'un article (« FJT Le Clos Joli »), un nom qui est aussi un mot courant, « Pavillon X », et la
+reprise du nom seul plus loin. **Masqués à tort** : « Tuteur » et « Mutualiste » derrière ces trois types.
 
 **En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
 naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
@@ -7958,3 +7986,44 @@ Derrière un numéro masqué, « / 35 » ou « ou 12 35 » est masqué aussi.
 - Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, un
   troisième numéro abrégé, et la paire suivie d'un millier, d'une voie ou d'un
   mot en minuscules qui n'est pas une liaison (« h », « mg », « janvier »).
+
+## Patronyme seul derrière un mot d'unité (P2-1850)
+
+Derrière « unité », « service », « aile », « bâtiment », « pavillon »,
+« secteur », un mot à capitale hors du vocabulaire courant est
+masqué comme un nom : « l'unité Zorbel ». Restent lisibles les points
+cardinaux, les jours, mois et fêtes, quelques étiquettes de formulaire (« Tél »,
+« Date », « Chambre »…) et une liste fermée de spécialités et de fonctions. Un
+patronyme qui est aussi un mois, une fête ou un mot de cette liste (« Avril »,
+« Noël », « Bloc », « Cadre », « Ligne ») y reste donc en clair, comme avant cette
+règle. « UHR » n'est pas
+repris ici : la règle d'établissement le lit déjà.
+
+- **Coût accepté** (décision 417) : un nom d'unité ou de bâtiment à nom propre
+  (« unité Kalliope », une spécialité absente de la liste) est masqué aussi ; il revient à
+  la restauration.
+- Le mot n'est **pas** repris ailleurs : ni plus loin dans le texte, ni dans la
+  pièce suivante d'un dossier. « … à l'unité Zorbel. Zorbel rappelle. » laisse
+  le second « Zorbel » lisible s'il n'a pas d'autre indice.
+- Restent en clair : un nom tout en capitales ou en minuscules (« unité
+  ZORBEL »), au pluriel (« les unités Zorbel »), ou qui est aussi un mot
+  courant (« service Boulanger »), « Da Silva », « N'Diaye », « J. Zorbel »,
+  et un nom séparé du mot d'unité par une tabulation ou une ponctuation.
+- Un mot d'unité écrit avec sa capitale n'est lu que derrière un déterminant
+  (« l'Unité Zorbel ») : « Service Zorbel » en tête de ligne reste en clair, et
+  « Service Prescripteur : » reste lisible.
+
+## Type qualifié suivi de « de / du / des » et d'un nom (P2-1860)
+
+« Clinique ophtalmologique de la Lanterne », « établissement de santé mentale du
+Vallon » sont masqués. Un qualificatif d'une liste fermée est exigé, sauf pour
+« pharmacie du / de la / des ». **Restent en clair** : un qualificatif hors
+liste, le nom d'un lieu qui contient un prénom connu sans « Saint » devant
+(« de la Marie Louise »), un nom en minuscules. **Masqués à tort** : un nom à
+majuscule qui ne désigne aucun lieu (« la pharmacie des Urgences »).
+
+**Autre moitié d'un nom double (P2-1865).** Après « M. Dorvik-Kermel dort. », « Vu Dorvik-Lemel » est masqué en entier :
+la mention d'une moitié connue s'étend au mot à capitale relié par un trait d'union, sans rien apprendre de plus. Ne
+s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
+autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
+en clair.

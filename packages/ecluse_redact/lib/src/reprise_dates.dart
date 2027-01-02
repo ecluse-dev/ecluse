@@ -44,7 +44,9 @@ final RegExp _date = RegExp(
   '|([0-9]{1,2})(?:er|ᵉʳ)?(?:$_bl{0,3}|-)(${_mois.join('|')})(?:$_bl{0,3}|-)'
   r'([0-9]{4}|[0-9]{2})(?![0-9])'
   // Huit chiffres collés (HL7).
-  r'|(?<![A-Za-z])([0-9]{8})(?![A-Za-z0-9])'
+  // Une heure HL7 ou ISO peut suivre (« 19480312T0800 », « 19480312083000 »).
+  r'|(?<![A-Za-z])([0-9]{8})'
+  r'(?:(?![A-Za-z0-9])|(?=T[0-9]|(?:[0-9]{4}|[0-9]{6})(?![0-9])))'
   r')',
   caseSensitive: false,
 );
@@ -52,6 +54,9 @@ final RegExp _date = RegExp(
 final List<RegExp> _moisLus = [
   for (final m in _mois) RegExp('^(?:$m)\$', caseSensitive: false),
 ];
+
+final RegExp _unite =
+    RegExp(r'[ ]{0,2}(?:h|kg|mg|g|ml|min|mn|%|€)(?![A-Za-zÀ-ÿ])');
 
 /// Les lectures possibles d'une écriture : deux pour huit chiffres collés.
 Iterable<JourEcrit> _lectures(RegExpMatch m) sync* {
@@ -61,12 +66,18 @@ Iterable<JourEcrit> _lectures(RegExpMatch m) sync* {
     return (jour: n, mois: mois, annee: int.parse(a));
   }
 
+  // « Le 12 mars⏎48 kg », « le 12 mars 15 h » : deux chiffres à la ligne ou
+  // devant une unité ne sont pas une année.
+  final deuxChiffres = m[14]?.length == 2 &&
+      (m[0]!.contains('\n') ||
+          m[0]!.contains('\r') ||
+          _unite.matchAsPrefix(m.input, m.end) != null);
   final colles = m[15];
   final lus = [
     if (m[1] != null) jour(m[1]!, int.parse(m[2]!), m[3]!),
     if (m[4] != null) jour(m[4]!, int.parse(m[6]!), m[7]!),
     if (m[8] != null) jour(m[11]!, int.parse(m[10]!), m[8]!),
-    if (m[12] != null)
+    if (m[12] != null && !deuxChiffres)
       jour(m[12]!, _moisLus.indexWhere((r) => r.hasMatch(m[13]!)) + 1, m[14]!),
     if (colles != null) ...[
       // Une année hors 1900-2099 écarte la lecture : « 20101210 » est le

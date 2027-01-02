@@ -83,6 +83,8 @@ void main() {
       '12/03/1948/2',
       'Lit 4 12 03 1948',
       'Chambre 12 12 03 1948',
+      '19480312T0800',
+      'HL7 |19480312083000|',
     ]) {
       final texte = 'Née le 12/03/1948. Rappel : $autre.';
       final r = await Ecluse.redact(texte);
@@ -113,6 +115,8 @@ void main() {
       '12031949',
       '112/03/1948',
       'réf. 120319480',
+      'Le 12 mars\n48 kg',
+      'le 12 mars 48 h après',
     ]) {
       final r = await Ecluse.redact('Née le 12/03/1948. Puis $autre.');
       expect(r.maskedText, contains(autre), reason: autre);
