@@ -1286,6 +1286,15 @@ final _colonnesDePersonne = <String>{
   ..._colonnesDeBadge,
 };
 
+/// P2-1877 (mesure P2-1845) : intitulés d'exports anglais ou collés, en forme
+/// normalisée (« patient_id » et « PatientID » s'y confondent). Liste fermée ;
+/// la valeur est filtrée comme sous « Badge » : une date ou un lot rangés là
+/// restent lisibles.
+const _colonnesDExport = {
+  'patientid', 'residentid', 'residentno', 'employeeno', 'employeenumber', //
+  'empid', 'staffid', 'mrn', 'badgeid',
+};
+
 /// « de », « d' », « du », « de la », « de l' », en forme normalisée.
 const _articles = ['', 'd', 'de', 'du', 'dela', 'del'];
 
@@ -1353,7 +1362,7 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
     for (final c in lit(_colonnesDePersonne.difference(_colonnesDeBadge)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end))) c,
-    for (final c in lit(_colonnesDeBadge))
+    for (final c in lit(_colonnesDeBadge.union(_colonnesDExport)))
       if (_troisChiffres.hasMatch(text.substring(c.start, c.end)) &&
           !_dateHoraireOuLot.hasMatch(text.substring(c.start, c.end).trim()))
         c,
