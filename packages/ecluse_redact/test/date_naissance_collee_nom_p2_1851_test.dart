@@ -44,11 +44,64 @@ void main() {
     });
   }
 
-  test('année sur deux chiffres ambiguë : « 12/03/08 » masquée', () async {
-    for (final d in ['12/03/08', '12/03/10', '12/03/24', '12/03/28']) {
+  test('deux chiffres : « 00 » à « 10 » et dès « 28 » masqués', () async {
+    for (final d in ['12/03/00', '12/03/08', '12/03/10', '12/03/28']) {
       expect((await Ecluse.redact('Mme Zorvor ($d)')).maskedText,
           isNot(contains(d)));
     }
+  });
+
+  test('deux chiffres : « 11 » à « 27 » lisibles (arbitrage du pilote)',
+      () async {
+    for (var a = 11; a <= 27; a++) {
+      final d = '12/03/$a';
+      expect((await Ecluse.redact('Mme Zorvor, $d')).maskedText, contains(d),
+          reason: d);
+    }
+  });
+
+  group('colonne de date qui n’est pas une naissance : lisible', () {
+    const entetes = [
+      'Date d’admission',
+      "Date d'entrée",
+      'Entrée',
+      'Sortie',
+      'Date de sortie',
+      'Vaccin',
+      'Date de vaccination',
+      'Échéance',
+      "DATE D'ÉCHÉANCE",
+      'Fin de contrat',
+      'Date de signature',
+    ];
+    for (final sep in ['\t', ',']) {
+      test(sep == ',' ? 'CSV à virgules' : 'tabulations', () async {
+        for (final entete in entetes) {
+          final texte = 'Nom$sep$entete\n'
+              'Zorvor Julie${sep}12/03/2008\n'
+              'Balzuc Paul${sep}04/11/1998';
+          final r = await Ecluse.redact(texte);
+          expect(r.maskedText, contains('12/03/2008'), reason: texte);
+          expect(r.maskedText, contains('04/11/1998'), reason: texte);
+          expect(r.maskedText, isNot(contains('Zorvor')), reason: texte);
+        }
+      });
+    }
+
+    test('la dispense s’arrête avec le tableau', () async {
+      for (final texte in [
+        'Nom\tEntrée\nZorvor Julie\t12/03/2008\n\nBalzuc Paul\t04/11/1948',
+        'Nom\tEntrée\nZorvor Julie\t12/03/2008\nFin de liste.\n'
+            'Balzuc Paul\t04/11/1948',
+        'Nom\tDate\nBalzuc Paul\t04/11/1948',
+        'Nom\tNé à l’entrée\nBalzuc Paul\t04/11/1948',
+        'Bonjour, voici l’entrée\nM. Balzuc, 04/11/1948',
+      ]) {
+        expect((await Ecluse.redact(texte)).maskedText,
+            isNot(contains('04/11/1948')),
+            reason: texte);
+      }
+    });
   });
 
   test('témoins de rendez-vous 2025 à 2027 : rien de masqué', () async {

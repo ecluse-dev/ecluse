@@ -1025,6 +1025,9 @@ final class DateNaissanceDetector implements EntityDetector {
   /// fixe, écrite aussi dans `LIMITES.md` : le détecteur ne lit pas l'horloge.
   static const int _naissanceMaxColleeAUnNom = 2010;
 
+  /// Sur deux chiffres, dernière année lue comme celle d'un rendez-vous.
+  static const int _dernierRendezVousCourt = 27;
+
   /// Date `jj/mm/aa(aa)`, le même séparateur deux fois, sans chiffre ensuite.
   static const String _dateChiffres =
       '\\d{1,2}([/.\\-])\\d{1,2}\\1(?:\\d{4}|\\d{2})(?![\\d/\\-]|\\.\\d)';
@@ -1055,12 +1058,14 @@ final class DateNaissanceDetector implements EntityDetector {
     }
     final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
     final prises = <int>{};
+    final autresDates = _casesDUneAutreDate(text);
     for (final finNom in _finsDeNom(text)) {
       final m = _apresLeNom.matchAsPrefix(text, finNom);
       if (m == null) continue;
       final valeur = m.group(1)!;
       if (!_neeAvantLaBorne(valeur)) continue;
       final debut = m.end - valeur.length;
+      if (autresDates.contains(debut)) continue;
       if (_chevauche(deja, debut, m.end) || !prises.add(debut)) continue;
       results.add(
         DetectedEntity(
@@ -1072,6 +1077,67 @@ final class DateNaissanceDetector implements EntityDetector {
         ),
       );
     }
+  }
+
+  /// En-tête de colonne, entier, d'une date qui n'est pas une naissance.
+  /// Liste fermée : sous un intitulé inconnu (« Date »), la date reste masquée.
+  static final RegExp _enteteDUneAutreDate = RegExp(
+    '^(?:date\\s*(?:(?:de\\s+la|de\\s+l[\'’]|de|d[\'’]|du)\\s*)?)?'
+    '(?:(?:d[ée]but|fin)(?:\\s+(?:de\\s+|d[\'’]\\s*)|(?=\$)))?'
+    '(?:admission|entr[ée]e|sortie|vaccin(?:ation)?|[ée]ch[ée]ance|embauche|'
+    'contrat|signature|visite|consultation|rendez-vous|rdv|hospitalisation|'
+    'arriv[ée]e|d[ée]part|d[ée]c[èe]s|greffe|diagnostic|s[ée]jour)?\$',
+    caseSensitive: false,
+  );
+
+  /// Débuts des cases placées sous un tel en-tête (tableau à tabulations ou à
+  /// virgules) : « Zorvor Julie⇥12/03/2008 » sous « Date d'admission » n'est
+  /// pas une naissance. Le tableau finit à la première ligne d'une autre
+  /// largeur, ligne vide comprise. Un seul passage sur le texte.
+  static Set<int> _casesDUneAutreDate(String text) {
+    final cases = <int>{};
+    for (final sep in const ['\t', ',']) {
+      if (!text.contains(sep)) continue;
+      var rangs = const <int>{};
+      var largeur = 0;
+      var debut = 0;
+      for (final ligne in text.split('\n')) {
+        final champs = ligne.split(sep);
+        if (rangs.isNotEmpty && champs.length == largeur) {
+          var ici = debut;
+          for (var k = 0; k < champs.length; k++) {
+            if (rangs.contains(k)) {
+              final blancs = _avantLaCase.matchAsPrefix(champs[k])!.end;
+              cases.add(ici + blancs);
+            }
+            ici += champs[k].length + 1;
+          }
+        } else {
+          largeur = champs.length;
+          rangs = largeur < 2 || _chiffre.hasMatch(ligne)
+              ? const {}
+              : {
+                  for (var k = 0; k < largeur; k++)
+                    if (_estUneAutreDate(champs[k])) k,
+                };
+        }
+        debut += ligne.length + 1;
+      }
+    }
+    return cases;
+  }
+
+  static final RegExp _avantLaCase = RegExp('[\\s"\']*');
+  static final RegExp _apresLaCase = RegExp('["\'\\s:]+\$');
+
+  static bool _estUneAutreDate(String champ) {
+    final titre = champ
+        .substring(_avantLaCase.matchAsPrefix(champ)!.end)
+        .replaceFirst(_apresLaCase, '');
+    return titre.isNotEmpty &&
+        titre.length <= 40 &&
+        _enteteDUneAutreDate.hasMatch(titre) &&
+        titre.toLowerCase() != 'date';
   }
 
   /// Un mot de lieu juste devant le nom, sans ponctuation entre les deux.
@@ -1130,8 +1196,8 @@ final class DateNaissanceDetector implements EntityDetector {
   }
 
   /// Vrai si [date] existe et peut être une naissance jusqu'à la borne. Sur
-  /// deux chiffres, dans le doute la date est masquée (« 12/03/08 »), sauf de
-  /// 25 à 27, années des rendez-vous courants.
+  /// deux chiffres, « 11 » à « 27 » restent lisibles : « Mme X, 12/03/24 » est
+  /// presque toujours un rendez-vous.
   static bool _neeAvantLaBorne(String date) {
     final champs = date.split(RegExp(r'[/.\-]'));
     final jour = int.parse(champs[0]);
@@ -1143,8 +1209,9 @@ final class DateNaissanceDetector implements EntityDetector {
       if (lue < 1900 || lue > _naissanceMaxColleeAUnNom) return false;
       annee = lue;
     } else {
-      if (lue >= 25 && lue <= 27) return false;
-      annee = lue <= _naissanceMaxColleeAUnNom - 2000 ? 2000 + lue : 1900 + lue;
+      const borne = _naissanceMaxColleeAUnNom - 2000;
+      if (lue > borne && lue <= _dernierRendezVousCourt) return false;
+      annee = lue <= borne ? 2000 + lue : 1900 + lue;
     }
     // 1900 n'est pas bissextile, 2000 l'est : « 29/02/00 » existe.
     return DateTime.utc(annee, mois, jour).day == jour;

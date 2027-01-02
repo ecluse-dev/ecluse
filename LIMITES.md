@@ -3048,8 +3048,12 @@ virgule, « du », « ° », « * », tiret ou blanc) est masquée jusqu'à l'an
 (elle vieillit : le détecteur ne lit pas l'horloge). **Coût accepté** : la date d'un antécédent écrit ainsi perd sa
 date pour le LLM (39 sur 100 antécédents inventés, années 1965 à 2026), comme la date d'un couple (« M. et Mme X,
 12/06/1976 ») ; elle reste restaurée dans la réponse. Sur deux chiffres, la date est masquée dans le doute
-(« 12/03/08 »), sauf « 25 » à « 27 » : une naissance de 1925 à 1927 écrite ainsi **reste en clair**. Restent aussi en
-clair : les années 2011 et suivantes, une date entre crochets, derrière « : » ou « ; » ou à la ligne, un mot entre le
+(« 00 » à « 10 » et à partir de « 28 »). De « 11 » à « 27 » elle reste lisible : une naissance de 1911 à 1927 écrite
+ainsi **reste en clair** (« Mme Zorvor, 12/03/24 » pour une personne née en 1924). Reste lisible aussi la case d'un
+tableau (tabulations ou virgules) placée sous un en-tête de date qui n'est pas une naissance (« Date d'admission »,
+« Entrée », « Sortie », « Vaccin », « Échéance »), par liste fermée : sous « Date » seul ou un intitulé inconnu, la date
+collée à un nom est masquée, comme dans un tableau sans en-tête ou après une ligne vide. Restent aussi en clair : les
+années 2011 et suivantes sur quatre chiffres, une date entre crochets, derrière « : » ou « ; » ou à la ligne, un mot entre le
 nom et la date (« opérée le »), et un nom que Écluse ne masque pas (« Enfant Zorvor (12/03/1948) »). Une date derrière
 un nom de lieu (« École Jules Ferry, 19-12-1981 ») ou un intitulé de diplôme reste lisible, par listes fermées.
 
