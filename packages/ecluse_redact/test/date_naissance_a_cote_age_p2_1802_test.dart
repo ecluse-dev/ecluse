@@ -52,7 +52,6 @@ void main() {
       '78 ans (31/02/1948)',
       'Le 14/03/1958, 68 ans.',
       'Mme Zorvor, entrée 04/11/2001, 25 ans.',
-      'M. et Mme Zorvor, 12/06/1976, 50 ans.',
       'École Jules Ferry, 19-12-1981, 44 ans.',
       'École Jules Ferry, 44 ans (19-12-1981).',
       'Espace Bébés, 09/07/1997, 29 ans.',

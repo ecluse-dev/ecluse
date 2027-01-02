@@ -592,6 +592,7 @@ final class DateNaissanceDetector implements EntityDetector {
     }
     _ajouteNaissancesDeCoordonnees(text, results);
     _ajouteNaissancesACoteDUnAge(text, results);
+    _ajouteNaissancesColleesAUnNom(text, results);
     final ref = reference;
     if (ref != null) {
       _ajouteNaissancesImplicites(text, ref, results);
@@ -1082,6 +1083,239 @@ final class DateNaissanceDetector implements EntityDetector {
         );
       }
     }
+  }
+
+  /// Dernière année lue comme une naissance derrière un nom (P2-1851). Borne
+  /// fixe, écrite aussi dans `LIMITES.md` : le détecteur ne lit pas l'horloge.
+  static const int _naissanceMaxColleeAUnNom = 2010;
+
+  /// Sur deux chiffres, dernière année lue comme celle d'un rendez-vous.
+  static const int _dernierRendezVousCourt = 27;
+
+  /// Date `jj/mm/aa(aa)`, le même séparateur deux fois, sans chiffre ensuite.
+  static const String _dateChiffres =
+      '\\d{1,2}([/.\\-])\\d{1,2}\\1(?:\\d{4}|\\d{2})(?![\\d/\\-]|\\.\\d)';
+
+  static final RegExp _dateQuelconque = RegExp(_dateChiffres);
+
+  /// Ce qui colle une date à un nom : parenthèse, virgule (avec ou sans
+  /// « du »), « du », « ° », « * », tiret ou blanc. Ni saut de ligne, ni `:`,
+  /// ni `;`, ni mot (« opérée le »). Chaque blanc est borné : coût linéaire.
+  static final RegExp _apresLeNom = RegExp(
+    '(?:$_b{0,3}(?:\\($_b{0,3}|,$_b{0,3}(?:du$_b{1,3})?|[°*\\-–—]$_b{0,3}'
+    '|du$_b{1,3})|$_b{1,3})'
+    '(\\d{1,2}([/.\\-])\\d{1,2}\\2(?:\\d{4}|\\d{2})(?![\\d/\\-]|\\.\\d))',
+    caseSensitive: false,
+  );
+
+  /// « Mme Zorvor (12/03/1948) » (P2-1851, règle de P2-1803) : une date collée
+  /// à un nom que les détecteurs de noms trouvent, jusqu'à l'année 2010, est
+  /// masquée sans mot de naissance ni âge. Aucun nom n'est deviné ici.
+  void _ajouteNaissancesColleesAUnNom(
+      String text, List<DetectedEntity> results) {
+    // Sans date assez ancienne, les noms ne sont pas cherchés (le détecteur de
+    // noms coûte cher, et les dates d'un écrit courant sont récentes).
+    if (!_dateQuelconque
+        .allMatches(text)
+        .any((m) => _neeAvantLaBorne(m.group(0)!))) {
+      return;
+    }
+    final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
+    final prises = <int>{};
+    final autresDates = _casesDUneAutreDate(text);
+    for (final finNom in _finsDeNom(text)) {
+      final m = _apresLeNom.matchAsPrefix(text, finNom);
+      if (m == null) continue;
+      final valeur = m.group(1)!;
+      if (!_neeAvantLaBorne(valeur)) continue;
+      final debut = m.end - valeur.length;
+      if (autresDates.contains(debut)) continue;
+      if (_chevauche(deja, debut, m.end) || !prises.add(debut)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: debut,
+          end: m.end,
+          value: valeur,
+          confidence: 0.6,
+        ),
+      );
+    }
+  }
+
+  /// En-tête de colonne, entier, d'une date qui n'est pas une naissance.
+  /// Liste fermée : sous un intitulé inconnu (« Date »), la date reste masquée.
+  static final RegExp _enteteDUneAutreDate = RegExp(
+    '^(?:date\\s*(?:(?:de\\s+la|de\\s+l[\'’]|de|d[\'’]|du)\\s*)?)?'
+    '(?:(?:derni[èe]re|prochaine?)\\s+)?'
+    '(?:(?:d[ée]but|fin)(?:\\s+(?:de\\s+|d[\'’]\\s*)|(?=\$)))?'
+    '(?:(?:admission|admise?(?:\\(e\\))?\\s+le|entr[ée]e|sortie|intervention|'
+    'vaccin(?:ation)?|[ée]ch[ée]ance|embauche|contrat|signature|visite|'
+    'consultation|rendez-vous|rdv|hospitalisation|arriv[ée]e|d[ée]part|'
+    'd[ée]c[èe]s|greffe|diagnostic|s[ée]jour)'
+    '(?:\\s+(?:pr[ée]vue|en\\s+[ée]tablissement))?'
+    '(?:\\s*\\(jj/mm/(?:aa){1,2}\\))?)?\$',
+    caseSensitive: false,
+  );
+
+  /// Colonne des personnes. Sans elle, la ligne n'est pas lue comme un en-tête
+  /// de tableau : « Bonjour, départ » est de la prose, et la lire comme un
+  /// en-tête laissait en clair les naissances des lignes suivantes.
+  static final RegExp _enteteDesPersonnes = RegExp(
+    '^(?:nom(?:s)?(?:\\s+(?:et\\s+)?pr[ée]nom(?:s)?|\\s+de\\s+famille|'
+    '\\s+du\\s+(?:patient|r[ée]sident|salari[ée]))?|'
+    'pr[ée]nom(?:s)?(?:\\s+(?:et\\s+)?nom)?|patient(?:e|\\(e\\))?|'
+    'r[ée]sident(?:e|\\(e\\))?|salari[ée](?:e|\\(e\\))?|'
+    'b[ée]n[ée]ficiaire|usager|agent|[ée]l[èe]ve|enfant)\$',
+    caseSensitive: false,
+  );
+
+  /// Débuts des cases placées sous un tel en-tête (tableau à tabulations ou à
+  /// virgules) : « Zorvor Julie⇥12/03/2008 » sous « Date d'admission » n'est
+  /// pas une naissance. Le tableau finit à la première ligne d'une autre
+  /// largeur, ligne vide comprise. Un seul passage sur le texte.
+  static Set<int> _casesDUneAutreDate(String text) {
+    final cases = <int>{};
+    for (final sep in const ['\t', ',']) {
+      if (!text.contains(sep)) continue;
+      var rangs = const <int>{};
+      var largeur = 0;
+      var debut = 0;
+      for (final ligne in text.split('\n')) {
+        final champs = ligne.split(sep);
+        if (rangs.isNotEmpty && champs.length == largeur) {
+          var ici = debut;
+          for (var k = 0; k < champs.length; k++) {
+            // Entre virgules, la case ne doit pas continuer en phrase :
+            // « Patient, sortie » suivi de « M. X, 04/11/1948 dort. » est de
+            // la prose. Entre tabulations, c'est un tableau.
+            if (rangs.contains(k) &&
+                (sep == '\t' || _caseDate.hasMatch(champs[k]))) {
+              final blancs = _avantLaCase.matchAsPrefix(champs[k])!.end;
+              cases.add(ici + blancs);
+            }
+            ici += champs[k].length + 1;
+          }
+        } else {
+          largeur = champs.length;
+          rangs = largeur < 2 ||
+                  _chiffre.hasMatch(ligne) ||
+                  !champs.any((c) => _enteteDesPersonnes.hasMatch(_intitule(c)))
+              ? const {}
+              : {
+                  for (var k = 0; k < largeur; k++)
+                    if (_estUneAutreDate(champs[k])) k,
+                };
+        }
+        debut += ligne.length + 1;
+      }
+    }
+    return cases;
+  }
+
+  /// Une date, au plus suivie de ce qu'un export y ajoute : heure, signe,
+  /// parenthèse, « - SIGLE » ou une seconde date.
+  static final RegExp _caseDate = RegExp('^[\\s"\']*$_dateChiffres'
+      '(?:[ ]{1,3}(?:\\d{1,2}[:hH]\\d{0,2}(?::\\d{2})?|J\\+\\d+|au[ ]+'
+      '\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{2,4}|-[ ]+[A-Z]{2,6}|'
+      '\\([^()]{0,20}\\)|matin|soir))?[ ]{0,3}[.;?]?["\'\\s]*\$');
+
+  static final RegExp _avantLaCase = RegExp('[\\s"\']*');
+  static final RegExp _apresLaCase = RegExp('["\'\\s:]+\$');
+
+  /// Le champ sans guillemets, blancs ni deux-points. Un champ long n'est pas
+  /// un intitulé : il est écarté avant la dernière expression, dont le coût
+  /// croît comme le carré de sa longueur.
+  static String _intitule(String champ) {
+    final net = champ.trim();
+    if (net.length > 60) return '';
+    return net
+        .substring(_avantLaCase.matchAsPrefix(net)!.end)
+        .replaceFirst(_apresLaCase, '');
+  }
+
+  static bool _estUneAutreDate(String champ) {
+    final titre = _intitule(champ);
+    return titre.isNotEmpty &&
+        _enteteDUneAutreDate.hasMatch(titre) &&
+        titre.toLowerCase() != 'date';
+  }
+
+  /// Un mot de lieu juste devant le nom, sans ponctuation entre les deux.
+  static final RegExp _motDeLieuColle = RegExp(
+    '${_motDeLieu.pattern}$_b+(?:(?:de|du|la|le)$_b+){0,2}\$',
+    caseSensitive: false,
+  );
+
+  /// « BTS Comptabilité – 12/03/2005 » : un intitulé pris pour un nom date un
+  /// diplôme, pas une naissance.
+  static final RegExp _diplome = RegExp(
+    '(?:BTS|BEP|CAP|DUT|BUT|Licence|Master|Bac|Brevet|Dipl[ôo]me)'
+    '(?![\\wÀ-ÿ])',
+  );
+
+  /// Fins des noms que les détecteurs de noms masquent. Contrairement à
+  /// [_personnesDesignees], « Mme Y » de « M. et Mme Y » ou le nom derrière
+  /// « née » comptent : il suffit que le nom soit masqué. Un nom pris dans un
+  /// établissement ou une adresse est écarté.
+  static Iterable<int> _finsDeNom(String text) sync* {
+    final exclus = [
+      ...const EtablissementDetector().detect(text),
+      ...const AdresseDetector().detect(text),
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    final List<DetectedEntity> noms;
+    try {
+      noms = [
+        ...const NameDetector().detect(text),
+        ...const NomMinusculesDetector().detect(text),
+      ].where((e) => e.type == EntityType.nom).toList()
+        ..sort((a, b) => a.start.compareTo(b.start));
+    } on TableauAmbiguException {
+      // Le détecteur de noms refuse ce tableau : la façade refuse l'envoi
+      // avec son motif. Seul, ce détecteur n'ajoute rien ici.
+      return;
+    }
+    // Fins cumulées : un seul passage sur les deux listes triées.
+    var i = 0;
+    var finMax = 0;
+    for (final nom in noms) {
+      while (i < exclus.length && exclus[i].start <= nom.start) {
+        if (exclus[i].end > finMax) finMax = exclus[i].end;
+        i++;
+      }
+      if (finMax > nom.start) continue;
+      if (i < exclus.length && exclus[i].start < nom.end) continue;
+      // « École Jules Ferry », « Espace Bébés » : le nom est celui d'un lieu.
+      final avant = text.substring(math.max(0, nom.start - 16), nom.start);
+      if (_motDeLieuColle.hasMatch(avant) ||
+          _motDeLieu.matchAsPrefix(text, nom.start) != null ||
+          _diplome.matchAsPrefix(text, nom.start) != null) {
+        continue;
+      }
+      yield nom.end;
+    }
+  }
+
+  /// Vrai si [date] existe et peut être une naissance jusqu'à la borne. Sur
+  /// deux chiffres, « 11 » à « 27 » restent lisibles : « Mme X, 12/03/24 » est
+  /// presque toujours un rendez-vous.
+  static bool _neeAvantLaBorne(String date) {
+    final champs = date.split(RegExp(r'[/.\-]'));
+    final jour = int.parse(champs[0]);
+    final mois = int.parse(champs[1]);
+    final lue = int.parse(champs[2]);
+    if (jour < 1 || jour > 31 || mois < 1 || mois > 12) return false;
+    final int annee;
+    if (champs[2].length == 4) {
+      if (lue < 1900 || lue > _naissanceMaxColleeAUnNom) return false;
+      annee = lue;
+    } else {
+      const borne = _naissanceMaxColleeAUnNom - 2000;
+      if (lue > borne && lue <= _dernierRendezVousCourt) return false;
+      annee = lue <= borne ? 2000 + lue : 1900 + lue;
+    }
+    // 1900 n'est pas bissextile, 2000 l'est : « 29/02/00 » existe.
+    return DateTime.utc(annee, mois, jour).day == jour;
   }
 
   /// Vrai si [date] existe et peut être la naissance d'une personne de [age]

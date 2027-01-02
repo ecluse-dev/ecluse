@@ -3067,12 +3067,29 @@ naissance), sans libellé, ou dans un autre ordre (AAMMJJ quand il ne donne pas 
 numéro de six chiffres qui a la forme d'une date, écrit derrière ces deux libellés, est masqué (et se restaure). Avec
 une date de référence, la date n'est pas généralisée : le jeton reste.
 
+**Date collée à un nom (P2-1851).** « Mme Zorvor (12/03/1948) », « Zorvor Julie 12/03/48 », « ZORVOR Paul -
+12/03/1948 », « Mme Zorvor° 12/03/1948 » : une date `jj/mm/aa(aa)` collée à un nom **déjà masqué** (parenthèse,
+virgule, « du », « ° », « * », tiret ou blanc) est masquée jusqu'à l'année **2010**, borne fixe écrite dans le code
+(elle vieillit : le détecteur ne lit pas l'horloge). **Coût accepté** : la date d'un antécédent écrit ainsi perd sa
+date pour le LLM (39 sur 100 antécédents inventés, années 1965 à 2026), comme la date d'un couple (« M. et Mme X,
+12/06/1976 ») ; elle reste restaurée dans la réponse. Sur deux chiffres, la date est masquée dans le doute
+(« 00 » à « 10 » et à partir de « 28 »). De « 11 » à « 27 » elle reste lisible : une naissance de 1911 à 1927 écrite
+ainsi **reste en clair** (« Mme Zorvor, 12/03/24 » pour une personne née en 1924). Reste lisible aussi la case d'un
+tableau (tabulations, ou virgules quand elle ne porte qu'une date, une heure ou une mention courte) placée sous un en-tête de date qui n'est pas une naissance (« Date d'admission »,
+« Entrée », « Sortie », « Dernière visite », « Vaccin », « Échéance »), par liste fermée, et seulement si la ligne
+d'en-tête porte aussi une colonne des personnes (« Nom », « Prénom », « Patient », « Résident »… : sans elle, « Bonjour,
+départ » se lirait comme un en-tête) : sous « Date » seul, un intitulé inconnu ou un tableau sans colonne des
+personnes, la date collée à un nom est masquée, comme dans un tableau sans en-tête ou après une ligne vide. Restent aussi en clair : les
+années 2011 et suivantes sur quatre chiffres, une date entre crochets, derrière « : » ou « ; » ou à la ligne, un mot entre le
+nom et la date (« opérée le »), et un nom que Écluse ne masque pas (« Enfant Zorvor (12/03/1948) »). Une date derrière
+un nom de lieu (« École Jules Ferry, 19-12-1981 ») ou un intitulé de diplôme reste lisible, par listes fermées.
+
 **Date de naissance à côté d'un âge (P2-1802).** « Patiente de 78 ans (12/03/48) », « Femme de 78 ans du 12/03/1948 »,
 « M. Zorvor, 12-03-1948, 78 ans » : la date est masquée sans mot de naissance et sans date de référence, quand au plus
 quelques signes la séparent de « N ans » (blancs, virgule, parenthèses, tiret, « du ») et que « année de la date + âge »
 tombe entre **2015 et 2036** (bornes fixes écrites dans le code : le détecteur ne lit pas l'horloge). Une date placée
 **avant** l'âge doit en plus ouvrir la phrase ou suivre une personne. Restent en clair : un mot entre la date et l'âge
-(« veuve »), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
+(« veuve », quand la date n’est pas non plus collée à un nom masqué, voir P2-1851), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
 mots sans civilité avant la date, une date aux chiffres séparés par des blancs. Masqué à tort : la date d'un événement
 collée à un âge quand l'addition tombe dans les bornes (« Enfant Zorvor, 12/03/2022, 12 ans »), ou la date d'une durée
 dont le mot n'est pas dans les listes fermées (« Abonnement… » l'est, « Stage 20 ans (12/03/2006) » ne l'est pas).
