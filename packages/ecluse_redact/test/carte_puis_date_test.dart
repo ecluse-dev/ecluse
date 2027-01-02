@@ -84,7 +84,7 @@ void main() {
       ),
       (
         'Visa : 4790 0727 0316 0106 06 08 18 58 05 24/24',
-        'Visa : [CARTE_BANCAIRE_1] [TELEPHONE_1] [TELEPHONE_2]/24'
+        'Visa : [CARTE_BANCAIRE_1] [TELEPHONE_1] [TELEPHONE_2]/[TELEPHONE_3]'
       ),
       (
         'Visa : 4790 0727 0316 0106 06 03 35 52 40 30 rue des Lilas',
