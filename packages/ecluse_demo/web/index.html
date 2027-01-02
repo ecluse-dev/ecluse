@@ -913,7 +913,12 @@
           <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
           <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
               aria-describedby="personnes-limite"></textarea>
-          <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
+          <div id="personnes-limite">
+            <p>Un nom de la liste est masqué même écrit en minuscules ou en capitales, avec ou sans ses accents.</p>
+            <p>S'il a au moins 6 lettres, il l'est aussi avec une lettre doublée ou deux lettres voisines échangées.</p>
+            <p>La liste ne protège ni une personne qui n'y est pas, ni un surnom, ni un nom au pluriel ou avec une lettre oubliée ou remplacée.</p>
+            <p>Un nom qui est aussi un mot (« Petit ») est masqué partout, même quand il sert de mot.</p>
+          </div>
           <p>La page ne l'enregistre pas dans le navigateur : après un rechargement, redonnez-la.</p>
           <p class="personnes-boutons">
             <button type="button" id="personnes-fichier-btn">Charger un tableau (CSV)…</button>
