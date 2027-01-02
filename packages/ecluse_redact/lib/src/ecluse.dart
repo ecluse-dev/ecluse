@@ -536,10 +536,75 @@ abstract final class Ecluse {
     ];
   }
 
+  /// Lecture de [_detecterSansVariantes] ; puis, pour chaque ligne qui porte un
+  /// nom de la liste tapé avec une faute (P2-1840), lecture de cette ligne avec
+  /// ce mot ajouté à la liste, pour ce seul appel. Seuls les noms qui couvrent
+  /// une variante sont réunis à la première lecture : elle reste entière (la
+  /// variante s'apparie avec ses voisins et pourrait en laisser un hors du
+  /// jeton, « Zelggof Balzuc Tessandier »), et le temps ne croît qu'avec le
+  /// nombre de lignes concernées.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final variantes = detectors != null
+        ? const <String, Set<String>>{}
+        : _variantesAUneFaute(_vueDeDetection(text).$1, etat.fournis._noms);
+    final sans = await _detecterSansVariantes(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (variantes.isEmpty) return sans;
+    final copie = etat.copie()
+      ..fournis._noms.addAll(variantes.keys)
+      // La règle des noms « déjà masqués » (P2-1279) suit le nom déformé.
+      ..nomsDejaMasques.addAll([
+        for (final v in variantes.entries)
+          if (v.value.every(etat.nomsDejaMasques.contains)) v.key,
+      ]);
+    final date = dateDeReference ?? _dateDuDossier(etat);
+    final ajouts = <DetectedEntity>[];
+    for (final ligne in _ligne.allMatches(text)) {
+      final (vue, positions) = _vueDeDetection(ligne[0]!);
+      final occurrences = [
+        for (final m in _motDuTexte.allMatches(vue))
+          if (variantes.containsKey(m[0]!.toLowerCase()))
+            ligne.start + (positions == null ? m.start : positions[m.start]),
+      ];
+      if (occurrences.isEmpty) continue;
+      // Une mémoire neuve : les lectures dépendent de la liste.
+      final lues = await avecMemoire(() => _detecterSansVariantes(
+          ligne[0]!, copie, detectors, supplementaires, formesVerbales, date));
+      for (final e in lues) {
+        final debut = ligne.start + e.start;
+        final fin = ligne.start + e.end;
+        if (e.type != EntityType.nom ||
+            !occurrences.any((i) => debut <= i && i < fin)) {
+          continue;
+        }
+        ajouts.add(DetectedEntity(
+          type: e.type,
+          start: debut,
+          end: fin,
+          value: e.value,
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        ));
+      }
+    }
+    return unionAdditive(sans, ajouts, texteNoms: text);
+  }
+
+  static final RegExp _ligne = RegExp(r'[^\r\n]+');
+
   /// Lecture de [_detecterAvecReprises], puis les initiales des personnes
   /// nommées dans le texte ou le dossier (P2-1360), en tout dernier et
   /// additives : elles ne sont pas apprises comme des patronymes.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterSansVariantes(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -1597,22 +1662,6 @@ abstract final class Ecluse {
         : const <String>{};
     // P2-902 : un marqueur qu'une autre source établit reste un nom.
     marqueurs.removeAll({...deTableau, ...patronymes, ...etat.fournis._noms});
-    // P2-1840 : un nom de la liste tapé avec une faute (« Zelggof », « Zeglof »)
-    // vaut, pour ce seul appel, comme le nom lui-même.
-    final variantes = detectors == null
-        ? _variantesAUneFaute(vue, etat.fournis._noms)
-        : const <String, Set<String>>{};
-    final fournis = variantes.isEmpty
-        ? etat.fournis._noms
-        : {...etat.fournis._noms, ...variantes.keys};
-    // La règle des noms « déjà masqués » (P2-1279) suit le nom déformé.
-    final dejaMasques = variantes.isEmpty
-        ? etat.nomsDejaMasques
-        : {
-            ...etat.nomsDejaMasques,
-            for (final v in variantes.entries)
-              if (v.value.every(etat.nomsDejaMasques.contains)) v.key,
-          };
     final base = detectors ??
         (patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
@@ -1623,7 +1672,7 @@ abstract final class Ecluse {
             : _sansMarqueursSeuls(
                 _detecteursAvecPatronymes(
                     {...patronymes, ...deTableau, ...marqueurs},
-                    fournis,
+                    etat.fournis._noms,
                     formesVerbales,
                     // P2-902 : un objet d'une cellule (« Gants ») n'est pas
                     // rattrapé en minuscules ; il le reste avec sa capitale.
@@ -1635,7 +1684,8 @@ abstract final class Ecluse {
                     {
                       // Un prénom qui s'écrit aussi comme un sigle clinique
                       // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
-                      for (final n in fournis.difference(dejaMasques))
+                      for (final n in etat.fournis._noms
+                          .difference(etat.nomsDejaMasques))
                         if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));

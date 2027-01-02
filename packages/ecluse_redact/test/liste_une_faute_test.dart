@@ -61,4 +61,23 @@ void main() {
     expect(r.maskedText, isNot(contains('Zelgof')));
     d.fermer();
   });
+
+  test('jamais moins masqué qu’avec la même liste et le nom intact (sonde)',
+      () async {
+    for (final (texte, suivant) in [
+      ('Zelggof Balzuc Tessandier', 'Tessandier'),
+      ('Vu Zeglof Balzuc Tessandier ce matin.', 'Tessandier'),
+      ('Présents : Zelggof Balzuc Delvaux', 'Delvaux'),
+      ('Zelggof Balzuc, Delvaux', 'Delvaux'),
+      ('Zeglof Balzuc Vesoul', 'Vesoul'),
+      ('Chambre 12 Zelgfo Balzuc Kerlilin', 'Kerlilin'),
+    ]) {
+      // « Balzuc » + [suivant] est masqué sans la faute reconnue : il le reste.
+      final sans = await Ecluse.redact(texte);
+      final r = await masque(texte, ['Zelgof', 'Balzuc']);
+      if (!sans.maskedText.contains(suivant)) {
+        expect(r, isNot(contains(suivant)), reason: '$texte → $r');
+      }
+    }
+  });
 }
