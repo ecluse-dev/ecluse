@@ -387,6 +387,12 @@ final RegExp _personneNommee = _motif(
   casse: true,
 );
 
+/// « M. X, ancien maire, a vu la patiente » : le métier est celui de M. X.
+final RegExp _patient = _motif(
+  '$_avantMot(?:[Pp]atiente?|[Rr][ée]sidente?)$_apresMot',
+  casse: true,
+);
+
 /// Fin d'une phrase ; le point de « M. » n'en est pas une.
 final RegExp _finDePhrase = _motif(
   r'(?<!(?<![\p{L}])M)[.!?;\n]',
@@ -414,8 +420,10 @@ bool _citable(String text, int start, int end, {required bool ancien}) {
   final suite = _finDePhrase.firstMatch(apres);
   final phrase = '$avant${text.substring(start, end)}'
       '${apres.substring(0, suite?.start ?? apres.length)}';
+  final nommees = _personneNommee.allMatches(phrase).length;
   if (_procheCite.hasMatch(phrase) ||
-      _personneNommee.allMatches(phrase).length > 1) {
+      nommees > 1 ||
+      (nommees == 1 && _patient.hasMatch(phrase))) {
     return false;
   }
   final retraite = _retraite.firstMatch(apres);

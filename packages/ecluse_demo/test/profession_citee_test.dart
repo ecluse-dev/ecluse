@@ -142,6 +142,10 @@ void main() {
       'Mme Lucie Martin, 78 ans, habite à Nantes, infirmière à la retraite.',
       ['infirmière']
     ),
+    (
+      'M. Paul Giraud, ancien maire, a vu la patiente. Patiente de 78 ans, habite à Nantes.',
+      <String>[]
+    ),
     // Une phrase trop longue n'est pas relue : le coût reste linéaire.
     (
       'Patiente de 78 ans, ${'habite à Nantes, ' * 12}ancienne infirmière.',

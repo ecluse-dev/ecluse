@@ -7931,7 +7931,8 @@ retraité·e », « X à la retraite », « travaille comme X ». Tout autre mé
 reste lisible dans le texte envoyé **sans être cité** : derrière un âge, un
 domicile ou un nom (« 78 ans, à Nantes, infirmière »), « une infirmière de 61
 ans », « elle est infirmière », « retraité menuisier », et toute phrase qui
-nomme un proche ou deux personnes. Pour « ancien » et « retraité », il faut en
+nomme un proche, deux personnes, ou quelqu'un à côté de « patient » ou
+« résident ». Pour « ancien » et « retraité », il faut en
 plus que le métier ouvre la phrase ou suive une virgule. La carte n'est donc pas
 la liste des métiers présents : relire le texte envoyé. Le masquage et la bande
 de risque ne changent pas.
