@@ -613,9 +613,33 @@ abstract final class Ecluse {
 
   static final RegExp _blancDeLigne = RegExp(r'^[ \t\u00A0\u202F]+$');
 
+  /// P2-1827 : la lecture avec les écritures sans accent de la liste est
+  /// additive sur le RÉSULTAT. « Zelou Quervaz » reconnu d'après « Zélou
+  /// Quervaz » coupait la lecture de « Quervaz de La Fontaine » : si une
+  /// écriture a été ajoutée, seconde lecture sans elle, puis union. Tout
+  /// caractère masqué sans la règle reste masqué.
+  static Future<List<DetectedEntity>> _detecterAvecReprises(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    Future<List<DetectedEntity>> lecture() => _lectureAvecReprises(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference, budget);
+    final temoin = _TemoinAccents();
+    final tete =
+        await runZoned(lecture, zoneValues: {_cleTemoinAccents: temoin});
+    if (!temoin.appliquee) return tete;
+    final sans = await runZoned(lecture, zoneValues: {_cleSansAccents: true});
+    return unionAdditive(sans, tete, texteNoms: text);
+  }
+
   /// Lecture de [_detecterSansMinuscules], puis les noms déjà masqués repris
   /// écrits tout en minuscules (P2-1279), additifs.
-  static Future<List<DetectedEntity>> _detecterAvecReprises(
+  static Future<List<DetectedEntity>> _lectureAvecReprises(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -629,7 +653,10 @@ abstract final class Ecluse {
     if (detectors != null) return entites;
     final (vue, positions) = _vueDeDetection(text);
     final reprises = [
-      ..._reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites)),
+      ..._reprisesEnMinuscules(vue, {
+        ..._nomsAReprendre(etat, entites),
+        ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+      }),
       // P2-1639 : « de la Tour » après « Mme Jeanne de la Tour ».
       ..._reprisesAParticule(vue, [
         for (final e in etat.mapping.entries)
@@ -1595,8 +1622,19 @@ abstract final class Ecluse {
         ? patronymesDeTableau(vue,
             ecarte: _motCourantDeCellule, marqueurs: marqueurs)
         : const <String>{};
+    // P2-1827 : la liste de l'application vaut aussi sans ses accents.
+    final deListe = {
+      ...etat.fournis._noms,
+      ..._ecrituresSansAccent(vue, etat.fournis._noms),
+    };
+    // Les noms « déjà masqués » (le sas) gardent leur règle, sous toutes leurs
+    // écritures.
+    final dejaMasques = {
+      ...etat.nomsDejaMasques,
+      ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+    };
     // P2-902 : un marqueur qu'une autre source établit reste un nom.
-    marqueurs.removeAll({...deTableau, ...patronymes, ...etat.fournis._noms});
+    marqueurs.removeAll({...deTableau, ...patronymes, ...deListe});
     final base = detectors ??
         (patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
@@ -1607,7 +1645,7 @@ abstract final class Ecluse {
             : _sansMarqueursSeuls(
                 _detecteursAvecPatronymes(
                     {...patronymes, ...deTableau, ...marqueurs},
-                    etat.fournis._noms,
+                    deListe,
                     formesVerbales,
                     // P2-902 : un objet d'une cellule (« Gants ») n'est pas
                     // rattrapé en minuscules ; il le reste avec sa capitale.
@@ -1619,8 +1657,7 @@ abstract final class Ecluse {
                     {
                       // Un prénom qui s'écrit aussi comme un sigle clinique
                       // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
-                      for (final n in etat.fournis._noms
-                          .difference(etat.nomsDejaMasques))
+                      for (final n in deListe.difference(dejaMasques))
                         if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));
