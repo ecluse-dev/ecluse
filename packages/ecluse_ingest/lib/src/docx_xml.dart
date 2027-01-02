@@ -97,13 +97,20 @@ Iterable<Match> balisesXml(String xml) sync* {
 final class GardeListeEncadree {
   final List<_TableauLu> _tableaux = [];
 
+  /// En-tête fermé sans aucune rangée de données (P2-1825) : il vaut pour le
+  /// tableau encadré suivant, s'il a la même largeur.
+  _TableauLu? _enTeteOrphelin;
+
   /// Vrai dans un tableau imbriqué : ailleurs il n'y a rien à retenir.
   bool get _imbrique => _tableaux.length > 1;
 
   void ouvreTableau() => _tableaux.add(_TableauLu());
 
   void fermeTableau() {
-    if (_tableaux.isNotEmpty) _tableaux.removeLast();
+    if (_tableaux.isEmpty) return;
+    final ferme = _tableaux.removeLast();
+    if (ferme.colonnes.isNotEmpty && !ferme.donnees) _enTeteOrphelin = ferme;
+    if (_tableaux.isEmpty) _enTeteOrphelin = null;
   }
 
   void ouvreCellule() {
@@ -129,43 +136,84 @@ final class GardeListeEncadree {
     if (!_imbrique) return;
     final tableau = _tableaux.last;
     final rangee = tableau.rangee;
+    final orphelin = _enTeteOrphelin;
+    if (orphelin != null && tableau.colonnes.isEmpty) {
+      _enTeteOrphelin = null;
+      if (orphelin.largeur == rangee.length) {
+        tableau.colonnes.addAll(orphelin.colonnes);
+        tableau.largeur = orphelin.largeur;
+        tableau.enTeteSansDate = orphelin.enTeteSansDate;
+      }
+    }
     final datees = [for (final c in rangee) _date.hasMatch(c)];
+    // Même largeur que l'en-tête et case de naissance sans date : rien n'est
+    // décalé, une date d'une autre colonne (« Entrée le ») n'est pas une
+    // naissance (P2-1825).
+    final caseSansDate = rangee.length == tableau.largeur &&
+        tableau.colonnes.every((i) => _sansDate.hasMatch(rangee[i]));
     for (var i = 0; i < datees.length; i++) {
       // Sous un en-tête sans aucune date, une date ailleurs que sous
       // l'intitulé compte aussi : une fusion décale les colonnes.
       if (datees[i] &&
-          (tableau.enTeteSansDate || tableau.colonnes.contains(i))) {
+          (tableau.colonnes.contains(i) ||
+              tableau.enTeteSansDate && !caseSansDate)) {
         throw const ListeEncadreeADates();
       }
     }
+    var enTete = false;
     for (var i = 0; i < rangee.length; i++) {
       if (!datees[i] && _intituleDeNaissance(rangee[i])) {
+        enTete = true;
         tableau.colonnes.add(i);
+        tableau.largeur = rangee.length;
         if (!datees.contains(true)) tableau.enTeteSansDate = true;
       }
+    }
+    if (!enTete &&
+        tableau.colonnes.isNotEmpty &&
+        rangee.any((c) => c.isNotEmpty)) {
+      tableau.donnees = true;
     }
     rangee.clear();
   }
 
   static bool _intituleDeNaissance(String c) =>
-      c.length <= 60 && _naissance.hasMatch(c) && !_autreNaissance.hasMatch(c);
+      c.length <= 60 &&
+      _naissance.hasMatch(c) &&
+      (!_autreNaissance.hasMatch(c) || _motDeDate.hasMatch(c));
+
+  static final RegExp _motDeDate = RegExp(r'(?<!\p{L})(?:date|ddn)(?!\p{L})',
+      caseSensitive: false, unicode: true);
+
+  /// Ce qu'écrit une case de naissance sans date complète.
+  static final RegExp _sansDate = RegExp(
+      r'^(?:inconnue?|à[\s\u00A0]+(?:compléter|préciser|vérifier)|'
+      r'non[\s\u00A0]+(?:communiquée?|renseignée?|connue?|précisée?)|'
+      r'nc|nd|n/a|voir[\s\u00A0]+(?:le[\s\u00A0]+)?dossier|oui|non|'
+      r'(?:19|20)\d\d|[x?./\-–— ]*)$',
+      caseSensitive: false,
+      unicode: true);
 
   static final RegExp _naissance = RegExp(
-      r'(?<!\p{L})(?:naissance|ddn|d\.d\.n|dob|n[ée](?:\(e\)|e)?[\s\u00A0]+le)'
+      r'(?<!\p{L})(?:naissance|ddn|d\.d\.n|dob|n[ée](?:\(e\)|e)?[\s\u00A0]+le|'
+      r'date(?:[\s\u00A0]+de)?[\s\u00A0]+naiss?|birth[\s\u00A0]*date|'
+      r'date[\s\u00A0]+of[\s\u00A0]+birth)'
       r'(?!\p{L})|^n[ée](?:\(e\)|e)?$',
       caseSensitive: false,
       unicode: true);
 
-  /// « Lieu de naissance », « Poids de naissance » : pas une colonne de dates.
+  /// « Lieu de naissance », « Acte de naissance », « Sexe à la naissance » :
+  /// pas une colonne de dates, sauf si l'intitulé dit aussi « date ».
   static final RegExp _autreNaissance = RegExp(
-      r'(?<!\p{L})(?:lieu|ville|commune|pays|département|poids|taille)'
-      r'[\s\u00A0]+de[\s\u00A0]+naissance',
+      r'(?<!\p{L})(?:lieu|ville|commune|pays|département|poids|taille|nom|'
+      r'prénom|sexe|terme|acte|extrait|certificat)'
+      r'[\s\u00A0]+(?:de|à[\s\u00A0]+la)[\s\u00A0]+naissance',
       caseSensitive: false,
       unicode: true);
 
   /// « 13/01/1933 », « 1933-01-13 », « 12 mars 1950 », « 12.III.50 ».
   static final RegExp _date = RegExp(
-      r'\d{1,2}\s?[./-]\s?(?:\d{1,2}|[IVX]{1,4})\s?[./-]\s?\d{2}'
+      r'\d{1,2}\s{0,3}[./-]\s{0,3}(?:\d{1,2}|[IVX]{1,4})\s{0,3}[./-]\s{0,3}\d{2}'
       r'|\d{4}-\d{2}-\d{2}'
       r'|\d{1,2}(?:er)?\s+(?:janv|févr|fevr|mars|avr|mai|juin|juil|ao[uû]t|sept'
       r'|oct|nov|déc|dec)\p{L}{0,6}\.?\s+\d{2}',
@@ -178,6 +226,12 @@ final class _TableauLu {
   final List<String> rangee = [];
   StringBuffer? cellule;
   bool enTeteSansDate = false;
+
+  /// Nombre de cases de la rangée d'en-tête.
+  int largeur = 0;
+
+  /// Vrai dès qu'une rangée non vide suit l'en-tête.
+  bool donnees = false;
 }
 
 /// Lève [ExtractedTextTooLong] si [brut], entités décodées, dépasse [reste]

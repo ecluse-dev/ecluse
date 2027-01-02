@@ -3885,9 +3885,14 @@ d'un odt) garde le même nombre de champs ; un tableau imbriqué reste dans la c
 **Refus (P2-1806).** Un tableau imbriqué sort sur une seule ligne : l'en-tête d'une colonne de naissance ne vaut plus, et 68 à
 77 % des dates partaient en clair (P2-1791). Un `.docx` ou un `.odt` qui porte, dans un tableau placé dans un autre, une colonne
 de naissance datée est **refusé**. Non couverts : une liste transposée (intitulé en première colonne, plusieurs dates sur la
-rangée), un intitulé de naissance non reconnu (« Date nais. », « Birth »), une date sans année ou en lettres, une zone de texte
-hors tableau ; les **noms** d'une liste imbriquée sans en-tête restent en clair à 72 à 75 % (P2-1807). Une liste encadrée où
-une colonne « Naissance » sans aucune date précède une autre colonne datée est refusée à tort.
+rangée), un intitulé de naissance non reconnu (« Birth » seul), une date sans année ou en lettres, une zone de texte
+hors tableau ; les **noms** d'une liste imbriquée sans en-tête restent en clair à 72 à 75 % (P2-1807).
+**P2-1825** : « Date nais. », « Date de naiss. », « Birth date », « Date of birth », une date coupée en deux paragraphes et un
+en-tête seul dans son tableau, suivi des données dans un autre de même largeur, sont refusés aussi. Une fiche dont la case de
+naissance ne porte pas de date (« inconnue », « NC », année seule, vide) n'est plus refusée pour une date d'une autre colonne,
+si sa rangée a la largeur de l'en-tête ; « Acte de naissance », « Nom de naissance », « Sexe à la naissance » ne sont plus
+des colonnes de naissance. **Refus à tort possible** : un formulaire vide (en-tête de naissance seul) suivi d'un autre
+tableau encadré de même largeur portant des dates.
 `ecluse_redact` lit alors le texte : un tableau à en-tête (colonne « Nom », « Prénom »…) est traité comme un CSV tabulé (P2-61, avec son
 refus explicite si une rangée n'a pas le nombre de colonnes de l'en-tête, par exemple après une fusion de cellules) ; une rangée de **deux
 champs** « étiquette ⇥ valeur » est lue comme « étiquette : valeur » pour les étiquettes de nom, de prénom et de rôle. Une rangée de plus de
