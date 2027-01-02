@@ -82,4 +82,15 @@ void main() {
       expect(lues('$avant$date'), [date], reason: '$avant$date');
     }
   });
+
+  test('les longues suites de blancs restent linéaires', () async {
+    final chrono = Stopwatch()..start();
+    for (final blanc in ['\t', ' ']) {
+      final b = blanc * 20000;
+      const DateNaissanceDetector().detect('né en${b}x${b}janvier 1933');
+      const DateNaissanceDetector().detect('12$b/$b janvier 1933');
+    }
+    // Avant la correction : plusieurs minutes.
+    expect(chrono.elapsed, lessThan(const Duration(seconds: 20)));
+  });
 }
