@@ -3058,7 +3058,7 @@ un nom de lieu (« École Jules Ferry, 19-12-1981 ») ou un intitulé de diplôm
 quelques signes la séparent de « N ans » (blancs, virgule, parenthèses, tiret, « du ») et que « année de la date + âge »
 tombe entre **2015 et 2036** (bornes fixes écrites dans le code : le détecteur ne lit pas l'horloge). Une date placée
 **avant** l'âge doit en plus ouvrir la phrase ou suivre une personne. Restent en clair : un mot entre la date et l'âge
-(« veuve »), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
+(« veuve », quand la date n’est pas non plus collée à un nom masqué, voir P2-1851), une cellule ou un `;`, « 78 ans, le 12/03/48 », un texte rédigé hors de ces bornes, un nom de plus de deux
 mots sans civilité avant la date, une date aux chiffres séparés par des blancs. Masqué à tort : la date d'un événement
 collée à un âge quand l'addition tombe dans les bornes (« Enfant Zorvor, 12/03/2022, 12 ans »), ou la date d'une durée
 dont le mot n'est pas dans les listes fermées (« Abonnement… » l'est, « Stage 20 ans (12/03/2006) » ne l'est pas).
