@@ -751,8 +751,44 @@ abstract final class Ecluse {
       tries[i] = etendue;
       change = true;
     }
+    // P2-1893 : dans le texte même qui établit « Dorvik-Kermel », le nom
+    // double « Dorvik-Lemel », qu'aucune lecture ne couvre, part en entier.
+    // Chacune de ses parties doit pouvoir être reprise seule.
+    final ajouts = <DetectedEntity>[];
+    var voisine = 0;
+    for (final m in _composeACapitales.allMatches(text)) {
+      while (voisine < tries.length && tries[voisine].end <= m.start) {
+        voisine++;
+      }
+      if (voisine < tries.length && tries[voisine].start < m.end) continue;
+      final parties = m[0]!.split(_traitDeNomDouble);
+      final reprenables = NameDetector.partiesDeNomDouble(parties.join('-'), 1);
+      if (reprenables.length != parties.length ||
+          !reprenables.any((p) => moities.contains(p.toLowerCase())) ||
+          !parties.every((p) => seJoint(p, m[0]!))) {
+        continue;
+      }
+      // Confiance d'un ajout prudent : elle n'établit aucune autre moitié.
+      final ajout = DetectedEntity(
+          type: EntityType.nom,
+          start: m.start,
+          end: m.end,
+          value: m[0]!,
+          confidence: 0.5);
+      _ajoutsCentraux[ajout] = true;
+      ajouts.add(ajout);
+    }
+    if (ajouts.isNotEmpty) {
+      return [...tries, ...ajouts]..sort((a, b) => a.start - b.start);
+    }
     return change ? tries : entites;
   }
+
+  static final RegExp _composeACapitales = RegExp(
+      r'(?<![\p{L}\p{M}\p{N}_@.\-\u2010-\u2013])\p{Lu}[\p{L}\p{M}]+'
+      r'(?:[-\u2010-\u2013]\p{Lu}[\p{L}\p{M}]+)+'
+      r'(?![\p{L}\p{M}\p{N}_@]|[-\u2010-\u2013][\p{L}\p{M}\p{N}])',
+      unicode: true);
 
   static final RegExp _traitDeNomDouble = RegExp(r'[-\u2010-\u2013]');
   static final RegExp _premierMot =

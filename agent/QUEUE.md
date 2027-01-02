@@ -1957,7 +1957,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1890 | code | FUITE : « Pansement Zelgof refait », « Glycémie Martin 1,20 », « RDV dentiste Martin 14h » | P2-1910 | à faire |
 | P2-1891 | code | FUITE : « Remplacement de Martin par Durand », « Martin remplace Durand » | P2-1910 | à faire |
 | P2-1892 | code | Tests de coût de `ecluse_redact` : réduire la taille des 47 plus longs | - | à faire |
-| P2-1893 | code | FUITE : dans un seul texte, « M. Dorvik-Kermel dort. Vu Dorvik-Lemel ce matin. » laisse le second nom en clair | - | à faire |
+| P2-1893 | code | FUITE : dans un seul texte, « M. Dorvik-Kermel dort. Vu Dorvik-Lemel ce matin. » laisse le second nom en clair | - | PR ouverte |
 | P2-1894 | code | FUITE : « Dorvik-Le Goff », « Dorvik-d’Arc » quand une moitié est connue | - | à faire |
 | P2-1895 | code | FUITE : derrière « Joindre au », « Contact : », un numéro étranger suivi de « /35 » part en entier | - | à faire |
 | P2-1896 | code | FUITE : tableau Word « Lieu de naissance » contenant « Besançon, le 13/01/1933 », et intitulés « Dt nais. », « D. naiss. » | - | à faire |

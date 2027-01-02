@@ -8036,3 +8036,6 @@ un « M » sans point suivi de « NOM, Prénom ». **Appris à tort**, comme le 
 déjà la même civilité hors d'une adresse : « Mme La Directrice », « Dr
 Cardiologie » derrière une adresse font masquer « Directrice », « Cardiologie »
 dans la suite du dossier. Coût : un texte où la règle joue est lu deux fois.
+
+Dans un même texte aussi (P2-1893) : un nom à trait d'union resté en clair, dont une partie est connue, est masqué en
+entier si chacune de ses parties à capitale peut être reprise seule (« Dorvik-Pharmacie » reste tel quel dans ce cas).
