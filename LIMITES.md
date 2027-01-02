@@ -7928,3 +7928,12 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## Second numéro abrégé (P2-1839)
+
+Derrière un numéro masqué, « / 35 » ou « ou 12 35 » est masqué aussi.
+
+- Un numéro d'urgence écrit « … ou 15 » est masqué comme une fin de numéro.
+- Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, un
+  troisième numéro abrégé, et la paire suivie d'un millier, d'une voie ou d'un
+  mot en minuscules qui n'est pas une liaison (« h », « mg », « janvier »).
