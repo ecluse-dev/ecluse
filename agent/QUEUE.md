@@ -1937,7 +1937,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1870 | code | Démo : le sas retient la mention entière d’une paire séparée par une tabulation | - | PR ouverte |
 | P2-1871 | mesure | Les tests les plus lents de `ecluse_redact` : où passent les 45 minutes | - | à faire |
 | P2-1872 | mesure | Actes et rendez-vous suivis d’un nom seul : « Pansement Zelgof refait », « Glycémie Zelgof 1,20 », « RDV dentiste Zelgof 14h » | - | PR ouverte |
-| P2-1873 | mesure | Deux noms reliés : « Zelgof / Kervella », « Remplacement de Zelgof par Kervella », « Zelgof absente, Kervella présente » | - | à faire |
+| P2-1873 | mesure | Deux noms reliés : « Zelgof / Kervella », « Remplacement de Zelgof par Kervella », « Zelgof absente, Kervella présente » | - | PR ouverte |
 | P2-1874 | code | Démo : la ligne de la liste du service entière sur un petit téléphone | - | à faire |
 | P2-1875 | code | Un seul nom pour la liste : « Personnes du service » | - | à faire |
 | P2-1876 | code | Démo : un tableau lâché sur la liste du service est chargé | - | à faire |
