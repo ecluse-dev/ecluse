@@ -4071,3 +4071,19 @@ restent révisables par le mainteneur.
     7. **Abandonnée** : P2-1822 (#2536), citer la profession : après trois versions, 42 métiers de tiers étaient encore prêtés à la personne.
     8. **Retirées de cette décision** : P2-1847 (#2526) et P2-1855 (#2551). Réunies aux autres, elles laissaient repartir un nom dans trois dossiers sur 12 000 ; elles attendent l’union de lectures (P2-1884).
     9. **Mesures sur l’ensemble** : trois tirages visant les formes changées (12 000 dossiers) : aucun mot démasqué, 3 890 textes plus masqués, 0 restauration fausse. Les autres contrôles sont dans la description de la PR, fusion seulement s’ils sont verts.
+
+423. **2 janvier, 11 h 24 (décision du pilote, révisable par le mainteneur).** Deux fuites fermées, deux mesures, un abandon, sept fiches.
+    1. **P2-1867** (#2566) : « Kiné : Zelgof », « Mandataire : Zelgof » : le nom seul derrière un métier et deux-points. Coût accepté : « Kiné : Suspendu », « Mandataire : Udaf ». « Tuteur : » et « Référent : » gardent le comportement décidé (P2-1119, P2-1403).
+    2. **P2-1788** (#2469) : « Institut X », « FJT X », « Centre hospitalier X ». Coût accepté : « l’Institut Oncologie » est masqué aussi.
+    3. **Mesures.** **P2-1869** (#2571) : 26 tournures de relève sur 30 laissent un nom seul en clair ; 0 s’il a été présenté une fois, ou s’il est sur la liste du service. **P2-1846** (#2575) : numéros de dossier au fil d’une phrase.
+    4. **Abandonnée** : P2-1857 (#2544), « Zelgof propose » : après quatre versions, 80 % des logiciels et des sigles étaient masqués dans un relevé de décisions.
+    5. **Bloquées, question au mainteneur** : P2-1890 et P2-1891 (#2573) supposent un fichier des noms de famille que `ecluse_redact` n’embarque pas. La fiche du pilote ne l’avait pas vu.
+    6. **En attente de P2-1884** : P2-1847, P2-1855, P2-1808.
+    7. **Mesures** : tirage visant les formes changées (5 000 dossiers) contre la 422 : aucun mot démasqué, 1 606 textes plus masqués, 0 restauration fausse. Autres contrôles dans la description de la PR, fusion seulement s’ils sont verts.
+
+424. **2 janvier, 12 h 30 (décision du pilote, révisable par le mainteneur).** Deux corrections, trois mesures, un outil, un abandon.
+    1. **P2-1835** (#2543) : la liste sous « Résidents » lit la suite après « Mme Durand » ou un nom composé, et la colonne voisine. Coût accepté : « Compte Rendu » en fin de liste.
+    2. **P2-1881** (#2568) : « Tél », « Port », « Fax » ne sont plus masqués devant un vrai numéro à séparateurs. Une date à cet endroit garde le comportement d’avant.
+    3. **Mesures.** **P2-1886** (#2580) : quinze têtes d’entreprise suivies d’un nom de personne. **P2-1887** (#2581) : un nom et une initiale sans contexte. **P2-1883** (#2584) : 88 des 130 ms du premier appel viennent des détecteurs, surtout cinq ; aucune action pour l’instant.
+    4. **P2-1882** (#2582) : la garde de couverture se rejoue par tranches. Relue par le pilote ; ses totaux seront comparés à l’ancienne version à la prochaine décision avec code, avant de s’y fier.
+    5. **Abandonnée** : P2-1849 (#2569), « Né le deux mars. 20 mg » : deux versions ont remis des dates de naissance en clair pour un gain rare.

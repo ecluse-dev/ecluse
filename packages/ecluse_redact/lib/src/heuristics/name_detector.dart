@@ -8591,6 +8591,14 @@ final class NameDetector implements EntityDetector {
       // P2-1666 : de même « DDN : 28/08/1972 », où « DDN » passait pour le nom
       // suivi de sa date de naissance.
       if (mots.every(_estSigleJamaisNom)) continue;
+      // P2-1881 : « 06-39-98-12-34 » commence comme une date. Seule une
+      // étiquette de téléphone devant le numéro entier est écartée.
+      if (mots.every((w) => _etiquettesDeNumero.contains(w.toLowerCase())) &&
+          _numeroASeparateurs.matchAsPrefix(
+                  text, text.indexOf(_unChiffre, debut + nom.length)) !=
+              null) {
+        continue;
+      }
       // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
       // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
       // était lu « nom » : 49 documents du corpus « identifiant suivi »).
@@ -8645,6 +8653,18 @@ final class NameDetector implements EntityDetector {
       ...ajouts,
     ]..sort((a, b) => a.start - b.start);
   }
+
+  static const Set<String> _etiquettesDeNumero = {
+    'tél', 'tel', 'port', 'portable', 'mob', 'mobile', 'gsm', 'fax', //
+  };
+
+  static final RegExp _unChiffre = RegExp(r'\d');
+
+  /// Vrai numéro français : dix chiffres en cinq paires, le même séparateur
+  /// partout. Une date de naissance suivie d'un âge, d'une autre date ou d'une
+  /// heure (« 05/03/1933 88 ans ») n'en est pas un : le mot devant reste masqué.
+  static final RegExp _numeroASeparateurs =
+      RegExp(r'0[1-9]([./-])\d{2}\1\d{2}\1\d{2}\1\d{2}(?!\d)');
 
   /// Sigles de formulaire qui, seuls devant une date, ne sont pas un nom.
   static bool _estSigleJamaisNom(String mot) =>
