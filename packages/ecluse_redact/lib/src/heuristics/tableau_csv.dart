@@ -57,7 +57,7 @@ const _colonnesDeNoms = {
 /// change ni le séparateur ni les cellules que celle-ci retient.
 const _colonnesDePersonnes = {
   'patient', 'patiente', 'resident', 'residente', 'agent', 'agente', //
-  'salarie', 'salariee', 'nomusuel', 'beneficiaire',
+  'salarie', 'salariee', 'nomusuel', 'beneficiaire', 'nomagent',
   // P2-1356 : en-têtes d'un export en anglais, forme normalisée (« Full
   // Name », « patient_name »). Liste fermée : « Product Name », « File Name »
   // désignent des choses, et « Name » seul est trop large pour y entrer.
@@ -116,6 +116,7 @@ final _motsSeuls =
 const _colonnesDeNaissance = {
   'datedenaissance', 'naissance', 'nele', 'neele', 'ddn', 'dn', 'dob',
   'datenaissance', 'datenaiss', 'datenais', 'dateofbirth', 'birthdate', //
+  'dtnais', // P2-1878
 };
 
 /// Colonnes de téléphone (P2-818), en forme normalisée : « Téléphone », « Tél. »,
@@ -1280,6 +1281,8 @@ final _colonnesDePersonne = <String>{
   for (final a in _articles) 'ipp${a}patient',
   'nip',
   'nda',
+  // P2-1878 (mesure P2-1845) : intitulés abrégés ou collés d'exports.
+  'dossierno', 'ippnumber', 'patnum', 'numpat', 'refsalarie',
   'nsej',
   'nosej',
   'ins',
