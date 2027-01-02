@@ -8006,3 +8006,5 @@ la mention d'une moitié connue s'étend au mot à capitale relié par un trait 
 s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
 autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
 en clair.
+Dans un même texte aussi (P2-1893) : un nom à trait d'union resté en clair, dont une partie est connue, est masqué en
+entier si chacune de ses parties à capitale peut être reprise seule (« Dorvik-Pharmacie » reste tel quel dans ce cas).
