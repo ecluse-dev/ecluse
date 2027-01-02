@@ -1973,7 +1973,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1906 | code | FUITE : « Zelgof J. », « Zelgof, J. » sans contexte | - | à faire |
 | P2-1907 | code | FUITE : « Présents : Julie Zorvor, Brelvik, Quelda » quand une espace insécable arrête la liste | - | à faire |
 | P2-1908 | mesure | Dixième corpus à l’aveugle : où en est-on après trente corrections ? | - | PR ouverte |
-| P2-1909 | mesure | Exports de logiciels métier inventés : ce qui part en clair, colonne par colonne | - | à faire |
+| P2-1909 | mesure | Exports de logiciels métier inventés : ce qui part en clair, colonne par colonne | - | PR ouverte |
 | P2-1910 | code | Embarquer la liste légère des noms de famille (accord du mainteneur, 2 janvier, 12 h 35) | - | à faire |
 | P2-1911 | code | Le dossier n’apprend plus une étiquette ou une fonction après une civilité (« Mme Téléphone », « Dr Référent ») | - | à faire |
 | P2-1912 | code | FUITE : au dossier, un nom vu derrière une adresse ou un établissement n’est pas appris (« Mme de Zelgof », « Docteur Talnedon 2e étage », espace insécable) | - | à faire |
