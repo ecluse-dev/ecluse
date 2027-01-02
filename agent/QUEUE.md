@@ -1923,7 +1923,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1856 | code | Téléphone étranger : « Joindre M. Balzuc au 33 6 … », « Contacts : », « Contact - », numéro entre parenthèses | - | à faire |
 | P2-1857 | code | FUITE : « Zelgof propose », « Zelgof s’en charge », « Responsable : Zelgof », « (Zelgof, avant le 12/03) » | - | à faire |
 | P2-1858 | spec | Dossier : une détection nouvelle ne doit jamais empêcher d’apprendre le nom qu’elle recouvre | - | à faire |
-| P2-1859 | code | FUITE : « centre social Les Tilleuls », « maison de quartier La Ruche » | - | à faire |
+| P2-1859 | code | FUITE : « centre social Les Tilleuls », « maison de quartier La Ruche » | - | PR ouverte |
 | P2-1860 | code | FUITE : « clinique ophtalmologique de la Lanterne », « établissement … du X » | - | à faire |
 | P2-1861 | code | Démo : « Date » masqué comme un nom dans deux des sept exemples | - | à faire |
 | P2-1862 | code | Démo : une panne de l’IA dit vrai, et chaque refus propose un geste qui aide | - | à faire |

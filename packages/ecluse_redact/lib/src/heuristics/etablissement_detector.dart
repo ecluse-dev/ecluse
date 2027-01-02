@@ -552,6 +552,60 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// « centre social Les Tilleuls », « maison de quartier La Ruche » (P2-1859,
+  /// règle R1 de P2-1836 : 171 sur 200 en clair en tout ou partie). Un
+  /// qualificatif de la liste fermée est exigé : « la maison Le Gall » est le
+  /// domicile d'une personne, et son nom doit rester à la lecture des noms. Le
+  /// nom s'ouvre par un article **à majuscule** suivi d'un mot à majuscule :
+  /// « le centre social. La famille » n'est pas lu.
+  static final RegExp _patternTypeQualifieArticle = RegExp(
+    r'(?<![\wÀ-ÿ])(?:[Cc]entre|[Mm]aison)'
+    r'(?:[ \t\u00A0\u202F]+(?:social|socio[- ]?culturel|culturel|médico-social'
+    r'|de[ \t]+(?:jour|loisirs|quartier|santé|vie|retraite)'
+    r"|d['’](?:accueil|hébergement|enfants|animation)"
+    r"|des[ \t]+(?:adolescents|usagers)|de[ \t]+l['’]enfance)){1,2}"
+    r'[ \t\u00A0\u202F]+'
+    r"(?:(?:Les|La|Le)[ \t\u00A0\u202F]+|L['’])"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Lectures de [_patternTypeQualifieArticle]. Le nom s'arrête devant une
+  /// civilité ou un prénom connu : « … Les Tilleuls Julie Zelgof » garde le nom
+  /// de la personne à la lecture des noms, qui l'apprend. Règle qui AJOUTE du
+  /// masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _typesQualifiesAArticle(String text) sync* {
+    for (final match in _patternTypeQualifieArticle.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final nom = match.group(1)!;
+      final mots = RegExp('[^ \t]+').allMatches(nom).toList();
+      final tete = _normalise(mots.first.group(0)!);
+      if (_civilites.contains(tete) ||
+          _nonNomsApresArticle.contains(tete) ||
+          _motDeRole(tete) ||
+          _tetesQuiNeNommentPas.contains(tete) ||
+          _jourOuQualificatif.contains(tete)) {
+        continue;
+      }
+      var fin = match.end;
+      for (final mot in mots.skip(1)) {
+        final cle = _normalise(mot.group(0)!);
+        if (!_civilites.contains(cle) && !frenchFirstNames.contains(cle)) {
+          continue;
+        }
+        final debutDuNom = match.end - nom.length;
+        fin = debutDuNom + nom.substring(0, mot.start).trimRight().length;
+        break;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: fin,
+        value: text.substring(match.start, fin),
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Sigles en capitales des deux listes partagées, plus « CCAS », écrits
   /// avec des points (« C.H.U. », « E.H.P.A.D » : le dernier point est
   /// facultatif). Les plus longs d'abord.
@@ -1860,6 +1914,8 @@ final class EtablissementDetector implements EntityDetector {
           text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());
       _ajouteEnReunissant(text, results, _ordinairesArticle(text).toList());
+      _ajouteEnReunissant(
+          text, results, _typesQualifiesAArticle(text).toList());
       _ajouteEnReunissant(text, results, _siglesEcritsAPoints(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       _ajouteEnReunissant(text, results, _entreGuillemets(text).toList());

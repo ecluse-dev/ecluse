@@ -7922,3 +7922,14 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## « centre social Les Tilleuls », « maison de quartier La Ruche » (P2-1859)
+
+« centre » ou « maison », suivis d'un qualificatif d'une liste fermée (social,
+socioculturel, d’accueil, d’enfants, des adolescents, des usagers, de
+quartier…), puis d'un article à majuscule et d'un nom à majuscule : masqués
+comme établissement. Le nom s'arrête devant une civilité ou un prénom connu.
+Restent en clair : un qualificatif hors liste, un article en minuscules
+(« centre social la Ruche »). « maison des usagers La Ruche » était lu comme
+une personne, et « Ruche » était alors masqué dans la suite du dossier : ce
+n'est plus le cas.
