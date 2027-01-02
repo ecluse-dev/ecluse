@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""P2-1909 : vingt exports de logiciels métier inventés, en CSV et en .xlsx.
+
+Bibliothèque standard seulement, graine 1909, tout est inventé.
+    python3 P2-1909-exports.py.txt <dossier de sortie>
+"""
+import datetime, json, random, sys, zipfile
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+h = random.Random(1909)
+SYL = ['bor', 'vel', 'quin', 'mar', 'tol', 'zer', 'pa', 'lou', 'dri', 'san', 'fé', 'gau', 'ri', 'mont', 'cha']
+COURANTS = ['Martin', 'Petit', 'Roux', 'Blanc', 'Faure', 'Michel', 'Garnier', 'Chevalier', 'Perrin', 'Henry']
+PRENOMS = ['Julie', 'Marc', 'Odette', 'Paul', 'Nadia', 'Louis', 'Chantal', 'Kevin', 'Inès', 'René', 'Aïcha',
+           'Gérard', 'Lucie', 'Hugo', 'Monique', 'Yanis', 'Colette', 'Théo', 'Fatima', 'Alain']
+VUS = set()
+
+
+def unique(f):
+    while True:
+        v = f()
+        if v not in VUS:
+            VUS.add(v)
+            return v
+
+
+def nom():
+    if h.random() < 0.2:
+        return h.choice(COURANTS)
+    return unique(lambda: ''.join(h.sample(SYL, h.choice([2, 2, 3]))).capitalize())
+
+
+def date_naissance():
+    return unique(lambda: f'{h.randint(1,28):02d}/{h.randint(1,12):02d}/{h.randint(1928,2012)}')
+
+
+def chiffres(n):
+    return ''.join(str(h.randrange(10)) for _ in range(n))
+
+
+def nir():
+    corps = f'{h.choice("12")}{h.randint(28,99):02d}{h.randint(1,12):02d}39{h.randint(100,599)}{h.randint(1,999):03d}'
+    return f'{corps}{97 - int(corps) % 97:02d}'
+
+
+def iban():
+    bban = '39999' + chiffres(18)
+    cle = 98 - int(bban + '152700') % 97
+    return f'FR{cle:02d}{bban}'
+
+
+GENERATEURS = {
+    'date_naissance': date_naissance,
+    'telephone': lambda: unique(lambda: f'06 39 98 {chiffres(2)} {chiffres(2)}'),
+    'nir': nir,
+    'iban': iban,
+    'matricule': lambda: unique(lambda: h.choice(['MAT', 'A', '']) + chiffres(6)),
+    'dossier': lambda: unique(lambda: h.choice(['D-', 'RES', '2026/']) + chiffres(5)),
+    'courriel': lambda: unique(lambda: f'{nom().lower()}.{chiffres(2)}@exemple.invalid'),
+    'adresse': lambda: unique(lambda: f'{h.randint(1,90)} {h.choice(["rue", "chemin", "impasse"])} des {h.choice(["Saules", "Lilas", "Tilleuls", "Vignes"])}'),
+}
+
+# type de colonne -> intitulés possibles
+INTITULES = {
+    'nom': ['Nom', 'NOM', 'Nom usuel', 'Nom de famille'],
+    'prenom': ['Prénom', 'PRENOM', 'Prénom usuel'],
+    'nom_prenom': ['Résident', 'Usager', 'Bénéficiaire', 'Nom Prénom', 'Agent', 'Personne accueillie'],
+    'referent': ['Référent', 'Référente', 'Médecin traitant', 'Tuteur', 'Éducateur référent'],
+    'date_naissance': ['Date de naissance', 'Né(e) le', 'DDN', 'Date naiss.', 'Naissance'],
+    'telephone': ['Téléphone', 'Tél.', 'Tél famille', 'Portable', 'Contact urgence'],
+    'nir': ['N° SS', 'NIR', 'N° Sécurité sociale', 'Immatriculation'],
+    'iban': ['IBAN', 'Compte', 'RIB'],
+    'matricule': ['Matricule', 'N° agent', 'Mle'],
+    'dossier': ['N° dossier', 'Dossier', 'IPP', 'Réf. usager'],
+    'courriel': ['Courriel', 'E-mail', 'Mail famille'],
+    'adresse': ['Adresse', 'Adresse postale', 'Domicile'],
+}
+GENRES = {
+    'planning': (['nom_prenom', 'matricule', 'telephone'], ['L 04', 'M 05', 'M 06', 'J 07'], ['M', 'S', 'N', 'RH']),
+    'residents': (['nom', 'prenom', 'date_naissance', 'dossier', 'nir', 'referent'], ['Chambre'], ['12', '14', '21', '30']),
+    'facturation': (['nom_prenom', 'dossier', 'adresse', 'iban', 'courriel'], ['Montant'], ['1 250,00', '84,50', '310,00']),
+    'presence': (['nom_prenom', 'date_naissance', 'telephone', 'referent'], ['Matin', 'Après-midi'], ['P', 'A', 'Exc.']),
+}
+
+
+def tableau(genre, k):
+    cols, libres, valeurs = GENRES[genre]
+    cols = list(cols)
+    if k % 2:
+        h.shuffle(cols)
+    entetes = [INTITULES[c][k % len(INTITULES[c])] for c in cols] + libres
+    rangees, donnees = [], []
+    for _ in range(6):
+        r = []
+        for c in cols:
+            if c in ('nom', 'prenom', 'nom_prenom', 'referent'):
+                n, p = nom(), h.choice(PRENOMS)
+                if c == 'nom':
+                    v = n.upper() if k % 2 else n
+                    morceaux = [v]
+                elif c == 'prenom':
+                    v, morceaux = p, [p]
+                elif c == 'nom_prenom':
+                    v = [f'{n.upper()} {p}', f'{p} {n}', f'{n}, {p}', f'{n.upper()} {p[0]}.'][k % 4]
+                    morceaux = [v.split(' ')[0].rstrip(',') if k % 4 != 1 else n] + ([p] if k % 4 != 3 else [])
+                else:
+                    v = [f'Mme {n}', f'{p} {n}', n.upper(), f'Dr {n}'][k % 4]
+                    morceaux = [n.upper() if k % 4 == 2 else n]
+                donnees += [[c, m] for m in morceaux]
+            else:
+                v = GENERATEURS[c]()
+                donnees.append([c, v])
+            r.append(v)
+        rangees.append(r + [h.choice(valeurs) for _ in libres])
+    return entetes, rangees, donnees
+
+
+def colonne(j):
+    return ('A' if j >= 26 else '') + chr(65 + j % 26)
+
+
+def feuille(titre, entetes, rangees, dates_en_nombres):
+    def cellule(ref, v, est_date):
+        if est_date and dates_en_nombres:
+            j, m, a = map(int, v.split('/'))
+            serie = (datetime.date(a, m, j) - datetime.date(1899, 12, 30)).days
+            return f'<c r="{ref}" s="1"><v>{serie}</v></c>'
+        return f'<c r="{ref}" t="inlineStr"><is><t>{escape(v)}</t></is></c>'
+    dates = {j for j, e in enumerate(entetes) if e in INTITULES['date_naissance']}
+    lignes = [f'<row r="1">{cellule("A1", titre, False)}</row>']
+    for i, l in enumerate([entetes] + rangees, start=2):
+        lignes.append(f'<row r="{i}">' + ''.join(
+            cellule(f'{colonne(j)}{i}', v, i > 2 and j in dates) for j, v in enumerate(l)) + '</row>')
+    ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+    return (f'<?xml version="1.0"?><worksheet xmlns="{ns}"><sheetData>{"".join(lignes)}</sheetData>'
+            f'<mergeCells count="1"><mergeCell ref="A1:{colonne(len(entetes)-1)}1"/></mergeCells></worksheet>')
+
+
+def xlsx(chemin, feuilles):
+    ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+    rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+    pq = 'http://schemas.openxmlformats.org/package/2006/relationships'
+    ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml'
+    n = range(1, len(feuilles) + 1)
+    with zipfile.ZipFile(chemin, 'w') as z:
+        z.writestr('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                   f'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="{ct}.sheet.main+xml"/>'
+                   + ''.join(f'<Override PartName="/xl/worksheets/sheet{i}.xml" ContentType="{ct}.worksheet+xml"/>' for i in n)
+                   + f'<Override PartName="/xl/styles.xml" ContentType="{ct}.styles+xml"/></Types>')
+        z.writestr('_rels/.rels', f'<?xml version="1.0"?><Relationships xmlns="{pq}"><Relationship Id="rId1" Type="{rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>')
+        z.writestr('xl/workbook.xml', f'<?xml version="1.0"?><workbook xmlns="{ns}" xmlns:r="{rel}"><sheets>'
+                   + ''.join(f'<sheet name="Feuil{i}" sheetId="{i}" r:id="rId{i}"/>' for i in n) + '</sheets></workbook>')
+        z.writestr('xl/_rels/workbook.xml.rels', f'<?xml version="1.0"?><Relationships xmlns="{pq}">'
+                   + ''.join(f'<Relationship Id="rId{i}" Type="{rel}/worksheet" Target="worksheets/sheet{i}.xml"/>' for i in n)
+                   + f'<Relationship Id="rId9" Type="{rel}/styles" Target="styles.xml"/></Relationships>')
+        z.writestr('xl/styles.xml', f'<?xml version="1.0"?><styleSheet xmlns="{ns}"><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs></styleSheet>')
+        for i, f in zip(n, feuilles):
+            z.writestr(f'xl/worksheets/sheet{i}.xml', f)
+
+
+sortie = Path(sys.argv[1]); sortie.mkdir(parents=True, exist_ok=True)
+index = []
+for genre in GENRES:
+    for k in range(5):
+        tables = [tableau(genre, k), tableau(genre, k + 1)]
+        ident = f'{genre}_{k}'
+        texte = []
+        for n, (e, r, _) in enumerate(tables, 1):
+            texte.append(f'Export {genre} — feuille {n}')
+            texte += [';'.join(f'"{c}"' if ',' in c else c for c in l) for l in [e] + r] + ['']
+        (sortie / f'{ident}.csv').write_text('\n'.join(texte), encoding='utf-8')
+        xlsx(sortie / f'{ident}.xlsx', [feuille(f'Export {genre} — feuille {n}', e, r, k % 2 == 1)
+                                         for n, (e, r, _) in enumerate(tables, 1)])
+        for n, (e, _, d) in enumerate(tables, 1):
+            index.append({'id': ident, 'feuille': n, 'intitules': e, 'donnees': d})
+(sortie / 'index.json').write_text(json.dumps(index, ensure_ascii=False), encoding='utf-8')
+print(len(index) // 2, 'exports,', sum(len(x['donnees']) for x in index), 'données')
