@@ -3063,8 +3063,8 @@ jour est écrit, dans le même texte et dans les pièces suivantes d'un dossier 
 écriture une variante (`[DATE_NAISSANCE_1.2]`), pour que la restauration rende le texte exact. **Coût accepté** : un
 événement tombé le même jour que la naissance est masqué aussi ; sur deux chiffres le siècle n'est pas lu
 (« 12/03/48 » vaut 1948 comme 2048) ; huit chiffres collés égaux à la date (un numéro) sont masqués. **Restent en
-clair** : le jour écrit sans année (« le 12 mars »), en anglais, dicté en lettres, ou dans une pièce du dossier
-passée **avant** celle qui établit la naissance.
+clair** : le jour écrit sans année (« le 12 mars »), en anglais, dicté en lettres, à l'envers sur deux chiffres
+(« 48-03-12 »), ou dans une pièce du dossier passée **avant** celle qui établit la naissance.
 
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de

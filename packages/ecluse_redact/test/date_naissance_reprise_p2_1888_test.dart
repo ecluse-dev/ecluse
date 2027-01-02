@@ -69,6 +69,40 @@ void main() {
     expect(r.maskedText, isNot(contains('1948')));
   });
 
+  test('sonde de #2572 : les autres écritures ne reviennent pas en clair',
+      () async {
+    for (final autre in [
+      '12\u00a003\u00a01948',
+      '12\t03\t1948',
+      '12-mars-1948',
+      '12mars1948',
+      '12 mar. 1948',
+      '12/03-1948',
+      '１２/０３/１９４８',
+      '1948 03 12',
+      '12/03/1948/2',
+      'Lit 4 12 03 1948',
+      'Chambre 12 12 03 1948',
+    ]) {
+      final texte = 'Née le 12/03/1948. Rappel : $autre.';
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(anyOf(contains('1948'), contains('１９４８'))),
+          reason: texte);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    }
+  });
+
+  test('huit chiffres après 2000 : variante du même jeton', () async {
+    for (final (premiere, colles) in [
+      ('10/12/2010', '20101210'),
+      ('19/10/2012', '20121019'),
+      ('05/03/2011', '20110305'),
+    ]) {
+      final r = await Ecluse.redact('Né le $premiere. Rappel : $colles.');
+      expect(r.maskedText, contains('[DATE_NAISSANCE_1.2]'), reason: colles);
+    }
+  });
+
   test('témoins : une autre date reste lisible', () async {
     for (final autre in [
       '13/03/1948',

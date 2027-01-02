@@ -10,28 +10,42 @@ import 'package:ecluse_core/ecluse_core.dart';
 typedef JourEcrit = ({int jour, int mois, int annee});
 
 const _mois = [
-  'janv(?:ier|\\.)?', 'f[ée]vr?(?:ier|\\.)?', 'mars', 'avr(?:il|\\.)?',
+  'janv(?:ier|\\.)?', 'f[ée]vr?(?:ier|\\.)?', 'mar(?:s|\\.)', 'avr(?:il|\\.)?',
   'mai', //
   'juin', 'juil(?:let|\\.)?', 'ao[ûu]t', 'sept(?:embre|\\.)?',
   'oct(?:obre|\\.)?', 'nov(?:embre|\\.)?', 'd[ée]c(?:embre|\\.)?',
 ];
 
-const _b = r'[ \t\u00A0\u202F]';
+const _b = r'[ ]';
+const _bl = r'[ \r\n]';
+
+/// [text] aux blancs et chiffres ramenés à leur forme simple, **de même
+/// longueur** : les positions restent celles de [text].
+String _simple(String text) =>
+    text.replaceAllMapped(RegExp(r'[\t\u00A0\u2007\u2009\u202F\uFF10-\uFF19]'),
+        (m) {
+      final c = m[0]!.codeUnitAt(0);
+      return c >= 0xFF10 ? '${c - 0xFF10}' : ' ';
+    });
 
 /// Toutes les écritures d'un jour, en une seule expression aux blancs bornés.
+/// Lue sur un texte passé par [_simple].
 final RegExp _date = RegExp(
   r'(?<![0-9])(?:'
-  // jj/mm/aa(aa), le même séparateur deux fois.
-  '([0-9]{1,2})$_b{0,2}([/.\\-]| )$_b{0,2}([0-9]{1,2})$_b{0,2}\\2$_b{0,2}'
-  r'([0-9]{4}|[0-9]{2})'
+  // jj/mm/aaaa ; les deux séparateurs peuvent différer (« 12/03-1948 »).
+  '([0-9]{1,2})$_b{0,2}[/.\\- ]$_b{0,2}([0-9]{1,2})$_b{0,2}[/.\\- ]$_b{0,2}'
+  r'([0-9]{4})(?![0-9])'
+  // jj/mm/aa : le même séparateur deux fois, rien de collé ensuite.
+  '|([0-9]{1,2})$_b{0,2}([/.\\- ])$_b{0,2}([0-9]{1,2})$_b{0,2}\\5$_b{0,2}'
+  r'([0-9]{2})(?![0-9]|[/.\-][0-9])'
   // aaaa-mm-jj.
-  r'|([0-9]{4})([/.\-])([0-9]{1,2})\6([0-9]{1,2})'
-  // « 12 mars 1948 », « 1er mars 48 ».
-  '|([0-9]{1,2})(?:er|ᵉʳ)?[ \\t\\u00A0\\u202F\\r\\n]{1,3}(${_mois.join('|')})'
-  '[ \\t\\u00A0\\u202F\\r\\n]{1,3}([0-9]{4}|[0-9]{2})'
+  r'|((?:19|20)[0-9]{2})([/.\- ])([0-9]{1,2})\9([0-9]{1,2})(?![0-9])'
+  // « 12 mars 1948 », « 12-mars-1948 », « 1er mars 48 ».
+  '|([0-9]{1,2})(?:er|ᵉʳ)?(?:$_bl{0,3}|-)(${_mois.join('|')})(?:$_bl{0,3}|-)'
+  r'([0-9]{4}|[0-9]{2})(?![0-9])'
   // Huit chiffres collés (HL7).
-  r'|(?<![A-Za-z])([0-9]{8})(?![A-Za-z])'
-  r')(?![0-9]|[/.\-][0-9])',
+  r'|(?<![A-Za-z])([0-9]{8})(?![A-Za-z0-9])'
+  r')',
   caseSensitive: false,
 );
 
@@ -47,17 +61,22 @@ Iterable<JourEcrit> _lectures(RegExpMatch m) sync* {
     return (jour: n, mois: mois, annee: int.parse(a));
   }
 
-  final colles = m[12];
+  final colles = m[15];
   final lus = [
-    if (m[1] != null) jour(m[1]!, int.parse(m[3]!), m[4]!),
-    if (m[5] != null) jour(m[8]!, int.parse(m[7]!), m[5]!),
-    if (m[9] != null)
-      jour(m[9]!, _moisLus.indexWhere((r) => r.hasMatch(m[10]!)) + 1, m[11]!),
+    if (m[1] != null) jour(m[1]!, int.parse(m[2]!), m[3]!),
+    if (m[4] != null) jour(m[4]!, int.parse(m[6]!), m[7]!),
+    if (m[8] != null) jour(m[11]!, int.parse(m[10]!), m[8]!),
+    if (m[12] != null)
+      jour(m[12]!, _moisLus.indexWhere((r) => r.hasMatch(m[13]!)) + 1, m[14]!),
     if (colles != null) ...[
-      jour(colles.substring(0, 2), int.parse(colles.substring(2, 4)),
-          colles.substring(4)),
-      jour(colles.substring(6), int.parse(colles.substring(4, 6)),
-          colles.substring(0, 4)),
+      // Une année hors 1900-2099 écarte la lecture : « 20101210 » est le
+      // 10 décembre 2010, pas le 20 octobre 1210.
+      if (_anneePlausible(colles.substring(4)))
+        jour(colles.substring(0, 2), int.parse(colles.substring(2, 4)),
+            colles.substring(4)),
+      if (_anneePlausible(colles.substring(0, 4)))
+        jour(colles.substring(6), int.parse(colles.substring(4, 6)),
+            colles.substring(0, 4)),
     ],
   ];
   for (final lu in lus) {
@@ -65,9 +84,11 @@ Iterable<JourEcrit> _lectures(RegExpMatch m) sync* {
   }
 }
 
+bool _anneePlausible(String a) => a.startsWith('19') || a.startsWith('20');
+
 /// Le jour écrit par [valeur] entière, ou `null`.
 JourEcrit? jourEcrit(String valeur) {
-  final m = _date.firstMatch(valeur);
+  final m = _date.firstMatch(_simple(valeur));
   if (m == null) return null;
   final lus = _lectures(m);
   return lus.isEmpty ? null : lus.first;
@@ -101,15 +122,26 @@ List<DetectedEntity> reprisesDeNaissance(
     if (jourEcrit(valeur) case final j?) jours.ajoute(j, true);
   }
   if (jours.estVide) return const [];
-  return [
-    for (final m in _date.allMatches(text))
-      if (_lectures(m).any((j) => jours.trouve(j) != null))
-        DetectedEntity(
-          type: EntityType.dateNaissance,
-          start: m.start,
-          end: m.end,
-          value: m[0]!,
-          confidence: 0.9,
-        ),
-  ];
+  // Chaque début de nombre est essayé : un parcours sans reprise prenait
+  // « 4 12 03 » dans « Lit 4 12 03 1948 » et manquait la date.
+  final simple = _simple(text);
+  final sortie = <DetectedEntity>[];
+  for (final debut in _debutDeNombre.allMatches(simple)) {
+    if (sortie.isNotEmpty && debut.start < sortie.last.end) continue;
+    final m = _date.matchAsPrefix(simple, debut.start);
+    if (m is! RegExpMatch ||
+        !_lectures(m).any((j) => jours.trouve(j) != null)) {
+      continue;
+    }
+    sortie.add(DetectedEntity(
+      type: EntityType.dateNaissance,
+      start: m.start,
+      end: m.end,
+      value: text.substring(m.start, m.end),
+      confidence: 0.9,
+    ));
+  }
+  return sortie;
 }
+
+final RegExp _debutDeNombre = RegExp(r'(?<![0-9])[0-9]');
