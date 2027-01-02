@@ -216,6 +216,8 @@ final class SecretDetector implements Detector {
     '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin'
     // P2-1079.
     '|cl[ée]$_blank+de$_blank+chiffrement'
+    // P2-1885 : « wifi : tulipe-2024 » (voir [_wifiLabel]).
+    '|wi-?fi'
     // P2-1264 : la clé d'un réseau (voir [_networkLabel]).
     '|cl[ée]$_blank+de$_blank+s[ée]curit[ée]'
     '(?:$_blank+(?:du$_blank+)?(?:r[ée]seau|wi-?fi))?'
@@ -236,6 +238,19 @@ final class SecretDetector implements Detector {
   );
 
   static const int _networkMinLength = 8;
+
+  /// « wifi » seul (P2-1885) : lu derrière « : » ou « = » seulement, avec une
+  /// valeur à chiffre ou à signe. Un débit ou une plage horaire n'en est pas
+  /// une.
+  static final RegExp _wifiLabel = RegExp(r'^wi-?fi$');
+
+  static const int _wifiMinLength = 6;
+
+  static final RegExp _wifiUsage = RegExp(
+    r'^(?:\d{1,2}h\d{0,2}[/-]\d{1,2}(?:h\d{0,2})?|\d+(?:[.,]\d+)?\s?'
+    r'(?:[GM]Hz|[GMK]b(?:ps|it/s)?|[GM]o))$',
+    caseSensitive: false,
+  );
 
   /// `:` ou `=`, précédé au besoin de quelques mots qui précisent le libellé
   /// (« Mot de passe de la session : … »). La liste est fermée : « Mot de
@@ -420,12 +435,14 @@ final class SecretDetector implements Detector {
         continue;
       }
       final network = _networkLabel.hasMatch(word);
+      final wifi = _wifiLabel.hasMatch(word);
       // P2-1461 : « render_pass: shadow » n'est pas un mot de passe. Hors
       // `=`, la valeur d'un `_pass` doit porter un chiffre ou un signe.
       var strict =
           word == 'pass' && _assigns.matchAsPrefix(raw, label.end) == null;
       var separator = _afterPunct.matchAsPrefix(raw, label.end);
       if (separator == null) {
+        if (wifi) continue;
         strict = true;
         separator = _afterTurn.matchAsPrefix(raw, label.end) ??
             _afterIs.matchAsPrefix(raw, label.end) ??
@@ -492,6 +509,14 @@ final class SecretDetector implements Detector {
         continue;
       }
       if (network && value.length < _networkMinLength) continue;
+      if (wifi) {
+        final body = value.replaceFirst(_sentenceEnd, '');
+        if (value.length < _wifiMinLength ||
+            _wifiUsage.hasMatch(body) ||
+            !_digit.hasMatch(body) && !_sign.hasMatch(body)) {
+          continue;
+        }
+      }
       if (strict || network) {
         final body = value.replaceFirst(_sentenceEnd, '');
         if (!_digit.hasMatch(body) && !_sign.hasMatch(body)) continue;
@@ -696,9 +721,10 @@ final class SecretDetector implements Detector {
   );
 
   /// Trois à huit chiffres, au plus une lettre devant ou derrière, les signes
-  /// d'un clavier. Ni une date, ni une heure, ni un montant.
+  /// d'un clavier. Ni une date, ni une heure, ni un montant. Aussi une lettre
+  /// de clavier (A à D) entre deux groupes, « 48B12 » (P2-1885).
   static final RegExp _placeDigits = RegExp(
-    '[#*]?(?:[A-Za-z]\\d{3,8}|\\d{3,8}[A-Za-z]?|\\d{2}(?:$_blank\\d{2}){1,3})'
+    '[#*]?(?:\\d{1,4}[A-Da-d]\\d{1,4}|[A-Za-z]\\d{3,8}|\\d{3,8}[A-Za-z]?|\\d{2}(?:$_blank\\d{2}){1,3})'
     '[#*]?(?![\\p{L}\\p{N}]|[/.:,-]\\d|$_blank?[%€])',
     unicode: true,
   );

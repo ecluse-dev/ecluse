@@ -59,6 +59,17 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Numéro d'allocataire de la CAF (P2-1885) : « CAF 1234567 K ». Sept
+  /// chiffres exactement, et sa lettre : « CAF 25 » (le département) et un
+  /// montant restent lisibles. Le groupe 1 est le numéro.
+  static final RegExp _caf = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:CAF|Caf)$_h*'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*)?(?:[:=\\u001F]$_h*)?'
+    '([0-9]{7}(?:$_h?[A-Z](?![\\p{L}\\p{N}]|$_h+\\p{Ll}))?)'
+    '(?![\\p{L}\\p{N}]|[.,/][0-9]|$_h*(?:€|euros?|EUR))',
+    unicode: true,
+  );
+
   /// Plaque au format SIV, étiquetée ou non.
   static final RegExp _plaque = RegExp(
     r'(?<![A-Za-z0-9-])[A-HJ-NP-TV-Z]{2}-[0-9]{3}-[A-HJ-NP-TV-Z]{2}'
@@ -2163,6 +2174,17 @@ final class IdentifiantDetector implements EntityDetector {
         end: match.end,
         value: valeur,
         confidence: 0.6,
+      ));
+    }
+    for (final match in _caf.allMatches(text)) {
+      final valeur = match.group(1)!;
+      final debut = match.start + match.group(0)!.lastIndexOf(valeur);
+      trouves.add(DetectedEntity(
+        type: _categorie('numéro allocataire'),
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        confidence: 0.7,
       ));
     }
     for (final match in _ip.allMatches(text)) {

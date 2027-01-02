@@ -7949,3 +7949,14 @@ Derrière un numéro masqué, « / 35 » ou « ou 12 35 » est masqué aussi.
 - Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, un
   troisième numéro abrégé, et la paire suivie d'un millier, d'une voie ou d'un
   mot en minuscules qui n'est pas une liaison (« h », « mg », « janvier »).
+
+## « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » (P2-1885)
+
+Derrière « wifi » et « : » ou « = », une valeur d'au moins six caractères à
+chiffre ou à signe est un secret ; un code de lieu peut porter une lettre A à D
+entre deux chiffres ; « CAF » suivi de sept chiffres (et de sa lettre) est un
+identifiant. **Restent en clair** : « wifi tulipe-2024 » sans « : », un mot de
+passe de wifi en lettres seules ou de cinq caractères, « Code porte 48 B 12 »,
+un numéro d'allocataire d'une autre longueur. **Masqués à tort** : le nom d'un
+réseau à chiffres écrit « wifi : Livebox-4F2A » (jamais restitué sans
+`restoreSecrets`).
