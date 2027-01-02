@@ -51,8 +51,9 @@ void main() {
       final usage = cas['usage'] as String;
       final r = await apercu(cas['texte'] as String, cas['nom'] as String);
       essayes[usage] = essayes[usage]! + 1;
-      if (r.containsKey('motsOrdinaires'))
+      if (r.containsKey('motsOrdinaires')) {
         signales[usage] = signales[usage]! + 1;
+      }
     }
     expect(essayes, {'mot': 34, 'nom': 20});
     expect(signales, {'mot': 27, 'nom': 0});
