@@ -95,6 +95,33 @@ void main() {
     expect(await _lu('Taxi Vorly'), 'Taxi Vorly');
   });
 
+  // Arbitrage du pilote sur la sonde de #2603 : un test par mot.
+  for (final ligne in [
+    'Taxi Montant : 45 euros', 'Pharmacie Départ : 8h30',
+    'Garage Total : 12', //
+    'Pharmacie Solde : 30 euros', 'Garage Tarif : 22 euros',
+    'Cabinet Devis : 120 euros', 'Taxi Retour : 18h', 'Taxi Arrivée : 9h',
+    'Garage Facture : 12', 'Optique Départ 8h30', 'Taxi Montant 45 euros',
+    'Taxi Retour 18h', 'Taxi Arrivée 9h', 'Pharmacie Total 12,50',
+    'Pharmacie Solde 30', 'Garage Tarif 22', 'Garage Devis 300 euros',
+    'Garage Facture 12',
+    // Tout mot suivi de deux-points et d'une donnée.
+    'Garage Kilométrage : 45000', 'Optique Monture : métal',
+  ]) {
+    test('reste lisible, sans rien apprendre : $ligne', () async {
+      final dossier = Dossier();
+      expect(await _lu(ligne, dossier), ligne);
+      final suite = '${ligne.split(' ')[1]} à revoir.';
+      expect(await _lu(suite, dossier), suite);
+    });
+  }
+
+  test('coût connu : le nom suivi de deux-points et d’une donnée reste lisible',
+      () async {
+    expect(await _lu('Taxi Zelgof : fermé.'), 'Taxi Zelgof : fermé.');
+    expect(await _lu('Taxi Zelgof :'), isNot(contains('Zelgof')));
+  });
+
   test('particule, nom composé, prénom devant le nom', () async {
     expect(await _lu('Taxi Le Zelgof demain.'), 'Taxi [NOM_1] demain.');
     expect(await _lu('Cabinet Zelgof-Vorzec fermé.'), 'Cabinet [NOM_1] fermé.');

@@ -840,9 +840,8 @@ final class MetierPatronymeDetector implements EntityDetector {
           'prevu prive principal public radiologie regional reserve retour '
           'reuni rural sanitaire scolaire secondaire social solidaire '
           'traditionnel universitaire urbain velo vert veterinaire '
-          // Véhicules, lieux et locaux.
-          'aeroport auto automobile couvert gare moto navette renove '
-          'satellite souterrain stock usage vsl paye mairie dialyse')
+          // Facture et horaire (arbitrage du pilote sur la sonde de #2603).
+          'montant depart total solde tarif devis arrivee facture')
       .split(' ')
       .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
       .followedBy(const [
@@ -851,20 +850,14 @@ final class MetierPatronymeDetector implements EntityDetector {
     'traditionnelles', 'nouvelle', 'nouvelles',
   ]).toSet();
 
-  /// Commerces et spécialités (« Pâtisserie », « Orthophonie »).
-  static final RegExp _terminaisonDEnseigne =
-      RegExp(r'(?:erie|logie|phonie|iatrie|dontie|graphie|metrie)s?$');
-
-  /// Les métiers de la liste, au singulier et au pluriel : « Cabinet Avocats ».
-  static final Set<String> _nomsDeMetier = {
-    for (final m in _metiers) ...[_cle(m), '${_cle(m)}s'],
-  };
+  /// « Garage Kilométrage : 45000 » : un mot suivi de deux-points et d'une
+  /// donnée est une étiquette. **Coût** : « Taxi Zelgof : 06… » reste en clair.
+  static final RegExp _etiquetteEtDonnee =
+      RegExp(r'[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*[^ \t\u00A0\u202F\r\n]');
 
   static bool _nomDEnseigne(String mot) {
     final cle = _cle(mot);
     return _nomDeChamp(mot) &&
-        !_terminaisonDEnseigne.hasMatch(cle) &&
-        !_nomsDeMetier.contains(cle) &&
         !_qualitesDEnseigne.contains(cle) &&
         !RegExp(r'^sainte?(?:-|$)').hasMatch(cle);
   }
@@ -884,6 +877,7 @@ final class MetierPatronymeDetector implements EntityDetector {
           _nomDEnseigne(second)) {
         fin = m.end;
       }
+      if (_etiquetteEtDonnee.matchAsPrefix(text, fin) != null) continue;
       noms.add(_nom(origine, debut, fin));
     }
     return noms;
