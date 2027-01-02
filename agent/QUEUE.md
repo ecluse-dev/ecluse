@@ -1912,7 +1912,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | à faire |
 | P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
-| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | à faire |
+| P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | PR ouverte |
 | P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | à faire |
 | P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | à faire |
 | P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | à faire |
