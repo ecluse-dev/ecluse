@@ -1931,7 +1931,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1864 | code | « Établissement : ESAT Les Ateliers du Sillon ⏎ Réunion du 5 février » : la ligne suivante est avalée | - | à faire |
 | P2-1865 | code | FUITE : un nom double déjà vu laisse en clair la moitié d’un autre nom double | - | fusionnée |
 | P2-1866 | code | FUITE : « ENVERS A. ZELGOF ET C. VORZEC », « ENVERS J. LE GALL » en capitales | - | à faire |
-| P2-1867 | code | FUITE : « Kiné : Zelgof », « AS de nuit : Zelgof, IDE : Kervella », « Mandataire : Zelgof » | - | à faire |
+| P2-1867 | code | FUITE : « Kiné : Zelgof », « AS de nuit : Zelgof, IDE : Kervella », « Mandataire : Zelgof » | - | PR ouverte |
 | P2-1868 | code | Liste du service : relire les lignes fautives en une seule fois | - | à faire |
 | P2-1869 | mesure | Transmissions en style télégraphique : « 12 - Zelgof - RAS », « Zelgof : RAS », « Transmis à Zelgof », « RAS pour Zelgof » | - | PR ouverte |
 | P2-1870 | code | Démo : le sas retient la mention entière d’une paire séparée par une tabulation | - | fusionnée |
