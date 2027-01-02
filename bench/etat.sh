@@ -133,7 +133,7 @@ echo "## mots-nombres durci (P2-270, P2-275) : Ecluse.redact, aucune entité ann
 # toute prédiction est un masquage en trop (3 avant P2-273 pour « code »).
 produit "générateur mots-nombres durci" "$B/transcrit/corpus_temoin_mots_nombres_dur.jsonl" python3 "$B/generate_corpus_mots_nombres_dur.py" --n 90 --seed 42 --out "$B/transcrit/corpus_temoin_mots_nombres_dur.jsonl" || true
 if produit "mots-nombres durci, Ecluse.redact" "$B/transcrit/pred_temoin_mots_nombres_dur.jsonl" redact run_redact_bench.dart "../../bench/transcrit/corpus_temoin_mots_nombres_dur.jsonl" "../../bench/transcrit/pred_temoin_mots_nombres_dur.jsonl"; then
-  python3 -c "import json,sys;print('mots-nombres durci :',sum(len(json.loads(l)['entities']) for l in open(sys.argv[1])),'prédictions sur',sum(1 for _ in open(sys.argv[1])),'phrases')" "$B/transcrit/pred_temoin_mots_nombres_dur.jsonl"
+  python3 "$B/score_temoin_dur.py" --resume "mots-nombres durci" --corpus "$B/transcrit/corpus_temoin_mots_nombres_dur.jsonl" --pred "$B/transcrit/pred_temoin_mots_nombres_dur.jsonl"
 fi
 
 echo "## signalements « nombre dicté non reconnu » à tort (P2-291) : Ecluse.redact (chemin du produit)"
@@ -146,7 +146,7 @@ produit "générateur mots-nombres durci, graine 43" "$B/transcrit/corpus_temoin
 for t in "durci (630, graine 42):temoin_mots_nombres_dur" "neuf (630, graine 43):temoin_mots_nombres_dur_g43" "d'origine (300, graine 42):temoin_mots_nombres"; do
   nom=${t%%:*}; f=${t#*:}
   if produit "signalements à tort, témoin $nom, Ecluse.redact" "$B/transcrit/pred_signalements_$f.jsonl" redact run_temoin_nombres_dictes.dart "../../bench/transcrit/corpus_$f.jsonl" "../../bench/transcrit/pred_signalements_$f.jsonl"; then
-    python3 "$B/compte_signalements_a_tort.py" "signalements à tort, témoin $nom" "$B/transcrit/pred_signalements_$f.jsonl"
+    python3 "$B/compte_signalements_a_tort.py" "signalements à tort, témoin $nom" "$B/transcrit/pred_signalements_$f.jsonl" "$B/transcrit/corpus_$f.jsonl"
   fi
 done
 

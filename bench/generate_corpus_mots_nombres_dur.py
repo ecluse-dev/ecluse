@@ -8,6 +8,8 @@ les mots-clés de validation faible (« code » est large), le signalement
 seuil K = 6 contre 4 ou 8. Ce corpus les met à l'épreuve : 7 familles x 90 =
 630 phrases ordinaires, écrites avec leur orthographe, **sans aucun
 identifiant** (`entities` vide : toute prédiction est un masquage en trop).
+Une exception, notée à part (P2-1904) : les phrases « Né le … » portent une vraie
+date de naissance, dont `date_vraie` donne les bornes (`dates_vraies.py`).
 
 Familles (champ `famille`) :
   montants     : prix, loyers, devis en lettres (jusqu'à 999 999)
@@ -145,8 +147,13 @@ def construit(n, seed):
     docs = []
     for famille in FAMILLES:
         for _ in range(n):
-            docs.append({"text": GENERATEUR[famille](rng), "entities": [],
-                         "famille": famille})
+            doc = {"text": GENERATEUR[famille](rng), "entities": [],
+                   "famille": famille}
+            # « Né le <date>, il a rejoint… » : la date va jusqu'à la virgule.
+            if doc["text"].startswith("Né le "):
+                doc["date_vraie"] = {"start": len("Né le "),
+                                     "end": doc["text"].index(",")}
+            docs.append(doc)
     rng.shuffle(docs)
     for i, d in enumerate(docs):
         d["id"] = i

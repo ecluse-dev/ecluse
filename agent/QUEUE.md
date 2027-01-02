@@ -1968,7 +1968,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1901 | code | FUITE : « référencé sous 24-0153 », « enregistré au 2024/0153 » | - | à faire |
 | P2-1902 | code | « La demande 24.01534 attend un avis » : « 01534 attend » est lu comme une adresse | - | à faire |
 | P2-1903 | mesure | Ce qui est masqué dans une pièce et revient en clair dans la suivante | - | à faire |
-| P2-1904 | code | Banc : des dates de naissance en lettres sont comptées comme masquées à tort | - | à faire |
+| P2-1904 | code | Banc : des dates de naissance en lettres sont comptées comme masquées à tort | - | PR ouverte |
 | P2-1905 | code | FUITE : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof » | - | à faire |
 | P2-1906 | code | FUITE : « Zelgof J. », « Zelgof, J. » sans contexte | - | à faire |
 | P2-1907 | code | FUITE : « Présents : Julie Zorvor, Brelvik, Quelda » quand une espace insécable arrête la liste | - | à faire |

@@ -102,10 +102,13 @@ AUTRES = [
 # `siren`. Les dictées abîmées n'annotent que la première entité du document :
 # leurs « à tort » sont des entités non annotées, pas des erreurs ; ils restent
 # dans le tableau (étiquetés) mais sortent du classement des causes.
-GOLD_DANS_CHAMP = {"flou/pred_siren": ("siren", "siren")}
+GOLD_DANS_CHAMP = {"flou/pred_siren": ("siren", "siren"),
+                   # P2-1904 : les dates de naissance vraies du témoin durci.
+                   "transcrit/pred_temoin_mots_nombres_dur":
+                       ("date_vraie", "date_naissance")}
 # Corpus où tout masquage d'un autre type que l'annotation est une erreur (un
 # SIREN masqué comme FINESS, par exemple) : aucun type n'est « hors annotation ».
-TOUT_A_TORT = {"flou/pred_siren"}
+TOUT_A_TORT = {"flou/pred_siren", "transcrit/pred_temoin_mots_nombres_dur"}
 PARTIELS = {
     "transcrit/pred_dicte_non_valide_cle_fausse":
         "annotation de la première entité seulement",
