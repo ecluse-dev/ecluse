@@ -8000,3 +8000,9 @@ Vallon » sont masqués. Un qualificatif d'une liste fermée est exigé, sauf po
 liste, le nom d'un lieu qui contient un prénom connu sans « Saint » devant
 (« de la Marie Louise »), un nom en minuscules. **Masqués à tort** : un nom à
 majuscule qui ne désigne aucun lieu (« la pharmacie des Urgences »).
+
+**Autre moitié d'un nom double (P2-1865).** Après « M. Dorvik-Kermel dort. », « Vu Dorvik-Lemel » est masqué en entier :
+la mention d'une moitié connue s'étend au mot à capitale relié par un trait d'union, sans rien apprendre de plus. Ne
+s'étendent pas : un saint (« Saint-Dorvik »), une commune du référentiel, un jour, un mois, un mot de service. Coût : un
+autre mot à capitale collé part avec le nom (« Dorvik-Pharmacie »). Un nom écrit en minuscules (« dorvik-lemel ») reste
+en clair.
