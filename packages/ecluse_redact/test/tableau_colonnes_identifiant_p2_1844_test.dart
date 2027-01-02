@@ -58,4 +58,39 @@ void main() {
       expect(r.maskedText, endsWith(';$v'), reason: v);
     }
   });
+
+  test('sonde : une ligne de formulaire au-dessus ne cache pas l’en-tête',
+      () async {
+    const dessus = [
+      'ID de l’agent',
+      'ID de l’enfant',
+      'IPP du résident',
+      'Identifiant du salarié',
+      'Matricule n°',
+      'RPPS n°',
+      'Badge d’accès n°',
+      'N° de dossier du patient',
+    ];
+    const dessous = [
+      'ID patient',
+      'N° de résident',
+      'NIP',
+      'Code salarié',
+      'N° mutuelle',
+      'Badge n°',
+    ];
+    for (final sep in [';', ',', '\t', '|']) {
+      for (final a in dessus) {
+        for (final b in dessous) {
+          final texte = '$a${sep}663923\nNom$sep$b\nZorvor${sep}321468';
+          final r = await Ecluse.redact(texte);
+          expect(r.maskedText, isNot(contains('321468')), reason: texte);
+          expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+        }
+        final rpps = '$a${sep}038175\nNom${sep}RPPS\nZorvor${sep}69900616838';
+        final r = await Ecluse.redact(rpps);
+        expect(r.maskedText, isNot(contains('69900616838')), reason: rpps);
+      }
+    }
+  });
 }
