@@ -10,6 +10,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'drapeaux.dart';
+import 'lettre_de_numero.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
 import 'heuristics/communes_grandes.dart';
@@ -28,6 +29,7 @@ import 'heuristics/initiale_libelle_detector.dart';
 import 'heuristics/initiales_de_personne.dart';
 import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
+import 'heuristics/liste_sous_intitule_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/mot_courant.dart';
@@ -47,13 +49,15 @@ import 'heuristics/tableau_csv.dart'
         TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
+        avecTemoinSecondEntete,
         avecTemoinSoudees,
         patronymesDeTableau,
         cellulesDeNoms,
         cellulesDIdentifiants,
         sansColonnesDePersonnes,
         sansColonnesSoudees,
-        sansRefusDeRang;
+        sansRefusDeRang,
+        sansSecondEntete;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/verbes_conjugues.dart';
@@ -544,15 +548,42 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
-    final entites = await _detecterAvecReprises(text, etat, detectors,
+    final lues = await _detecterAvecReprises(text, etat, detectors,
         supplementaires, formesVerbales, dateDeReference, budget);
-    if (detectors != null) return entites;
+    if (detectors != null) return lues;
+    // P2-1778 : en dernier, et sur ce qui est encore en clair seulement.
+    final entites = avecLettreDeNumero(text, lues);
     final initiales =
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
-    if (identical(complet, entites)) return entites;
-    final avant = {...entites};
+    if (!identical(complet, entites)) {
+      final avant = {...entites};
+      for (final ajout in complet) {
+        if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
+    }
+    return _avecListesSousIntitule(text, complet);
+  }
+
+  /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
+  /// seuls passages encore en clair. Marqués : ni le texte ni le dossier ne les
+  /// apprennent.
+  static List<DetectedEntity> _avecListesSousIntitule(
+      String text, List<DetectedEntity> lues) {
+    final (vue, positions) = _vueDeDetection(text);
+    // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 » suivi
+    // d'une rangée), qui couperaient la liste ; elle seule lit les accents
+    // décomposés et les caractères invisibles.
+    final listes = [
+      ...const ListeSousIntituleDetector().detect(text),
+      if (!identical(vue, text))
+        for (final e in const ListeSousIntituleDetector().detect(vue))
+          _auTexte(e, text, positions),
+    ];
+    if (listes.isEmpty) return lues;
+    final complet = _complete(text, lues, listes);
+    final avant = {...lues};
     for (final ajout in complet) {
       if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
     }
@@ -582,9 +613,33 @@ abstract final class Ecluse {
 
   static final RegExp _blancDeLigne = RegExp(r'^[ \t\u00A0\u202F]+$');
 
+  /// P2-1827 : la lecture avec les écritures sans accent de la liste est
+  /// additive sur le RÉSULTAT. « Zelou Quervaz » reconnu d'après « Zélou
+  /// Quervaz » coupait la lecture de « Quervaz de La Fontaine » : si une
+  /// écriture a été ajoutée, seconde lecture sans elle, puis union. Tout
+  /// caractère masqué sans la règle reste masqué.
+  static Future<List<DetectedEntity>> _detecterAvecReprises(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    Future<List<DetectedEntity>> lecture() => _lectureAvecReprises(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference, budget);
+    final temoin = _TemoinAccents();
+    final tete =
+        await runZoned(lecture, zoneValues: {_cleTemoinAccents: temoin});
+    if (!temoin.appliquee) return tete;
+    final sans = await runZoned(lecture, zoneValues: {_cleSansAccents: true});
+    return unionAdditive(sans, tete, texteNoms: text);
+  }
+
   /// Lecture de [_detecterSansMinuscules], puis les noms déjà masqués repris
   /// écrits tout en minuscules (P2-1279), additifs.
-  static Future<List<DetectedEntity>> _detecterAvecReprises(
+  static Future<List<DetectedEntity>> _lectureAvecReprises(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -598,7 +653,10 @@ abstract final class Ecluse {
     if (detectors != null) return entites;
     final (vue, positions) = _vueDeDetection(text);
     final reprises = [
-      ..._reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites)),
+      ..._reprisesEnMinuscules(vue, {
+        ..._nomsAReprendre(etat, entites),
+        ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+      }),
       // P2-1639 : « de la Tour » après « Mme Jeanne de la Tour ».
       ..._reprisesAParticule(vue, [
         for (final e in etat.mapping.entries)
@@ -1086,11 +1144,21 @@ abstract final class Ecluse {
     // P2-1045 (décision 286) : même règle pour « Nom_Abonné », un étage
     // au-dessus. La lecture sans ces en-têtes est celle d'avant, colonnes de
     // personnes comprises.
-    Future<List<DetectedEntity>> avecColonnes() async {
+    Future<List<DetectedEntity>> avecSoudees(_BudgetDictes? budget) async {
       final soudees = TemoinPersonnes();
       final tete = await avecTemoinSoudees(soudees, () => colonnes(budget));
       if (!soudees.appliquee) return tete;
       final avant = await sansColonnesSoudees(() => colonnes(null));
+      return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+
+    // P2-1805 : même règle pour un second en-tête collé sous un tableau.
+    Future<List<DetectedEntity>> avecColonnes() async {
+      final second = TemoinPersonnes();
+      final tete =
+          await avecTemoinSecondEntete(second, () => avecSoudees(budget));
+      if (!second.appliquee) return tete;
+      final avant = await sansSecondEntete(() => avecSoudees(null));
       return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
     }
 
@@ -1554,8 +1622,19 @@ abstract final class Ecluse {
         ? patronymesDeTableau(vue,
             ecarte: _motCourantDeCellule, marqueurs: marqueurs)
         : const <String>{};
+    // P2-1827 : la liste de l'application vaut aussi sans ses accents.
+    final deListe = {
+      ...etat.fournis._noms,
+      ..._ecrituresSansAccent(vue, etat.fournis._noms),
+    };
+    // Les noms « déjà masqués » (le sas) gardent leur règle, sous toutes leurs
+    // écritures.
+    final dejaMasques = {
+      ...etat.nomsDejaMasques,
+      ..._ecrituresSansAccent(vue, etat.nomsDejaMasques),
+    };
     // P2-902 : un marqueur qu'une autre source établit reste un nom.
-    marqueurs.removeAll({...deTableau, ...patronymes, ...etat.fournis._noms});
+    marqueurs.removeAll({...deTableau, ...patronymes, ...deListe});
     final base = detectors ??
         (patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
@@ -1566,7 +1645,7 @@ abstract final class Ecluse {
             : _sansMarqueursSeuls(
                 _detecteursAvecPatronymes(
                     {...patronymes, ...deTableau, ...marqueurs},
-                    etat.fournis._noms,
+                    deListe,
                     formesVerbales,
                     // P2-902 : un objet d'une cellule (« Gants ») n'est pas
                     // rattrapé en minuscules ; il le reste avec sa capitale.
@@ -1578,8 +1657,7 @@ abstract final class Ecluse {
                     {
                       // Un prénom qui s'écrit aussi comme un sigle clinique
                       // (« Eva ») n'amorce pas : « EVA 6/10 » reste lisible.
-                      for (final n in etat.fournis._noms
-                          .difference(etat.nomsDejaMasques))
+                      for (final n in deListe.difference(dejaMasques))
                         if (!NameDetector.estSigleExclu(n.toUpperCase())) n,
                     }),
                 marqueurs));
@@ -2044,6 +2122,8 @@ abstract final class Ecluse {
                     e.type == EntityType.carteBancaire ||
                     e.type == EntityType.rpps ||
                     e.type == EntityType.adeli ||
+                    // FINESS à clé fausse sous son libellé (P2-1799).
+                    e.type == EntityType.finess ||
                     // SIRET nommé à clé de Luhn fausse (P2-259), TVA
                     // intracommunautaire à clé fausse derrière son libellé
                     // (P2-260).

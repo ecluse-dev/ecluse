@@ -281,9 +281,50 @@ final class DateNaissanceDetector implements EntityDetector {
   /// Année d'une date dont le jour est en lettres : en chiffres, ou « mille
   /// neuf cent … » et « deux mille … ».
   static const String _anneeLettres = '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d)'
-      '|(?:mille$_tiretNombre+neuf${_tiretNombre}cents?'
-      '|deux${_tiretNombre}mille)'
-      '(?:$_tiretNombre$_ageLettres)?(?![\\wÀ-ÿ]))';
+      '|(?:mille${_tiretAnnee}neuf${_tiretAnnee}cents?'
+      '|deux${_tiretAnnee}mille)'
+      '(?:$_tiretAnnee(?:et$_tiretAnnee)?$_finAnnee)?(?![\\wÀ-ÿ]))';
+
+  /// Séparateur des mots d'une année en lettres : il admet **une** fin de
+  /// ligne (P2-1793), sinon la fin de l'année restait lisible après le jeton.
+  static const String _tiretAnnee = '(?:-(?:\\r?\\n)?|$_bl)';
+
+  /// Début d'une année en lettres, avant les dizaines et les unités.
+  static final RegExp _teteAnnee = RegExp(
+    '(?:mille${_tiretAnnee}neuf${_tiretAnnee}cents?|deux${_tiretAnnee}mille)',
+    caseSensitive: false,
+  );
+
+  /// Mot-nombre à majuscule en tête de ligne : « Deux chutes signalées » ouvre
+  /// une phrase, ce n'est pas la fin de l'année écrite au-dessus. Sensible à
+  /// la casse : une suite en minuscules ou tout en capitales reste lue.
+  static final RegExp _lignePhraseNombre = RegExp(
+    '\\r?\\n$_b*(?:Et|Une?|Deux|Trois|Quatre|Cinq|Six|Sept|Huit|Neuf|Dix|Onze'
+    '|Douze|Treize|Quatorze|Quinze|Seize|Vingt|Trente|Quarante|Cinquante'
+    '|Soixante|Septante|Octante|Huitante|Nonante|Zéro)(?![a-zA-ZÀ-ÿ])',
+  );
+
+  /// [date] sans la ligne suivante que l'année en lettres aurait prise.
+  static String _sansLigneSuivante(String date) {
+    if (!date.contains('\n')) return date;
+    final tete = _teteAnnee.firstMatch(date);
+    if (tete == null) return date;
+    final suite = _lignePhraseNombre.allMatches(date, tete.end).firstOrNull;
+    return suite == null ? date : date.substring(0, suite.start);
+  }
+
+  /// De 1 à 99 à la fin d'une année (P2-1793) : comme [_ageLettres], plus
+  /// « septante », « octante », « huitante », « nonante » et « soixante et
+  /// douze ». Une forme non lue laissait la date masquée à moitié.
+  static const String _finAnnee =
+      '(?:z[ée]ro|quatre${_tiretAnnee}vingts?(?:$_tiretAnnee(?:et$_tiretAnnee)?'
+      '(?:$_unitesLettres|$_adolescents|$_dixAnnee))?'
+      '|soixante(?:$_tiretAnnee(?:et$_tiretAnnee)?'
+      '(?:$_dixAnnee|$_adolescents|$_unitesLettres))?'
+      '|(?:vingt|trente|quarante|cinquante|septante|octante|huitante|nonante)'
+      '(?:$_tiretAnnee(?:et$_tiretAnnee)?un|$_tiretAnnee(?:$_unitesLettres))?'
+      '|$_dixAnnee|$_adolescents|$_unitesLettres)';
+  static const String _dixAnnee = 'dix(?:$_tiretAnnee(?:sept|huit|neuf))?';
 
   /// Mois en chiffres romains, I à XII (P2-1756).
   static const String _moisRomain = '(?:XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)';
@@ -359,7 +400,7 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
       // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
       // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
-      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_moisFrancais.join('|')})$_bl'
+      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_months.join('|')})\\.?$_bl'
       '$_anneeLettres';
 
   /// Trait d'union, ou sa forme insécable et typographique.
@@ -379,6 +420,23 @@ final class DateNaissanceDetector implements EntityDetector {
     '|DDN|D\\.D\\.N\\.?)'
     '$_sepContexte(?:$_jours)?'
     '((?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])\\d{2})(?!\\d)',
+    caseSensitive: false,
+  );
+
+  /// « Naissance;12/03/1951 » (P2-1794), formulaire à deux colonnes lu en
+  /// texte ou rendu par un tableur : « Naissance » est la case entière, la date
+  /// la suivante. En tête de case seulement : « depuis la naissance ;
+  /// 12/03/2024 » ne date personne.
+  /// Le mot d'abord, la tête de case ensuite (regard en arrière) : dans
+  /// l'autre ordre, chaque tabulation d'une longue suite repartait, et le coût
+  /// devenait quadratique.
+  static final RegExp celluleNaissance = RegExp(
+    '(naissance)'
+    '(?<=(?:^|[\\r\\n;|\\t,])[ \\t\\u00A0\\u202F]*["\']?naissance)'
+    // `(?!$_b)` : la date n'est essayée qu'au bout des blancs, jamais à chaque
+    // retour arrière (un regard en arrière des dates en lettres les relit).
+    '["\']?[ \\u00A0\\u202F]*[;:|,\\t]$_b*(?!$_b)["\']?(?:$_jours)?(?!$_b)'
+    '($_formesDeDate)',
     caseSensitive: false,
   );
 
@@ -412,8 +470,23 @@ final class DateNaissanceDetector implements EntityDetector {
       // un mois écrit ou huit chiffres.
       ..._sixChiffres.allMatches(text),
     ]) {
-      final group = match.group(1)!;
+      final lu = match.group(1)!;
+      final start = match.end - lu.length;
+      final group = _sansLigneSuivante(lu);
+      results.add(
+        DetectedEntity(
+          type: EntityType.dateNaissance,
+          start: start,
+          end: start + group.length,
+          value: group,
+          confidence: 0.7,
+        ),
+      );
+    }
+    for (final match in celluleNaissance.allMatches(text)) {
+      final group = match.group(2)!;
       final start = match.end - group.length;
+      if (results.any((r) => r.start < match.end && r.end > start)) continue;
       results.add(
         DetectedEntity(
           type: EntityType.dateNaissance,
@@ -426,7 +499,7 @@ final class DateNaissanceDetector implements EntityDetector {
     }
     // Colonne « Date de naissance » d'un tableau à en-tête (P2-78) : l'en-tête
     // est le contexte, la cellule doit être une date entière.
-    final deja = [...results];
+    final deja = [...results]..sort((a, b) => a.start - b.start);
     final prises = <int>{};
     final colonnes = [
       ...cellulesDeNaissance(text),
@@ -471,7 +544,7 @@ final class DateNaissanceDetector implements EntityDetector {
   /// porte autant de cellules. Une case sans date (« NC », « 1950 »), une
   /// ligne de blancs ou un intertitre ne l'arrêtent pas (P2-1728) : dans le
   /// doute, la suite est masquée. Un second tableau qui a son en-tête, lui,
-  /// l'arrête.
+  /// l'arrête, comme une longue phrase ou cinq intertitres de suite (P2-1772).
   ///
   /// Seules les rangées situées après une interruption sont rendues. Une ligne
   /// déjà parcourue pour la même colonne n'est pas relue : coût linéaire.
@@ -520,11 +593,14 @@ final class DateNaissanceDetector implements EntityDetector {
         }
         final champs = ligne.split(sep);
         if (champs.length != largeur) {
-          // Intertitre de groupe (« Étage 2 ») : court, seul sur sa ligne.
+          // Intertitre de groupe (« Étage 2 », « Liste au 05/01/2027 »), seul
+          // sur sa ligne. Au-delà de 40 caractères, la ponctuation finale
+          // le distingue d'une phrase.
+          final titre = ligne.trim();
           if (champs.length != 1 ||
-              titres >= 2 ||
-              ligne.trim().length > 40 ||
-              _dateComplete.hasMatch(ligne)) {
+              titres >= 4 ||
+              titre.length > 80 ||
+              titre.length > 40 && _phraseFinie.hasMatch(titre)) {
             break;
           }
           titres++;
@@ -597,11 +673,15 @@ final class DateNaissanceDetector implements EntityDetector {
     final v = valeur.toLowerCase();
     // « date inconnue » est une case de donnée, pas un intitulé.
     if (v.startsWith('date') && !_valeurManquante.hasMatch(v)) return true;
-    return !champs.any(_chiffre.hasMatch) &&
+    // Un en-tête nomme toutes ses colonnes : une rangée à case vide est une
+    // personne dont la case de naissance porte un mot (P2-1772).
+    return !champs.any((c) => c.trim().isEmpty) &&
+        !champs.any(_chiffre.hasMatch) &&
         _lettre.hasMatch(v) &&
         !_valeurManquante.hasMatch(v);
   }
 
+  static final RegExp _phraseFinie = RegExp(r'[.!?…]$');
   static final RegExp _chiffre = RegExp(r'\d');
   static final RegExp _lettre = RegExp('[a-zà-ÿ]', caseSensitive: false);
 
@@ -610,13 +690,16 @@ final class DateNaissanceDetector implements EntityDetector {
     r'^\(?(?:date )?(?:nc|n\.c\.|n/c|nd|n\.d\.|n/a|na|x+|inconnue?|néant|illisible|'
     r'manquante?|absente?|'
     r'non (?:communiqué|renseigné|connu|précisé)(?:e|\(e\))?|'
-    r'à (?:compléter|vérifier|préciser|confirmer)|sans date|ne sait pas)\)?'
+    r'à (?:compléter|vérifier|préciser|confirmer|voir)|sans date|ne sait pas|'
+    r'voir (?:le )?dossier|aucune?|idem|pm|inc\.?)\)?'
     r'\s*[?*.]*$',
   );
 
-  /// Date d'une case de naissance suivie d'un renvoi : « * », « (*) », « ? ».
+  /// Date d'une case de naissance suivie d'un renvoi : « * », « (*) », « ? »,
+  /// « ° », « (1) », « ¹ ».
   static final RegExp _dateAvecRenvoi = RegExp(
-    '^($_formesDeDate)$_b*(?:\\*+|\\(\\*\\)|\\?|\\(\\?\\))\$',
+    '^($_formesDeDate)$_b*'
+    '(?:\\*+|\\(\\*\\)|\\?|\\(\\?\\)|°|\\(\\d{1,2}\\)|[¹²³⁴-⁹])\$',
     caseSensitive: false,
   );
 

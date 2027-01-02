@@ -1,0 +1,159 @@
+// Mesure P2-1819 : la liste des personnes du service telle qu'on la colle, par
+// la route de la page (`POST /api/apercu`, champ `personnes`). Noms forgés par
+// tirage de syllabes (graine 1819). Aucune correction.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1819-mesure.dart.txt /tmp/p2-1819.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1819.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
+import 'package:shelf/shelf.dart';
+
+final class _Echo implements LlmClient {
+  @override
+  Future<String> complete(String maskedText,
+          {required String instruction}) async =>
+      maskedText;
+}
+
+final _alea = Random(1819);
+String _forge(List<String> fins) {
+  const debuts = [
+    'Bal', 'Dur', 'Tal', 'Vor', 'Zel', 'Quor', 'Mar', 'Fen', 'Gor', 'Lun', //
+    'Pel', 'Ros', 'Tass', 'Ver', 'Nol', 'Cav', 'Hum', 'Jor', 'Kel', 'Sib',
+  ];
+  const milieux = ['a', 'i', 'o', 'u', 'e', 'ar', 'en', 'il', 'or', 'an'];
+  String tire(List<String> l) => l[_alea.nextInt(l.length)];
+  return tire(debuts) + tire(milieux) + tire(fins);
+}
+
+Future<void> main() async {
+  final reference =
+      EcluseReference(fileAssets(assetsDir: 'packages/ecluse_reference/assets'));
+  await reference.preload();
+  await reference.rareDiseases.load();
+  await reference.firstNameFrequencies.load();
+  final handler = buildHandler(
+      redactService: RedactService(_Echo(), reference: reference),
+      webDirectory: Directory('packages/ecluse_demo/web'));
+
+  final vus = <String>{};
+  String neuf(List<String> fins) {
+    while (true) {
+      final n = _forge(fins);
+      if (vus.add(n)) return n;
+    }
+  }
+
+  final gens = [
+    for (var i = 0; i < 300; i++)
+      (
+        nom: neuf(const ['bec', 'nard', 'vaux', 'lot', 'det', 'gnon', 'mont']),
+        prenom: neuf(const ['ia', 'ine', 'ette', 'an', 'el', 'o', 'ie']),
+      )
+  ];
+  // Vingt personnes de la liste, écrites comme dans des transmissions.
+  final texte = StringBuffer();
+  final noms = <String>[];
+  for (var i = 0; i < 20; i++) {
+    final p = gens[i * 7];
+    final forme = switch (i % 4) {
+      0 => '${p.nom} sonne souvent.',
+      1 => '${p.nom} : dort.',
+      2 => 'Nuit calme pour ${p.prenom}.',
+      _ => '${p.prenom} ${p.nom} couché tard.',
+    };
+    texte.writeln(forme);
+    noms.addAll(switch (i % 4) {
+      0 || 1 => [p.nom],
+      2 => [p.prenom],
+      _ => [p.prenom, p.nom],
+    });
+  }
+  // Témoins : aucun de ces mots ne désigne quelqu'un.
+  const temoins = 'Repas mixé au Jardin. Chambre Rose aérée. Unité calme. '
+      'Liste à jour. Régime Normal. Janvier chargé. Résidents au salon.';
+  texte.writeln(temoins);
+  final t = texte.toString();
+
+  String lignes(String Function(({String nom, String prenom})) f,
+          [String? entete]) =>
+      [if (entete != null) entete, for (final p in gens) f(p)].join('\n');
+  String maj(String s) => s.toUpperCase();
+
+  final formes = <String, String?>{
+    'aucune liste': null,
+    '« Prénom Nom », une par ligne': lignes((p) => '${p.prenom} ${p.nom}'),
+    'une colonne de noms, avec titre':
+        lignes((p) => p.nom, 'Nom'),
+    '« NOM Prénom »': lignes((p) => '${maj(p.nom)} ${p.prenom}'),
+    'deux colonnes d\'Excel (tabulation)': lignes(
+        (p) => '${maj(p.nom)}\t${p.prenom}', 'NOM\tPrénom'),
+    'doublons (chaque ligne trois fois)': lignes((p) {
+      final l = '${p.prenom} ${p.nom}';
+      return '$l\n$l\n$l';
+    }),
+    'ligne de titre au-dessus': lignes((p) => '${p.prenom} ${p.nom}',
+        'Liste des résidents – Unité Rose – Janvier'),
+    'export avec chambre, unité, régime': lignes(
+        (p) => '${p.nom};${p.prenom};Chambre 12;Jardin;Mixé',
+        'Nom;Prénom;Chambre;Unité;Régime'),
+    'tout en minuscules':
+        lignes((p) => '${p.prenom} ${p.nom}'.toLowerCase()),
+    'tout en capitales':
+        lignes((p) => maj('${p.prenom} ${p.nom}')),
+  };
+
+  Future<(int, Map<String, dynamic>)> apercu(String? liste) async {
+    final r = await handler(Request('POST', Uri.parse('http://l/api/apercu'),
+        headers: {'host': '127.0.0.1', 'content-type': 'application/json'},
+        body: jsonEncode({
+          'text': t,
+          'instruction': 'Résume.',
+          if (liste != null) 'personnes': liste,
+        })));
+    return (
+      r.statusCode,
+      jsonDecode(await r.readAsString()) as Map<String, dynamic>
+    );
+  }
+
+  await apercu(null); // premier passage : compilation à la volée écartée
+  print('| Forme de la liste (300 personnes) | Caractères | Noms en clair | '
+      'Témoins masqués | Retenus | Écartés | Numéros | ms |');
+  print('|---|---:|---:|---|---:|---:|---:|---:|');
+  for (final MapEntry(key: forme, value: liste) in formes.entries) {
+    final chrono = Stopwatch()..start();
+    final (code, j) = await apercu(liste);
+    chrono.stop();
+    if (code != 200) {
+      print('| $forme | ${liste?.length} | refus $code : ${j['error']} |');
+      continue;
+    }
+    final masque = j['maskedText'] as String;
+    final clairs = noms.where((n) => RegExp('\\b$n\\b').hasMatch(masque));
+    final tort = [
+      for (final m in RegExp(r'\p{L}+', unicode: true).allMatches(temoins))
+        if (!masque.contains(RegExp('(?<!\\p{L})${m[0]}(?!\\p{L})',
+            unicode: true)))
+          m[0]!
+    ];
+    final p = j['personnes'] as Map<String, dynamic>?;
+    print('| $forme | ${liste?.length ?? 0} | ${clairs.length} / ${noms.length}'
+        ' | ${tort.isEmpty ? 'aucun' : tort.join(', ')} | '
+        '${p?['retenus'] ?? '—'} | ${p?['ecartes'] ?? '—'} | '
+        '${p?['numeros'] ?? '—'} | ${chrono.elapsedMilliseconds} |');
+  }
+
+  // La borne : 100 000 caractères.
+  final longue = List.generate(4, (_) => lignes((p) => '${p.prenom} ${p.nom};'
+      'Chambre 12;Jardin;Mixé')).join('\n');
+  final (code, j) = await apercu(longue);
+  print('\nListe de ${longue.length} caractères : HTTP $code, '
+      '${j['error'] ?? 'acceptée'}');
+  exit(0);
+}

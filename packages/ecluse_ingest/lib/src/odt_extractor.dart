@@ -166,6 +166,12 @@ IngestResult ingestOdt(List<int> bytes,
   try {
     texte = extractOdtPlainText(xml,
         surContenuNonLu: () => nonLu = true, surBinaire: () => binaire = true);
+  } on ListeEncadreeADates {
+    return const IngestRefused(
+      'Fichier .odt refusé : une liste à dates de naissance est placée dans un '
+      'autre tableau (encadré), ses dates ne peuvent pas être lues ligne par '
+      'ligne. Sortez la liste de l’encadré, puis déposez à nouveau le fichier.',
+    );
   } on ExtractedTextTooLong {
     return const IngestRefused(
       'Fichier .odt refusé : le texte extrait dépasse la longueur maximale '

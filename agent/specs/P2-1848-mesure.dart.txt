@@ -1,0 +1,264 @@
+// Mesure P2-1848 : relevé de décisions, un nom sans civilité ni prénom. Taux
+// de noms laissés en clair par tournure (texte seul, dossier où la personne a
+// été nommée une fois, liste du service), puis coût de deux règles simulées
+// par expression régulière. Aucune règle n'est codée dans la bibliothèque.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1848-mesure.dart.txt /tmp/p2-1848.dart
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   python3 bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42 --out /tmp/temoin.jsonl
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1848.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt /tmp/travail.jsonl /tmp/temoin.jsonl
+// Tirages : graine 1848 (noms inventés et patronymes du fichier des noms).
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+// ignore: implementation_imports
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+
+const _accents = {
+  'à': 'a', 'â': 'a', 'ä': 'a', 'ç': 'c', 'é': 'e', 'è': 'e', 'ê': 'e', //
+  'ë': 'e', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'û': 'u', //
+  'ü': 'u', 'ÿ': 'y',
+};
+String _cle(String m) =>
+    m.toLowerCase().split('').map((c) => _accents[c] ?? c).join();
+
+final Map<String, String Function(String)> _tournures = {
+  'Nom : ok pour…': (n) => '$n : ok pour le planning.',
+  'Nom propose': (n) => '$n propose de décaler la réunion.',
+  '(Nom, avant le…)': (n) => 'Rédiger le compte rendu ($n, avant le 12/03).',
+  'Nom s’en charge': (n) => '$n s’en charge.',
+  'Nom valide': (n) => '$n valide le devis.',
+  'Action : Nom.': (n) => 'Action : $n.',
+  'Nom et Autre préparent': (n) => '$n et Vorzec préparent la salle.',
+  'Pour Nom : …': (n) => 'Pour $n : commander les gants.',
+  '- Nom : …': (n) => '- $n : rappeler la famille.',
+  'Nom est d’accord': (n) => '$n est d’accord.',
+  'Nom → …': (n) => '$n → mise à jour du protocole.',
+  'Responsable : Nom': (n) => 'Responsable : $n',
+  'À faire (Nom) : …': (n) => 'À faire ($n) : inventaire.',
+  'Nom demande': (n) => '$n demande un point vendredi.',
+  'voir avec Nom': (n) => 'Décision : voir avec $n.',
+};
+
+List<String> _inventes(Random a) {
+  const d = ['Br', 'K', 'Z', 'V', 'T', 'M', 'Qu', 'Pl', 'Gr', 'D'];
+  const v = ['a', 'e', 'i', 'o', 'u', 'ou', 'an', 'el'];
+  const f = ['nec', 'lin', 'gof', 'zec', 'rel', 'vaz', 'din', 'mont', 'ac', 'ry'];
+  final noms = <String>{};
+  while (noms.length < 200) {
+    noms.add(d[a.nextInt(d.length)] +
+        v[a.nextInt(v.length)] +
+        (a.nextBool() ? 'r' : 'l') +
+        v[a.nextInt(v.length)] +
+        f[a.nextInt(f.length)]);
+  }
+  return noms.toList();
+}
+
+final _attestes = <String>{};
+
+List<String> _tires(Random a) {
+  final noms = <String>[];
+  final cumul = <int>[];
+  var somme = 0;
+  final brut = utf8.decode(gzip.decode(
+      File('packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz')
+          .readAsBytesSync()));
+  for (final l in const LineSplitter().convert(brut)) {
+    if (l.startsWith('#')) continue;
+    final c = l.split('\t');
+    noms.add(c[0]);
+    _attestes.add(_cle(c[0]));
+    somme += int.parse(c[1]);
+    cumul.add(somme);
+  }
+  final tirage = <String>{};
+  while (tirage.length < 200) {
+    final x = a.nextInt(somme);
+    var bas = 0, haut = cumul.length - 1;
+    while (bas < haut) {
+      final m = (bas + haut) >> 1;
+      if (cumul[m] > x) {
+        haut = m;
+      } else {
+        bas = m + 1;
+      }
+    }
+    final n = noms[bas];
+    if (RegExp(r'^[A-Za-z]{3,}$').hasMatch(n)) {
+      tirage.add(n[0].toUpperCase() + n.substring(1).toLowerCase());
+    }
+  }
+  return tirage.toList();
+}
+
+const _cas = [
+  'texte seul',
+  'dossier, nommé « Mme X »',
+  'dossier, nommé « Julie X »',
+  'liste du service',
+];
+
+/// Vrai si le nom reste en clair dans la phrase [t].
+Future<bool> _clair(String t, String nom, int cas) async {
+  final d = Dossier();
+  if (cas == 1) {
+    await Ecluse.redact('Réunion avec Mme $nom ce matin.', dossier: d);
+  } else if (cas == 2) {
+    await Ecluse.redact('Réunion avec Julie $nom ce matin.', dossier: d);
+  } else if (cas == 3) {
+    d.ajouterPatronymes(PatronymesConnus([nom]));
+  }
+  final r = await Ecluse.redact(t, dossier: d);
+  d.fermer();
+  return RegExp('(?<![A-Za-zÀ-ÿ])${RegExp.escape(nom)}(?![A-Za-zÀ-ÿ])')
+      .hasMatch(r.maskedText);
+}
+
+const _capitale = r'([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ]{2,})';
+final _regleDeuxPoints = RegExp(
+    '(?:^|\\n)[ \\t]*(?:[-•–*][ \\t]*)?$_capitale[ \\t]*:');
+final _regleVerbe = RegExp(
+    '(?:^|[.!?\\n][ \\t]*|[-•–*][ \\t]*)$_capitale[ \\t]+(?:propose|valide|'
+    'demande|confirme|rappelle|signale|indique|précise|annonce|suggère|'
+    'prépare|s[’\']en[ \\t]+charge|est[ \\t]+d[’\']accord)(?![A-Za-zÀ-ÿ])');
+
+final Map<String, RegExp> _regles = {
+  '« Nom : » en tête de ligne': _regleDeuxPoints,
+  '« Nom + verbe de décision »': _regleVerbe,
+};
+final Map<String, bool Function(String)> _gardes = {
+  'sans garde': (m) => true,
+  'hors vocabulaire courant': (m) => !vocabulaireCourant.contains(_cle(m)),
+  'hors vocabulaire courant et au fichier des noms': (m) =>
+      !vocabulaireCourant.contains(_cle(m)) && _attestes.contains(_cle(m)),
+};
+
+/// Relevé de réunion sans personne, écrit pour la mesure : les sujets d'un
+/// service à la place des noms.
+const _pieges = [
+  'Direction : budget validé.', 'Cuisine propose un nouveau menu.', //
+  'Lingerie : retard de livraison.', 'Pharmacie valide la commande.', //
+  'Infirmerie demande un chariot.', 'Animation propose une sortie.', //
+  'Entretien s’en charge.', 'Accueil confirme l’horaire.', //
+  'Planning : à revoir.', 'Sécurité : exercice en mars.', //
+  'Qualité rappelle la procédure.', 'Restauration signale une panne.', //
+  'Kiné : créneaux du jeudi.', 'Comptabilité est d’accord.', //
+  'Économat prépare l’inventaire.', 'Maintenance indique un délai.', //
+  'Transport : devis reçu.', 'Hygiène précise la consigne.', //
+  'Secrétariat annonce la date.', 'Médecin suggère un bilan.', //
+  'Objectif : zéro chute.', 'Décision : reportée.', //
+  'Bilan : positif.', 'Suite : voir en mai.', //
+  'Mairie confirme la subvention.', 'Famille demande un rendez-vous.', //
+  'Équipe valide le roulement.', 'Nuit signale du bruit.', //
+  'Ergo : essai du fauteuil.', 'Intendance propose un devis.', //
+];
+
+Future<void> main(List<String> args) async {
+  final alea = Random(1848);
+  final echantillons = {
+    'inventés': _inventes(alea),
+    'fichier des noms': _tires(alea),
+  };
+
+  for (final e in echantillons.entries) {
+    print('## Noms en clair, 200 noms ${e.key} (`Ecluse.redact`)\n');
+    print('| Tournure | ${_cas.join(' | ')} |');
+    print('|---|${'---:|' * _cas.length}');
+    final totaux = List.filled(_cas.length, 0);
+    for (final t in _tournures.entries) {
+      final comptes = <int>[];
+      for (var c = 0; c < _cas.length; c++) {
+        var n = 0;
+        for (final nom in e.value) {
+          if (await _clair(t.value(nom), nom, c)) n++;
+        }
+        comptes.add(n);
+        totaux[c] += n;
+      }
+      print('| ${t.key} | ${comptes.join(' | ')} |');
+    }
+    print('| **Total sur ${200 * _tournures.length}** | ${totaux.join(' | ')} |\n');
+  }
+
+  // Gain des règles simulées : la tournure est-elle lue, garde comprise ?
+  print('## Règles simulées : tournures lues (sur 15 × 200)\n');
+  print('| Règle | Garde | inventés | fichier des noms |');
+  print('|---|---|---:|---:|');
+  for (final r in _regles.entries) {
+    for (final g in _gardes.entries) {
+      final lus = [
+        for (final noms in echantillons.values)
+          [
+            for (final t in _tournures.values)
+              for (final nom in noms)
+                if (r.value
+                    .allMatches(t(nom))
+                    .any((m) => m[1] == nom && g.value(m[1]!)))
+                  1
+          ].length
+      ];
+      print('| ${r.key} | ${g.key} | ${lus.join(' | ')} |');
+    }
+  }
+
+  // Coût : mots que la règle masquerait sur des textes sans nom à cet endroit.
+  List<Map<String, dynamic>> jsonl(String f) => [
+        for (final l in File(f).readAsLinesSync())
+          jsonDecode(l) as Map<String, dynamic>
+      ];
+  // Les personnes annotées ne comptent pas comme un coût.
+  final empansDe = <String, List<List<dynamic>>>{
+    for (final d in jsonl(args[1]))
+      d['text'] as String: (d['personnes'] as List).cast<List<dynamic>>(),
+  };
+  final jeux = <String, List<String>>{
+    'P2-1781': [
+      for (final d in jsonl(args[0]))
+        (d['texte'] as String).replaceAll(RegExp(r'\{\{.*?\}\}'), '…')
+    ],
+    'travail': [for (final d in jsonl(args[1])) d['text'] as String],
+    'témoin 480': [for (final d in jsonl(args[2])) d['text'] as String],
+    'pièges (30 phrases)': _pieges,
+  };
+  print('\n## Coût : mots à tort (occurrences), hors Écluse (majorant)\n');
+  print('| Règle | Garde | ${jeux.keys.join(' | ')} |');
+  print('|---|---|${'---:|' * jeux.length}');
+  final vus = <String>{};
+  for (final r in _regles.entries) {
+    for (final g in _gardes.entries) {
+      final comptes = <int>[];
+      for (final textes in jeux.entries) {
+        var n = 0;
+        for (final t in textes.value) {
+          for (final m in r.value.allMatches(t)) {
+            if (!g.value(m[1]!)) continue;
+            final debut = m.start + m[0]!.indexOf(m[1]!);
+            if ((empansDe[t] ?? const []).any((s) =>
+                debut < (s[1] as int) && debut + m[1]!.length > (s[0] as int))) {
+              continue;
+            }
+            // Un mot déjà masqué par Écluse n'est pas un coût nouveau.
+            final masque = (await Ecluse.redact(t)).maskedText;
+            if (!masque.contains(m[1]!)) continue;
+            n++;
+            if (textes.key != 'témoin 480') vus.add(m[1]!);
+          }
+        }
+        comptes.add(n);
+      }
+      print('| ${r.key} | ${g.key} | ${comptes.join(' | ')} |');
+    }
+  }
+  print('\nMots des textes synthétiques concernés : ${(vus.toList()..sort()).join(', ')}');
+  for (final j in jeux.entries) {
+    final mots = j.value
+        .map((t) => RegExp(r'\p{L}+', unicode: true).allMatches(t).length)
+        .fold(0, (a, b) => a + b);
+    print('- ${j.key} : ${j.value.length} textes, $mots mots');
+  }
+}

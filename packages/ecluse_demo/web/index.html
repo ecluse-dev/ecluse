@@ -938,11 +938,11 @@
         <div class="counter" id="apercu-resume" role="status"></div>
         <div class="warnings" id="apercu-risque" role="status" hidden></div>
         <div class="apercu-texte" id="apercu-texte"></div>
-        <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
+        <div class="warnings" id="apercu-avertissement" hidden></div>
         <div class="actions">
           <button id="apercu-annuler" type="button">Annuler</button>
         </div>
-        <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
+        <h3 id="apercu-consigne-titre">Votre demande, telle qu'elle part</h3>
         <div class="apercu-texte" id="apercu-consigne" aria-labelledby="apercu-consigne-titre"></div>
         <ul id="apercu-liste"></ul>
         <div class="actions">
@@ -953,7 +953,7 @@
             <option value="nom">personne</option>
             <option value="adresse">lieu ou adresse</option>
             <option value="telephone">téléphone</option>
-            <option value="email">email</option>
+            <option value="email">courriel</option>
             <option value="dateNaissance">date de naissance</option>
             <option value="etablissement">établissement</option>
             <option value="maladieRare">maladie rare</option>
@@ -1013,7 +1013,11 @@
         </svg>
         <div class="counter" id="counter" role="status"></div>
       </div>
-      <div class="warnings" id="risque" role="status" hidden></div>
+      <div class="warnings" id="risque" hidden>
+        <div id="risque-texte" role="status"></div>
+        <!-- Hors de la région annoncée : « Expliquer » ne la fait pas relire. -->
+        <div id="risque-explication"></div>
+      </div>
   </div>
 
   <section class="limites" id="limites" aria-labelledby="limites-titre">
@@ -1028,13 +1032,13 @@
         clair, et l'estimation de ré-identification est un rapport, pas une
         garantie. <span class="limites-ref" data-titre="Fuites résiduelles">Document des limites : fuites résiduelles</span></li>
       <li><strong>Communes et lieux isolés.</strong> Une commune seule, une
-        profession ou une pathologie fréquente reste en clair : seule une
+        profession ou une maladie fréquente reste en clair : seule une
         adresse complète est masquée. <span class="limites-ref" data-titre="3. Lieux et quasi-identifiants">Document des limites : § 3</span></li>
       <li><strong>Images.</strong> Photos, scans, PDF-image et manuscrit ne
         sont pas lus : ils sont refusés avec un motif, jamais lus.
         <span class="limites-ref" data-titre="Ce qu&#39;Écluse ne lit pas (formats)">Document des limites : formats</span></li>
       <li><strong>Restauration avec une vraie IA.</strong> Elle n'a pas été
-        mesurée avec une vraie IA : une étiquette réécrite par l'IA est signalé,
+        mesurée avec une vraie IA : une étiquette réécrite par l'IA est signalée,
         pas toujours remise. <span class="limites-ref" data-titre="Restauration">Document des limites : restauration</span></li>
     </ul>
     <p class="limites-pied">Liste non exhaustive : le document des limites
@@ -1080,7 +1084,7 @@
         aria-describedby="personnes-limite"></textarea>
     <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
     <p class="personnes-boutons">
-      <button type="button" id="personnes-fichier-btn">Charger un CSV…</button>
+      <button type="button" id="personnes-fichier-btn">Charger un tableau (CSV)…</button>
       <button type="button" id="personnes-effacer">Effacer la liste</button>
       <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
     </p>
@@ -1121,7 +1125,7 @@
     <summary>Exports et journal de la session</summary>
     <p><strong>Session de démonstration</strong> (données synthétiques, seuil d'agrégation abaissé à 1 pour la démonstration).
     Matière première pour une analyse d'impact, à relire par le responsable de traitement : ni registre ni attestation.</p>
-    <a href="/api/export?format=md" download>Récapitulatif pour l'analyse d'impact (Markdown)</a>
+    <a href="/api/export?format=md" download>Récapitulatif pour l'analyse d'impact (texte mis en forme)</a>
     <a href="/api/export?format=txt" download>Récapitulatif pour l'analyse d'impact (texte)</a>
     <a href="/api/dossier-preuve" download id="dossier-preuve">Dossier de preuve (zip : rapport DPO, récapitulatif imprimable, journal d'audit)</a>
   </details>
@@ -1251,7 +1255,7 @@
     nir: 'numéros de sécurité sociale', rpps: 'numéros de professionnel de santé',
     iban: 'IBAN', nom: 'noms',
     dateNaissance: 'dates de naissance', adresse: 'adresses',
-    telephone: 'téléphones', email: 'emails',
+    telephone: 'téléphones', email: 'courriels',
     etablissement: 'établissements',
     ins: 'numéros nationaux de santé', maladieRare: 'maladies rares',
     carteBancaire: 'cartes bancaires',
@@ -1262,7 +1266,7 @@
   const TYPE_LABELS_UN = {
     nir: 'numéro de sécurité sociale', rpps: 'numéro de professionnel de santé',
     iban: 'IBAN', nom: 'nom', dateNaissance: 'date de naissance', adresse: 'adresse',
-    telephone: 'téléphone', email: 'email', etablissement: 'établissement',
+    telephone: 'téléphone', email: 'courriel', etablissement: 'établissement',
     ins: 'numéro national de santé', maladieRare: 'maladie rare',
     carteBancaire: 'carte bancaire',
     date: 'date', lieu: 'commune',
@@ -1275,7 +1279,7 @@
     ADELI: 'Ancien n° de professionnel', IBAN: 'Compte bancaire',
     FINESS: 'N° d\'établissement de santé', SIREN: 'N° d\'entreprise', SECRET: 'Secret',
     DATE_NAISSANCE: 'Date de naissance', ADRESSE: 'Adresse', TELEPHONE: 'Téléphone',
-    EMAIL: 'E-mail', ETABLISSEMENT: 'Établissement', INS: 'N° national de santé',
+    EMAIL: 'Courriel', ETABLISSEMENT: 'Établissement', INS: 'N° national de santé',
     IDENTIFIANT: 'Identifiant', PIECE_IDENTITE: 'Pièce d\'identité', VEHICULE: 'Véhicule',
     RESEAU: 'Adresse réseau', MALADIE_RARE: 'Maladie rare', CARTE_BANCAIRE: 'Carte bancaire',
     DATE: 'Date', HEURE: 'Heure', LIEU: 'Commune', ORGANISATION: 'Organisation',
@@ -1447,7 +1451,12 @@
   // P2-1621 : les motifs du serveur parlent aux développeurs ; à l'écran, en
   // mots courants. Ils sont fixes et ne citent aucune valeur.
   function motsCourants(message) {
+    // P2-1762 : un fichier bureautique abîmé, dit sans « archive » ni « entrée ».
+    const logiciels = { docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint',
+      odt: 'LibreOffice', ods: 'LibreOffice', odp: 'LibreOffice' };
     return String(message)
+      .replace(/Archive \.(docx|odt|xlsx|ods|pptx|odp) corrompue ou illisible : aucune entrée lisible\./g,
+        (motif, ext) => 'Ce fichier ' + logiciels[ext] + ' est abîmé. Enregistrez-le de nouveau, ou collez son texte.')
       .replace(/Aucun LLM [a-z]+ configuré/g, 'Aucune IA configurée')
       .replace(/LLM [a-z]+ inconnu/g, 'IA inconnue')
       .replace(/fournisseur LLM/g, 'fournisseur de l\'IA')
@@ -1460,8 +1469,18 @@
   function setStatus(message, isError) {
     const el = document.getElementById('status');
     message = motsCourants(message);
+    // Absente quand un test exécute cette fonction seule.
+    if (typeof refusAffiche === 'function' && refusAffiche(message)) message = '';
     el.textContent = message;
     el.classList.toggle('error', Boolean(isError));
+  }
+
+  // L'encart de refus est une alerte : la ligne d'état qui redit son motif le
+  // ferait lire deux fois (P2-1800).
+  function refusAffiche(message) {
+    const zone = document.getElementById('depot-refus');
+    const motif = document.getElementById('refus-motif').textContent;
+    return !zone.hidden && Boolean(motif) && message.startsWith(motif);
   }
 
   // Motif d'un refus de taille ou de budget (P2-815), montré près de la zone de
@@ -1540,6 +1559,10 @@
     if (cible) cible.focus({ preventScroll: true });
   }
 
+  // Fichiers en cours de lecture : le glisser-déposer reste possible pendant
+  // une vérification, dont la fin ne doit pas rouvrir la porte (P2-1786).
+  let lectures = 0;
+
   function setBusy(busy) {
     const actif = document.activeElement;
     if (busy && actif && actif !== document.body) focusAvantAttente = actif;
@@ -1549,6 +1572,7 @@
     // Un dépôt qui se termine pendant une revérification ne rouvre pas la
     // porte : le résultat gardé n'a pas encore le mot ajouté (P2-1761).
     document.getElementById('apercu-envoyer').disabled = busy ||
+      (typeof lectures !== 'undefined' && lectures > 0) ||
       (typeof apercu !== 'undefined' && !!apercu && !!apercu.enAttente);
     document.getElementById('dates-toggle').disabled = busy;
     FAMILLES_ETENDUES.forEach((f) => { document.getElementById('etendu-' + f).disabled = busy; });
@@ -1934,7 +1958,7 @@
     }
     const texte = duTexte.length > 0 ? countsSentence(duTexte) : 'Rien ne sera masqué dans le texte';
     const consigne = countsSentence(deLaConsigne).split(' : ')[1];
-    return `${texte}. Consigne, comptée à part : ${consigne}.`;
+    return `${texte}. Votre demande, comptée à part : ${consigne}.`;
   }
 
   function renderLegend() {
@@ -2035,7 +2059,10 @@
   const TYPES_QI = { age: 'âge', lieu: 'lieu', profession: 'profession' };
   function renderRisque(r) {
     const el = document.getElementById('risque');
-    if (!r) { el.hidden = true; el.innerHTML = ''; return; }
+    const annonce = document.getElementById('risque-texte');
+    const zone = document.getElementById('risque-explication');
+    zone.replaceChildren();
+    if (!r) { el.hidden = true; annonce.innerHTML = ''; return; }
     const lignes = [];
     if (r.statut === 'evalue' && r.bande) {
       const f = r.f >= 1000 ? Math.round(r.f).toLocaleString('fr-FR') : (Math.round(r.f * 10) / 10).toLocaleString('fr-FR');
@@ -2051,19 +2078,19 @@
       lignes.push('Indices restés visibles : ' + r.qis.map((q) => escapeHtml((TYPES_QI[q.type] || q.type) + ' « ' + q.texte + ' »')).join(', ') + '.');
     }
     if (r.pathologies && r.pathologies.length) {
-      lignes.push('Pathologies restées visibles (non comptées dans l\'estimation) : ' +
+      lignes.push('Maladies restées visibles (non comptées dans l\'estimation) : ' +
         r.pathologies.map((p) => escapeHtml('« ' + p.texte + ' » (' + p.categorie + ')')).join(', ') + '.');
     }
     if (r.suggestions > 0) {
       // La part des pathologies est dite (P2-931) : le récit « Expliquer » ne
       // calcule rien sur elles.
       const patho = r.suggestionsPathologie || 0;
-      const dont = patho ? ', dont ' + patho + ' pour des pathologies (hors calcul)' : '';
+      const dont = patho ? ', dont ' + patho + ' pour des maladies (hors calcul)' : '';
       lignes.push((r.suggestions > 1
-        ? r.suggestions + ' généralisations possibles, non appliquées'
-        : '1 généralisation possible, non appliquée') + dont + '.');
+        ? r.suggestions + ' façons de rester plus vague, non appliquées'
+        : '1 façon de rester plus vague, non appliquée') + dont + '.');
     }
-    el.innerHTML = lignes.map((l) => '<p>' + l + '</p>').join('');
+    annonce.innerHTML = lignes.map((l) => '<p>' + l + '</p>').join('');
     // Explication à la demande (P2-863) : posée par textContent, car elle
     // cite des valeurs du texte.
     if (r.explication) {
@@ -2081,7 +2108,7 @@
         texte.hidden = !texte.hidden;
         bouton.setAttribute('aria-expanded', String(!texte.hidden));
       });
-      el.append(bouton, texte);
+      zone.append(bouton, texte);
     }
     el.hidden = false;
   }
@@ -2114,6 +2141,12 @@
     if (ligne.textContent !== message) ligne.textContent = message;
   }
 
+  // Appelée à chaque nouveau texte, saisi ou chargé : le champ n'est plus
+  // signalé vide (P2-1800).
+  function champNonSignale() {
+    document.getElementById('free-text').removeAttribute('aria-invalid');
+  }
+
   // P2-1618 : le début du texte chargé se voit, où que soit la page.
   function montreTexteCharge() {
     const champ = document.getElementById('free-text');
@@ -2129,6 +2162,7 @@
     document.getElementById('instruction').value = sample.instruction;
     effaceRefusDepot();
     montreTexteCharge();
+    champNonSignale();
     majTexteLong();
     // `.value = …` n'émet pas d'événement `input` : sans cet appel l'aperçu
     // du texte précédent restait ouvert sous le nouveau texte (P2-774).
@@ -2450,6 +2484,9 @@
     const instruction = document.getElementById('instruction').value;
     if (!text.trim()) {
       setStatus('Collez un texte ou chargez un exemple avant de continuer.', true);
+      const champ = document.getElementById('free-text');
+      champ.setAttribute('aria-invalid', 'true');
+      champ.focus();
       return;
     }
     fermerApercu();
@@ -2546,11 +2583,11 @@
     for (const e of apercu.entitesConsigne) {
       const li = document.createElement('li');
       li.className = 'fixe';
-      li.textContent = 'consigne : ' + (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' » (toujours masqué)';
+      li.textContent = 'demande : ' + (TYPE_LABELS_UN[e.type] || e.type) + ' « ' + e.value + ' » (toujours masqué)';
       liste.appendChild(li);
     }
     apercu.ajoutsConsigne.forEach((a) => {
-      liste.appendChild(ligneAjout('ajout manuel dans la consigne : ', apercu.consigne, a));
+      liste.appendChild(ligneAjout('ajout manuel dans la demande : ', apercu.consigne, a));
     });
 
     document.getElementById('apercu-resume').textContent =
@@ -2565,7 +2602,8 @@
     const el = document.getElementById('apercu-avertissement');
     el.textContent = apercu.enAttente ? 'Vérification de vos choix…' : '';
     el.hidden = !apercu.enAttente;
-    document.getElementById('apercu-envoyer').disabled = apercu.enAttente;
+    document.getElementById('apercu-envoyer').disabled = apercu.enAttente ||
+      (typeof lectures !== 'undefined' && lectures > 0);
   }
 
   function renderApercuRisque(r) {
@@ -2901,6 +2939,7 @@
     if (refuseTropGros(file)) return;
     // Avertissements et nom de fichier restent ceux du texte affiché tant que
     // ce texte n'est pas remplacé : un dépôt refusé ne les efface pas (P2-774).
+    lectures++;
     setBusy(true);
     setStatus('Lecture du fichier…');
     try {
@@ -2920,6 +2959,7 @@
       }
       effaceIngestion();
       document.getElementById('free-text').value = data.text;
+      champNonSignale();
       majTexteLong();
       montreTexteCharge();
       texteDeTableur = data.format === 'xlsx' || data.format === 'ods';
@@ -2934,6 +2974,7 @@
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
+      lectures--;
       setBusy(false);
     }
   }
@@ -3094,8 +3135,18 @@
   document.getElementById('free-text').addEventListener('input', () => {
     majTexteLong();
     revientAuDebut('Texte modifié : vérifiez à nouveau.');
+    champNonSignale();
     // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
     if (!document.getElementById('free-text').value) effaceIngestion();
+  });
+  // Entrée dans la demande vérifie (P2-1800). Jamais l'envoi : quand le sas est
+  // ouvert, ce bouton est caché et la touche ne fait rien. Une touche tenue ne
+  // compte pas.
+  document.getElementById('instruction').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.repeat || e.isComposing) return;
+    e.preventDefault();
+    const bouton = document.getElementById('send-btn');
+    if (!bouton.parentElement.hidden) bouton.click();
   });
   document.getElementById('instruction').addEventListener('input', () => {
     revientAuDebut('Demande modifiée : vérifiez à nouveau.');

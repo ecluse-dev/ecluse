@@ -52,7 +52,8 @@
 /// capture, aucun texte n'est copié.
 library;
 
-import 'docx_xml.dart' show balisesXml, separeImage, verifieLongueur;
+import 'docx_xml.dart'
+    show GardeListeEncadree, balisesXml, separeImage, verifieLongueur;
 import 'zip_guard.dart';
 
 final RegExp _entityPattern =
@@ -112,6 +113,7 @@ String extractOdtPlainText(String contentXml,
   // Image rencontrée depuis le dernier texte (P2-1339).
   var image = false;
   var dernier = '';
+  final encadres = GardeListeEncadree();
 
   for (final match in balisesXml(contentXml)) {
     if (captureDepth > 0 && nonLuDepth == 0) {
@@ -128,6 +130,7 @@ String extractOdtPlainText(String contentXml,
         blancAvant = dernier.trim().isEmpty;
       }
       (celluleDepth > 0 ? cellule : buffer).write(lu);
+      encadres.texte(lu);
     }
 
     final tag = match.group(0)!;
@@ -145,6 +148,11 @@ String extractOdtPlainText(String contentXml,
       continue;
     }
     final saut = celluleDepth > 0 ? ' ' : '\n';
+    if (name == 'table:table') {
+      if (_isOpeningTag(tag)) encadres.ouvreTableau();
+      if (_isClosingTag(tag)) encadres.fermeTableau();
+    }
+    if (_paragraphEndTags.contains(name)) encadres.texte(' ');
     if (_images.contains(name)) image = true;
     if (_paragraphEndTags.contains(name)) {
       // Début ou fin de paragraphe : une fin de ligne précède la suite.
@@ -190,12 +198,15 @@ String extractOdtPlainText(String contentXml,
                   '');
           repetition = n != null && n > 1 ? (n > 64 ? 64 : n) : 1;
         }
+        encadres.ouvreCellule();
         if (vide || name == 'table:covered-table-cell' && vide) {
+          encadres.fermeCellule();
           if (celluleDepth == 0) tabsEnAttente = repetition;
         } else {
           celluleDepth++;
         }
       } else if (celluleDepth > 0) {
+        encadres.fermeCellule();
         if (celluleDepth == 1) {
           buffer.write(cellule.toString().replaceAll(_blancs, ' ').trim());
           tabsEnAttente = repetition;
@@ -205,6 +216,7 @@ String extractOdtPlainText(String contentXml,
         celluleDepth--;
       }
     } else if (name == 'table:table-row' && tag.startsWith('</')) {
+      encadres.fermeRangee();
       if (celluleDepth > 0) {
         cellule.write(' ');
       } else {
@@ -214,13 +226,16 @@ String extractOdtPlainText(String contentXml,
       }
     } else if (captureDepth > 0) {
       if (_isStandaloneTag(tag, 'text:tab')) {
+        encadres.texte(' ');
         (celluleDepth > 0 ? cellule : buffer)
             .write(celluleDepth > 0 ? ' ' : '\t');
         blancAvant = true;
       } else if (_isStandaloneTag(tag, 'text:line-break')) {
+        encadres.texte(' ');
         (celluleDepth > 0 ? cellule : buffer).write(saut);
         blancAvant = true;
       } else if (name == 'text:s' && !_isClosingTag(tag) && !blancAvant) {
+        encadres.texte(' ');
         (celluleDepth > 0 ? cellule : buffer).write(' ');
         blancAvant = true;
       }

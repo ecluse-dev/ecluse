@@ -135,7 +135,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   J. Nom », initiale lisible), une liste sans titre, un autre rôle, et sous un relevé une liste qui commence par
   « A. » puis « B. », lue comme une liste lettrée.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
-  introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
+  introducteur ou devant certains verbes seulement (P2-900, P2-957). Depuis P2-1810, « envers » est un de ces mots
+  (« Colère envers J. Zelgof ») ; derrière lui, « Personnel », « Soignants », « Aidants », « Collègues », « Voisins »,
+  « Résidents » restent lisibles (une personne qui porterait un de ces noms n'est pas masquée par cette tournure), et un
+  autre mot à majuscule est **masqué à tort** (« envers A. Peau »). « J. Nom » en tête de ligne reste en clair : aucune
+  règle essayée ne le sépare d'une rubrique (`agent/specs/P2-1780.md`). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
   initiale devant quelques mots courants (« SEMAINE », « BILAN », liste fermée) : une personne qui porterait un de ces
   mots pour nom, écrite « à À. Bilan », reste en clair. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
@@ -145,6 +149,14 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   venue. », « dupré » reste en clair (`[NOM_1] dupré est venue.`) ; « Solène Dupré est venue. » est masqué
   (rejoué le 26 décembre 2026). Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Nom interpellé** (P2-1797) : « Durand, tu peux venir ? », « Vorlinet c'est bon » sont masqués. Restent en clair :
+  le nom en minuscules, un nom qui est aussi un mot courant (« Petit, tu peux »), une autre tournure (« Durand vous
+  pouvez », « Durand, merci »), et les autres mentions du même nom, dans le texte comme dans un `Dossier`. **Masqué à
+  tort** : un mot d'ouverture à majuscule absent des listes fermées et du vocabulaire courant, devant ces mêmes
+  tournures (« Extra, tu peux venir ? »), une commune (« Vesoul, tu peux venir ? » : c'est aussi un nom de famille)
+  et de même un service, un matériel, un médicament, un logiciel ou un sigle. Les approbations de la liste
+  (P2-1818), toutes absentes des noms et des prénoms de l'Insee, accents ôtés, restent lisibles. « Validé », « Excellent »,
+  « Magnifique », « Splendide » et « Idem » sont attestés : ils restent masqués.
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
@@ -1031,10 +1043,14 @@ de 20 caractères, ou qui porte lui-même un « ; », « | », « , » ou une ta
   11 en partie → 0 ; avec U+2011, 195 en clair et 5 en partie → 0 ; ADELI et
   NIR à U+2011 : 200 en clair → 0. **Pas couvert** : l'IBAN garde le séparateur
   simple entre ses groupes (son corps admet des lettres) ; un tiret entouré
-  d'espaces, un demi-cadratin, une barre oblique entre les groupes ; un
-  **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
-  l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
-  colonne « RPPS » (P2-1380).
+  d'espaces, un demi-cadratin, une barre oblique entre les groupes.
+  **FINESS à clé fausse (P2-1799)** : derrière « FINESS » (avec ou sans
+  « géographique », « juridique », « ET », « EJ »), ou sous une colonne
+  « FINESS », il est masqué avec l'avertissement « à vérifier ». **Restent en
+  clair** : le même numéro sans libellé, sur la ligne sous son libellé, après
+  une autre tournure (« FINESS de l'établissement : … »), ou séparé du libellé
+  par « ; » ou « | » sur la même ligne. **Masqué à tort possible** : un autre
+  nombre de neuf chiffres écrit juste après « FINESS ».
   **Autres écritures du RPPS (P2-1518).** Derrière son libellé, un RPPS à clé
   fausse est aussi masqué quand le libellé est à la ligne précédente, quand le
   numéro est collé (« RPPS10… »), entre parenthèses, ou coupé par un retour à la
@@ -1124,7 +1140,8 @@ ou un IBAN lu avec des lettres d'OCR, dont la clé reste fausse une fois relu, �
 avec des séparateurs multiples (360 documents synthétiques, graine 42, par
 `Ecluse.redact`) : couverts NIR 20 → 120 / 120, RPPS 0 → 120 / 120, IBAN 63 →
 120 / 120, avec l'avertissement « identifiant à clé invalide masqué : à vérifier »
-(confiance 0,3). FINESS et SIREN gardent « clé juste ou rien » ; ADELI suit la règle
+(confiance 0,3). SIREN garde « clé juste ou rien » ; FINESS aussi à cette date (P2-1799
+l'a changé derrière son libellé) ; ADELI suit la règle
 du NIR et du RPPS. Aucun masquage à tort nouveau : témoin d'origine 0 / 400, témoin
 durci 14 / 450 (les mêmes 14) **à l'époque de P2-268** ; rejeu sur main le 18 décembre 2026
 (`bench/etat.sh`, `Ecluse.redact`) : **3 / 450** documents avec une prédiction (finess 1, iban 1, téléphone 1).
@@ -3035,6 +3052,11 @@ mots sans civilité avant la date, une date aux chiffres séparés par des blanc
 collée à un âge quand l'addition tombe dans les bornes (« Enfant Zorvor, 12/03/2022, 12 ans »), ou la date d'une durée
 dont le mot n'est pas dans les listes fermées (« Abonnement… » l'est, « Stage 20 ans (12/03/2006) » ne l'est pas).
 
+**Second en-tête collé sous un tableau (P2-1805).** Il n'est relu que si toutes ses cellules remplies (au moins deux)
+sont des intitulés connus et s'il a la même largeur que le premier. Ses colonnes s'ajoutent à celles du premier : les
+valeurs du second tableau placées sous une colonne du premier peuvent être masquées à tort. Un seul intitulé inconnu (« Lit »), ou un second
+tableau sans en-tête avec les colonnes dans un autre ordre, laisse ses noms et matricules en clair.
+
 **Date de naissance sans libellé sur une ligne de coordonnées (P2-1362).** Une date complète à année sur quatre
 chiffres est masquée quand elle occupe seule son champ sur une ligne qui porte à la fois un courriel et un numéro de
 téléphone français (« … – 24/06/1999 – Bât. B »), ou derrière « 🎂 ». Restent en clair : une ligne avec un seul des
@@ -3354,6 +3376,12 @@ Depuis P2-1756, derrière un libellé de naissance ou dans une colonne de naissa
 cinquante ») : 0 date en clair sur 100 par étiquette, graines 1742 et 7, `Ecluse.redact` seul. **Restent non détectées** :
 ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou derrière « né en » ; un mois et une année
 seuls, ou une année seule.
+Depuis P2-1793, l'année en lettres est lue aussi avec « septante », « octante », « huitante », « nonante » et « soixante
+et douze », coupée par une fin de ligne, et un jour en lettres accepte un mois abrégé (« douze sept. 1950 »).
+**Masqué à tort** : « Poids de naissance : 3 V 2000 g » ; un mot-nombre en minuscules ou tout en capitales qui ouvre la ligne suivante (« deux chutes ») ; un nombre à deux chiffres juste après « Né le deux mars. » (« 20 mg »). Un mot-nombre à
+majuscule en début de ligne (« Deux chutes ») n'est pas pris pour la fin de l'année. **Restent en clair** : « mil neuf cent »,
+« dix-neuf cent cinquante », « de l'an deux mille », une année à deux chiffres dite (« douze mars cinquante ») et
+« douze-mars-1950 ».
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
 
@@ -3615,10 +3643,34 @@ en-tête). **Restent en clair** : « Contrat » ou « Allocataire » seuls en en
 en-têtes est masqué, comme un médicament quand « IPP » veut dire « inhibiteur de la pompe à protons » (« oméprazole 20 mg »,
 P2-1768).
 
+**Autres colonnes d'une personne (P2-1804).** « ID », « identifiant » ou « code » + patient ou résident, « code » +
+usager, agent, salarié, client, « N° » + usager, résident, client, NDA, INS, Sécu, mutuelle, CAF, MDPH, « IPP patient »,
+« NIP », « NDA », « N° séj. », « Mat. », « INS » et « Badge » sont lus quand la valeur porte trois chiffres de suite.
+**Restent en clair** : un numéro plus court ou espacé chiffre à chiffre, et sous « Référence », « Dossier », « Contrat »,
+« Séjour », « Id », « Agent » ou « Adhérent » seuls. Depuis P2-1815, les mêmes sont lus avec l'article (« ID du
+patient », « N° de la mutuelle ») et « Badge », « Mat. », « INS », « NIP », « NDA » avec « n° » après. Sous « Badge » et
+« Mat. », une case qui est en entier une date en 20xx, un horaire ou « lot » + trois chiffres au plus reste lisible : un numéro
+écrit sous l'une de ces formes (« 12/03/2026 ») n'est donc pas masqué comme identifiant.
+
 **Valeur groupée par trois (P2-1755).** Derrière « IPP », « IEP », « matricule », « numéro / n° » d'allocataire ou de
 salarié, une valeur en deux à quatre groupes de trois chiffres (espace ou insécable) est masquée en entier, et « Numéro
 de salarié » est lu sans deux-points. **Restent non lus** : un autre groupement, un libellé abrégé (« Mat. ») ou placé
 après la valeur.
+
+**Numéro groupé, écritures ajoutées (P2-1771).** La valeur en groupes de trois est aussi lue derrière « IPP n° », « IPP
+- », à la ligne sous l'étiquette, avec deux espaces ou des tabulations entre les groupes. Un montant rond (« 100 000 », « 150 000 000 » : des
+groupes « 000 » écrits séparés après le premier, suivis de « euros », « € » ou « UI »), sauf sous « Matricule », et une période de deux années qui se suivent
+(« 2026-2027 ») restent lisibles. Tout autre nombre suivi d'une unité est masqué. **Écart connu** : un nombre de trois
+chiffres en tête de la ligne suivante part avec le numéro.
+
+**En-tête de tableau sur deux lignes (P2-1751).** Un intitulé entre guillemets qui passe à la ligne (« "Date de⏎
+naissance" ») est **aussi** lu comme une seule ligne d'en-tête, en tête de bloc, sur quatre lignes et 400 caractères au
+plus. Cette lecture s'ajoute à la lecture ligne à ligne : elle ne démasque rien. Si elle refuse un tableau alors que la lecture
+ligne à ligne en a lu un autre, le refus est abandonné : le tableau à en-tête coupé reste alors non lu, sans motif. **Restent non lus** : un tel en-tête
+dont la rangée suivante n'a pas le même nombre de colonnes, sous une ligne qui porte déjà le séparateur, sur plus de
+quatre lignes, sans guillemets, ou suivi d'une ligne vide ; un séparateur final sur l'en-tête seul (le numéro reste en
+clair) ; un intitulé « Numéro⏎matricule » (le numéro reste en clair). Une case de **données** sur deux lignes reste
+refusée avec son motif.
 
 **Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
 cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
@@ -3765,6 +3817,14 @@ silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, c
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
 
+**« Nom » et « Matricule » seuls sur leur ligne (P2-1798).** « Nom ; Quorvaux » (ou « Nom | Quorvaux », « Nom de
+famille », « Nom d'usage », « Nom de naissance ») et « Matricule ; 48213 » sont masqués quand la ligne n'est pas un
+rang de tableau. La valeur est jugée comme dans « | Nom | Quorvaux | ». **Restent en clair** : la même ligne « Nom »
+avec une tabulation ou dans un `.docx`, ou à côté d'une autre ligne à « ; » qui n'est pas un « Matricule » ; un nom en
+minuscules ou qui est un mot courant ; un matricule sans chiffre. **Masqué à tort possible** : « Nom ; Prix » ou
+« Nom ; Lever » sont lus comme un nom, et le mot est alors repris dans le texte et par un `Dossier` (« Nom ; Lever »
+fait masquer « il ne faut pas la lever » dans la pièce suivante).
+
 **Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
 laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
 colonne faite de prénoms (liste de la détection et fichier de l'Insee, mois et jours exceptés) et, à côté, une colonne
@@ -3841,6 +3901,12 @@ la plus étendue trouvée depuis P2-34. **Maintenant** (`ecluse_ingest`) : les c
 rangées par un saut de ligne (`</w:tc>` / `</w:tr>` pour le docx, `table:table-cell` / `table:table-row` pour l'odt). Dans une cellule,
 les paragraphes, tabulations et sauts de ligne deviennent des espaces ; une cellule fusionnée (`w:gridSpan`, cellule couverte ou répétée
 d'un odt) garde le même nombre de champs ; un tableau imbriqué reste dans la cellule parente. Hors tableau, l'extraction est inchangée.
+**Refus (P2-1806).** Un tableau imbriqué sort sur une seule ligne : l'en-tête d'une colonne de naissance ne vaut plus, et 68 à
+77 % des dates partaient en clair (P2-1791). Un `.docx` ou un `.odt` qui porte, dans un tableau placé dans un autre, une colonne
+de naissance datée est **refusé**. Non couverts : une liste transposée (intitulé en première colonne, plusieurs dates sur la
+rangée), un intitulé de naissance non reconnu (« Date nais. », « Birth »), une date sans année ou en lettres, une zone de texte
+hors tableau ; les **noms** d'une liste imbriquée sans en-tête restent en clair à 72 à 75 % (P2-1807). Une liste encadrée où
+une colonne « Naissance » sans aucune date précède une autre colonne datée est refusée à tort.
 `ecluse_redact` lit alors le texte : un tableau à en-tête (colonne « Nom », « Prénom »…) est traité comme un CSV tabulé (P2-61, avec son
 refus explicite si une rangée n'a pas le nombre de colonnes de l'en-tête, par exemple après une fusion de cellules) ; une rangée de **deux
 champs** « étiquette ⇥ valeur » est lue comme « étiquette : valeur » pour les étiquettes de nom, de prénom et de rôle. Une rangée de plus de
@@ -4104,18 +4170,18 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
 
-**Colonne de naissance après une ligne vide (P2-1692, P2-1728).** Une ligne vide au milieu d'une liste (`.xlsx`, `.ods`,
-`.odt`, mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est lue tant
-que la ligne porte autant de cellules. Une case sans date (« NC », « inconnue », « ? », « 1950 »), une ligne vide juste sous
-l'en-tête, une ligne de blancs ou un intertitre court (« Étage 2 ») ne l'arrêtent plus ; une date suivie d'un renvoi
-(« 04/07/1948 * ») est masquée. **Masqué à tort possible** : un second tableau sans en-tête, de même largeur, avec des dates à
-la même place, y compris derrière un titre court (« Visites ») ; un second en-tête qui porte un chiffre sans commencer par
-« Date », ou dont la case est vide à cette place (« Patient;;Motif » peut aussi être une rangée) ; une ligne « Besançon,
-05/02/2026 » après un CSV à deux colonnes (« Tours » ou « Laval » sont aussi des patronymes). **Restent en clair** : une
-suite d'une autre largeur, ou derrière une ligne de plus de 40 caractères ou qui porte une date ; après une ligne vide, tout
-ce qui suit une rangée sans aucun chiffre dont la case de naissance porte un texte hors des mentions courantes (« voir
-dossier ») : elle est prise pour un en-tête ; une date suivie d'un autre renvoi (« ° », « (1) ») ; l'année seule (« 1950 »)
-reste lisible.
+**Colonne de naissance après une ligne vide (P2-1692, P2-1728, P2-1772).** Une ligne vide au milieu d'une liste (`.xlsx`,
+`.ods`, `.odt`, mesure P2-1649 : 300 dates sur 600 en clair sans refus) ne ferme plus la colonne de naissance : la suite est
+lue tant que la ligne porte autant de cellules. Une case sans date (« NC », « inconnue », « ? », « 1950 », « voir dossier »),
+une rangée à case vide, une ligne vide juste sous l'en-tête, une ligne de blancs ou jusqu'à quatre intertitres de suite
+(80 caractères au plus) ne l'arrêtent plus ; une date suivie d'un renvoi (« * », « ° », « (1) ») est masquée. **Masqué à
+tort possible** : un second tableau sans en-tête, de même largeur, avec des dates à la même place, y compris derrière un
+titre (« Visites ») ; un second en-tête qui porte un chiffre sans commencer par « Date », ou qui a une case vide, colonne
+finale comprise (« Référence;Objet;Livraison;Quai; ») ; une ligne « Besançon, 05/02/2026 » après un CSV à deux colonnes
+(« Tours » ou « Laval » sont aussi des patronymes). **Restent en clair** : une suite d'une autre largeur, ou derrière une
+phrase de plus de 40 caractères, une ligne de plus de 80 ou un cinquième intertitre ; après une ligne vide, tout ce qui suit
+une rangée sans chiffre ni case vide dont la case de naissance porte un texte hors des mentions courantes (« non
+retrouvée ») : elle est prise pour un en-tête ; l'année seule (« 1950 ») reste lisible.
 
 **En-tête « Date de naissance » coupé sur deux lignes (P2-1391).** Dans une liste en PDF à colonne étroite, l'en-tête passe
 à la ligne et aucune date de la colonne n'était lue (synthétique, 200 dates par forme : 26 en clair avec une colonne de
@@ -5380,6 +5446,14 @@ l'application déclenche en la fournissant :
   21 novembre). Mesure : 265 phrases de leurres, chacune seule dans son dossier,
   sont masquées à tort 265 fois quand la liste contient le mot, 0 fois sinon.
   Aucun budget de faux positifs ne tient pour un mot courant fourni comme nom.
+- **La liste ignore les accents (P2-1827).** « Maelric » est masqué quand la
+  liste porte « Maëlric », et l'inverse. Le coût suit celui des homonymes :
+  « Côté » sur la liste masque aussi « cote », et « Cote » sur la liste masque
+  aussi « côté » (« à côté »), partout, minuscules comprises ; de même
+  « Marie » et « marié », « Marché » et « marche ». Un mot grammatical ou une
+  particule (« le », « de », « ne ») n'est jamais pris pour l'écriture d'un nom
+  (« Lê », « Dé », « Né »). Ne sont pas
+  repliés : « œ », « æ » et les lettres hors de l'alphabet français courant.
 - **La liste amorce aussi les minuscules (P2-1606, décision 375).** « vu
   verdier » est masqué. **Coût accepté** : le mot ordinaire homonyme d'un nom de
   la liste est masqué partout (« un petit effort » quand la liste contient
@@ -7549,7 +7623,11 @@ virgule. **Masqué à tort** : ce qui n’est dans aucune liste (« Bonjour Bien
 un mot à capitale masquent ce mot ; la civilité reste lisible. **Restent en clair** : un patronyme homonyme d'une commune ou
 d'un mot courant (« mme Dole », « dr Garde »), sauf « Roux » et « Blanc » ; un nom coupé de la civilité par un saut de
 ligne. **Masqués à tort** : ce qui n'est dans aucune liste derrière « pr » (« pour ») ou « DR » (« rdv pr Doliprane »).
-Le dossier n'apprend pas ces noms : écrit seul dans le document suivant, le nom reste en clair.
+Depuis P2-1769, le dossier apprend le nom derrière « dr », « DR », « mlle », « mme » et « mr », et le reprend avec sa
+capitale seulement. « dr » et « DR » n'apprennent que derrière « par », « avec », « au », « du », « le », « voir »,
+« appeler » ou en tête de phrase (« droit », « direction régionale »). Derrière « pr » et « m. », il ne l'apprend pas : écrit seul dans le document suivant, le nom reste en
+clair. **Coût** : un mot masqué à tort à la présentation (56 sur 102 mots hors liste, mesure P2-1747) l'est désormais aussi
+dans les pièces suivantes du dossier.
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
@@ -7816,3 +7894,32 @@ ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, 
 ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
 
 **Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
+
+**« Vve » et « fratrie » (P2-1774).** « Vve Pochet » et « la fratrie Delorgue » sont masqués. **Restent en clair** :
+« chez les Delorgue » (non lu : trop souvent un groupe, « chez les Aînés »), et derrière « fratrie » un nom homonyme
+d'un mot courant ou finissant en « -ée ». Derrière « Vve » comme derrière « fratrie », un mot courant, une réponse
+de formulaire ou un sigle n'est pas lu : un nom homonyme (« Vve Aide ») ou un patronyme en capitales sans voyelle
+reste en clair. **Masqué à tort** : un mot rare à capitale derrière ces deux indices (« Champagne Vve Clicquot »).
+
+**« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
+masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en
+clair** : « Naissance 12/03/1951 » sans séparateur, et une case « Naissance » précédée d'une puce (« - Naissance ; … »).
+**Masqué à tort** : « naissance ; 12/03/2024 » dans une case, même quand la date n'est pas celle d'une personne ; et le mot
+« Naissance » lui-même, lu comme un nom : c'est aussi un patronyme, et le rendre lisible le laissait partir (sonde).
+
+**« 12b rue » (P2-1778).** La lettre minuscule **collée** au numéro (a à d, f) est lue. **Restent en clair** : la forme
+espacée « 12 b rue » (« La 12 a passage » serait masqué), « 12e rue », et un type de voie hors de la liste de
+`lettre_de_numero.dart`. La lecture n'ajoute que sur ce qui est encore en clair : l'adresse peut sortir en deux jetons
+autour d'un nom.
+
+**« De : Zelgof », un seul mot (P2-1775).** Masqué seulement si la même ligne porte une adresse de courriel, ou si les
+deux lignes suivantes sont « Objet : » et « Date : » / « Envoyé : ». **Restent en clair** : toute autre disposition, un
+patronyme homonyme d'un mot courant, d'une commune ou d'un mot de la liste fermée, un nom tout en capitales.
+**Masqué à tort** : un mot rare hors de cette liste dans la même disposition.
+
+## Signature en minuscules sous « merci » (P2-1779)
+
+Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au plus une ligne ensuite), sont masqués
+quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
+deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
+(« superbe boulot » : 1 sur 60 suites essayées).

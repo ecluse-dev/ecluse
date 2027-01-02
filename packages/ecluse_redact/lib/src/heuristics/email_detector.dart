@@ -84,6 +84,12 @@ final class EmailDetector implements EntityDetector {
   /// motifs ci-dessus).
   static const int _localeMax = 64;
 
+  /// Réservé aux tests (P2-1759) : exécute [corps] en appelant [noter] à
+  /// chaque départ où un motif d'adresse est essayé. Un garde de coût compte
+  /// ces essais au lieu de lire l'horloge. Ne transmet rien du texte.
+  static T compteLesEssais<T>(void Function() noter, T Function() corps) =>
+      runZoned(corps, zoneValues: {_cleEssais: noter});
+
   /// Les correspondances de [_pattern] (ou de [_patternAscii]) dans [text],
   /// les mêmes que `allMatches`, sans balayer le texte (P2-1066) : une
   /// correspondance commence au plus 64 caractères de partie locale avant son
@@ -92,6 +98,7 @@ final class EmailDetector implements EntityDetector {
   static Iterable<RegExpMatch> _occurrences(String text, bool ascii) sync* {
     final motif = ascii ? _patternAscii : _pattern;
     final local = ascii ? _caractereLocalAscii : _caractereLocal;
+    final noter = drapeau(_cleEssais) as void Function()?;
     var couvert = 0;
     final departs = <int>[];
     for (final ancre in _ancre.allMatches(text)) {
@@ -119,6 +126,7 @@ final class EmailDetector implements EntityDetector {
         i = avant;
       }
       for (var k = departs.length - 1; k >= 0; k--) {
+        noter?.call();
         final m = motif.matchAsPrefix(text, departs[k]) as RegExpMatch?;
         if (m == null) continue;
         couvert = m.end;
@@ -575,3 +583,4 @@ final class EmailDetector implements EntityDetector {
 }
 
 final Object _cleSansAccent = Object();
+final Object _cleEssais = Object();

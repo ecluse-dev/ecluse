@@ -1,0 +1,288 @@
+// Mesure P2-1795 : le corpus figé de P2-1781 rejoué avec la liste des
+// personnes du service. Aucune correction. Deux chemins : la bibliothèque
+// (`Ecluse.redact` avec un `Dossier` qui porte un `PatronymesConnus`) et la
+// route de la page (`POST api/process`, champ `personnes`, sans réseau : le
+// gestionnaire est appelé en mémoire avec un modèle qui répète). Noms inventés,
+// aucun tirage.
+//
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1795-mesure.dart.txt /tmp/p2-1795.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1795.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt [--courants]
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:shelf/shelf.dart';
+
+final _mot = RegExp(r'\p{L}+', unicode: true);
+const _outils = {'m', 'mme', 'dr', 'de', 'du', 'la', 'le', 'd', 'l'};
+
+// Les noms du corpus, répartis comme un service les connaîtrait. Les proches
+// des résidents (Lucimène, Orvane, Josse, Ludovan) ne sont dans aucune liste.
+const _residents = [
+  'Vorlinet', 'Kerbazou', 'Trimoullac', 'Hachemin', 'Drevannot', //
+  'Quillerot', 'Mazaudier', 'Feltrin', 'Aubrelle', 'Santerel', 'Valmire', //
+  'Rocheteux', 'Lanvry', 'Bastéo Orfeuil',
+];
+const _collegues = [
+  'Pluvigneau', 'Askelin', 'Saulmier', 'Bastelin', 'Coudrac', 'Bérion', //
+  'Gwenaric Brissonnet', 'Perrine Valdoux', 'Sabrélie', 'Ferdian', //
+  'Jolvane', 'Tiphène', 'Maëlric', 'Nolwer', 'Fanouk', 'Orlane', 'Ysaline', //
+  'Maïwenne', 'Ilario', 'Corvin', 'Zabelle', 'Odalys',
+];
+// Surnoms de résidents puis de collègues.
+const _surnomsListe = [
+  'Pimou', 'Vivou', 'Titouche', 'Bouli', 'Lulu', 'Féfé', 'Nanoul', //
+  'Rilou', 'Zélou', 'Gwen', 'Koko', 'Maë', 'Tiph', 'Zaza', 'Minouche',
+];
+
+const _patronymes = <String, String>{
+  'Vorlinet': 'Durand',
+  'Kerbazou': 'Martin',
+  'Trimoullac': 'Bernard',
+  'Pluvigneau': 'Moreau',
+  'Saulmier': 'Lefebvre',
+  'Brissonnet': 'Leroy',
+  'Hachemin': 'Roux',
+  'Drevannot': 'Fournier',
+  'Quillerot': 'Girard',
+  'Mazaudier': 'Bonnet',
+  'Bastelin': 'Dupont',
+  'Feltrin': 'Lambert',
+  'Coudrac': 'Fontaine',
+  'Bérion': 'Rousseau',
+  'Aubrelle': 'Muller',
+  'Santerel': 'Faure',
+  'Valmire': 'Mercier',
+  'Valdoux': 'Guérin',
+  'Rocheteux': 'Boyer',
+  'Lanvry': 'Garnier',
+  'Orfeuil': 'Legrand',
+  'Askelin': 'Gauthier',
+};
+const _prenoms = <String, String>{
+  'Sabrélie': 'Julie',
+  'Ferdian': 'Marie',
+  'Lucimène': 'Paul',
+  'Jolvane': 'Lucas',
+  'Tiphène': 'Emma',
+  'Maëlric': 'Camille',
+  'Nolwer': 'Thomas',
+  'Fanouk': 'Sarah',
+  'Gwenaric': 'Hugo',
+  'Orvane': 'Léa',
+  'Josse': 'Nathalie',
+  'Orlane': 'Sophie',
+  'Ludovan': 'Julien',
+  'Ysaline': 'Céline',
+  'Perrine': 'Nicolas',
+  'Zabelle': 'Sandrine',
+  'Corvin': 'Karim',
+  'Odalys': 'Claire',
+  'Maïwenne': 'Antoine',
+  'Ilario': 'Manon',
+  'Bastéo': 'Pierre',
+};
+const _surnoms = <String>{
+  'Rilou',
+  'Pimou',
+  'Vivou',
+  'Zélou',
+  'Gwen',
+  'Koko',
+  'Maë',
+  'Tiph',
+  'Zaza',
+  'Titouche',
+  'Bouli',
+  'Lulu',
+  'Féfé',
+  'Minouche',
+  'Nanoul',
+};
+
+
+typedef _Texte = ({
+  int id,
+  int lot,
+  String texte,
+  List<(int, int)> noms,
+});
+
+_Texte _lit(Map<String, dynamic> d, bool courants) {
+  var brut = d['texte'] as String;
+  if (courants) {
+    brut = brut.replaceAllMapped(
+      RegExp(r'\{\{(.*?)\}\}'),
+      (m) => '{{${_patronymes[m[1]] ?? _prenoms[m[1]] ?? m[1]}}}',
+    );
+  }
+  final tampon = StringBuffer();
+  final noms = <(int, int)>[];
+  var p = 0;
+  for (final m in RegExp(r'\{\{(.*?)\}\}').allMatches(brut)) {
+    tampon.write(brut.substring(p, m.start));
+    noms.add((tampon.length, tampon.length + m[1]!.length));
+    tampon.write(m[1]);
+    p = m.end;
+  }
+  tampon.write(brut.substring(p));
+  return (
+    id: d['id'] as int,
+    lot: d['lot'] as int,
+    texte: tampon.toString(),
+    noms: noms,
+  );
+}
+
+final class _Repete implements LlmClient {
+  @override
+  Future<String> complete(String maskedText,
+          {required String instruction}) async =>
+      maskedText;
+}
+
+final _page = buildHandler(
+  redactService: RedactService(_Repete()),
+  webDirectory: Directory('packages/ecluse_demo/web'),
+);
+
+Future<(List<(int, int)>, String)> _parLaPage(
+    String texte, List<String> liste) async {
+  final r = await _page(Request('POST', Uri.parse('http://localhost/api/process'),
+      headers: {'content-type': 'application/json', 'host': 'localhost'},
+      body: jsonEncode({
+        'text': texte,
+        'instruction': 'Résume.',
+        if (liste.isNotEmpty) 'personnes': liste.join('\n'),
+      })));
+  final corps = jsonDecode(await r.readAsString()) as Map<String, dynamic>;
+  if (r.statusCode != 200) throw StateError('refus ${r.statusCode}');
+  return (
+    [
+      for (final e in corps['entities'] as List)
+        ((e as Map)['start'] as int, e['end'] as int),
+    ],
+    corps['maskedText'] as String,
+  );
+}
+
+enum _Chemin { seul, lot, page }
+
+Future<void> _mesure(
+    List<_Texte> textes, String nomListe, List<String> liste, _Chemin chemin,
+    {required bool detail}) async {
+  final dossiers = <int, Dossier>{};
+  Dossier neuf() {
+    final d = Dossier();
+    if (liste.isNotEmpty) d.ajouterPatronymes(PatronymesConnus(liste));
+    return d;
+  }
+
+  var noms = 0, clair = 0, partiels = 0, ordinaires = 0, tort = 0;
+  var textesEnClair = 0;
+  final restes = <String, List<int>>{};
+  final torts = <String, List<int>>{};
+  for (final t in textes) {
+    final List<(int, int)> entites;
+    if (chemin == _Chemin.page) {
+      entites = (await _parLaPage(t.texte, liste)).$1;
+    } else {
+      final d = chemin == _Chemin.lot
+          ? dossiers.putIfAbsent(t.lot, neuf)
+          : neuf();
+      final r = await Ecluse.redact(t.texte, dossier: d);
+      entites = [for (final e in r.entities) (e.start, e.end)];
+      if (chemin == _Chemin.seul) d.fermer();
+    }
+    final couvert = List<bool>.filled(t.texte.length, false);
+    for (final e in entites) {
+      couvert.fillRange(e.$1, e.$2, true);
+    }
+    var fuite = false;
+    for (final m in _mot.allMatches(t.texte)) {
+      final lettres = couvert.sublist(m.start, m.end);
+      if (t.noms.any((s) => m.start < s.$2 && m.end > s.$1)) {
+        noms++;
+        if (lettres.contains(false)) {
+          clair++;
+          fuite = true;
+          if (lettres.contains(true)) partiels++;
+          restes.putIfAbsent(m[0]!, () => []).add(t.id);
+        }
+      } else if (!_outils.contains(m[0]!.toLowerCase())) {
+        ordinaires++;
+        if (lettres.contains(true)) {
+          tort++;
+          torts.putIfAbsent(m[0]!, () => []).add(t.id);
+        }
+      }
+    }
+    if (fuite) textesEnClair++;
+  }
+  for (final d in dossiers.values) {
+    d.fermer();
+  }
+  print('| $nomListe | ${chemin.name} | $clair / $noms | $partiels '
+      '| $textesEnClair / ${textes.length} | $tort / $ordinaires |');
+  // Un nom écrit dans la liste et resté en clair serait un défaut de la liste.
+  final mots = {for (final e in liste) ...e.split(' ')};
+  print('    en clair quoique listés : ${restes.keys.where(mots.contains).toList()}');
+  if (detail) {
+    print('    en clair : ${[
+      for (final e in restes.entries) '${e.key} (${e.value.join(', ')})'
+    ].join(' ; ')}');
+    print('    à tort : ${[
+      for (final e in torts.entries) '${e.key} (${e.value.join(', ')})'
+    ].join(' ; ')}');
+  }
+}
+
+Future<void> main(List<String> args) async {
+  final courants = args.contains('--courants');
+  final textes = [
+    for (final l in File(args.first).readAsLinesSync())
+      _lit(jsonDecode(l) as Map<String, dynamic>, courants),
+  ];
+  String remplace(String entree) => entree
+      .split(' ')
+      .map((m) => courants ? _patronymes[m] ?? _prenoms[m] ?? m : m)
+      .join(' ');
+  final a = _residents.map(remplace).toList();
+  final b = [...a, ..._collegues.map(remplace)];
+  final c = [...b, ..._surnomsListe];
+  final listes = <String, List<String>>{
+    'aucune': const [],
+    '(a) résidents': a,
+    '(b) + collègues': b,
+    '(c) + surnoms': c,
+    'moitié de (c), rangs pairs': [
+      for (var i = 0; i < c.length; i += 2) c[i]
+    ],
+    'moitié de (c), rangs impairs': [
+      for (var i = 1; i < c.length; i += 2) c[i]
+    ],
+  };
+  // La liste ne doit oublier aucun mot de nom du corpus, hors proches.
+  final connus = {for (final e in c) ...e.split(' ')};
+  final absents = {
+    for (final t in textes)
+      for (final s in t.noms)
+        if (!connus.contains(t.texte.substring(s.$1, s.$2)))
+          t.texte.substring(s.$1, s.$2),
+  };
+  print('entrées : a=${a.length}, b=${b.length}, c=${c.length} ; '
+      'noms du corpus hors de (c) : $absents');
+  print('| Liste | Chemin | Mots de noms en clair | Partiels '
+      '| Textes avec un nom en clair | Mots ordinaires masqués |');
+  print('|---|---|---|---|---|---|');
+  for (final e in listes.entries) {
+    for (final chemin in _Chemin.values) {
+      await _mesure(textes, e.key, e.value, chemin, detail: true);
+    }
+  }
+  // La page en deux temps (aperçu) n'est pas mesurée ici.
+  exit(0);
+}
