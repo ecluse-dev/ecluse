@@ -223,6 +223,20 @@ final class DateNaissanceDetector implements EntityDetector {
     'jun', 'jul', 'aug', 'sept', 'sep', 'oct', 'nov', 'dec', //
   ];
 
+  /// Mois écrits en entier. Le point derrière eux finit la phrase (P2-1849) :
+  /// il n'est admis que devant une année entière, jamais devant « 20 mg ».
+  static const _moisEntiers = {
+    'janvier', 'février', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
+    'juillet', 'août', 'aout', 'septembre', 'octobre', 'novembre', //
+    'décembre', 'decembre', 'january', 'february', 'march', 'april', 'may', //
+    'june', 'july', 'august', 'september', 'october', 'november', 'december',
+  };
+
+  static final String _moisEtPoint =
+      '(?:(?:${_months.where((m) => !_moisEntiers.contains(m)).join('|')})\\.?'
+      '|(?:${_moisEntiers.join('|')})'
+      '(?:\\.(?=$_bl(?:(?:19|20)\\d{2}(?!\\d)|mille|deux${_tiretAnnee}mille)))?)';
+
   // `[ \t]` plutôt que `\s` partout : une date de naissance (ou son
   // contexte déclencheur « né(e) le ») ne traverse jamais un saut de
   // ligne dans un document réel — `\s` matcherait aussi le saut de ligne,
@@ -302,13 +316,41 @@ final class DateNaissanceDetector implements EntityDetector {
     '|Soixante|Septante|Octante|Huitante|Nonante|Zéro)(?![a-zA-ZÀ-ÿ])',
   );
 
-  /// [date] sans la ligne suivante que l'année en lettres aurait prise.
-  static String _sansLigneSuivante(String date) {
+  /// Ligne tout en capitales qui ouvre une phrase (P2-1849) : un nombre puis
+  /// un nom au pluriel (« TROIS ENFANTS. »). Seul sur sa ligne, le nombre peut
+  /// finir l'année du dessus et reste lu.
+  static final RegExp _ligneCapitalesNombre = RegExp(
+    '\\r?\\n$_b*(?:DEUX|TROIS|QUATRE|CINQ|SIX|SEPT|HUIT|NEUF|DIX|ONZE|DOUZE|'
+    'TREIZE|QUATORZE|QUINZE|SEIZE|VINGT|TRENTE)$_b+'
+    '(?!(?:DANS|SOUS|SANS|PUIS|APRÈS|TOUJOURS|ALORS|CHEZ|VERS|DEPUIS|PARIS)'
+    '(?![A-ZÀ-Ý]))[A-ZÀ-Ý]{3,}S(?![a-zA-ZÀ-ÿ])',
+  );
+
+  /// Année déjà entière avant cette ligne : les dizaines sont écrites.
+  static final RegExp _anneeComplete = RegExp(
+    '(?:mille${_tiretAnnee}neuf${_tiretAnnee}cents?$_tiretAnnee(?:et$_tiretAnnee)?'
+    '$_finAnnee|deux${_tiretAnnee}mille(?:$_tiretAnnee$_finAnnee)?)\$',
+    caseSensitive: false,
+  );
+
+  /// [date] sans la ligne suivante que l'année en lettres aurait prise. [texte]
+  /// et [debut] situent la date, pour lire le mot qui suit le nombre.
+  static String _sansLigneSuivante(String date, String texte, int debut) {
     if (!date.contains('\n')) return date;
     final tete = _teteAnnee.firstMatch(date);
     if (tete == null) return date;
     final suite = _lignePhraseNombre.allMatches(date, tete.end).firstOrNull;
-    return suite == null ? date : date.substring(0, suite.start);
+    if (suite != null) return date.substring(0, suite.start);
+    for (var i = date.indexOf('\n', tete.end);
+        i != -1;
+        i = date.indexOf('\n', i + 1)) {
+      final coupe = i > 0 && date[i - 1] == '\r' ? i - 1 : i;
+      if (_ligneCapitalesNombre.matchAsPrefix(texte, debut + coupe) != null &&
+          _anneeComplete.hasMatch(date.substring(0, coupe).trimRight())) {
+        return date.substring(0, coupe);
+      }
+    }
+    return date;
   }
 
   /// De 1 à 99 à la fin d'une année (P2-1793) : comme [_ageLettres], plus
@@ -386,7 +428,7 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{4}-\\d{2}-\\d{2}'
       // Date compacte JJMMAAAA (exports de logiciels), bornes de jour et de mois.
       '|(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\\d{2}(?!\\d)'
-      '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))'
+      '|\\d{1,2}(?:er|ᵉʳ)?$_bl$_moisEtPoint$_bl(?:\\d{4}|\\d{2}(?!\\d))'
       // « 12-mars-1950 » (P2-1575), exports de logiciels : un tiret des deux
       // côtés du mois, et comme le reste seulement derrière un contexte.
       '|\\d{1,2}(?:er|ᵉʳ)?$_tiret(?:${_months.join('|')})\\.?$_tiret'
@@ -398,7 +440,7 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
       // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
       // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
-      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_months.join('|')})\\.?$_bl'
+      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl$_moisEtPoint$_bl'
       '$_anneeLettres';
 
   /// Trait d'union, ou sa forme insécable et typographique.
@@ -470,7 +512,7 @@ final class DateNaissanceDetector implements EntityDetector {
     ]) {
       final lu = match.group(1)!;
       final start = match.end - lu.length;
-      final group = _sansLigneSuivante(lu);
+      final group = _sansLigneSuivante(lu, text, start);
       results.add(
         DetectedEntity(
           type: EntityType.dateNaissance,
