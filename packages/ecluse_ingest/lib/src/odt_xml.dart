@@ -198,6 +198,8 @@ String extractOdtPlainText(String contentXml,
                   '');
           repetition = n != null && n > 1 ? (n > 64 ? 64 : n) : 1;
         }
+        // Une case couverte dit une fusion (P2-1825).
+        if (name == 'table:covered-table-cell') encadres.fusion();
         encadres.ouvreCellule();
         if (vide || name == 'table:covered-table-cell' && vide) {
           encadres.fermeCellule();

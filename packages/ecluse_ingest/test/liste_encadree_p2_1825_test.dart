@@ -9,6 +9,16 @@ import 'zip_test_utils.dart';
 
 String _tableau(List<List<String>> rangees, bool odt) {
   String cellule(String c) {
+    // « ² » en tête : la cellule couvre deux colonnes.
+    if (c.startsWith('²')) {
+      final t = c.substring(1);
+      return odt
+          ? '<table:table-cell table:number-columns-spanned="2">'
+              '<text:p>$t</text:p></table:table-cell>'
+              '<table:covered-table-cell/>'
+          : '<w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr>'
+              '<w:p><w:r><w:t>$t</w:t></w:r></w:p></w:tc>';
+    }
     // Un contenu qui commence par « < » est déjà du XML.
     if (odt) {
       return '<table:table-cell>${c.startsWith('<') ? c : '<text:p>$c</text:p>'}'
@@ -153,6 +163,78 @@ void main() {
       formes.forEach((nom, rangees) {
         test(nom,
             () => expect(_lit(encadre(t(rangees)), odt), isA<IngestedText>()));
+      });
+    });
+
+    // Cas des deux sondes sur `01d5bfc6` et arbitrage du pilote : refusé sur
+    // `main`, toujours refusé.
+    group('$format : date peut-être de naissance, toujours refusée', () {
+      final formes = <String, List<List<String>>>{
+        for (final e in [
+          'Nom de naissance',
+          'Acte de naissance',
+          'Extrait de naissance',
+          'Certificat de naissance',
+          'Prénom de naissance',
+          'Sexe à la naissance',
+          'Terme à la naissance',
+        ]) ...{
+          '$e à côté de « Date », après': [
+            [e, 'Date', 'Chambre'],
+            ['Zelgof', '13/01/1933', '12']
+          ],
+          '$e à côté de « Date », avant': [
+            ['Nom', e, 'Date'],
+            ['Zelgof', 'oui', '13/01/1933']
+          ],
+        },
+        for (final e in [
+          'Nom de naissance',
+          'Acte de naissance',
+          'Nom de naissance + DN',
+          'Nom de naissance - Née',
+        ]) ...{
+          'cellule fusionnée avant « $e »': [
+            ['Nom', 'Prénom', e, 'Chambre'],
+            ['²Zelgof Ouandrine', '13/01/1933', '12']
+          ],
+          'rangée plus courte sous « $e »': [
+            ['Nom', 'Prénom', e, 'Chambre'],
+            ['Zelgof Ouandrine', '13/01/1933', '12']
+          ],
+        },
+        'fusion : la date glisse sous « Entrée le »': [
+          ['Nom', 'Date de naissance', 'Entrée le'],
+          ['²Zelgof', '13/01/1933']
+        ],
+        'en-tête fusionné, date sous « Reçu le »': [
+          ['²Identité', 'Acte de naissance', 'Reçu le'],
+          ['Zelgof', 'Ouandrine', '13/01/1933']
+        ],
+        for (final e in [
+          'Entrée / DN',
+          'Visite (DN)',
+          'Admission - D.N.',
+          'Signature / DN',
+          'Entrée (née)',
+          'Fin de séjour et DN',
+        ])
+          'case de naissance vide, date sous « $e »': [
+            ['Nom', 'Date de naissance', e],
+            ['Zelgof', '', '13/01/1933']
+          ],
+      };
+      formes.forEach((nom, rangees) {
+        test(nom,
+            () => expect(_lit(encadre(t(rangees)), odt), isA<IngestRefused>()));
+      });
+
+      test('« Nom de naissance » avec un nom, date sous « Reçu le » : lue', () {
+        final corps = encadre(t([
+          ['Dossier', 'Nom de naissance', 'Reçu le'],
+          ['A-12', 'Zelgof', '02/05/2020']
+        ]));
+        expect(_lit(corps, odt), isA<IngestedText>());
       });
     });
 

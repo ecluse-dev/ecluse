@@ -113,6 +113,12 @@ final class GardeListeEncadree {
     if (_tableaux.isEmpty) _enTeteOrphelin = null;
   }
 
+  /// La rangée en cours a une cellule fusionnée : ses colonnes ne sont plus
+  /// sûres, aucune date n'y est tolérée (P2-1825).
+  void fusion() {
+    if (_imbrique) _tableaux.last.fusion = true;
+  }
+
   void ouvreCellule() {
     if (_imbrique) _tableaux.last.cellule = StringBuffer();
   }
@@ -148,11 +154,15 @@ final class GardeListeEncadree {
       }
     }
     final datees = [for (final c in rangee) _date.hasMatch(c)];
-    // Même largeur que l'en-tête et case de naissance sans date : rien n'est
-    // décalé. La date d'une autre colonne n'est tolérée que si son intitulé la
-    // dit autre (« Entrée le ») : sous « Date » ou « (suite) », ce peut être
-    // la naissance (P2-1825).
-    final caseSansDate = rangee.length == tableau.largeur &&
+    final fusion = tableau.fusion;
+    tableau.fusion = false;
+    // Même largeur que l'en-tête, sans fusion, et case de naissance sans date :
+    // rien n'est décalé. La date d'une autre colonne n'est tolérée que si son
+    // intitulé la dit autre (« Entrée le ») : sous « Date » ou « (suite) », ce
+    // peut être la naissance (P2-1825). Sous « Nom / Acte de naissance », la
+    // case porte un nom ou « oui » : seule une date y compte.
+    final caseSansDate = !fusion &&
+        rangee.length == tableau.largeur &&
         tableau.colonnes
             .every((i) => i < rangee.length && _sansDate.hasMatch(rangee[i]));
     for (var i = 0; i < datees.length; i++) {
@@ -162,7 +172,7 @@ final class GardeListeEncadree {
           (tableau.colonnes.contains(i) ||
               tableau.douteuses.contains(i) ||
               tableau.enTeteSansDate &&
-                  !(caseSansDate && _autreDate.hasMatch(tableau.titres[i])))) {
+                  !(caseSansDate && _ditAutreDate(tableau.titres[i])))) {
         throw const ListeEncadreeADates();
       }
     }
@@ -175,15 +185,18 @@ final class GardeListeEncadree {
         if (!datees.contains(true)) tableau.enTeteSansDate = true;
       } else if (rangee[i].length <= 60 &&
           _peutEtreSansDate.hasMatch(rangee[i])) {
+        enTete = true;
         tableau.douteuses.add(i);
+        if (!datees.contains(true)) tableau.enTeteSansDate = true;
       }
     }
     if (enTete) {
       // Deux en-têtes de largeurs différentes : l'alignement n'est plus sûr,
       // aucune date n'est plus tolérée hors de la colonne.
-      tableau.largeur = tableau.largeur == 0 || tableau.largeur == rangee.length
-          ? rangee.length
-          : -1;
+      tableau.largeur =
+          !fusion && (tableau.largeur == 0 || tableau.largeur == rangee.length)
+              ? rangee.length
+              : -1;
       tableau.titres = List.of(rangee);
     }
     if (!enTete &&
@@ -203,6 +216,16 @@ final class GardeListeEncadree {
           _naissance.hasMatch(c
               .replaceAll(_autreNaissance, ' ')
               .replaceAll(_peutEtreSansDate, ' ')));
+
+  static bool _ditAutreDate(String titre) =>
+      _autreDate.hasMatch(titre) && !_indiceDeNaissance.hasMatch(titre);
+
+  /// « Entrée / DN », « Entrée (née) » : la date peut être la naissance.
+  static final RegExp _indiceDeNaissance = RegExp(
+      r'(?<!\p{L})(?:naiss\p{L}*|ddn|d\.d\.n|dob|dn|d\.n|n[ée](?:\(e\)|e)?)'
+      r'(?!\p{L})',
+      caseSensitive: false,
+      unicode: true);
 
   /// Intitulés d'une date qui n'est pas la naissance.
   static final RegExp _autreDate = RegExp(
@@ -240,7 +263,8 @@ final class GardeListeEncadree {
       unicode: true);
 
   /// « Acte de naissance », « Sexe à la naissance » : une date dessous peut
-  /// être la naissance, mais leur seule présence n'en met pas ailleurs.
+  /// être la naissance ; ailleurs, seul un intitulé d'une autre date
+  /// (« Reçu le ») la dispense.
   static final RegExp _peutEtreSansDate = RegExp(
       r'(?<!\p{L})(?:nom|prénom|sexe|terme|acte|extrait|certificat)'
       r'[\s\u00A0]+(?:de|à[\s\u00A0]+la)[\s\u00A0]+naissance',
@@ -272,7 +296,11 @@ final class _TableauLu {
   StringBuffer? cellule;
   bool enTeteSansDate = false;
 
-  /// Nombre de cases de la rangée d'en-tête ; -1 si deux en-têtes diffèrent.
+  /// La rangée en cours a une cellule fusionnée.
+  bool fusion = false;
+
+  /// Nombre de cases de la rangée d'en-tête ; -1 si deux en-têtes diffèrent
+  /// ou si l'en-tête est fusionné.
   int largeur = 0;
 
   /// Vrai dès qu'une rangée non vide suit l'en-tête.
@@ -447,10 +475,15 @@ String extractDocxPlainText(String documentXml,
       } else {
         celluleDepth++;
       }
-    } else if (celluleDepth == 1 && _isStandaloneTag(tag, 'w:gridSpan')) {
+    } else if (_isStandaloneTag(tag, 'w:gridSpan')) {
       final n =
           int.tryParse(RegExp(r'w:val="(\d+)"').firstMatch(tag)?[1] ?? '');
-      if (n != null && n > 1) span = n > 64 ? 64 : n;
+      if (n != null && n > 1) {
+        encadres.fusion();
+        if (celluleDepth == 1) span = n > 64 ? 64 : n;
+      }
+    } else if (_isStandaloneTag(tag, 'w:gridBefore')) {
+      encadres.fusion();
     } else if (_isClosingTag(tag, 'w:tc') && celluleDepth > 0) {
       encadres.fermeCellule();
       if (celluleDepth == 1) {

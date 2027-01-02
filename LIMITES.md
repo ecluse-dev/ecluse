@@ -3891,9 +3891,11 @@ hors tableau ; les **noms** d'une liste imbriquée sans en-tête restent en clai
 paragraphes et un en-tête seul dans son tableau, suivi des données dans un autre de même largeur, sont refusés aussi. Une fiche
 dont la case de naissance ne porte pas de date (« inconnue », « NC », année seule, vide) n'est plus refusée pour une date d'une
 colonne dont l'intitulé la dit autre (« Entrée le », « Sortie », « Reçu le », « Admission », « Consultation »…), si sa rangée a
-la largeur de l'en-tête. « Acte de naissance », « Nom de naissance », « Sexe à la naissance » seuls ne sont refusés que pour une
-date placée dessous. **Refus à tort possibles** : la date voisine sous un intitulé qui ne la dit pas autre (« Date », « (suite) »,
-« Séjour ») ; un formulaire vide (en-tête de naissance seul) suivi d'un autre tableau encadré de même largeur portant des dates.
+la largeur de l'en-tête et sans cellule fusionnée. Sous « Acte de naissance », « Nom de naissance », « Sexe à la naissance », la
+case porte un nom ou « oui » : la même règle vaut, sans exiger qu'elle soit sans date. **Refus à tort possibles** : la date
+voisine sous un intitulé qui ne la dit pas autre (« Date », « (suite) », « Séjour », « Entrée / DN ») ; une cellule fusionnée
+dans l'en-tête ou dans la rangée ; un formulaire vide (en-tête de naissance seul) suivi d'un autre tableau encadré de même
+largeur portant des dates.
 **Non vus** : une colonne dite « Entrée le » qui porterait en fait des naissances, à côté d'une case de naissance sans date.
 `ecluse_redact` lit alors le texte : un tableau à en-tête (colonne « Nom », « Prénom »…) est traité comme un CSV tabulé (P2-61, avec son
 refus explicite si une rangée n'a pas le nombre de colonnes de l'en-tête, par exemple après une fusion de cellules) ; une rangée de **deux
