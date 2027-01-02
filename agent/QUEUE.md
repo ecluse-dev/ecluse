@@ -1945,7 +1945,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1878 | code | FUITE : en-têtes « dossier_no », « IPPNumber », « pat_num », « ref_salarie », « nom_agent », « dt_nais » | - | à faire |
 | P2-1879 | code | FUITE : références sans « n° » : « Contrat de séjour (CS-2022-3381) », « Minute : 2022/3381 et RC 23/0451 » | - | à faire |
 | P2-1880 | code | Deux numéros suisses à la suite : « 079 … 022 … » lu comme un NIR | - | à faire |
-| P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | à faire |
+| P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | PR ouverte |
 | P2-1882 | code | Garde de couverture : rejouer en tranches | - | à faire |
 | P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
