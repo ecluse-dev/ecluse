@@ -7899,3 +7899,20 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## Patronyme seul derrière un mot d'unité (P2-1850)
+
+Derrière « unité », « service », « aile », « bâtiment », « pavillon »,
+« secteur » ou « UHR », un mot à capitale hors du vocabulaire courant est
+masqué comme un nom : « l'unité Zorbel ». Restent lisibles les points
+cardinaux et une liste fermée de spécialités et de fonctions.
+
+- **Coût accepté** (décision 417) : un nom d'unité ou de bâtiment à nom propre
+  (« unité Alzheimer », « pavillon Kalliope ») est masqué aussi ; il revient à
+  la restauration.
+- Le mot n'est **pas** repris ailleurs : ni plus loin dans le texte, ni dans la
+  pièce suivante d'un dossier. « … à l'unité Zorbel. Zorbel rappelle. » laisse
+  le second « Zorbel » lisible s'il n'a pas d'autre indice.
+- Restent en clair : un nom tout en capitales ou en minuscules (« unité
+  ZORBEL »), au pluriel (« les unités Zorbel »), ou qui est aussi un mot
+  courant (« service Boulanger »).
