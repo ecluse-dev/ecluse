@@ -1,0 +1,106 @@
+// P2-1886 : à copier dans packages/ecluse_redact/zz.dart, puis `dart run zz.dart CORPUS.jsonl…`.
+// Noms inventés. Mesure `Ecluse.redact` avec un `Dossier` (ce que reçoit le LLM).
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/commune_detector.dart';
+import 'package:ecluse_redact/src/heuristics/metier_patronyme_detector.dart';
+import 'package:ecluse_redact/src/heuristics/mots_neutres.dart';
+
+const tetes = [
+  'Taxi', 'Taxis', 'Ambulances', 'Pharmacie', 'Cabinet', 'Garage', //
+  'Boulangerie', 'Boucherie', 'Transports', 'Laboratoire', 'Optique',
+  'Menuiserie', 'Plomberie', 'Pompes funèbres', 'Auto-école',
+];
+const radicaux = ['Zelg', 'Balz', 'Taln', 'Quorv', 'Vorl', 'Brir', 'Ostr', 'Dorv', 'Telm', 'Kerv'];
+const finales = [
+  'of', 'uc', 'edon', 'aux', 'inet', 'usset', 'elin', 'ik', 'ard', 'adec', //
+  'ac', 'ier', 'ot', 'ais', 'oux', 'an', 'ec', 'in', 'el', 'y',
+];
+const formes = [
+  'T N',
+  'Appeler T N demain matin.',
+  'Rendez-vous à la t N jeudi.',
+  'Transport réservé : T N, départ 9 h.',
+];
+const pieges = [
+  'Dole', 'Gray', 'Lure', 'Vesoul', 'Besançon', 'Centrale', 'Dentaire', //
+  'Municipal', 'Principale', 'Nouvelle', 'Mutualiste', 'Médical', 'Générale',
+  'Infirmier', 'Associatif', 'Fermé', 'Lundi', 'Mars',
+];
+
+Future<(bool, bool)> lire(String texte, String nom) async {
+  final d = Dossier();
+  final a = await Ecluse.redact(texte, dossier: d);
+  final b = await Ecluse.redact('$nom rappelle.', dossier: d);
+  return (a.maskedText.contains(nom), b.maskedText.contains(nom));
+}
+
+Future<void> main(List<String> args) async {
+  final noms = [for (final r in radicaux) for (final f in finales) '$r$f'];
+  print('| tête | en clair, pièce 1 (sur 200) | en clair, pièce suivante | pièges masqués à tort |');
+  print('|---|---:|---:|---:|');
+  for (final t in tetes) {
+    var un = 0, deux = 0;
+    for (var i = 0; i < noms.length; i++) {
+      final forme = formes[i % formes.length];
+      final texte = forme
+          .replaceFirst('T', t)
+          .replaceFirst('t N', '${t.toLowerCase()} N')
+          .replaceFirst('N', noms[i]);
+      final (a, b) = await lire(texte, noms[i]);
+      if (a) un++;
+      if (b) deux++;
+    }
+    final faux = <String>[];
+    for (final p in pieges) {
+      final r = await Ecluse.redact('Appeler $t $p demain.');
+      if (!r.maskedText.contains(p)) faux.add(p);
+    }
+    print('| $t | $un | $deux | ${faux.length} / ${pieges.length} ${faux.join(", ")} |');
+  }
+  // Règle candidate : tête + mot à capitale, hors commune et hors qualificatif.
+  // Coût : combien de textes de travail elle toucherait.
+  final regle = RegExp(
+      '(?<![\\p{L}])(?:${tetes.join('|')})[ \\t]+(\\p{Lu}[\\p{L}\'’-]{2,})',
+      unicode: true, caseSensitive: false);
+  for (final chemin in args) {
+    var textes = 0, lus = 0;
+    final mots = <String, int>{};
+    for (final ligne in File(chemin).readAsLinesSync()) {
+      final texte = (jsonDecode(ligne) as Map)['text'] as String;
+      textes++;
+      for (final m in regle.allMatches(texte)) {
+        final mot = m.group(1)!;
+        if (mot[0] == mot[0].toLowerCase()) continue;
+        lus++;
+        mots[mot] = (mots[mot] ?? 0) + 1;
+      }
+    }
+    print('$textes textes : $lus lectures de la règle candidate ; mots : ${mots.keys.take(30).join(", ")}');
+  }
+  // Témoins de coût fabriqués : « tête + mot » qui ne nomme personne.
+  var touches = 0;
+  for (final t in tetes) {
+    for (final p in pieges) {
+      if (regle.hasMatch('Appeler $t $p demain.')) touches++;
+    }
+  }
+  print('témoins « tête + mot sans personne » lus par la règle nue : $touches / ${tetes.length * pieges.length}');
+  // Même règle, filtrée par les listes du dépôt : mots neutres, mots qui
+  // suivent un métier sans être un nom, communes.
+  bool ecarte(String mot) {
+    final cle = mot
+        .toLowerCase()
+        .replaceAll(RegExp('[éèêë]'), 'e')
+        .replaceAll('ç', 'c');
+    return estMotNeutre(mot.toLowerCase()) ||
+        MetierPatronymeDetector.pasUnNom.contains(cle) ||
+        const CommuneDetector().detect('Habite à $mot.').isNotEmpty;
+  }
+
+  final restent = [for (final p in pieges) if (!ecarte(p)) p];
+  final perdus = noms.where(ecarte).length;
+  print('filtrée : pièges encore lus ${restent.length} / ${pieges.length} (${restent.join(", ")}) ; noms inventés écartés $perdus / ${noms.length}');
+}
