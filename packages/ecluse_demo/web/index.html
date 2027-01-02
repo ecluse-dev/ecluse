@@ -802,6 +802,14 @@
     padding: 6px 0; color: var(--text); font-weight: 600;
   }
   .personnes-geste { color: var(--teal-dark); text-decoration: underline; }
+  /* P2-1874 : petit téléphone (360 × 640). Champ plus court, les deux boutons
+     côte à côte : la ligne tient entière au-dessus de la barre. */
+  @media screen and (max-width: 380px) and (max-height: 700px) {
+    #free-text { min-height: 6rem; height: 7rem; }
+    .depot-boutons { grid-template-columns: max-content minmax(0, 1fr); }
+    .depot-boutons button, .depot-boutons select { padding: 0.65rem 0.4rem; font-size: 0.82rem; }
+    .dropzone .personnes > summary { padding: 2px 0; }
+  }
   .personnes textarea { min-height: 6rem; }
   .personnes p { margin: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
   #personnes-etat:empty { margin: 0; }

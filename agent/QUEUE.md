@@ -1938,7 +1938,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1871 | mesure | Les tests les plus lents de `ecluse_redact` : où passent les 45 minutes | - | fusionnée |
 | P2-1872 | mesure | Actes et rendez-vous suivis d’un nom seul : « Pansement Zelgof refait », « Glycémie Zelgof 1,20 », « RDV dentiste Zelgof 14h » | - | fusionnée |
 | P2-1873 | mesure | Deux noms reliés : « Zelgof / Kervella », « Remplacement de Zelgof par Kervella », « Zelgof absente, Kervella présente » | - | fusionnée |
-| P2-1874 | code | Démo : la ligne de la liste du service entière sur un petit téléphone | - | à faire |
+| P2-1874 | code | Démo : la ligne de la liste du service entière sur un petit téléphone | - | PR ouverte |
 | P2-1875 | code | Un seul nom pour la liste : « Personnes du service » | - | PR ouverte |
 | P2-1876 | code | Démo : un tableau lâché sur la liste du service est chargé | - | à faire |
 | P2-1877 | code | FUITE : en-têtes d’exports « PatientID », « ResidentNo », « employee_no », « MRN », « StaffID » | - | fusionnée |
