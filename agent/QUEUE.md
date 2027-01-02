@@ -1982,6 +1982,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-1915 | code | FUITE : « DDN : le 12 mars 1933 », « DDN : 12 mars, 1933 », « DDN : 01-1933 », « née Zelgof en mars 1933 » | - | à faire |
 | P2-1916 | mesure | Le déroulé de dix minutes de la démo, rejoué sur la version actuelle | - | à faire |
 | P2-1917 | mesure | Ce que la page dit quand un tableau est refusé | - | à faire |
+| P2-1918 | code | Un essai général : aucune longue suite de blancs ne fige `Ecluse.redact` | - | à faire |
+| P2-1919 | mesure | Fichiers à très longues suites de blancs ou de cellules vides : la démo se fige-t-elle ? | - | à faire |
+| P2-1920 | mesure | Les sept exemples de la page, rejoués sur la version actuelle | - | à faire |
+| P2-1921 | mesure | La liste du service sur le dixième corpus : ce qu’elle rattrape, ce qu’elle abîme | P2-1908 | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -11023,3 +11027,19 @@ Agent D. Suivre `packages/ecluse_demo/SCENARIO-10-MIN.md` mot pour mot, à 1280 
 ### P2-1917 (décision 426)
 
 Agent D. Vingt tableaux synthétiques refusés (`TableauAmbiguException`, colonnes mêlées, dates hors colonne), collés puis déposés. **Fini quand** : le message montré pour chacun, et si un cadre de santé sait quoi faire ensuite ; une tâche proposée si plus d’un sur cinq ne le dit pas. Rien n’est corrigé.
+
+### P2-1918 (décision 426)
+
+Agent F. Trouvé par la décision 426 : deux règles relisaient les blancs à chaque position (4 min pour 20 000). Trente formes de phrases (une par famille de détecteurs) × espace, tabulation, saut de ligne, insécable, à trois places. **Fini quand** : le test compare le temps à 2 000 et 8 000 blancs (rapport borné, pas une durée) ; toute règle qui échoue est corrigée avec des sorties identiques octet pour octet sur les textes de travail ; « Résidents : » (0,9 s pour 8 000 blancs) compris.
+
+### P2-1919 (décision 426)
+
+Agent C. PDF, Word, Excel et CSV synthétiques (colonnes vides, mise en page par espaces, 5 000 lignes blanches), déposés sur la démo. **Fini quand** : temps par format et par taille, refus compris ; les cas au-dessus de 3 s nommés. Rien n’est corrigé.
+
+### P2-1920 (décision 426)
+
+Agent D. Chaque exemple de la page de la démo, aperçu puis envoi. **Fini quand** : liste, exemple par exemple, des noms en clair et des mots ordinaires masqués, comparée à la version de la décision 418 ; trois tâches au plus proposées. Rien n’est corrigé.
+
+### P2-1921 (décision 426)
+
+Agent B. Listes de 10, 50 et 200 personnes (les autres noms sont inventés hors du corpus). **Fini quand** : noms en clair et mots ordinaires masqués pour chaque taille, avec et sans la liste ; les cinq mots les plus abîmés nommés. Rien n’est corrigé.
