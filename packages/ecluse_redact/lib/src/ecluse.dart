@@ -40,6 +40,7 @@ import 'heuristics/noms_communs_sujet.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/mots_neutres.dart';
+import 'heuristics/nom_decision_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/organisation_detector.dart';
 import 'heuristics/pays_detector.dart';
@@ -563,7 +564,26 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecListesSousIntitule(text, complet);
+    return _avecNomsDeDecision(text, _avecListesSousIntitule(text, complet));
+  }
+
+  /// P2-1857 : les noms d'un relevé de décisions, sur les seuls passages encore
+  /// en clair. Marqués : le dossier ne les apprend pas.
+  static List<DetectedEntity> _avecNomsDeDecision(
+      String text, List<DetectedEntity> lues) {
+    final (vue, positions) = _vueDeDetection(text);
+    final decisions = [
+      ...nomsDeDecision(text),
+      if (!identical(vue, text))
+        for (final e in nomsDeDecision(vue)) _auTexte(e, text, positions),
+    ];
+    final complet = _avecEtablissementsAjoutes(text, lues, decisions, (e) => e);
+    if (identical(complet, lues)) return lues;
+    final avant = {...lues};
+    for (final ajout in complet) {
+      if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+    }
+    return complet;
   }
 
   /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les

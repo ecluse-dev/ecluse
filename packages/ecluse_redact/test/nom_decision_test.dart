@@ -1,0 +1,91 @@
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// P2-1857 : « Zelgof propose », « Responsable : Zelgof » sans civilité ni
+/// prénom (mesure P2-1848). Noms inventés.
+final Map<String, String Function(String)> _tournures = {
+  'propose': (n) => '$n propose de décaler la réunion.',
+  's’en charge': (n) => '$n s’en charge.',
+  'valide': (n) => '$n valide le devis.',
+  'demande': (n) => '- $n demande un point vendredi.',
+  'est d’accord': (n) => 'Point clos.\n$n est d’accord.',
+  'responsable': (n) => 'Responsable : $n',
+  'à faire': (n) => 'À faire ($n) : inventaire.',
+  'avant le': (n) => 'Rédiger le compte rendu ($n, avant le 12/03).',
+  'pour': (n) => 'Pour $n : commander les gants.',
+};
+
+/// 200 noms inventés, graine fixe.
+List<String> _inventes() {
+  const d = ['Br', 'K', 'Z', 'V', 'T', 'M', 'Qu', 'Pl', 'Gr', 'D'];
+  const v = ['a', 'e', 'i', 'o', 'u', 'ou', 'an', 'el'];
+  const f = ['nec', 'lin', 'gof', 'zec', 'rel', 'vaz', 'din', 'mont', 'ac'];
+  final a = Random(1857);
+  final noms = <String>{};
+  while (noms.length < 200) {
+    noms.add(d[a.nextInt(d.length)] +
+        v[a.nextInt(v.length)] +
+        (a.nextBool() ? 'r' : 'l') +
+        v[a.nextInt(v.length)] +
+        f[a.nextInt(f.length)]);
+  }
+  return noms.toList();
+}
+
+void main() {
+  final noms = _inventes();
+  for (final MapEntry(key: nom, value: phrase) in _tournures.entries) {
+    test('« $nom » : 0 nom en clair sur 200, texte restauré', () async {
+      var enClair = 0;
+      for (final n in noms) {
+        final d = Dossier();
+        final texte = phrase(n);
+        final r = await Ecluse.redact(texte, dossier: d);
+        if (r.maskedText.contains(n)) enClair++;
+        expect(d.restore(r.maskedText), texte);
+        d.fermer();
+      }
+      expect(enClair, 0);
+    });
+  }
+
+  test('les autres mentions du même texte suivent', () async {
+    final r = await Ecluse.redact(
+        'Zelgof propose un essai. On reverra Zelgof lundi.');
+    expect(r.maskedText, isNot(contains('Zelgof')));
+  });
+
+  for (final texte in const [
+    'Direction propose un budget.',
+    'Cuisine propose un nouveau menu.',
+    'Équipe valide le roulement.',
+    'Famille demande un rendez-vous.',
+    'Lingerie signale un retard.',
+    'Pharmacie valide la commande.',
+    'Accueil confirme l’horaire.',
+    'Kiné propose des créneaux.',
+    'Comptabilité est d’accord.',
+    'Économat prépare l’inventaire.',
+    'Mairie confirme la subvention.',
+    'Responsable : Cuisine',
+    'À faire (Équipe) : inventaire.',
+    'Rédiger le compte rendu (Lundi, avant le 12/03).',
+    'Pour Information : la porte est réparée.',
+    'Chacun s’en charge.',
+    'Nous proposons de valider. Elle demande un délai.',
+    'EXPÉDITEUR : le service\nObjet : devis',
+  ]) {
+    test('lisible : « $texte »', () async {
+      expect((await Ecluse.redact(texte)).maskedText, texte);
+    });
+  }
+
+  test('le dossier n’apprend pas le mot', () async {
+    final d = Dossier();
+    await Ecluse.redact('Zelgof propose un essai.', dossier: d);
+    final r = await Ecluse.redact('Le mot Zelgof est noté.', dossier: d);
+    expect(r.maskedText, contains('Zelgof'));
+  });
+}
