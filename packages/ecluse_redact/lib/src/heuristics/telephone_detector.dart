@@ -849,8 +849,7 @@ final class TelephoneDetector implements EntityDetector {
         text,
         _reunis(text, results, _international(text).toList()),
         _libelles(text, _libelle).toList());
-    final lues =
-        _reunis(text, libelles, _libelles(text, _indice).toList());
+    final lues = _reunis(text, libelles, _libelles(text, _indice).toList());
     return _reunis(text, lues, _rares(text).toList());
   }
 }
