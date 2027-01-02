@@ -3368,8 +3368,8 @@ ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou d
 seuls, ou une année seule.
 Depuis P2-1793, l'année en lettres est lue aussi avec « septante », « octante », « huitante », « nonante » et « soixante
 et douze », coupée par une fin de ligne, et un jour en lettres accepte un mois abrégé (« douze sept. 1950 »).
-**Masqué à tort** : « Poids de naissance : 3 V 2000 g » ; un mot-nombre en minuscules ou tout en capitales qui ouvre la ligne suivante (« deux chutes ») ; un nombre à deux chiffres juste après « Né le deux mars. » (« 20 mg »). Un mot-nombre à
-majuscule en début de ligne (« Deux chutes ») n'est pas pris pour la fin de l'année. **Restent en clair** : « mil neuf cent »,
+**Masqué à tort** : « Poids de naissance : 3 V 2000 g » ; un mot-nombre en minuscules qui ouvre la ligne suivante (« deux chutes ») ; en capitales, le même s'il n'est pas suivi d'un mot au pluriel ; un nombre à quatre chiffres juste après « Né le deux mars. » (pris pour l'année). Un mot-nombre à
+majuscule en début de ligne (« Deux chutes ») n'est pas pris pour la fin de l'année. Depuis P2-1849, un nombre à deux chiffres après le point d'un mois écrit en entier (« Né le deux mars. 20 mg ») reste lisible ; « 12 mars. 50 » n'est donc plus une date. **Restent en clair** : « mil neuf cent »,
 « dix-neuf cent cinquante », « de l'an deux mille », une année à deux chiffres dite (« douze mars cinquante ») et
 « douze-mars-1950 ».
 
