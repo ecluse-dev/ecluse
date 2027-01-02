@@ -1933,7 +1933,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1866 | code | FUITE : « ENVERS A. ZELGOF ET C. VORZEC », « ENVERS J. LE GALL » en capitales | - | à faire |
 | P2-1867 | code | FUITE : « Kiné : Zelgof », « AS de nuit : Zelgof, IDE : Kervella », « Mandataire : Zelgof » | - | à faire |
 | P2-1868 | code | Liste du service : relire les lignes fautives en une seule fois | - | à faire |
-| P2-1869 | mesure | Transmissions en style télégraphique : « 12 - Zelgof - RAS », « Zelgof : RAS », « Transmis à Zelgof », « RAS pour Zelgof » | - | à faire |
+| P2-1869 | mesure | Transmissions en style télégraphique : « 12 - Zelgof - RAS », « Zelgof : RAS », « Transmis à Zelgof », « RAS pour Zelgof » | - | PR ouverte |
 | P2-1870 | code | Démo : le sas retient la mention entière d’une paire séparée par une tabulation | - | à faire |
 | P2-1871 | mesure | Les tests les plus lents de `ecluse_redact` : où passent les 45 minutes | - | à faire |
 | P2-1872 | mesure | Actes et rendez-vous suivis d’un nom seul : « Pansement Zelgof refait », « Glycémie Zelgof 1,20 », « RDV dentiste Zelgof 14h » | - | à faire |
