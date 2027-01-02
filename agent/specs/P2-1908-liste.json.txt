@@ -1,0 +1,54 @@
+{
+ "D1": [
+  "Odette VAUBERTIN",
+  "André FOURNEROT",
+  "Lucien CRESTELLAN",
+  "Germaine PASSAVANT",
+  "Hélène TISSANDIER",
+  "Sandrine MAUGRAIN",
+  "Karim BELHADRI",
+  "Maëlys CORVAISIER",
+  "Noémie RAVINET"
+ ],
+ "D2": [
+  "Jérémy SAINTOT",
+  "Aurore LEMASSON",
+  "Thierry AUBRIOT",
+  "Sofiane KHERBACHE",
+  "Nadège HORMILLON",
+  "Yohan MARCHANDEAU",
+  "Clémence VIDALET"
+ ],
+ "D3": [
+  "Gaspard DELORGEAT",
+  "Ysaline BROCARD",
+  "Ousmane DIAKITÉ",
+  "Soizic QUENTREC",
+  "Vincent SOREAU",
+  "Fabien ANCELOT",
+  "Lucie PERRODIN",
+  "Maryvonne GUILLORIT",
+  "Rozenn TALARMIN"
+ ],
+ "D4": [
+  "Marcel JACQUINOT",
+  "Josette ROUSSELOT",
+  "Raymond VUILLEMOT",
+  "Yvette COURVELLE",
+  "Manon DELACÔTE",
+  "Cédric TOURNOUX",
+  "Isabelle FROIDEVAUX",
+  "Priscillia NOMBLOT"
+ ],
+ "D5": [
+  "Timéo GRANDVAUX",
+  "Lina MARCHAL-OSTY",
+  "Noah PIERRELOT",
+  "Kenza BOUZIANE",
+  "Maxence DUCRET",
+  "Élodie VARNIER",
+  "Gaël RIMBAUD",
+  "Stéphane MORIZOT",
+  "Marion LUCET"
+ ]
+}

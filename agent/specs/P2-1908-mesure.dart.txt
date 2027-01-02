@@ -1,0 +1,86 @@
+// P2-1908 : mêmes comptes que P2-1816, par Ecluse.redact, en trois conditions :
+// texte seul, un Dossier par service, ce dossier avec la liste du service.
+// Copier dans packages/ecluse_redact/tool/m.dart, puis :
+//   dart run tool/m.dart <corpus> <seul|dossier|liste> [<liste.json>] [--cas]
+// Un corpus sans champ « dossier » ne se lit qu'en « seul ».
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+final _alnum = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final _mot = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+const _civilites = {'M', 'Mme', 'Mmes', 'Madame', 'Monsieur'};
+
+Future<void> main(List<String> args) async {
+  final voir = args.contains('--cas');
+  final total = <String, List<int>>{}; // type : [données, entières, partielles]
+  final genres = <String, List<int>>{}; // genre : [textes, textes avec fuite]
+  var mots = 0, tort = 0, restaures = 0;
+  final mode = args[1];
+  final listes = mode == 'liste'
+      ? jsonDecode(File(args[2]).readAsStringSync()) as Map<String, dynamic>
+      : const <String, dynamic>{};
+  final dossiers = <String, Dossier>{};
+  final aTort = <String, int>{};
+  for (final ligne in File(args[0]).readAsLinesSync()) {
+    final d = jsonDecode(ligne) as Map<String, dynamic>;
+    final texte = d['texte'] as String;
+    final cle = d['dossier'] as String? ?? '';
+    final dossier = mode == 'seul'
+        ? null
+        : dossiers.putIfAbsent(
+            cle,
+            () => Dossier(
+                patronymesConnus: mode == 'liste'
+                    ? PatronymesConnus((listes[cle] as List).cast<String>())
+                    : null));
+    final r = await Ecluse.redact(texte, dossier: dossier);
+    final rendu = dossier == null
+        ? Ecluse.restore(r.maskedText, r.mapping)
+        : await dossier.restore(r.maskedText);
+    if (rendu == texte) restaures++;
+    bool couvert(int i) => r.entities.any((e) => e.start <= i && i < e.end);
+    final dans = <int>{};
+    var fuite = false;
+    var depuis = 0;
+    for (final x in (d['donnees'] as List).cast<Map<String, dynamic>>()) {
+      final v = x['valeur'] as String;
+      var a = texte.indexOf(v, depuis);
+      if (a < 0) a = texte.indexOf(v);
+      depuis = a + v.length;
+      for (var i = a; i < depuis; i++) {
+        dans.add(i);
+      }
+      final c = total.putIfAbsent(x['type'] as String, () => [0, 0, 0]);
+      c[0]++;
+      final pos = [
+        for (var i = a; i < depuis; i++)
+          if (_alnum.hasMatch(texte[i])) i
+      ];
+      final libres = pos.where((i) => !couvert(i)).length;
+      if (libres > 0) {
+        fuite = true;
+        c[libres == pos.length ? 1 : 2]++;
+        if (voir) print('${libres == pos.length ? 'CLAIR' : 'MOITIE'} ${d['id']} ${x['type']} : $v | ${r.maskedText.replaceAll('\n', ' ⏎ ')}');
+      }
+    }
+    for (final m in _mot.allMatches(texte)) {
+      // La civilité fait partie de l'entité de nom, par choix : hors compte.
+      if (dans.contains(m.start) || _civilites.contains(m.group(0))) continue;
+      mots++;
+      if (couvert(m.start)) {
+        tort++;
+        aTort[m.group(0)!] = (aTort[m.group(0)!] ?? 0) + 1;
+      }
+    }
+    final g = genres.putIfAbsent(d['genre'] as String, () => [0, 0]);
+    g[0]++;
+    if (fuite) g[1]++;
+  }
+  total.forEach((t, c) => print(
+      '$t : ${c[0]} données, ${c[1]} en clair, ${c[2]} à moitié en clair'));
+  genres.forEach((t, c) => print('$t : ${c[1]} / ${c[0]} textes avec fuite'));
+  print('mots ordinaires masqués : $tort / $mots ; restaurés : $restaures');
+  if (voir) print(aTort);
+}
