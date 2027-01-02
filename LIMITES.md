@@ -152,8 +152,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Nom interpellé** (P2-1797) : « Durand, tu peux venir ? », « Vorlinet c'est bon » sont masqués. Restent en clair :
   le nom en minuscules, un nom qui est aussi un mot courant (« Petit, tu peux »), une autre tournure (« Durand vous
   pouvez », « Durand, merci »), et les autres mentions du même nom, dans le texte comme dans un `Dossier`. **Masqué à
-  tort** : un mot d'ouverture à majuscule absent de la liste fermée et du vocabulaire courant, devant ces mêmes
-  tournures (« Extra, tu peux venir ? ») : 106 mots sur 167 d'un jeu écrit après la liste.
+  tort** : un mot d'ouverture à majuscule absent des listes fermées et du vocabulaire courant, devant ces mêmes
+  tournures (« Extra, tu peux venir ? »), une commune (« Vesoul, tu peux venir ? » : c'est aussi un nom de famille)
+  et de même un service, un matériel, un médicament, un logiciel ou un sigle. Les approbations de la liste
+  (P2-1818), toutes absentes des noms et des prénoms de l'Insee, accents ôtés, restent lisibles. « Validé », « Excellent »,
+  « Magnifique », « Splendide » et « Idem » sont attestés : ils restent masqués.
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
@@ -3372,8 +3375,14 @@ une colonne de naissance ; sans libellé, ils restent en clair. Les séparateurs
 Depuis P2-1756, derrière un libellé de naissance ou dans une colonne de naissance, sont lus le mois en chiffres romains
 (« 12.III.1950 », « 3 XII 1929 ») et le jour en toutes lettres (« douze mars 1950 », « douze mars mille neuf cent
 cinquante ») : 0 date en clair sur 100 par étiquette, graines 1742 et 7, `Ecluse.redact` seul. **Restent non détectées** :
-ces mêmes écritures sans libellé (entre parenthèses ou entre virgules), ou derrière « né en » ; un mois et une année
+ces mêmes écritures sans libellé (entre parenthèses ou entre virgules) ; un mois et une année
 seuls sans étiquette, ou une année seule.
+Depuis P2-1793, l'année en lettres est lue aussi avec « septante », « octante », « huitante », « nonante » et « soixante
+et douze », coupée par une fin de ligne, et un jour en lettres accepte un mois abrégé (« douze sept. 1950 »).
+**Masqué à tort** : « Poids de naissance : 3 V 2000 g » ; un mot-nombre en minuscules ou tout en capitales qui ouvre la ligne suivante (« deux chutes ») ; un nombre à deux chiffres juste après « Né le deux mars. » (« 20 mg »). Un mot-nombre à
+majuscule en début de ligne (« Deux chutes ») n'est pas pris pour la fin de l'année. **Restent en clair** : « mil neuf cent »,
+« dix-neuf cent cinquante », « de l'an deux mille », une année à deux chiffres dite (« douze mars cinquante ») et
+« douze-mars-1950 ».
 
 #### 5.2.7 Téléphones, noms de naissance, titres et particules
 
@@ -5438,6 +5447,14 @@ l'application déclenche en la fournissant :
   21 novembre). Mesure : 265 phrases de leurres, chacune seule dans son dossier,
   sont masquées à tort 265 fois quand la liste contient le mot, 0 fois sinon.
   Aucun budget de faux positifs ne tient pour un mot courant fourni comme nom.
+- **La liste ignore les accents (P2-1827).** « Maelric » est masqué quand la
+  liste porte « Maëlric », et l'inverse. Le coût suit celui des homonymes :
+  « Côté » sur la liste masque aussi « cote », et « Cote » sur la liste masque
+  aussi « côté » (« à côté »), partout, minuscules comprises ; de même
+  « Marie » et « marié », « Marché » et « marche ». Un mot grammatical ou une
+  particule (« le », « de », « ne ») n'est jamais pris pour l'écriture d'un nom
+  (« Lê », « Dé », « Né »). Ne sont pas
+  repliés : « œ », « æ » et les lettres hors de l'alphabet français courant.
 - **La liste amorce aussi les minuscules (P2-1606, décision 375).** « vu
   verdier » est masqué. **Coût accepté** : le mot ordinaire homonyme d'un nom de
   la liste est masqué partout (« un petit effort » quand la liste contient
@@ -7878,6 +7895,12 @@ ou un mot d'usage (« Petit », « Boulanger »), quand quatre mots se suivent, 
 ces listes ignorent (« Vu Julie Zorglub. ») est repris, comme il l'est déjà sans mot de tête (« Julie Zorglub. »).
 
 **Date de naissance sans étiquette (P2-1790).** « Mme Zorvor, 78 ans (12/03/48) » ou « Zorvor Julie 12/03/1948 » : la date part en clair, dans 19 formes sur 20. Elle n'est masquée que derrière une étiquette (« né le », « DDN », « Âge : ») ou dans une colonne de naissance.
+
+**« Vve » et « fratrie » (P2-1774).** « Vve Pochet » et « la fratrie Delorgue » sont masqués. **Restent en clair** :
+« chez les Delorgue » (non lu : trop souvent un groupe, « chez les Aînés »), et derrière « fratrie » un nom homonyme
+d'un mot courant ou finissant en « -ée ». Derrière « Vve » comme derrière « fratrie », un mot courant, une réponse
+de formulaire ou un sigle n'est pas lu : un nom homonyme (« Vve Aide ») ou un patronyme en capitales sans voyelle
+reste en clair. **Masqué à tort** : un mot rare à capitale derrière ces deux indices (« Champagne Vve Clicquot »).
 
 **« Naissance » sans « de » ni deux-points (P2-1794).** « Naissance;12/03/1951 » (aussi « | », tabulation, « , », « : »)
 masque la date quand « Naissance » est à lui seul toute la case, en tête de ligne ou après un séparateur. **Restent en

@@ -280,9 +280,50 @@ final class DateNaissanceDetector implements EntityDetector {
   /// Année d'une date dont le jour est en lettres : en chiffres, ou « mille
   /// neuf cent … » et « deux mille … ».
   static const String _anneeLettres = '(?:\\d{4}(?!\\d)|\\d{2}(?!\\d)'
-      '|(?:mille$_tiretNombre+neuf${_tiretNombre}cents?'
-      '|deux${_tiretNombre}mille)'
-      '(?:$_tiretNombre$_ageLettres)?(?![\\wÀ-ÿ]))';
+      '|(?:mille${_tiretAnnee}neuf${_tiretAnnee}cents?'
+      '|deux${_tiretAnnee}mille)'
+      '(?:$_tiretAnnee(?:et$_tiretAnnee)?$_finAnnee)?(?![\\wÀ-ÿ]))';
+
+  /// Séparateur des mots d'une année en lettres : il admet **une** fin de
+  /// ligne (P2-1793), sinon la fin de l'année restait lisible après le jeton.
+  static const String _tiretAnnee = '(?:-(?:\\r?\\n)?|$_bl)';
+
+  /// Début d'une année en lettres, avant les dizaines et les unités.
+  static final RegExp _teteAnnee = RegExp(
+    '(?:mille${_tiretAnnee}neuf${_tiretAnnee}cents?|deux${_tiretAnnee}mille)',
+    caseSensitive: false,
+  );
+
+  /// Mot-nombre à majuscule en tête de ligne : « Deux chutes signalées » ouvre
+  /// une phrase, ce n'est pas la fin de l'année écrite au-dessus. Sensible à
+  /// la casse : une suite en minuscules ou tout en capitales reste lue.
+  static final RegExp _lignePhraseNombre = RegExp(
+    '\\r?\\n$_b*(?:Et|Une?|Deux|Trois|Quatre|Cinq|Six|Sept|Huit|Neuf|Dix|Onze'
+    '|Douze|Treize|Quatorze|Quinze|Seize|Vingt|Trente|Quarante|Cinquante'
+    '|Soixante|Septante|Octante|Huitante|Nonante|Zéro)(?![a-zA-ZÀ-ÿ])',
+  );
+
+  /// [date] sans la ligne suivante que l'année en lettres aurait prise.
+  static String _sansLigneSuivante(String date) {
+    if (!date.contains('\n')) return date;
+    final tete = _teteAnnee.firstMatch(date);
+    if (tete == null) return date;
+    final suite = _lignePhraseNombre.allMatches(date, tete.end).firstOrNull;
+    return suite == null ? date : date.substring(0, suite.start);
+  }
+
+  /// De 1 à 99 à la fin d'une année (P2-1793) : comme [_ageLettres], plus
+  /// « septante », « octante », « huitante », « nonante » et « soixante et
+  /// douze ». Une forme non lue laissait la date masquée à moitié.
+  static const String _finAnnee =
+      '(?:z[ée]ro|quatre${_tiretAnnee}vingts?(?:$_tiretAnnee(?:et$_tiretAnnee)?'
+      '(?:$_unitesLettres|$_adolescents|$_dixAnnee))?'
+      '|soixante(?:$_tiretAnnee(?:et$_tiretAnnee)?'
+      '(?:$_dixAnnee|$_adolescents|$_unitesLettres))?'
+      '|(?:vingt|trente|quarante|cinquante|septante|octante|huitante|nonante)'
+      '(?:$_tiretAnnee(?:et$_tiretAnnee)?un|$_tiretAnnee(?:$_unitesLettres))?'
+      '|$_dixAnnee|$_adolescents|$_unitesLettres)';
+  static const String _dixAnnee = 'dix(?:$_tiretAnnee(?:sept|huit|neuf))?';
 
   /// Mois en chiffres romains, I à XII (P2-1756).
   static const String _moisRomain = '(?:XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)';
@@ -377,7 +418,7 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{1,2}(?:er|ᵉʳ)?$_b+$_moisRomain$_b+\\d{4}(?!\\d)'
       // Le jour n'est pas la fin d'un nombre plus long : « né en vingt et un
       // mai » lit « vingt et » comme un lieu, et le projet « né en … » avec lui.
-      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_moisFrancais.join('|')})$_bl'
+      '|(?<![\\wÀ-ÿ])(?<!(?:vingt|trente|dix)(?:$_b+et)?$_b+)$_jourLettres$_bl(?:${_months.join('|')})\\.?$_bl'
       '$_anneeLettres';
 
   /// Trait d'union, ou sa forme insécable et typographique.
@@ -447,13 +488,14 @@ final class DateNaissanceDetector implements EntityDetector {
       // un mois écrit ou huit chiffres.
       ..._sixChiffres.allMatches(text),
     ]) {
-      final group = match.group(1)!;
-      final start = match.end - group.length;
+      final lu = match.group(1)!;
+      final start = match.end - lu.length;
+      final group = _sansLigneSuivante(lu);
       results.add(
         DetectedEntity(
           type: EntityType.dateNaissance,
           start: start,
-          end: match.end,
+          end: start + group.length,
           value: group,
           confidence: 0.7,
         ),
