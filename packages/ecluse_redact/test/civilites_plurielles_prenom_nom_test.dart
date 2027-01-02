@@ -36,6 +36,7 @@ void main() {
       ('MM. Jean Pierre Vorzak et Paul Morel\nVorzak : chute.', 'Vorzak'),
       ('Mmes Julie Zelgof Martin et Awa Balzuc.\nFille de Zelgof.', 'Zelgof'),
       ('MM. Paul Durand et Marc Cadet sont présents.', 'Cadet'),
+      ('Mmes Claire Zorbel et MM. Telmoz et Brivanne.', 'Brivanne'),
     ]) {
       expect(await masque(t), isNot(contains(mot)), reason: t);
     }
