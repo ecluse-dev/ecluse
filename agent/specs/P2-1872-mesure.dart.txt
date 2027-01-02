@@ -1,0 +1,229 @@
+// Mesure P2-1872 : acte ou rendez-vous suivi d'un nom seul. Rien n'est codé
+// dans la bibliothèque. Données inventées ; graine 1872.
+//
+//   cp agent/specs/P2-1872-mesure.dart.txt /tmp/p2-1872.dart
+//   python3 bench/generate_corpus_travail.py --out /tmp/travail.jsonl
+//   python3 bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42 --out /tmp/temoin.jsonl
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1872.dart \
+//     agent/specs/P2-1781-corpus.jsonl.txt /tmp/travail.jsonl /tmp/temoin.jsonl
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+// ignore: implementation_imports
+import 'package:ecluse_redact/src/heuristics/vocabulaire_courant.dart';
+
+const _accents = {
+  'à': 'a', 'â': 'a', 'ä': 'a', 'ç': 'c', 'é': 'e', 'è': 'e', 'ê': 'e', //
+  'ë': 'e', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'û': 'u', //
+  'ü': 'u', 'ÿ': 'y',
+};
+String _cle(String m) =>
+    m.toLowerCase().split('').map((c) => _accents[c] ?? c).join();
+
+List<String> _inventes(Random a) {
+  const d = ['Br', 'K', 'Z', 'V', 'T', 'M', 'Qu', 'Pl', 'Gr', 'D'];
+  const v = ['a', 'e', 'i', 'o', 'u', 'ou', 'an', 'el'];
+  const f = ['nec', 'lin', 'gof', 'zec', 'rel', 'vaz', 'din', 'mont', 'ac', 'ry'];
+  final noms = <String>{};
+  while (noms.length < 200) {
+    noms.add(d[a.nextInt(d.length)] +
+        v[a.nextInt(v.length)] +
+        (a.nextBool() ? 'r' : 'l') +
+        v[a.nextInt(v.length)] +
+        f[a.nextInt(f.length)]);
+  }
+  return noms.toList();
+}
+
+final _attestes = <String>{};
+
+List<String> _tires(Random a) {
+  final noms = <String>[];
+  final cumul = <int>[];
+  var somme = 0;
+  final brut = utf8.decode(gzip.decode(
+      File('packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz')
+          .readAsBytesSync()));
+  for (final l in const LineSplitter().convert(brut)) {
+    if (l.startsWith('#')) continue;
+    final c = l.split('\t');
+    noms.add(c[0]);
+    _attestes.add(_cle(c[0]));
+    somme += int.parse(c[1]);
+    cumul.add(somme);
+  }
+  final tirage = <String>{};
+  while (tirage.length < 200) {
+    final x = a.nextInt(somme);
+    var bas = 0, haut = cumul.length - 1;
+    while (bas < haut) {
+      final m = (bas + haut) >> 1;
+      if (cumul[m] > x) {
+        haut = m;
+      } else {
+        bas = m + 1;
+      }
+    }
+    final n = noms[bas];
+    if (RegExp(r'^[A-Za-z]{3,}$').hasMatch(n)) {
+      tirage.add(n[0].toUpperCase() + n.substring(1).toLowerCase());
+    }
+  }
+  return tirage.toList();
+}
+
+
+final Map<String, String Function(String)> _tournures = {
+  'Pansement Nom refait': (n) => 'Pansement $n refait.',
+  'Glycémie Nom 1,20': (n) => 'Glycémie $n 1,20.',
+  'RDV dentiste Nom 14h': (n) => 'RDV dentiste $n 14h.',
+  'Toilette Nom faite': (n) => 'Toilette $n faite.',
+  'Douche Nom ok': (n) => 'Douche $n ok.',
+  'Change Nom à 6h': (n) => 'Change $n à 6h.',
+  'Tension Nom 13/8': (n) => 'Tension $n 13/8.',
+  'Température Nom 38,2': (n) => 'Température $n 38,2.',
+  'Saturation Nom 94 %': (n) => 'Saturation $n 94 %.',
+  'Pesée Nom 62 kg': (n) => 'Pesée $n 62 kg.',
+  'Prise de sang Nom demain': (n) => 'Prise de sang $n demain.',
+  'Injection Nom faite': (n) => 'Injection $n faite.',
+  'Traitement Nom modifié': (n) => 'Traitement $n modifié.',
+  'Transfert Nom à deux': (n) => 'Transfert $n à deux.',
+  'Lever Nom difficile': (n) => 'Lever $n difficile.',
+  'Coucher Nom tardif': (n) => 'Coucher $n tardif.',
+  'Kiné Nom 10h': (n) => 'Kiné $n 10h.',
+  'RDV coiffeur Nom lundi': (n) => 'RDV coiffeur $n lundi.',
+  'Surveillance Nom cette nuit': (n) => 'Surveillance $n cette nuit.',
+  'Repas Nom mixé': (n) => 'Repas $n mixé.',
+};
+
+const _acte = r'(?:[Pp]ansement|[Gg]lycémie|RDV[ \t]+\p{Ll}+|[Tt]oilette|[Dd]ouche|[Cc]hange|[Tt]ension|[Tt]empérature|[Ss]aturation|[Pp]esée|[Pp]rise[ \t]+de[ \t]+sang|[Ii]njection|[Tt]raitement|[Tt]ransfert|[Ll]ever|[Cc]oucher|[Kk]iné|[Ss]urveillance|[Rr]epas)';
+const _nom = r'([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]{2,})';
+const _suite = r'(?:[ \t]+(?:refaite?|faite?|ok|modifiée?|difficile|tardif|mixée?|demain|lundi|cette[ \t]+nuit|à[ \t]+(?:deux|\d)|\d))';
+final Map<String, RegExp> _regles = {
+  'R1 : acte + Nom': RegExp('(?<![\\p{L}])$_acte[ \\t]+$_nom(?![\\p{L}])', unicode: true),
+  'R2 : acte + Nom + suite (participe, heure, valeur)':
+      RegExp('(?<![\\p{L}])$_acte[ \\t]+$_nom$_suite(?![\\p{L}])', unicode: true),
+};
+final Map<String, bool Function(String)> _gardes = {
+  'sans garde': (m) => true,
+  'hors vocabulaire courant': (m) => !vocabulaireCourant.contains(_cle(m)),
+  'hors vocabulaire courant et au fichier des noms': (m) =>
+      !vocabulaireCourant.contains(_cle(m)) && _attestes.contains(_cle(m)),
+};
+
+/// Le mot qui suit l'acte est un matériel, une marque ou un lieu.
+const _pieges = [
+  'Pansement Mepilex refait.', 'Pansement Duoderm ok.', 'Pansement Urgotul fait.',
+  'Pansement Tegaderm à 8h.', 'Glycémie Freestyle 1,20.', 'Glycémie Dextro 0,90.',
+  'Douche Italienne ok.', 'Toilette Lavabo faite.', 'Change Tena à 6h.',
+  'Change Molicare faite.', 'Tension Omron 13/8.', 'Température Braun 38,2.',
+  'Saturation Nonin 94 %.', 'Pesée Seca 62 kg.', 'Injection Lovenox faite.',
+  'Injection Lantus à 8h.', 'Traitement Doliprane modifié.', 'Traitement Forlax faite.',
+  'Transfert Arjo à deux.', 'Lever Maxi difficile.', 'Surveillance Holter cette nuit.',
+  'Repas Fortimel mixé.', 'RDV dentiste Besançon 14h.', 'RDV coiffeur Belfort lundi.',
+  'RDV cardiologue Minjoz 10h.', 'Transfert Besançon demain.', 'Kiné Balnéo 10h.',
+  'Prise de sang Cerballiance demain.', 'Traitement Anticoagulant modifié.', 'Repas Noël mixé.',
+];
+
+Future<bool> _clair(String t, String nom, bool nomme) async {
+  final d = Dossier();
+  if (nomme) await Ecluse.redact('Réunion avec Mme $nom ce matin.', dossier: d);
+  final r = await Ecluse.redact(t, dossier: d);
+  d.fermer();
+  return RegExp('(?<![A-Za-zÀ-ÿ])${RegExp.escape(nom)}(?![A-Za-zÀ-ÿ])')
+      .hasMatch(r.maskedText);
+}
+
+Future<void> main(List<String> args) async {
+  final alea = Random(1872);
+  final ech = {'inventés': _inventes(alea), 'fichier des noms': _tires(alea)};
+  print('## Noms en clair sur 200 (`Ecluse.redact`)\n');
+  print('| Tournure | inventés, texte seul | fichier, texte seul | inventés, nommé avant | fichier, nommé avant |');
+  print('|---|---:|---:|---:|---:|');
+  final tot = List.filled(4, 0);
+  for (final t in _tournures.entries) {
+    final c = <int>[];
+    for (final nomme in [false, true]) {
+      for (final noms in ech.values) {
+        var n = 0;
+        for (final nom in noms) {
+          if (await _clair(t.value(nom), nom, nomme)) n++;
+        }
+        tot[c.length] += n;
+        c.add(n);
+      }
+    }
+    print('| ${t.key} | ${c.join(' | ')} |');
+  }
+  print('| **Total sur 4000** | ${tot.join(' | ')} |\n');
+
+  print('## Règles simulées : noms lus, sur 4000\n');
+  print('| Règle | Garde | inventés | fichier des noms |');
+  print('|---|---|---:|---:|');
+  for (final r in _regles.entries) {
+    for (final g in _gardes.entries) {
+      final lus = [
+        for (final noms in ech.values)
+          [
+            for (final t in _tournures.values)
+              for (final nom in noms)
+                if (r.value.allMatches(t(nom)).any((m) => m[1] == nom && g.value(nom))) 1
+          ].length
+      ];
+      print('| ${r.key} | ${g.key} | ${lus.join(' | ')} |');
+    }
+  }
+
+  List<Map<String, dynamic>> jsonl(String f) => [
+        for (final l in File(f).readAsLinesSync()) jsonDecode(l) as Map<String, dynamic>
+      ];
+  final personnes = {
+    for (final d in jsonl(args[1]))
+      d['text'] as String: (d['personnes'] as List).cast<List<dynamic>>()
+  };
+  final jeux = <String, List<String>>{
+    'P2-1781': [
+      for (final d in jsonl(args[0]))
+        (d['texte'] as String).replaceAll(RegExp(r'\{\{.*?\}\}'), '…')
+    ],
+    'travail': [for (final d in jsonl(args[1])) d['text'] as String],
+    'témoin 480': [for (final d in jsonl(args[2])) d['text'] as String],
+    'pièges (30)': _pieges,
+  };
+  print('\n## Coût : mots à tort, lisibles aujourd\'hui (hors Écluse)\n');
+  print('| Règle | Garde | ${jeux.keys.join(' | ')} |');
+  print('|---|---|${'---:|' * jeux.length}');
+  final vus = <String>{};
+  for (final r in _regles.entries) {
+    for (final g in _gardes.entries) {
+      final comptes = <int>[];
+      for (final j in jeux.entries) {
+        var n = 0;
+        for (final t in j.value) {
+          for (final m in r.value.allMatches(t)) {
+            final mot = m[1]!;
+            if (!g.value(mot)) continue;
+            final debut = m.start + m[0]!.indexOf(mot);
+            if ((personnes[t] ?? const []).any((s) =>
+                debut < (s[1] as int) && debut + mot.length > (s[0] as int))) {
+              continue;
+            }
+            if (!(await Ecluse.redact(t)).maskedText.contains(mot)) continue;
+            n++;
+            if (j.key != 'témoin 480') vus.add('${g.key == 'sans garde' ? '' : ''}$mot');
+          }
+        }
+        comptes.add(n);
+      }
+      print('| ${r.key} | ${g.key} | ${comptes.join(' | ')} |');
+    }
+  }
+  var deja = 0;
+  for (final t in _pieges) {
+    if ((await Ecluse.redact(t)).entities.isNotEmpty) deja++;
+  }
+  print('\nPièges déjà masqués aujourd\'hui : $deja / ${_pieges.length}');
+  print('Mots concernés : ${(vus.toList()..sort()).join(', ')}');
+}
