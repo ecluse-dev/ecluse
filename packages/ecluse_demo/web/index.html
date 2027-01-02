@@ -2474,6 +2474,8 @@
 
   // Un CSV d'Excel est souvent en Windows-1252 : lu en UTF-8, ses accents
   // seraient perdus et les noms ne correspondraient plus.
+  const LISTE_REFUSEE = 'Fichier refusé : ce n\'est pas un CSV lisible de moins de 1 Mio. La liste affichée n\'a pas changé. Enregistrez le tableur en CSV.';
+
   function decodeListe(octets) {
     const utf16 = octets[0] === 0xFF && octets[1] === 0xFE ? 'utf-16le'
       : octets[0] === 0xFE && octets[1] === 0xFF ? 'utf-16be' : null;
@@ -2482,6 +2484,19 @@
       return new TextDecoder('utf-8', { fatal: true }).decode(octets);
     } catch (e) {
       return new TextDecoder('windows-1252').decode(octets);
+    }
+  }
+
+  // P2-1876 : un fichier lâché sur la liste. Même lecture et mêmes refus que le
+  // bouton ; le sélecteur n'y propose que .csv et .txt, le dépôt s'y tient.
+  function deposeSurListe(files) {
+    document.getElementById('personnes').open = true;
+    if (files.length > 1) {
+      direPersonnes('Fichiers refusés : déposez un seul tableau à la fois. La liste affichée n\'a pas changé.');
+    } else if (!/\.(csv|txt)$/i.test(files[0].name)) {
+      direPersonnes(LISTE_REFUSEE);
+    } else {
+      chargerListe(files[0]);
     }
   }
 
@@ -2495,7 +2510,7 @@
       texte = null;
     }
     if (texte === null || texte.includes('\u0000') || texte.startsWith('PK') || texte.startsWith('%PDF')) {
-      direPersonnes('Fichier refusé : ce n\'est pas un CSV lisible de moins de 1 Mio. La liste affichée n\'a pas changé. Enregistrez le tableur en CSV.');
+      direPersonnes(LISTE_REFUSEE);
       return;
     }
     document.getElementById('personnes-liste').value = texte;
@@ -3039,7 +3054,7 @@
     });
 
     // P2-1852 : la liste est dans la colonne, mais un fichier lâché sur elle
-    // ne doit pas devenir « Votre texte ».
+    // ne doit pas devenir « Votre texte » : il est lu comme la liste (P2-1876).
     const surLaListe = (e) => document.getElementById('personnes').contains(e.target);
 
     ['dragenter', 'dragover'].forEach((eventName) => {
@@ -3059,8 +3074,14 @@
     });
 
     dropzone.addEventListener('drop', (e) => {
-      if (surLaListe(e)) return;
       const files = e.dataTransfer && e.dataTransfer.files;
+      if (surLaListe(e)) {
+        if (files && files.length > 0) {
+          e.preventDefault();
+          deposeSurListe(files);
+        }
+        return;
+      }
       if (files && files.length > 0) ingestFile(files[0]);
     });
 
@@ -3073,7 +3094,7 @@
     window.addEventListener('dragover', (e) => {
       if (!porteDesFichiers(e)) return;
       e.preventDefault();
-      if (!dropzone.contains(e.target) || surLaListe(e)) e.dataTransfer.dropEffect = 'none';
+      if (!dropzone.contains(e.target)) e.dataTransfer.dropEffect = 'none';
     });
     window.addEventListener('drop', (e) => {
       if (porteDesFichiers(e)) e.preventDefault();

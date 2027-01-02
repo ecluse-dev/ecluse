@@ -1940,7 +1940,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1873 | mesure | Deux noms reliés : « Zelgof / Kervella », « Remplacement de Zelgof par Kervella », « Zelgof absente, Kervella présente » | - | fusionnée |
 | P2-1874 | code | Démo : la ligne de la liste du service entière sur un petit téléphone | - | à faire |
 | P2-1875 | code | Un seul nom pour la liste : « Personnes du service » | - | à faire |
-| P2-1876 | code | Démo : un tableau lâché sur la liste du service est chargé | - | à faire |
+| P2-1876 | code | Démo : un tableau lâché sur la liste du service est chargé | - | PR ouverte |
 | P2-1877 | code | FUITE : en-têtes d’exports « PatientID », « ResidentNo », « employee_no », « MRN », « StaffID » | - | à faire |
 | P2-1878 | code | FUITE : en-têtes « dossier_no », « IPPNumber », « pat_num », « ref_salarie », « nom_agent », « dt_nais » | - | à faire |
 | P2-1879 | code | FUITE : références sans « n° » : « Contrat de séjour (CS-2022-3381) », « Minute : 2022/3381 et RC 23/0451 » | - | à faire |
