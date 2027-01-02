@@ -1,0 +1,74 @@
+// Mesure P2-1903. À copier en `packages/ecluse_redact/zz_p2_1903.dart`, puis
+// `dart run zz_p2_1903.dart` depuis le paquet. Noms inventés, graine fixe.
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+const debuts = [
+  'Zor', 'Vel', 'Kerv', 'Bral', 'Quel', 'Drou', 'Malv', 'Thib', 'Gorz', 'Pell',
+  'Sarv', 'Olm', 'Brin', 'Trev', 'Cast', 'Lom', 'Fray', 'Nerv', 'Aubr', 'Jast'
+];
+const fins = [
+  'vor', 'quet', 'andre', 'ik', 'ard', 'elin', 'osse', 'ac', 'ennec', 'uzzo'
+];
+
+/// 200 patronymes inventés distincts.
+List<String> noms() {
+  final tous = [
+    for (final d in debuts)
+      for (final f in fins) '$d$f'
+  ]..shuffle(Random(1903));
+  return tous.take(200).toList();
+}
+
+/// Règle → première pièce, où la règle est le seul indice.
+final regles = <String, String Function(String)>{
+  'temoin civilite (appris)': (n) => 'M. $n est arrivé.',
+  'P2-1820 liste sous intitule': (n) => 'Résidents :\n$n\n',
+  'P2-1850 mot d unite': (n) => 'Retour en unité $n ce soir.',
+  'P2-1867 metier et deux-points': (n) => 'Kiné : $n',
+  'P2-1153 fonction abregee': (n) => 'IDE $n informée.',
+  'P2-1182 prenom en minuscules': (n) => 'La toilette de josette $n.',
+  'P2-1344 prenom inconnu + NOM': (n) =>
+      'Il dit que Soanig ${n.toUpperCase()} était là.',
+  'P2-1748 VU en capitales': (n) => 'VU Julie $n.',
+  'P2-1549 signature sur deux lignes': (n) => 'Cordialement,\nSoanig\n$n',
+  'P2-1177 chambre': (n) => 'Ch 7 $n : selles.',
+  'nee X (P2-1133)': (n) => 'Suivi Drouvier née $n.',
+};
+
+final secondes = <String, String Function(String)>{
+  'seul': (n) => 'Vu $n lundi.',
+  'devant verbe': (n) => '$n dort mal.',
+  'minuscules': (n) => 'vu ${n.toLowerCase()} lundi.',
+};
+
+Future<void> main() async {
+  final liste = noms();
+  print('| Règle | pièce 1 masque | '
+      '${secondes.keys.map((k) => 'p. 2 $k : en clair (sans dossier)').join(' | ')} |');
+  print('|---|---:|${'---:|' * secondes.length}');
+  for (final r in regles.entries) {
+    var lus = 0;
+    final clair = {for (final k in secondes.keys) k: 0};
+    final seul = {for (final k in secondes.keys) k: 0};
+    for (final nom in liste) {
+      final bas = nom.toLowerCase();
+      bool reste(String s) => s.toLowerCase().contains(bas);
+      var premiere = false;
+      for (final s in secondes.entries) {
+        final dossier = Dossier();
+        final p1 = await Ecluse.redact(r.value(nom), dossier: dossier);
+        premiere = !reste(p1.maskedText);
+        if (!premiere) continue;
+        final p2 = await Ecluse.redact(s.value(nom), dossier: dossier);
+        if (reste(p2.maskedText)) clair[s.key] = clair[s.key]! + 1;
+        final sans = await Ecluse.redact(s.value(nom));
+        if (reste(sans.maskedText)) seul[s.key] = seul[s.key]! + 1;
+      }
+      if (premiere) lus++;
+    }
+    print('| ${r.key} | $lus / 200 | '
+        '${secondes.keys.map((k) => '${clair[k]} (${seul[k]})').join(' | ')} |');
+  }
+}
