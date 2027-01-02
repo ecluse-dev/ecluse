@@ -54,6 +54,11 @@ final class _Etat {
   /// [decalage] avec l'option.
   int litteraux = 0;
 
+  /// Noms entiers qui franchissaient une tabulation (P2-1831). La table n'a
+  /// plus que leurs cellules ; la reprise d'un nom à particule (« De La Tour »
+  /// après « Emma⇥De La Tour ») se lit sur le nom entier.
+  final Set<String> nomsACheval = {};
+
   /// Valeurs des entités du texte en cours de masquage : seul endroit où un
   /// passage de forme jeton reste tel quel dans la table (voir `_appliquer`).
   String zoneValeurs = '';
@@ -186,6 +191,7 @@ final class _Etat {
     c.patronymes.addAll(patronymes);
     c.fournis._noms.addAll(fournis._noms);
     c.nomsDejaMasques.addAll(nomsDejaMasques);
+    c.nomsACheval.addAll(nomsACheval);
     c.attribues.addAll(attribues);
     return c;
   }
@@ -204,6 +210,7 @@ final class _Etat {
     patronymes.clear();
     fournis.vider();
     nomsDejaMasques.clear();
+    nomsACheval.clear();
     attribues.clear();
   }
 }

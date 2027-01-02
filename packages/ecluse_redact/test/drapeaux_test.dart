@@ -38,6 +38,7 @@ const _variablesAdmises = {
   // Notes posées sur les entités, perdues avec elles.
   'lib/src/ecluse.dart': {
     '_ajoutsCentraux',
+    '_entierDe',
     '_nomsSousCourriel',
     '_nomsAussiAppris',
   },
