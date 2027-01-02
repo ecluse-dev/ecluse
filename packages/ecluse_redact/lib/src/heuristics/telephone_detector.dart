@@ -431,14 +431,25 @@ final class TelephoneDetector implements EntityDetector {
   /// P2-1838 : « Joindre (la famille) au », « Contact : », « Son numéro est
   /// le » annoncent aussi un numéro, mais en prose : derrière eux, seules les
   /// formes de [_formeNationale] sont lues.
+  /// P2-1856 : le point d'une civilité (« M. », « Dr. ») ou d'une initiale
+  /// n'arrête plus « Joindre … au » ; « Contacts », « Contact - » et le numéro
+  /// entre parenthèses sont lus. Le numéro d'un lot, d'une série, d'une
+  /// facture ou d'une commande n'est pas un téléphone : il reste lisible.
   static final RegExp _indice = RegExp(
     r'(?<!\p{L})(?:'
-    r'(?:joindre|joignable)(?!\p{L})[^\n.:;!?0-9]{0,40}?(?<!\p{L})au(?!\p{L})'
-    r'|contact(?!\p{L})[ \t\u00A0\u202F]*:'
+    r'(?:joindre|joignable)(?!\p{L})'
+    r'(?:[^\n.:;!?0-9]|(?<!\p{L})(?:\p{L}|MM|Mr|Mme|Mlle|Dr|Pr|Me|Ste?)\.)'
+    r'{0,40}?(?<!\p{L})au(?!\p{L})'
+    r'|contacts?(?!\p{L})[ \t\u00A0\u202F]*[:\-–—]'
     r'|num[ée]ro(?!\p{L})'
+    r'(?![ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+'
+    r'(?:la[ \t\u00A0\u202F]+)?)?(?:lot|s[ée]rie|facture|commande)(?!\p{L}))'
     r'(?:[ \t\u00A0\u202F]+(?:(?:de|du)[ \t\u00A0\u202F]+)?\p{L}+){0,2}'
     r'[ \t\u00A0\u202F]+est(?!\p{L})(?:[ \t\u00A0\u202F]+le(?!\p{L}))?'
-    r')[ \t\u00A0\u202F]*',
+    r')[ \t\u00A0\u202F]*'
+    // La parenthèse n'est franchie que si elle entoure le numéro entier.
+    r'(?:\((?=[ \u00A0\u202F]?\+?[0-9][0-9 .\-/\u00A0\u202F]{5,22}\))'
+    r'[ \u00A0\u202F]?)?',
     caseSensitive: false,
     unicode: true,
   );
