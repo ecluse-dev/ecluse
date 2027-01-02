@@ -7928,6 +7928,6 @@ deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots
 « Vve Zelgof M. Belcourt » et « la fratrie Zelgof Mme Belcourt » masquent les
 deux noms ; « Vve de La Tour », « Vve d’Aubrivet » sont masqués. Restent en
 clair : « la fratrie de Zelgof » (derrière « fratrie », la particule n'est pas
-lue), et le patronyme à particule repris seul plus loin. « Vve SAVS »,
-« fratrie MSA » et « fratrie Médecin : » restent lisibles ; « Médecin » sans
-deux-points est masqué, car c'est aussi un patronyme.
+lue), et le patronyme à particule repris seul plus loin. « Vve SAVS » et
+« fratrie MSA » restent lisibles. **Masqué à tort** : l'étiquette
+« La fratrie Médecin : … », car « Médecin » est aussi un patronyme.

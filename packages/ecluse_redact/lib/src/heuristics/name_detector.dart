@@ -633,8 +633,6 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _suiteDeCivilite = RegExp('\\.?$_h+$_cap');
 
-  static final RegExp _deuxPoints = RegExp('$_h*:');
-
   static final RegExp _voyelleDeSigle = RegExp('[AEIOUYÀÂÉÈÊËÎÏÔÙÛ]');
 
   /// [mot], derrière « Vve » ou « fratrie », est-il un mot d'usage, une réponse
@@ -10542,14 +10540,6 @@ final class NameDetector implements EntityDetector {
       // « Vve SAVS », « fratrie MSA » : le sigle **seul**. Suivi d'autres
       // mots (« Vve SAVS Les Tilleuls »), tout reste masqué.
       if (mots.length == 1 && (name == 'SAVS' || name == 'MSA')) continue;
-      // « La fratrie Médecin : Dr … » : une étiquette. « Médecin » est aussi
-      // un patronyme : sans les deux-points, il reste masqué.
-      if (mots.length == 1 &&
-          mots.first == 'Médecin' &&
-          !match[1]!.startsWith(RegExp('[Vv]')) &&
-          _deuxPoints.matchAsPrefix(text, match.end) != null) {
-        continue;
-      }
       // « Vve Pochet Lundi », « Vve Pochet RPPS 1000… », « Vve Pochet
       // Tutelle » : le second mot n'est pas pris avec le nom.
       if (mots.length > 1 &&

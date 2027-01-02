@@ -47,7 +47,6 @@ void main() {
       'Vve du CCAS.',
       'Vve SAVS',
       'La fratrie MSA',
-      'La fratrie Médecin : absent',
       'La fratrie de La Tour est suivie.',
     ]) {
       expect(await masque(texte), texte);
@@ -55,7 +54,25 @@ void main() {
     expect(await masque('Vve de M. Belcourt'), 'Vve de [NOM_1]');
     // Le sigle suivi d'un nom de structure : rien n'est découvert.
     expect(await masque('Vve SAVS Les Tilleuls'), isNot(contains('Tilleuls')));
-    // « Médecin » est aussi un patronyme : masqué sans les deux-points.
-    expect(await masque('Vve Médecin est là.'), 'Vve [NOM_1] est là.');
+  });
+
+  // Sonde de #2551 : « Médecin » est aussi un patronyme. Une garde sur les
+  // deux-points le laissait en clair ; le masquer en trop est le coût accepté.
+  test('« Médecin » reste masqué, avec ou sans deux-points', () async {
+    for (final (texte, attendu) in [
+      ('Vve Médecin est là.', 'Vve [NOM_1] est là.'),
+      (
+        'La fratrie Médecin : Tom et Léa sont placés.',
+        'La fratrie [NOM_1] : [NOM_2] et [NOM_3] sont placés.',
+      ),
+      (
+        'Fratrie Médecin : suivie par l’ASE.',
+        'Fratrie [NOM_1] : suivie par l’ASE.'
+      ),
+      ('La fratrie Médecin : Dr Belcourt', 'La fratrie [NOM_1] : Dr [NOM_2]'),
+      ('La Fratrie Médecin\t: Léo', 'La Fratrie [NOM_1]\t: [NOM_2]'),
+    ]) {
+      expect(await masque(texte), attendu, reason: texte);
+    }
   });
 }
