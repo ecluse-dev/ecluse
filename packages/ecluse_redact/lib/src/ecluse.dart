@@ -682,8 +682,10 @@ abstract final class Ecluse {
     // rien ; les autres moitiés ensuite, pour un nom composé d’un mot de plus.
     final avecListes =
         _avecMotsDeListe(text, _avecAjoutsNonAppris(text, complet));
-    return _avecNaissancesReprises(
-        text, etat, _avecAutresMoities(text, etat, avecListes));
+    return _avecValeursWifi(
+        text,
+        _avecNaissancesReprises(
+            text, etat, _avecAutresMoities(text, etat, avecListes)));
   }
 
   /// P2-1832 : le patronyme des listes « Mmes Prénom Nom, … », sur les seuls
@@ -752,6 +754,28 @@ abstract final class Ecluse {
     ];
     return reprises.isEmpty ? lues : _complete(text, lues, reprises);
   }
+
+  /// P2-1885 : le mot de passe derrière « wifi : » et le numéro d'allocataire
+  /// de la CAF, en tout dernier, sur les seuls passages encore en clair : rien de ce qui est lu ne change de type,
+  /// et le dossier apprend les mêmes noms.
+  static List<DetectedEntity> _avecValeursWifi(
+          String text, List<DetectedEntity> lues) =>
+      _avecEtablissementsAjoutes(
+          text,
+          lues,
+          [
+            for (final v in SecretDetector.valeursWifi(text))
+              DetectedEntity(
+                type: EntityType.secret,
+                start: v.start,
+                end: v.end,
+                value: text.substring(v.start, v.end),
+                confidence: 0.75,
+                tier: DetectorTier.pattern,
+              ),
+            ...IdentifiantDetector.numerosCaf(text),
+          ],
+          (e) => e);
 
   /// P2-1865 : « M. Dorvik-Kermel dort. » puis « Vu Dorvik-Lemel » : la moitié
   /// apprise passait devant la lecture du nom entier et laissait « -Lemel » en

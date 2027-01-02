@@ -1949,7 +1949,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1882 | code | Garde de couverture : rejouer en tranches | - | fusionnée |
 | P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | fusionnée |
 | P2-1884 | code | Union de lectures pour les règles qui remplacent une autre lecture | - | fusionnée |
-| P2-1885 | code | FUITE : « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » | - | à faire |
+| P2-1885 | code | FUITE : « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » | - | PR ouverte |
 | P2-1886 | mesure | Entreprises au nom d’une personne : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof », « Garage Zelgof » | - | fusionnée |
 | P2-1887 | mesure | Nom suivi ou précédé d’une initiale sans contexte : « Zelgof J. », « Zelgof, J. », « J Zelgof » | - | fusionnée |
 | P2-1888 | code | FUITE : une date de naissance déjà masquée revient en clair plus loin : « Mme Zorvor, 12/03/1948. Rappel : 12/03/1948. » | - | fusionnée |

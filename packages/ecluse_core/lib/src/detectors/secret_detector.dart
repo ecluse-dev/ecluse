@@ -237,6 +237,27 @@ final class SecretDetector implements Detector {
 
   static const int _networkMinLength = 8;
 
+  /// « wifi » seul (P2-1885) : lu derrière « : » ou « = » seulement, avec une
+  /// valeur à chiffre ou à signe. Un débit, une plage, une norme, un protocole
+  /// ou un état n'en est pas une.
+  static final RegExp _wifiLabel = RegExp(
+    r'(?<![\p{L}\p{N}])wi-?fi(?![\p{L}\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static const int _wifiMinLength = 6;
+
+  static final RegExp _emphase = RegExp(r'^[_*~`]+|[_*~`]+$');
+  static final RegExp _wifiUsage = RegExp(
+    r'^(?:\d{1,2}h\d{0,2}[/-]\d{1,2}(?:h\d{0,2})?|\d+(?:[.,]\d+)?\s?'
+    r'(?:[GM]Hz|[GMK]b(?:ps|it/s)?|[GM]o)'
+    r'|(?:19|20)\d\d[-/](?:19|20)\d\d|802\.11[a-z]{0,3}'
+    r'|(?:WPA\d?|WEP)(?:[-_/][A-Z0-9]+)*|non[-_]\p{L}+)$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   /// `:` ou `=`, précédé au besoin de quelques mots qui précisent le libellé
   /// (« Mot de passe de la session : … »). La liste est fermée : « Mot de
   /// passe oublié : cliquer ici » ne donne pas « cliquer ».
@@ -403,9 +424,11 @@ final class SecretDetector implements Detector {
   /// le plus souvent : la valeur doit alors porter un chiffre ou un signe.
   static void _detectLabelled(
     String raw,
-    void Function(int start, int end, double confidence) add,
-  ) {
-    for (final label in _labelPattern.allMatches(raw)) {
+    void Function(int start, int end, double confidence) add, [
+    RegExp? libelles,
+  ]) {
+    final wifi = libelles == _wifiLabel;
+    for (final label in (libelles ?? _labelPattern).allMatches(raw)) {
       final word = label.group(0)!.toLowerCase();
       // « PIN » seul seulement en capitales : « pin » est un arbre.
       if (word == 'pin' &&
@@ -426,6 +449,7 @@ final class SecretDetector implements Detector {
           word == 'pass' && _assigns.matchAsPrefix(raw, label.end) == null;
       var separator = _afterPunct.matchAsPrefix(raw, label.end);
       if (separator == null) {
+        if (wifi) continue;
         strict = true;
         separator = _afterTurn.matchAsPrefix(raw, label.end) ??
             _afterIs.matchAsPrefix(raw, label.end) ??
@@ -492,6 +516,17 @@ final class SecretDetector implements Detector {
         continue;
       }
       if (network && value.length < _networkMinLength) continue;
+      if (wifi) {
+        // L'italique et le gras ne sont pas des signes (#1671) :
+        // « __obligatoire__ » reste un mot.
+        final body =
+            value.replaceFirst(_sentenceEnd, '').replaceAll(_emphase, '');
+        if (body.length < _wifiMinLength ||
+            _wifiUsage.hasMatch(body) ||
+            !_digit.hasMatch(body) && !_sign.hasMatch(body)) {
+          continue;
+        }
+      }
       if (strict || network) {
         final body = value.replaceFirst(_sentenceEnd, '');
         if (!_digit.hasMatch(body) && !_sign.hasMatch(body)) continue;
@@ -513,6 +548,20 @@ final class SecretDetector implements Detector {
   }
 
   static final RegExp _assigns = RegExp('$_blank*=');
+
+  /// Étendues des valeurs écrites derrière « wifi : » (P2-1885). À part de
+  /// [detect] : la façade ne les ajoute qu'aux passages qu'aucune autre
+  /// lecture ne couvre, pour qu'un courriel, un téléphone ou un nom écrit là
+  /// garde son type et reste appris par le dossier.
+  static List<({int start, int end})> valeursWifi(String raw) {
+    final out = <({int start, int end})>[];
+    _detectLabelled(
+      raw,
+      (start, end, _) => out.add((start: start, end: end)),
+      _wifiLabel,
+    );
+    return out;
+  }
 
   /// `<add key="Mdp" value="X" />` (P2-1264) : le nom de la clé **finit** par
   /// `mdp`, `password` ou `pwd` (« PasswordPolicy » n'en est pas une) et
@@ -696,9 +745,10 @@ final class SecretDetector implements Detector {
   );
 
   /// Trois à huit chiffres, au plus une lettre devant ou derrière, les signes
-  /// d'un clavier. Ni une date, ni une heure, ni un montant.
+  /// d'un clavier. Ni une date, ni une heure, ni un montant. Aussi une lettre
+  /// de clavier (A à D) entre deux groupes, « 48B12 » (P2-1885).
   static final RegExp _placeDigits = RegExp(
-    '[#*]?(?:[A-Za-z]\\d{3,8}|\\d{3,8}[A-Za-z]?|\\d{2}(?:$_blank\\d{2}){1,3})'
+    '[#*]?(?:\\d{1,4}[A-Da-d]\\d{1,4}|[A-Za-z]\\d{3,8}|\\d{3,8}[A-Za-z]?|\\d{2}(?:$_blank\\d{2}){1,3})'
     '[#*]?(?![\\p{L}\\p{N}]|[/.:,-]\\d|$_blank?[%€])',
     unicode: true,
   );
