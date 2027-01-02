@@ -1914,7 +1914,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
 | P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | fusionnée |
 | P2-1849 | code | « Né le deux mars. 20 mg le soir » : le nombre après un mois écrit en entier n’est pas l’année | - | à faire |
-| P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | à faire |
+| P2-1850 | code | FUITE : le mot derrière « unité », « service », « aile », « pavillon » est masqué, sauf une liste fermée de spécialités | - | PR ouverte |
 | P2-1851 | code | FUITE : date de naissance collée à un nom masqué, jusqu’à l’année 2010 | - | à faire |
 | P2-1852 | code | Démo : la liste des personnes du service dans la carte « Chez vous » | - | fusionnée |
 | P2-1853 | code | FUITE : « DDN : janvier 1933 », « née en janvier 1933 », « 01/1933 » derrière une étiquette de naissance | - | à faire |

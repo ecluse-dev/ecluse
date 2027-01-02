@@ -7949,3 +7949,29 @@ Derrière un numéro masqué, « / 35 » ou « ou 12 35 » est masqué aussi.
 - Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, un
   troisième numéro abrégé, et la paire suivie d'un millier, d'une voie ou d'un
   mot en minuscules qui n'est pas une liaison (« h », « mg », « janvier »).
+
+## Patronyme seul derrière un mot d'unité (P2-1850)
+
+Derrière « unité », « service », « aile », « bâtiment », « pavillon »,
+« secteur », un mot à capitale hors du vocabulaire courant est
+masqué comme un nom : « l'unité Zorbel ». Restent lisibles les points
+cardinaux, les jours, mois et fêtes, quelques étiquettes de formulaire (« Tél »,
+« Date », « Chambre »…) et une liste fermée de spécialités et de fonctions. Un
+patronyme qui est aussi un mois, une fête ou un mot de cette liste (« Avril »,
+« Noël », « Bloc », « Cadre », « Ligne ») y reste donc en clair, comme avant cette
+règle. « UHR » n'est pas
+repris ici : la règle d'établissement le lit déjà.
+
+- **Coût accepté** (décision 417) : un nom d'unité ou de bâtiment à nom propre
+  (« unité Kalliope », une spécialité absente de la liste) est masqué aussi ; il revient à
+  la restauration.
+- Le mot n'est **pas** repris ailleurs : ni plus loin dans le texte, ni dans la
+  pièce suivante d'un dossier. « … à l'unité Zorbel. Zorbel rappelle. » laisse
+  le second « Zorbel » lisible s'il n'a pas d'autre indice.
+- Restent en clair : un nom tout en capitales ou en minuscules (« unité
+  ZORBEL »), au pluriel (« les unités Zorbel »), ou qui est aussi un mot
+  courant (« service Boulanger »), « Da Silva », « N'Diaye », « J. Zorbel »,
+  et un nom séparé du mot d'unité par une tabulation ou une ponctuation.
+- Un mot d'unité écrit avec sa capitale n'est lu que derrière un déterminant
+  (« l'Unité Zorbel ») : « Service Zorbel » en tête de ligne reste en clair, et
+  « Service Prescripteur : » reste lisible.

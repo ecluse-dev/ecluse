@@ -33,6 +33,7 @@ import 'heuristics/liste_sous_intitule_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/mot_courant.dart';
+import 'heuristics/nom_apres_unite_detector.dart';
 import 'heuristics/nom_derriere_que_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
@@ -630,26 +631,31 @@ abstract final class Ecluse {
         if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
       }
     }
-    return _avecListesSousIntitule(text, complet);
+    return _avecAjoutsNonAppris(text, complet);
   }
 
-  /// P2-1820 : les noms d'une liste sous intitulé, en tout dernier, sur les
-  /// seuls passages encore en clair. Marqués : ni le texte ni le dossier ne les
-  /// apprennent.
-  static List<DetectedEntity> _avecListesSousIntitule(
+  /// En tout dernier, sur les seuls passages encore en clair : les noms d'une
+  /// liste sous intitulé (P2-1820), puis le mot derrière un mot d'unité
+  /// (P2-1850). Marqués : ni le texte ni le dossier ne les apprennent.
+  static List<DetectedEntity> _avecAjoutsNonAppris(
       String text, List<DetectedEntity> lues) {
     final (vue, positions) = _vueDeDetection(text);
-    // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 » suivi
-    // d'une rangée), qui couperaient la liste ; elle seule lit les accents
-    // décomposés et les caractères invisibles.
-    final listes = [
-      ...const ListeSousIntituleDetector().detect(text),
-      if (!identical(vue, text))
-        for (final e in const ListeSousIntituleDetector().detect(vue))
-          _auTexte(e, text, positions),
-    ];
-    if (listes.isEmpty) return lues;
-    final complet = _complete(text, lues, listes);
+    var complet = lues;
+    for (final detecteur in const <EntityDetector>[
+      ListeSousIntituleDetector(),
+      NomApresUniteDetector(),
+    ]) {
+      // Le texte ET la vue : la vue raccorde des fins de ligne (« ch. 12 »
+      // suivi d'une rangée), qui couperaient la liste ; elle seule lit les
+      // accents décomposés et les caractères invisibles.
+      final trouves = [
+        ...detecteur.detect(text),
+        if (!identical(vue, text))
+          for (final e in detecteur.detect(vue)) _auTexte(e, text, positions),
+      ];
+      if (trouves.isNotEmpty) complet = _complete(text, complet, trouves);
+    }
+    if (identical(complet, lues)) return lues;
     final avant = {...lues};
     for (final ajout in complet) {
       if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
