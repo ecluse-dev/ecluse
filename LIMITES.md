@@ -5500,8 +5500,14 @@ l'application déclenche en la fournissant :
   particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
   entier (P2-1063, décision 289), si le mot derrière la particule commence par
   une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
-  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel, une faute ou
-  une variante d'accent ne sont pas rattrapés.
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Un pluriel ou une
+  variante d'accent ne sont pas rattrapés.
+- **Deux fautes de frappe seulement (P2-1840)**, pour un mot de la liste d'au
+  moins six lettres : une lettre doublée (« Zelggof ») ou deux lettres voisines
+  échangées (« Zeglof »), accents repliés. Une lettre oubliée, ajoutée, remplacée
+  ou tapée à côté n'est pas rattrapée, ni un nom plus court, ni un nom composé
+  avec trait d'union ou apostrophe. Un mot ordinaire à l'une de ces deux fautes
+  d'un nom de la liste est masqué.
 - **Une entrée de plusieurs mots vaut aussi pour chacun (P2-1574).** « Julie
   Zorbanec » ou « ZORBANEC Julie » (jusqu'à quatre mots) masquent « Zorbanec »
   et « Julie » écrits seuls, avec leur coût : chaque mot de l'entrée qui est aussi
@@ -7951,3 +7957,12 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## Second numéro abrégé (P2-1839)
+
+Derrière un numéro masqué, « / 35 » ou « ou 12 35 » est masqué aussi.
+
+- Un numéro d'urgence écrit « … ou 15 » est masqué comme une fin de numéro.
+- Restent en clair : « puis 35 », « , 35 », « - 35 », un chiffre seul, un
+  troisième numéro abrégé, et la paire suivie d'un millier, d'une voie ou d'un
+  mot en minuscules qui n'est pas une liaison (« h », « mg », « janvier »).

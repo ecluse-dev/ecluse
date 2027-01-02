@@ -172,6 +172,9 @@
   }
   strong.etiq:not([class*="tag-"]) { background: var(--border); }
   #free-text { min-height: 15rem; border-radius: 22px; padding: 1.1rem 1.2rem; line-height: 1.6; }
+  /* P2-1852 : sur téléphone ou sur un écran bas, la ligne « Personnes du
+     service » tient aussi au-dessus de la barre. */
+  @media screen and (max-width: 900px), screen and (max-height: 790px) { #free-text { height: 15rem; } }
   /* Petit écran : le champ tient au-dessus de la barre. */
   @media screen and (max-height: 700px) { #free-text { min-height: 9rem; height: 11rem; } }
   .colonne-chez.dragover { border-color: var(--vif); background: var(--carte-ia); }
@@ -793,8 +796,12 @@
   .etendu-choix { flex: 1 1 14rem; }
   .etendu-choix .verif { min-height: 2rem; }
   .etendu-choix p { margin: 0; font-size: 0.8rem; color: var(--muted); }
-  .personnes { margin: 0.6rem 0; }
-  .personnes summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
+  /* P2-1852 : dans « Chez vous », une ligne au repos, le panneau sur place. */
+  .dropzone .personnes > summary {
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.75rem;
+    padding: 6px 0; color: var(--text); font-weight: 600;
+  }
+  .personnes-geste { color: var(--teal-dark); text-decoration: underline; }
   .personnes textarea { min-height: 6rem; }
   .personnes p { margin: 0.3rem 0; font-size: 0.8rem; color: var(--muted); }
   #personnes-etat:empty { margin: 0; }
@@ -898,6 +905,23 @@
           </select>
           <button type="button" id="charger-exemple" hidden>Charger cet exemple</button>
         </div>
+        <details class="personnes" id="personnes">
+          <summary>
+            <span>Personnes du service : <span id="personnes-nombre">aucune</span>.</span>
+            <span class="personnes-geste" id="personnes-geste">Ajouter la liste</span>
+          </summary>
+          <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
+          <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
+              aria-describedby="personnes-limite"></textarea>
+          <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
+          <p>La page ne l'enregistre pas dans le navigateur : après un rechargement, redonnez-la.</p>
+          <p class="personnes-boutons">
+            <button type="button" id="personnes-fichier-btn">Charger un tableau (CSV)…</button>
+            <button type="button" id="personnes-effacer">Effacer la liste</button>
+            <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
+          </p>
+          <p id="personnes-etat" role="status"></p>
+        </details>
         <p id="dropzone-filename"></p>
         <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
         <details>
@@ -1076,20 +1100,6 @@
     </div>
     <p>Plus vous masquez, moins l'IA a de contexte pour répondre.</p>
   </fieldset>
-
-  <details class="personnes" id="personnes">
-    <summary>Personnes connues (facultatif)</summary>
-    <label for="personnes-liste">Noms et prénoms, une personne par ligne</label>
-    <textarea id="personnes-liste" autocomplete="off" spellcheck="false"
-        aria-describedby="personnes-limite"></textarea>
-    <p id="personnes-limite">La liste ne protège ni une personne qui n'y est pas ni un nom écrit tout en minuscules, et un nom qui est aussi un mot (« Petit ») est masqué partout où il porte une majuscule.</p>
-    <p class="personnes-boutons">
-      <button type="button" id="personnes-fichier-btn">Charger un tableau (CSV)…</button>
-      <button type="button" id="personnes-effacer">Effacer la liste</button>
-      <input type="file" id="personnes-fichier" accept=".csv,.txt" hidden />
-    </p>
-    <p id="personnes-etat" role="status"></p>
-  </details>
 
   <div class="choix-ia">
     <fieldset>
@@ -2429,7 +2439,19 @@
       + (comptes.numeros ? ' Les numéros et les dates ne sont pas pris. Un nom collé à un chiffre ne l\'est pas non plus : écrivez-le sans le chiffre.' : ''));
   }
 
+  // P2-1852 : la ligne repliée dit combien de lignes sont données, jamais
+  // lesquelles : l'écran peut être vu en rendez-vous.
+  function compteListe() {
+    const n = document.getElementById('personnes-liste').value
+      .split(/[\r\n]+/).filter((l) => l.trim()).length;
+    document.getElementById('personnes-nombre').textContent =
+      n === 0 ? 'aucune' : n + (n > 1 ? ' lignes' : ' ligne');
+    document.getElementById('personnes-geste').textContent =
+      n === 0 ? 'Ajouter la liste' : 'Modifier';
+  }
+
   function listeModifiee() {
+    compteListe();
     direPersonnes('');
     revientAuDebut('Liste modifiée : vérifiez à nouveau.');
   }
@@ -2992,8 +3014,13 @@
       fileInput.value = '';
     });
 
+    // P2-1852 : la liste est dans la colonne, mais un fichier lâché sur elle
+    // ne doit pas devenir « Votre texte ».
+    const surLaListe = (e) => document.getElementById('personnes').contains(e.target);
+
     ['dragenter', 'dragover'].forEach((eventName) => {
       dropzone.addEventListener(eventName, (e) => {
+        if (surLaListe(e)) return;
         e.preventDefault();
         dropzone.classList.add('dragover');
       });
@@ -3001,12 +3028,14 @@
 
     ['dragleave', 'drop'].forEach((eventName) => {
       dropzone.addEventListener(eventName, (e) => {
+        if (surLaListe(e)) return dropzone.classList.remove('dragover');
         e.preventDefault();
         dropzone.classList.remove('dragover');
       });
     });
 
     dropzone.addEventListener('drop', (e) => {
+      if (surLaListe(e)) return;
       const files = e.dataTransfer && e.dataTransfer.files;
       if (files && files.length > 0) ingestFile(files[0]);
     });
@@ -3020,7 +3049,7 @@
     window.addEventListener('dragover', (e) => {
       if (!porteDesFichiers(e)) return;
       e.preventDefault();
-      if (!dropzone.contains(e.target)) e.dataTransfer.dropEffect = 'none';
+      if (!dropzone.contains(e.target) || surLaListe(e)) e.dataTransfer.dropEffect = 'none';
     });
     window.addEventListener('drop', (e) => {
       if (porteDesFichiers(e)) e.preventDefault();

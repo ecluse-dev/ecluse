@@ -827,6 +827,72 @@ final class TelephoneDetector implements EntityDetector {
         text,
         _reunis(text, results, _international(text).toList()),
         _libelles(text, _libelle).toList());
-    return _reunis(text, libelles, _libelles(text, _indice).toList());
+    final lus = _reunis(text, libelles, _libelles(text, _indice).toList());
+    return [...lus, ..._secondsAbreges(text, lus)]
+      ..sort((a, b) => a.start - b.start);
+  }
+
+  /// Second numéro abrégé derrière un numéro lu (P2-1839) : « … 12 34 / 35 »,
+  /// « … 12 34 ou 12 35 ». Une à quatre paires de chiffres. Ce qui suit doit le
+  /// laisser être un numéro ([_peutFinirUnNumero]).
+  static final RegExp _secondAbrege = RegExp(
+    r'[ \t\u00A0\u202F]*(?:/|(?<=[ \t\u00A0\u202F])ou(?=[ \t\u00A0\u202F]))'
+    r'[ \t\u00A0\u202F]*(\d{2}(?:[ .\-\u00A0\u202F]\d{2}){0,3})'
+    r'(?![\p{L}\d])',
+    unicode: true,
+  );
+
+  /// Un chiffre collé par un signe (date), un millier (« 12 000 »), une unité
+  /// ou une voie : ce n'était pas une fin de numéro.
+  static final RegExp _suiteDeNombre = RegExp(
+    r'^(?:[.,/:\-]\d|[ \u00A0\u202F]\d{3}(?!\d)|[ \t\u00A0\u202F]*(?:[%€°]|'
+    r'H/|(?:EUR|Rue|Avenue|Boulevard|Chemin|Route|Impasse|Allées?|Place)'
+    r'(?!\p{L})))',
+    unicode: true,
+  );
+
+  /// Premier mot qui suit, sur la même ligne, quand il est en minuscules.
+  static final RegExp _motEnMinuscules = RegExp(
+    r'^[ \t\u00A0\u202F]*,?[ \t\u00A0\u202F]*(\p{Ll}\p{L}*)',
+    unicode: true,
+  );
+
+  /// Mots de liaison qui suivent un numéro. Tout autre mot en minuscules
+  /// (« h », « fois », « mg », « janvier », « résidents ») dit un compte.
+  static const Set<String> _apresUnNumero = {
+    'à', 'au', 'aux', 'ce', 'demain', 'après', 'avant', 'pour', 'si', 'ou', //
+    'et', 'en', 'le', 'la', 'les', 'l', 'de', 'du', 'des', 'd', 'chez', //
+    'merci', 'svp', 'sinon', 'puis', 'mais', 'dès', 'jusqu', 'sur', 'entre',
+    'selon', 'lors', 'matin', 'soir',
+  };
+
+  static bool _peutFinirUnNumero(String text, int fin) {
+    final suite =
+        text.substring(fin, fin + 20 < text.length ? fin + 20 : text.length);
+    if (_suiteDeNombre.hasMatch(suite)) return false;
+    final mot = _motEnMinuscules.firstMatch(suite)?.group(1);
+    return mot == null || _apresUnNumero.contains(mot);
+  }
+
+  /// Entités à part : le numéro qui précède garde son jeton.
+  static Iterable<DetectedEntity> _secondsAbreges(
+      String text, List<DetectedEntity> lus) sync* {
+    for (final e in lus) {
+      final m = _secondAbrege.matchAsPrefix(text, e.end);
+      if (m == null) continue;
+      if (!_peutFinirUnNumero(text, m.end)) continue;
+      // « 02/04 09/10 » : un numéro lu dans une suite à barres, suivi d'une
+      // barre collée, est une liste de dates.
+      if (e.value.contains('/') && text.startsWith('/', e.end)) continue;
+      final debut = m.end - m.group(1)!.length;
+      if (lus.any((x) => x.start < m.end && debut < x.end)) continue;
+      yield DetectedEntity(
+        type: EntityType.telephone,
+        start: debut,
+        end: m.end,
+        value: m.group(1)!,
+        confidence: 0.8,
+      );
+    }
   }
 }
