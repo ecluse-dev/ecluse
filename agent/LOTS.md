@@ -44,7 +44,7 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1854, P2-1857, P2-1847, P2-1840
+LOT : P2-1865, P2-1854, P2-1857, P2-1847, P2-1840, P2-1866, P2-1867, P2-1868, P2-1869
 NOTE DU PILOTE (décision 410) : **ne fusionne plus `main` dans une PR verte qui attend sa sonde ou l’a passée** : elle serait à sonder de nouveau. Fais-le seulement si la PR est à corriger ou ne compile plus. Le pilote règle les conflits de `agent/QUEUE.md` et `LIMITES.md`.
 NOTE DU PILOTE (décision 406) : **avant toute tâche neuve, corrige sur leur branche tes PR arrêtées par une sonde** : #2435 (P2-1748, fuite d’une phrase ordinaire : en premier). Chaque cas de la sonde devient un test. Deux essais au plus, puis dis-le dans la PR.
 NOTE DU PILOTE (décision 399) : Tes trois PR de code attendent leur sonde : prends les mesures. Le septième corpus d’abord.
@@ -65,7 +65,7 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1851, P2-1841, P2-1835, P2-1802, P2-1831
+LOT : P2-1851, P2-1841, P2-1835, P2-1802, P2-1831, P2-1870, P2-1871, P2-1872, P2-1873
 NOTE DU PILOTE (décision 410) : **ne fusionne plus `main` dans une PR verte qui attend sa sonde ou l’a passée** : elle serait à sonder de nouveau. Fais-le seulement si la PR est à corriger ou ne compile plus. Le pilote règle les conflits de `agent/QUEUE.md` et `LIMITES.md`.
 NOTE DU PILOTE (décision 399) : P2-1728 d’abord : c’est une fuite. **P2-1706 : reprends la branche existante** et ouvre sa PR.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
@@ -87,7 +87,7 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1861, P2-1862, P2-1863, P2-1852, P2-1821, P2-1822
+LOT : P2-1861, P2-1862, P2-1863, P2-1852, P2-1821, P2-1822, P2-1874, P2-1875, P2-1876
 NOTE DU PILOTE (décision 410) : **ne fusionne plus `main` dans une PR verte qui attend sa sonde ou l’a passée** : elle serait à sonder de nouveau. Fais-le seulement si la PR est à corriger ou ne compile plus. Le pilote règle les conflits de `agent/QUEUE.md` et `LIMITES.md`.
 NOTE DU PILOTE (décision 399) : **P2-1690 : reprends la branche existante**, remise sur `main` (la page a changé de style et d’étapes).
 NOTE DU PILOTE (décision 356) : P2-1490 d’abord. Quatre tâches fusionnées, dont une mesure qui a trouvé une fuite et sa cause : excellent travail. Retire de `SCENARIO-10-MIN.md` l’avertissement que ta correction rend inutile.
@@ -109,7 +109,7 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1864, P2-1856, P2-1844, P2-1845, P2-1846, P2-1788
+LOT : P2-1864, P2-1856, P2-1844, P2-1846, P2-1788, P2-1877, P2-1878, P2-1879, P2-1880
 NOTE DU PILOTE (décision 410) : **ne fusionne plus `main` dans une PR verte qui attend sa sonde ou l’a passée** : elle serait à sonder de nouveau. Fais-le seulement si la PR est à corriger ou ne compile plus. Le pilote règle les conflits de `agent/QUEUE.md` et `LIMITES.md`.
 NOTE DU PILOTE (décision 406) : **avant toute tâche neuve, corrige sur leur branche tes PR arrêtées par une sonde** : #2428 (P2-1751), #2434 (P2-1758). Chaque cas de la sonde devient un test. Deux essais au plus, puis dis-le dans la PR.
 NOTE DU PILOTE (décision 399) : Les deux corrections d’abord, puis les mesures. P2-1638 et P2-1672 sont abandonnées : n’y travaille plus. **P2-1534 : reprends la branche existante.**
@@ -130,7 +130,7 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1849, P2-1853, P2-1843, P2-1833, P2-1837, P2-1825, P2-1826
+LOT : P2-1881, P2-1849, P2-1853, P2-1843, P2-1833, P2-1837, P2-1825, P2-1882, P2-1883
 NOTE DU PILOTE (décision 410) : **ne fusionne plus `main` dans une PR verte qui attend sa sonde ou l’a passée** : elle serait à sonder de nouveau. Fais-le seulement si la PR est à corriger ou ne compile plus. Le pilote règle les conflits de `agent/QUEUE.md` et `LIMITES.md`.
 NOTE DU PILOTE (décision 406) : **avant toute tâche neuve, corrige sur leur branche tes PR arrêtées par une sonde** : #2432 (P2-1750). Chaque cas de la sonde devient un test. Deux essais au plus, puis dis-le dans la PR.
 NOTE DU PILOTE (décision 399) : **P2-1415, P2-1416, P2-1417 et P2-1395 : reprends les branches existantes**, une PR par tâche (P2-1395 avec P2-1415). P2-1415 d’abord : c’est une fuite. P2-1416 : gain de 42 s à 21 s accepté sans attendre la spec P2-1707. Ton dernier compte rendu a rendu le blocage clair, merci.

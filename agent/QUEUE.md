@@ -1890,7 +1890,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1823 | mesure | Page de la démo : chaque refus dit-il quoi faire ? | - | fusionnée |
 | P2-1824 | mesure | Dates de naissance sous étiquette : toutes les écritures | - | fusionnée |
 | P2-1825 | code | Word et LibreOffice : les encadrés que le refus ne voit pas | - | à faire |
-| P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | PR ouverte |
+| P2-1826 | mesure | Ce que coûte Écluse à une application : taille, démarrage, mémoire au repos | - | fusionnée |
 | P2-1827 | code | La liste des personnes du service ignore les accents | - | fusionnée |
 | P2-1828 | mesure | Liste du service : un nom à une lettre près | - | fusionnée |
 | P2-1829 | spec | Page : prévenir quand une entrée de la liste est un mot courant | - | fusionnée |
@@ -1909,7 +1909,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1842 | mesure | Exemples et scénario de la démo : chacun passe-t-il sans nom en clair sur `main` ? | - | fusionnée |
 | P2-1843 | code | FUITE : dates de naissance « 13 01 33 », « 13/janv/1933 », « 13 du 01 1933 », « 19330113 » | - | à faire |
 | P2-1844 | code | FUITE : colonnes « ID de l’agent », « IPP du résident », « N° de dossier du patient », « RPPS n° », et valeurs « 48 15 16 » | - | à faire |
-| P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | PR ouverte |
+| P2-1845 | mesure | En-têtes techniques d’exports : « PatientID », « id_usager », « num_badge », « employee_no » | - | fusionnée |
 | P2-1846 | mesure | Numéro de dossier au fil d’une phrase : « le dossier 24-0153 », « référencé sous », « enregistré au » | - | à faire |
 | P2-1847 | code | FUITE : « ENVERS J. ZELGOF », « envers A. Personnel, B. Zelgof », « envers d’A. Zelgof » | - | à faire |
 | P2-1848 | mesure | Relevé de décisions : « Zelgof : ok pour le planning », « Zelgof propose », « (Zelgof, avant le 12/03) » | - | fusionnée |
@@ -1929,6 +1929,25 @@ tâches copiées ici sont prises par l'agent.
 | P2-1862 | code | Démo : une panne de l’IA dit vrai, et chaque refus propose un geste qui aide | - | à faire |
 | P2-1863 | code | Démo : prévenir quand une entrée de la liste du service est aussi un mot courant, ou un titre | - | à faire |
 | P2-1864 | code | « Établissement : ESAT Les Ateliers du Sillon ⏎ Réunion du 5 février » : la ligne suivante est avalée | - | à faire |
+| P2-1865 | code | FUITE : un nom double déjà vu laisse en clair la moitié d’un autre nom double | - | à faire |
+| P2-1866 | code | FUITE : « ENVERS A. ZELGOF ET C. VORZEC », « ENVERS J. LE GALL » en capitales | - | à faire |
+| P2-1867 | code | FUITE : « Kiné : Zelgof », « AS de nuit : Zelgof, IDE : Kervella », « Mandataire : Zelgof » | - | à faire |
+| P2-1868 | code | Liste du service : relire les lignes fautives en une seule fois | - | à faire |
+| P2-1869 | mesure | Transmissions en style télégraphique : « 12 - Zelgof - RAS », « Zelgof : RAS », « Transmis à Zelgof », « RAS pour Zelgof » | - | à faire |
+| P2-1870 | code | Démo : le sas retient la mention entière d’une paire séparée par une tabulation | - | à faire |
+| P2-1871 | mesure | Les tests les plus lents de `ecluse_redact` : où passent les 45 minutes | - | à faire |
+| P2-1872 | mesure | Actes et rendez-vous suivis d’un nom seul : « Pansement Zelgof refait », « Glycémie Zelgof 1,20 », « RDV dentiste Zelgof 14h » | - | à faire |
+| P2-1873 | mesure | Deux noms reliés : « Zelgof / Kervella », « Remplacement de Zelgof par Kervella », « Zelgof absente, Kervella présente » | - | à faire |
+| P2-1874 | code | Démo : la ligne de la liste du service entière sur un petit téléphone | - | à faire |
+| P2-1875 | code | Un seul nom pour la liste : « Personnes du service » | - | à faire |
+| P2-1876 | code | Démo : un tableau lâché sur la liste du service est chargé | - | à faire |
+| P2-1877 | code | FUITE : en-têtes d’exports « PatientID », « ResidentNo », « employee_no », « MRN », « StaffID » | - | à faire |
+| P2-1878 | code | FUITE : en-têtes « dossier_no », « IPPNumber », « pat_num », « ref_salarie », « nom_agent », « dt_nais » | - | à faire |
+| P2-1879 | code | FUITE : références sans « n° » : « Contrat de séjour (CS-2022-3381) », « Minute : 2022/3381 et RC 23/0451 » | - | à faire |
+| P2-1880 | code | Deux numéros suisses à la suite : « 079 … 022 … » lu comme un NIR | - | à faire |
+| P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | à faire |
+| P2-1882 | code | Garde de couverture : rejouer en tranches | - | à faire |
+| P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | à faire |
 | P2-1603 | code | Dossier : retenir le nom d’une paire dont le prénom vient de la table de l’Insee, sauf si c’est un mot courant (décision 375) | - | abandonnée (décision 376) |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -10758,3 +10777,79 @@ Agent D. Spec `agent/specs/P2-1829.md`, signaux S1 et S2, après P2-1852. La pag
 ### P2-1864 (décision 419)
 
 Agent E. Vu par P2-1842. « Réunion », « Séance », « Synthèse », « Tenue » en tête de la ligne suivante sont pris dans l’établissement. **Fini quand** : la valeur s’arrête à la fin de la ligne pour ces mots ; un nom d’établissement coupé sur deux lignes reste masqué en entier ; restauration exacte. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1865 (décision 420)
+
+Agent B. **Avant toute autre.** Rejoué par le pilote sur `main` `8590252b`, dossier de deux pièces : après « M. Dorvik-Kermel dort. », « Vu Dorvik-Lemel ce matin. » donne « Vu [NOM_2]-Lemel ce matin. » ; de même après « Mme Julie Dorvik-Lemeel » (une faute), en liste sous « Résidents : », et du côté gauche (« Kervel-Dorvik »). Après « M. Dorvik dort. », le nom entier est bien masqué : la moitié apprise (P2-1131) passe devant une lecture plus longue. Piste, à vérifier : dans les reprises telles quelles de `ecluse.dart`, étendre la mention au mot à capitale relié par un trait d’union, des deux côtés, sans rien apprendre de plus. Cette fuite bloque aussi la décision 421. **Fini quand** : 0 moitié en clair sur 200 tirages par forme (une faute, autre moitié droite, autre moitié gauche, capitales, liste, tiret demi-cadratin) ; communes et services composés des témoins au même compte. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1866 (décision 420)
+
+Agent B. Rejoué par le pilote : les deux sortent entièrement en clair. Après P2-1847, même fichier. **Fini quand** : 0 sur 200 par forme, deux pièces comprises. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1867 (décision 420)
+
+Agent B. Rejoué par le pilote : les trois sortent en clair, alors que « Curateur : » suivi d’une civilité est masqué. Le métier ou la fonction, deux-points, un mot seul à capitale. Commencer par un test qui compte les formes, métier par métier. Garde attendue : « Kiné : Lundi », « IDE : Absente », « Kiné : Respiratoire » restent lisibles. **Fini quand** : 0 sur 200 par métier de la liste retenue ; au plus 10 % de masqués sur 100 pièges publiés (jours, états, actes, lieux). Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1868 (décision 420)
+
+Agent B. Après P2-1840. Une sonde mesure un temps multiplié par 3,8 à 500 lignes fautives. **Fini quand** : au plus 10 % de temps en plus à 500 lignes ; mêmes sorties, octet pour octet, sur 4 000 dossiers avec liste.
+
+### P2-1869 (décision 420)
+
+Agent B. Vingt tournures jouées par le pilote, dix-sept en clair : le nom est seul, sans civilité ni prénom. Écrire 30 tournures de relève, 200 tirages chacune, et classer par gain et par coût ce qu’un indice de position (numéro de chambre, tiret, deux-points suivi d’un état) permettrait. Dire aussi ce que la liste du service rattrape déjà. **Fini quand** : tableau publié dans `agent/specs/`, trois règles au plus proposées avec leur coût sur le témoin et sur 200 pièges. Rien n’est codé.
+
+### P2-1870 (décision 420)
+
+Agent C. Débloque P2-1831 (#2519) : 226 dossiers sur 1 471 touchés d’après ta mesure. Fichiers : `ecluse_demo/lib/src/sas_server.dart`, `ecluse.dart`, tests. **Fini quand** : 0 régression sur les suites de la sonde de #2519 ; `drapeaux_test.dart` vert ; aperçu et envoi aux mêmes bornes. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1871 (décision 420)
+
+Agent C. Chaque fusion attend cette suite. Donner les 20 fichiers les plus lents, leur durée, et ce qui peut être réduit **sans perdre un cas** (tirages répétés, corpus relus à chaque test). Aucun test modifié. **Fini quand** : tableau dans `agent/specs/`, et une tâche de code proposée avec le temps gagné attendu.
+
+### P2-1872 (décision 420)
+
+Agent C. Joués par le pilote : tous en clair. Même méthode que pour les transmissions télégraphiques : 20 actes, 200 tirages, pièges où le mot suivant est un matériel, une marque ou un lieu. **Fini quand** : tableau publié, une règle au plus proposée, son coût chiffré. Rien n’est codé.
+
+### P2-1873 (décision 420)
+
+Agent C. Joués par le pilote : en clair, alors que « Zelgof et Kervella sont sortis » est masqué. **Fini quand** : 10 liaisons mesurées sur 200 tirages, avec leurs pièges (« Dole / Besançon », « Lundi / Mardi ») ; une règle au plus proposée. Rien n’est codé.
+
+### P2-1874 (décision 420)
+
+Agent D. Après P2-1852. À 360 × 640, la ligne tient de 534 à 585 et la barre fixe commence à 471. **Fini quand** : ligne entière au-dessus de la barre à 360 × 640 ; 390 et 1280 inchangés.
+
+### P2-1875 (décision 420)
+
+Agent D. Après P2-1852. `LIMITES.md` et `QUESTIONS-RGPD.md` disent encore « Personnes connues ». **Fini quand** : le même nom et la bonne place partout.
+
+### P2-1876 (décision 420)
+
+Agent D. Après P2-1852. Aujourd’hui, sans effet et sans message. **Fini quand** : même lecture et mêmes refus que le bouton « Charger un tableau (CSV)… » ; « Votre texte » inchangé ; un autre format est refusé avec son motif.
+
+### P2-1877 (décision 420)
+
+Agent E. Tâche 1 de `agent/specs/P2-1845.md` : 20 numéros sur 20 en clair par intitulé. **Fini quand** : 0 sur 50 par intitulé ; une date ou un lot sous ces intitulés reste lisible. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1878 (décision 420)
+
+Agent E. Tâches 2 et 3 de `agent/specs/P2-1845.md`, même fichier que la précédente. **Fini quand** : 0 sur 50 par intitulé ; « Référence produit », « num_lot », « nom_service » et « dt_entree » inchangés. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1879 (décision 420)
+
+Agent E. Rejoué par le pilote après la décision 419 : en clair. **Fini quand** : 0 sur 50 par forme ; « : 180 jours » et « : 1250 € » lisibles. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1880 (décision 420)
+
+Agent E. Début et fin restent en clair. **Fini quand** : 0 sur 200 avec espace, saut de ligne et « / ». Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1881 (décision 420)
+
+Agent F. Rejoué par le pilote : « [NOM_1] : [TELEPHONE_1] ». Très visible. **Fini quand** : « Tél », « Tel », « Port », « Fax » lisibles sur 200 numéros à tirets ; aucun nom démasqué. Témoin de 480 textes et indicateur (`bench/generate_corpus_travail.py --compte`) inchangés ; 0 nom démasqué, texte seul et dossiers ; garde de couverture à 0 moins masqué ; sonde sans défaut bloquant avant fusion.
+
+### P2-1882 (décision 420)
+
+Agent F. `bench/garde_couverture.sh` prend 40 à 50 minutes et chaque fusion l’attend. Mesurer quels jeux coûtent, puis permettre plusieurs processus. **Fini quand** : mêmes totaux et mêmes verdicts qu’en un seul passage, vérifiés sur une PR qui démasque et une qui ne démasque pas ; temps avant et après publiés ; une tranche qui échoue fait échouer le tout.
+
+### P2-1883 (décision 420)
+
+Agent F. Suite de P2-1826 : 131 ms au premier appel, 4 ms ensuite, et les listes n’y sont pour rien. **Fini quand** : la part de chaque détecteur au premier et au second appel, et une tâche de code proposée si le gain dépasse la moitié. Rien n’est codé.
