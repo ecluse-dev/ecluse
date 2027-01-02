@@ -387,8 +387,15 @@ final class DateNaissanceDetector implements EntityDetector {
   ///
   /// Jamais derrière un jour : sinon le lieu facultatif de « né à Dole le 12
   /// mars 1933 » avale « le 12 », et le jour reste en clair.
-  static final String _moisEtAnnee = '(?<!(?:\\d(?:er|ᵉʳ)?'
-      '|(?<![\\wÀ-ÿ])$_jourLettres)$_b*[\\/\\-]?$_b*(?:\\r?\\n$_b*)?)'
+  ///
+  /// La forme est essayée avant le regard en arrière, et celui-ci n'a qu'une
+  /// façon de lire les blancs : sinon une longue suite de blancs est relue à
+  /// chaque position (quatre minutes pour 20 000 blancs).
+  static final String _moisEtAnnee = '(?=$_formeMoisEtAnnee)'
+      '(?<!(?:\\d(?:er|ᵉʳ)?|(?<![\\wÀ-ÿ])$_jourLettres)'
+      '$_b*(?:[\\/\\-]$_b*)?(?:\\r?\\n$_b*)?)$_formeMoisEtAnnee';
+
+  static final String _formeMoisEtAnnee =
       '(?:(?:${_months.join('|')})\\.?$_bl(?:19|20)\\d{2}(?!\\d)'
       '|(?:0?[1-9]|1[0-2])/(?:19|20)\\d{2}(?![\\d/\\-]))';
 
