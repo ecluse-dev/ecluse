@@ -292,6 +292,92 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Qualificatifs qui, entre un type et « de / du / des », disent d'un lieu
+  /// de soin, de vie ou d'école (P2-1860). Liste fermée, sans nom propre :
+  /// « le cabinet de Zelgof » n'en porte pas et reste à la lecture des noms.
+  static const String _qualificatifDeLieu = r'(?:(?:de|d[’'
+      r"'])[ \u00A0\u202F]*)?(?:intercommunale?|ophtalmologique|dentaire|"
+      r'mutualiste|tutélaire|hospitali(?:er|ère)|maternelle|élémentaire|'
+      r'primaire|médico[- ]social|médicalisée?|médicale?|spécialisée?|'
+      r'psychiatrique|gériatrique|départementale?|régionale?|communale?|'
+      r'privée?|publique|social|santé|mentale|proximité)';
+
+  /// « clinique ophtalmologique de la Lanterne », « établissement de santé
+  /// mentale du Vallon » (P2-1860, règle R2 de P2-1836 : 200 sur 200 en clair).
+  /// Un qualificatif est exigé, sauf pour « pharmacie du / de la / des ».
+  static final RegExp _patternTypeQualifieComplement = RegExp(
+    r'(?<![\wÀ-ÿ])(?:'
+    r'(?:(?:[Cc]entre|[Mm]aison|[Ff]oyer|[Ll]aboratoire|[Cc]linique|'
+    r'[Pp]olyclinique|[Rr]ésidence|[Hh]ôpital|[Éé]tablissement|'
+    r'[Aa]ssociation|[Gg]roupe|[Éé]cole|[Cc]abinet|[Pp]harmacie|[Ii]nstitut)'
+    '(?:[ \u00A0\u202F]+$_qualificatifDeLieu){1,3}'
+    r'[ \u00A0\u202F]+'
+    r'(?:de[ \u00A0\u202F]+la[ \u00A0\u202F]+|de[ \u00A0\u202F]+l[’'
+    r"'][ \u00A0\u202F]*|(?:de|du|des)[ \u00A0\u202F]+|d[’']))"
+    r'|[Pp]harmacie[ \u00A0\u202F]+(?:de[ \u00A0\u202F]+la|du|des)'
+    r'[ \u00A0\u202F]+)'
+    '($_word(?:[ \u00A0\u202F]+$_word){0,3})',
+  );
+
+  /// Mots à majuscule qui, derrière le complément, ne désignent aucun lieu
+  /// (formes normalisées) : « le service départemental de la Famille ».
+  static const Set<String> _complementsSansNom = {
+    'sante', 'famille', 'familles', 'sport', 'travail', 'ville', 'commune',
+    'departement', 'region', 'etat', 'vie', 'jour', 'nuit', 'quartier',
+    'secteur', 'village', 'canton', //
+  };
+
+  /// Lectures de [_patternTypeQualifieComplement]. Un prénom connu dans le nom
+  /// fait tout abandonner (« de Julie Zelgof », « de ZELGOF Julie ») : la
+  /// personne reste à la lecture des noms, qui l'apprend ; en prendre la moitié
+  /// l'empêcherait de l'apprendre. Sauf derrière « Saint » ou « Sainte », qui
+  /// en font un nom de lieu. Une civilité arrête le nom. Règle qui AJOUTE du
+  /// masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _typesQualifiesAComplement(
+      String text) sync* {
+    for (final match in _patternTypeQualifieComplement.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final nom = match.group(1)!;
+      final mots = RegExp('[^ \u00A0\u202F]+').allMatches(nom).toList();
+      final cles = [for (final m in mots) _normalise(m.group(0)!)];
+      final tete = cles.first;
+      if (_civilites.contains(tete) ||
+          _complementsSansNom.contains(tete) ||
+          _motsDeCategorie.contains(tete) ||
+          _motsGeneriquesNormalises.contains(tete) ||
+          _tetesQuiNeNommentPas.contains(tete) ||
+          _nonNomsApresArticle.contains(tete) ||
+          _jourOuQualificatif.contains(tete) ||
+          _motDeRole(tete)) {
+        continue;
+      }
+      var fin = match.end;
+      var unPrenom = false;
+      for (var i = 0; i < mots.length; i++) {
+        if (i > 0 &&
+            (_civilites.contains(cles[i]) ||
+                _tetesQuiNeNommentPas.contains(cles[i]))) {
+          fin = match.end -
+              nom.length +
+              nom.substring(0, mots[i].start).trimRight().length;
+          break;
+        }
+        if (frenchFirstNames.contains(cles[i]) &&
+            (i == 0 || !const {'saint', 'sainte'}.contains(cles[i - 1]))) {
+          unPrenom = true;
+        }
+      }
+      if (unPrenom) continue;
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: fin,
+        value: text.substring(match.start, fin),
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Types qu'aucune liste ne lisait (P2-926, mesure P2-922 : 36 / 36 en
   /// clair), suivis d'un nom À ARTICLE : « Centre médico-psychologique des
   /// Sapins », « Association Les Tilleuls », « unité La Roselière ». Sans
@@ -1863,6 +1949,8 @@ final class EtablissementDetector implements EntityDetector {
       _ajouteEnReunissant(text, results, _siglesEcritsAPoints(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       _ajouteEnReunissant(text, results, _entreGuillemets(text).toList());
+      _ajouteEnReunissant(
+          text, results, _typesQualifiesAComplement(text).toList());
       _ajouteEnReunissant(text, results, _lecturesSansLettresLiees(text));
       results.sort((a, b) => a.start - b.start);
     }

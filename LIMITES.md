@@ -7922,3 +7922,12 @@ Deux mots en minuscules sur la ligne qui suit « merci », en fin de message (au
 quand les deux peuvent être un nom. **Restent en clair** : un nom d'un seul mot, trois mots, ou une signature suivie de
 deux lignes ; un nom homonyme d'un mot courant. **Masqués à tort** : deux mots rares qui ne nomment personne
 (« superbe boulot » : 1 sur 60 suites essayées).
+
+## Type qualifié suivi de « de / du / des » et d'un nom (P2-1860)
+
+« Clinique ophtalmologique de la Lanterne », « établissement de santé mentale du
+Vallon » sont masqués. Un qualificatif d'une liste fermée est exigé, sauf pour
+« pharmacie du / de la / des ». **Restent en clair** : un qualificatif hors
+liste, le nom d'un lieu qui contient un prénom connu sans « Saint » devant
+(« de la Marie Louise »), un nom en minuscules. **Masqués à tort** : un nom à
+majuscule qui ne désigne aucun lieu (« la pharmacie des Urgences »).
