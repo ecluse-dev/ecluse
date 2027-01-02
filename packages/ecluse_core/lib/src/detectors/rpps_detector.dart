@@ -100,13 +100,19 @@ final class RppsDetector implements EntityDetector {
     return false;
   }
 
-  /// Onze chiffres à clé de Luhn juste, blancs bornés : le coût reste constant.
+  /// Devant le premier chiffre : les cases vides et les blancs de toute sorte.
+  static const String _avant = '[ \\t\u00A0\u2007\u2009\u202F]{0,8}';
+
+  /// Entre deux chiffres, ce qui peut couper un identifiant, borné lui aussi.
+  static const String _entre = '[ .\\-/\t\u00A0\u2007\u2009\u202F]{0,8}';
+
+  /// Onze chiffres à clé de Luhn juste : le coût reste constant.
   static final RegExp _onzeApres =
-      RegExp(' {0,8}([0-9](?:[ .\\-\t\u00A0\u202F]{0,8}[0-9]){10})(?![0-9])');
+      RegExp('$_avant([0-9](?:$_entre[0-9]){10})(?![0-9])');
 
   /// La longueur d'un NIR avec sa clé, Corse comprise.
   static final RegExp _quinzeApres =
-      RegExp(' {0,8}[12](?:[ .\\-\t\u00A0\u202F]{0,8}[0-9AB]){14}(?![0-9])');
+      RegExp('$_avant[12](?:$_entre[0-9AB]){14}(?![0-9])');
 
   static final RegExp _horsChiffre = RegExp(r'[^0-9]');
 

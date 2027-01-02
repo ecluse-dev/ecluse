@@ -86,6 +86,11 @@ void main() {
       'Date\tRPPS\n16-03-2004\t81905\t637120',
       // NIR coupé derrière une date.
       '4.10.1984\t2990\t77923548048',
+      // Case vide, insécable ou « / » devant ou dans l'identifiant.
+      '16.03.2004\t\t6772321\t6791',
+      '16.03.2004\t\u00a06772321\t6791',
+      '16.03.2004\t \t6772321\t6791',
+      '16.03.2004\t0121111/4994',
     ]) {
       test(texte, () => expect(detecteur.detect(texte), isNotEmpty));
     }
