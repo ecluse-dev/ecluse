@@ -1947,7 +1947,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1880 | code | Deux numéros suisses à la suite : « 079 … 022 … » lu comme un NIR | - | à faire |
 | P2-1881 | code | « Tél : 06-39-98-12-34 » : « Tél » est masqué comme un nom | - | PR ouverte |
 | P2-1882 | code | Garde de couverture : rejouer en tranches | - | à faire |
-| P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | à faire |
+| P2-1883 | mesure | Où passent les 130 ms du premier appel d’Écluse | - | PR ouverte |
 | P2-1884 | code | Union de lectures pour les règles qui remplacent une autre lecture | - | à faire |
 | P2-1885 | code | FUITE : « wifi : tulipe-2024 », « Code porte 48B12 », « CAF 1234567 K » | - | à faire |
 | P2-1886 | mesure | Entreprises au nom d’une personne : « Taxi Zelgof », « Ambulances Zelgof », « Pharmacie Zelgof », « Cabinet Zelgof », « Garage Zelgof » | - | PR ouverte |
