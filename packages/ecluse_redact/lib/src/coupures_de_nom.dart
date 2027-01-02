@@ -202,6 +202,10 @@ bool _recollentNom(String avant, String apres) {
     return _debutMot.hasMatch(apres);
   }
   if (!_etablissementEnFinDeLigne.hasMatch(avant)) return false;
+  // P2-1864 : le nom est déjà là et la ligne suivante titre une réunion.
+  if (_etablissementNomme.hasMatch(avant) && _titreDeReunion.hasMatch(apres)) {
+    return false;
+  }
   // Cas 2 : la ligne suivante commence par une liaison en minuscules.
   if (_liaisonPuisMot.hasMatch(apres)) return true;
   // Cas 3 : nom propre en tête de ligne, s'il n'ouvre pas une phrase.
@@ -263,6 +267,19 @@ final RegExp _etablissementEnFinDeLigne =
 /// par un mot de liaison, en minuscules ou en article capitalisé.
 final RegExp _etablissementPuisLiaison = RegExp(
     '$_debutDeMot(?:$_motsCles)(?:[ \\t]+$_segment)*[ \\t]+(?:$_connecteur|Le|La|Les)\$');
+
+/// Un mot-clé d'établissement **suivi** d'au moins un mot du nom, en fin de
+/// ligne.
+final RegExp _etablissementNomme =
+    RegExp('$_debutDeMot(?:$_motsCles)(?:[ \\t]+$_segment)+\$');
+
+/// « Réunion du 5 février », « Séance : », « Synthèse d’équipe », « Tenue »
+/// seul (P2-1864) : le titre de ce qui suit, pas la fin du nom. Le mot n'est
+/// écarté que suivi d'une liaison, de « : » ou de rien : devant un autre mot
+/// (« Réunion Zorvor »), il reste lu comme la suite du nom.
+final RegExp _titreDeReunion = RegExp(
+    '^(?:Réunion|RÉUNION|Séance|SÉANCE|Synthèse|SYNTHÈSE|Tenue|TENUE)'
+    '(?=$_h*(?:[\r\n:]|\$)|$_h+(?:(?:de|du|des|DE|DU|DES)(?![\\wÀ-ÿ])|[dD][\'’]))');
 
 final RegExp _debutMot = RegExp('^$_mot');
 final RegExp _liaisonPuisMot = RegExp("^(?:$_connecteur[ \\t]+|[dl]['’])$_mot");
