@@ -223,8 +223,8 @@ final class DateNaissanceDetector implements EntityDetector {
     'jun', 'jul', 'aug', 'sept', 'sep', 'oct', 'nov', 'dec', //
   ];
 
-  /// Mois écrits en entier. Le point derrière eux finit la phrase (P2-1849) :
-  /// il n'est admis que devant une année entière, jamais devant « 20 mg ».
+  /// Mois écrits en entier. Le point derrière eux peut finir la phrase
+  /// (P2-1849).
   static const _moisEntiers = {
     'janvier', 'février', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
     'juillet', 'août', 'aout', 'septembre', 'octobre', 'novembre', //
@@ -232,10 +232,17 @@ final class DateNaissanceDetector implements EntityDetector {
     'june', 'july', 'august', 'september', 'october', 'november', 'december',
   };
 
+  /// Nombre qui ouvre la phrase suivante : une dose, ou une heure (de 0 à 23).
+  /// Dans tout autre cas le nombre reste dans la date : « 12 mars. 58 ».
+  static const String _doseOuHeure =
+      '(?:\\d{2}$_b*(?:mg|ml|g|µg|mcg|gouttes?|gtt|cps?|comprim[ée]s?'
+      '|g[ée]lules?|sachets?)(?![A-Za-zÀ-ÿ])'
+      '|(?:[01]\\d|2[0-3])(?:h\\d{2}(?!\\d)|$_b*:$_b*\\d{2}(?!\\d)'
+      '|$_b+(?:h|heures?)(?![A-Za-zÀ-ÿ])))';
+
   static final String _moisEtPoint =
       '(?:(?:${_months.where((m) => !_moisEntiers.contains(m)).join('|')})\\.?'
-      '|(?:${_moisEntiers.join('|')})'
-      '(?:\\.(?=$_bl(?:(?:19|20)\\d{2}(?!\\d)|mille|deux${_tiretAnnee}mille)))?)';
+      '|(?:${_moisEntiers.join('|')})(?:\\.(?!$_bl$_doseOuHeure))?)';
 
   // `[ \t]` plutôt que `\s` partout : une date de naissance (ou son
   // contexte déclencheur « né(e) le ») ne traverse jamais un saut de
@@ -317,13 +324,13 @@ final class DateNaissanceDetector implements EntityDetector {
   );
 
   /// Ligne tout en capitales qui ouvre une phrase (P2-1849) : un nombre puis
-  /// un nom au pluriel (« TROIS ENFANTS. »). Seul sur sa ligne, le nombre peut
-  /// finir l'année du dessus et reste lu.
+  /// un nom d'une liste fermée (« TROIS ENFANTS. »). Tout autre mot (un lieu,
+  /// un patronyme) laisse le nombre à la date : il peut finir l'année.
   static final RegExp _ligneCapitalesNombre = RegExp(
     '\\r?\\n$_b*(?:DEUX|TROIS|QUATRE|CINQ|SIX|SEPT|HUIT|NEUF|DIX|ONZE|DOUZE|'
     'TREIZE|QUATORZE|QUINZE|SEIZE|VINGT|TRENTE)$_b+'
-    '(?!(?:DANS|SOUS|SANS|PUIS|APRÈS|TOUJOURS|ALORS|CHEZ|VERS|DEPUIS|PARIS)'
-    '(?![A-ZÀ-Ý]))[A-ZÀ-Ý]{3,}S(?![a-zA-ZÀ-ÿ])',
+    '(?:ENFANTS|FRÈRES|SŒURS|SOEURS|FILLES|CHUTES|COMPRIMÉS|GÉLULES|SACHETS|'
+    'GOUTTES|HOSPITALISATIONS|VISITES)(?![a-zA-ZÀ-ÿ])',
   );
 
   /// Année déjà entière avant cette ligne : les dizaines sont écrites.
