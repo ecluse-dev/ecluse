@@ -1006,6 +1006,13 @@ document change, ajoute la liste **complète** des identifiants moins et plus
 masqués (la sortie par défaut n'en montre que dix). La sortie par défaut et les
 codes de sortie ne changent pas ; toujours des identifiants, jamais un texte.
 
+**Tranches (P2-1882).** `GARDE_PROCESSUS=N` lance N rejeux à la fois, les deux
+arbres confondus (défaut 2 : un par arbre, le débit d'avant) ; ne pas dépasser le
+nombre de cœurs. Les corpus d'un appel par document, plus longs que
+`GARDE_TRANCHE` lignes (défaut 5000), sont coupés puis leurs prédictions
+recollées ; les corpus de dossiers ne le sont jamais. Une tranche qui échoue fait
+échouer le jeu (code 2). `GARDE_TEMPS=1` ajoute les dix jeux les plus longs.
+
 **Limite : la garde ne voit que ce que les corpus contiennent.** Un défaut qu'aucun
 corpus ne provoque lui échappe, et un changement qui masque moins *seulement*
 sur une forme absente des corpus sort « 0 moins masqué ». Exemple mesuré :
