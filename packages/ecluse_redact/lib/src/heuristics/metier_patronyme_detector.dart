@@ -839,7 +839,10 @@ final class MetierPatronymeDetector implements EntityDetector {
           'nouveau ok ouvert parisien paramedical particulier populaire '
           'prevu prive principal public radiologie regional reserve retour '
           'reuni rural sanitaire scolaire secondaire social solidaire '
-          'traditionnel universitaire urbain velo vert veterinaire')
+          'traditionnel universitaire urbain velo vert veterinaire '
+          // Véhicules, lieux et locaux.
+          'aeroport auto automobile couvert gare moto navette renove '
+          'satellite souterrain stock usage vsl paye mairie dialyse')
       .split(' ')
       .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
       .followedBy(const [
@@ -848,9 +851,20 @@ final class MetierPatronymeDetector implements EntityDetector {
     'traditionnelles', 'nouvelle', 'nouvelles',
   ]).toSet();
 
+  /// Commerces et spécialités (« Pâtisserie », « Orthophonie »).
+  static final RegExp _terminaisonDEnseigne =
+      RegExp(r'(?:erie|logie|phonie|iatrie|dontie|graphie|metrie)s?$');
+
+  /// Les métiers de la liste, au singulier et au pluriel : « Cabinet Avocats ».
+  static final Set<String> _nomsDeMetier = {
+    for (final m in _metiers) ...[_cle(m), '${_cle(m)}s'],
+  };
+
   static bool _nomDEnseigne(String mot) {
     final cle = _cle(mot);
     return _nomDeChamp(mot) &&
+        !_terminaisonDEnseigne.hasMatch(cle) &&
+        !_nomsDeMetier.contains(cle) &&
         !_qualitesDEnseigne.contains(cle) &&
         !RegExp(r'^sainte?(?:-|$)').hasMatch(cle);
   }
